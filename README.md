@@ -5,7 +5,8 @@ Costco 藥局 MVM 檔期與表單資料，以及網頁「藥局專用」。
 ## 網頁
 
 - `web/template.html`：頁面原始碼；`web/index.html` 由 `scripts/build_data.py` 產生（內嵌 FY MVM 工作表備份）。
-- 發佈在 Claude Artifact「藥局專用」。開啟時透過檢視者的 Google Sheets 連接器即時讀取試算表；無法連線時顯示內嵌備份。
+- GitHub Pages：Settings → Pages 設為 `main` 分支 `/docs` 資料夾；`docs/index.html` 由 build 腳本產生，只顯示內嵌備份資料，更新資料要重新 build 並 push。
+- 也發佈在 Claude Artifact「藥局專用」。開啟時透過檢視者的 Google Sheets 連接器即時讀取試算表；無法連線時顯示內嵌備份。
 - 介面：年度（FY）→ 檢視方式（Px Wx / 月份）→ 期間。Px Wx 以會計年度起始週一推算（FY26 起 2025-09-01，FY27 起 2026-08-31，每期 4 週）。
 
 ## 用對話新增特價

@@ -7,6 +7,7 @@ Outputs:
   data/items.json        - item number -> product names as written in the sheets
                            (use these exact names when adding new specials)
   web/index.html         - the web page, with a snapshot of the MVM sheets embedded
+  docs/index.html        - same page, served by GitHub Pages (main branch, /docs)
 
 Run:  python3 scripts/build_data.py
 """
@@ -155,7 +156,12 @@ def main():
     snap = json.dumps({"exportedAt": date.today().isoformat(), "sheets": sheets},
                       ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     tpl = (ROOT / "web" / "template.html").read_text(encoding="utf-8")
-    (ROOT / "web" / "index.html").write_text(tpl.replace("__SNAPSHOT__", snap), encoding="utf-8")
+    page = tpl.replace("__SNAPSHOT__", snap)
+    (ROOT / "web" / "index.html").write_text(page, encoding="utf-8")
+    docs = ROOT / "docs"
+    docs.mkdir(exist_ok=True)
+    (docs / "index.html").write_text(page, encoding="utf-8")
+    (docs / ".nojekyll").touch()
     print(f"{len(all_promos)} promotions, {len(all_notes)} period/notes rows")
 
 
