@@ -5454,9 +5454,9 @@
   {
    "fiscal_year": "FY27",
    "period": "P4W3W4",
-   "date_text": "",
-   "start": null,
-   "end": null,
+   "date_text": "11/30-12/6",
+   "start": "2026-11-30",
+   "end": "2026-12-06",
    "weekday_only": false,
    "item": "322524",
    "name": "台塑生醫山苦瓜",
