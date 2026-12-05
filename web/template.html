@@ -22,6 +22,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC"
 header{background:#005DAB;color:#fff;padding:14px max(4vw,12px) 12px;border-bottom:4px solid #E31837}
 h1{margin:0 0 10px;font-size:32px;line-height:1.05;font-weight:700}
 .sel{display:flex;flex-wrap:wrap;gap:8px}
+.row{display:flex;gap:8px;flex:0 1 auto}
+#fy{flex:none}#pick{flex:1 1 auto}
 select{font:inherit;font-size:16px;min-height:44px;padding:6px 32px 6px 10px;border:0;border-radius:4px;background:#fff;color:#005DAB;font-weight:700;appearance:none;
  background-image:linear-gradient(45deg,transparent 50%,#005DAB 50%),linear-gradient(135deg,#005DAB 50%,transparent 50%);
  background-position:calc(100% - 16px) 19px,calc(100% - 11px) 19px;background-size:5px 5px;background-repeat:no-repeat}
@@ -41,15 +43,17 @@ tr.pw td span{color:var(--ink);font-weight:400}
 tr.nt td{color:var(--mute);font-size:14px}
 .empty{padding:20px 8px;color:var(--mute)}
 #st{margin:10px 0 0;font-size:13px;color:var(--mute)}
-@media(max-width:600px){h1{font-size:26px}table{font-size:13px}td,th{padding:5px 5px}}
+@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:13px}td,th{padding:5px 5px}}
 </style>
 </head>
 <body>
 <header>
  <h1>藥局專用</h1>
  <div class="sel">
-  <select id="fy" aria-label="年度"></select>
-  <select id="pick" aria-label="期間"></select>
+  <div class="row">
+   <select id="fy" aria-label="年度"></select>
+   <select id="pick" aria-label="期間"></select>
+  </div>
   <input id="q" type="search" placeholder="搜尋 ITEM 或品名" aria-label="搜尋 ITEM 或品名" autocomplete="off">
  </div>
 </header>
@@ -139,7 +143,7 @@ const pOf=(fy,p)=>pwRange(fy,p,1,4);
 
 function fillFy(keep){
  const cur=keep||$("fy").value;const list=fys();
- $("fy").innerHTML=list.map(f=>`<option value="${f}">FY${f}（${2000+f-1}/${String(f).padStart(2,"0")}）</option>`).join("");
+ $("fy").innerHTML=list.map(f=>`<option value="${f}">FY${f}</option>`).join("");
  const pick=list.includes(+cur)?cur:(list.find(f=>today>=fyStart(f))||list[0]);
  if(pick)$("fy").value=pick;
 }
