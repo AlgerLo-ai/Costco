@@ -152,7 +152,10 @@ def main():
 
     sheets = {}
     for path in sorted(RAW.glob("FY* MVM.json")):
-        sheets[path.stem] = json.loads(path.read_text(encoding="utf-8"))["values"]
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        # dateColors: "row,col" (0-based) -> font colour of that cell in the sheet.
+        # Blue #0070c0 = DM 特價, purple #7030a0 = 臨時特價.
+        sheets[path.stem] = {"values": raw["values"], "colors": raw.get("dateColors", {})}
     snap = json.dumps({"exportedAt": date.today().isoformat(), "sheets": sheets},
                       ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     tpl = (ROOT / "web" / "template.html").read_text(encoding="utf-8")
