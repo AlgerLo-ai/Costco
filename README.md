@@ -1,1 +1,38 @@
 # Costco
+
+Costco 藥局 MVM 檔期與表單資料，以及網頁「藥局專用」。
+
+## 網頁
+
+- `web/template.html`：頁面原始碼；`web/index.html` 由 `scripts/build_data.py` 產生（內嵌 FY MVM 工作表備份）。
+- 發佈在 Claude Artifact「藥局專用」。開啟時透過檢視者的 Google Sheets 連接器即時讀取試算表；無法連線時顯示內嵌備份。
+- 介面：年度（FY）→ 檢視方式（Px Wx / 月份）→ 期間。Px Wx 以會計年度起始週一推算（FY26 起 2025-09-01，FY27 起 2026-08-31，每期 4 週）。
+
+## 用對話新增特價
+
+在 Claude 對話中口述，例如「12/21 到 1/3 善存男性 減 310 限 2」，Claude 會：
+
+1. 用 `data/items.json`（FY26 為主的品名對照）找出 ITEM 號與原本的品名寫法；**ITEM 與品名一律沿用試算表原文，不自行改寫**。找不到或有多個時先問。
+2. 原價沿用最近一次的原價，特價 = 原價 − 折扣。
+3. 寫進 Google 試算表對應 FY 分頁，格式同原本：`日期 | ITEM | 品名 -折扣 | 限N | 原價 | 特價`，放在所屬 Px 區段（沒有區段就新增 `PxW1W2` / `PxW3W4` 標題列）。
+4. 網頁即時從試算表讀取，不需重新發佈；之後重新匯出 `data/raw` 並執行 `python3 scripts/build_data.py` 更新 repo 備份。
+
+## 資料來源
+
+Google 試算表「MVM&表單」(Drive ID `1M1adVJZExX8osVRezQl04FYbf-0BVYDcKqb20V9oseE`)。
+
+| 路徑 | 內容 |
+| --- | --- |
+| `data/raw/*.json` | 每個工作表原始儲存格值（Sheets API `values.get` 匯出） |
+| `data/csv/*.csv` | 同樣內容的 CSV，可用 Excel / Sheets 開 |
+| `data/mvm.json` | FY26、FY27 MVM 檔期整理後的結構化資料（給 App 用） |
+| `scripts/build_data.py` | 由 `data/raw` 產生 `data/csv` 與 `data/mvm.json` |
+
+工作表：FY27 MVM、FY26 MVM、盤點（每小時排面巡查）、給稽核的MVM盤點、下貨單、Layout(空白)、業績(空白)、「業績(空白)」的副本。
+
+### `data/mvm.json` 欄位
+
+- `promotions[]`：`fiscal_year`、`period`（如 `P1W1W2`）、`date_text`、`start`/`end`（ISO 日期，平日限定等無法解析時為 `null`）、`item`、`name`、`label`（原始文字）、`discount`、`special_price`（專案價）、`limit`（限購）、`regular_price`、`sale_price`、`tags`、`row`（試算表列號）
+- `periods_and_notes[]`：各期付費陳列 (`paid_placement`) 與 Fence / Roadshow / Focus Event 等備註 (`note`)
+
+更新資料：重新匯出 `data/raw/*.json` 後執行 `python3 scripts/build_data.py`。
