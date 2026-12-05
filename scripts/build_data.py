@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Turn the raw Google Sheets exports in data/raw/ into app-friendly files.
+
+Outputs:
+  data/csv/<sheet>.csv   - one CSV per sheet, same cells as the spreadsheet
+  data/mvm.json          - normalized MVM promotions (FY26 + FY27) for the web app
+
+Run:  python3 scripts/build_data.py
+"""
+import csv
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW = ROOT / "data" / "raw"
+CSV_DIR = ROOT / "data" / "csv"
+
+# MVM sheets lay promotions out in side-by-side blocks of 7 columns:
+# date | item | name+discount | limit | regular price | sale price | (blank)
+BLOCK_STARTS = [1, 8, 15, 22]
+PERIOD_RE = re.compile(r"^P(\d+)W([\d]+(?:W\d+)*)$")
+DATE_RE = re.compile(r"^(\d{1,2})/(\d{1,2})-(?:(\d{1,2})/)?(\d{1,2})")
+
+
+def cell(row, i):
+    return row[i].strip() if i < len(row) and row[i] is not None else ""
+
+
+def to_int(s):
+    s = s.replace(",", "").strip()
+    return int(s) if s.isdigit() else None
+
+
+def parse_dates(text, fy):
+    """'8/31-9/27' -> ('2026-08-31', '2026-09-27') for FY27.
+
+    Costco's fiscal year starts around 1 September: dates from late August
+    (day >= 25) through December belong to the calendar year FY-1.
+    """
+    m = DATE_RE.match(text)
+    if not m:
+        return None, None
+    sm, sd = int(m.group(1)), int(m.group(2))
+    em = int(m.group(3)) if m.group(3) else sm
+    ed = int(m.group(4))
+    first_half = sm >= 9 or (sm == 8 and sd >= 25)
+    sy = 2000 + fy - 1 if first_half else 2000 + fy
+    ey = sy + 1 if em < sm else sy
+    return f"{sy:04d}-{sm:02d}-{sd:02d}", f"{ey:04d}-{em:02d}-{ed:02d}"
+
+
+def parse_name(text):
+    """'大麥若葉 -200' -> ('大麥若葉', 200, False); '合利他命EX 專案價' -> (..., None, True)."""
+    special = "專案價" in text
+    discount = None
+    m = re.search(r"-\s*(\d+)", text)
+    if m:
+        discount = int(m.group(1))
+    name = re.sub(r"\s*-\s*\d+.*$", "", text)
+    name = re.sub(r"\s*-?\s*專案價.*$", "", name).strip(" -")
+    tags = [t for t in ("F/E",) if t in text]
+    if "售完" in text:
+        tags.append("售完")
+    return name, discount, special, tags
+
+
+def parse_mvm(rows, fy):
+    promos, periods = [], []
+    for start in BLOCK_STARTS:
+        period = None
+        for r, row in enumerate(rows, start=1):
+            a, b = cell(row, start), cell(row, start + 1)
+            if not a and not b:
+                continue
+            pm = PERIOD_RE.match(a)
+            if pm:
+                period = a
+                paid = b.replace("付費", "").split()
+                periods.append({"fiscal_year": f"FY{fy}", "period": a,
+                                "paid_placement": paid, "row": r})
+                continue
+            if b and to_int(b) is not None:
+                name, discount, special, tags = parse_name(cell(row, start + 2))
+                limit = cell(row, start + 3)
+                start_date, end_date = parse_dates(a, fy)
+                promos.append({
+                    "fiscal_year": f"FY{fy}",
+                    "period": period,
+                    "date_text": a,
+                    "start": start_date,
+                    "end": end_date,
+                    "weekday_only": a == "平日限定",
+                    "item": b,
+                    "name": name,
+                    "label": cell(row, start + 2),
+                    "discount": discount,
+                    "special_price": special,
+                    "limit": to_int(limit.replace("限", "")) if limit else None,
+                    "regular_price": to_int(cell(row, start + 4)),
+                    "sale_price": to_int(cell(row, start + 5)),
+                    "tags": tags,
+                    "row": r,
+                })
+            else:
+                note = " ".join(x for x in (a, b) if x)
+                note = re.sub(r"\s+", " ", note).strip()
+                periods.append({"fiscal_year": f"FY{fy}", "period": period,
+                                "note": note, "row": r})
+    return promos, periods
+
+
+def main():
+    CSV_DIR.mkdir(parents=True, exist_ok=True)
+    all_promos, all_notes = [], []
+    for path in sorted(RAW.glob("*.json")):
+        sheet = path.stem
+        rows = json.loads(path.read_text(encoding="utf-8"))["values"]
+        width = max((len(r) for r in rows), default=0)
+        with (CSV_DIR / f"{sheet}.csv").open("w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f)
+            for row in rows:
+                w.writerow(list(row) + [""] * (width - len(row)))
+        m = re.match(r"FY(\d+) MVM", sheet)
+        if m:
+            promos, notes = parse_mvm(rows, int(m.group(1)))
+            all_promos += promos
+            all_notes += notes
+
+    out = {
+        "source": "Google Sheets「MVM&表單」",
+        "promotions": all_promos,
+        "periods_and_notes": all_notes,
+    }
+    (ROOT / "data" / "mvm.json").write_text(
+        json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"{len(all_promos)} promotions, {len(all_notes)} period/notes rows")
+
+
+if __name__ == "__main__":
+    main()
