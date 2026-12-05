@@ -159,7 +159,9 @@ def main():
     snap = json.dumps({"exportedAt": date.today().isoformat(), "sheets": sheets},
                       ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     tpl = (ROOT / "web" / "template.html").read_text(encoding="utf-8")
-    page = tpl.replace("__SNAPSHOT__", snap)
+    live = (ROOT / "web" / "live_url.txt")
+    live_url = live.read_text(encoding="utf-8").strip() if live.exists() else ""
+    page = tpl.replace("__SNAPSHOT__", snap).replace("__LIVE_URL__", live_url)
     (ROOT / "web" / "index.html").write_text(page, encoding="utf-8")
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)

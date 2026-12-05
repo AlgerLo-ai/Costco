@@ -68,6 +68,8 @@ tr.nt td{color:var(--mute);font-size:15px}
 {
 const SHEET_ID="1M1adVJZExX8osVRezQl04FYbf-0BVYDcKqb20V9oseE";
 const SERVER="Google Sheets";
+// Apps Script web app (apps-script/Code.gs). Empty = use the embedded snapshot only.
+const LIVE_URL="";
 const BLOCKS=[1,8,15,22];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -239,6 +241,29 @@ function colorsOf(p){
     if(c&&Object.keys(c).length)m[`${r0+i},${c0+j}`]=hex(c);
    }))}}
  return out;
+}
+// GitHub Pages: load live data from the Apps Script web app (JSONP).
+function loadLive(){
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(LIVE_URL))return;
+ const cb="__mvm"+Date.now();let done=false;
+ const tag=document.createElement("script");
+ const finish=()=>{done=true;delete window[cb];tag.remove()};
+ window[cb]=p=>{
+  if(done)return;finish();
+  const sh=p&&p.sheets;if(!sh||!Object.keys(sh).length){status("暫時無法讀取試算表，顯示備份資料");return}
+  for(const n in sh)if(Array.isArray(sh[n].values))raw[n]={values:sh[n].values,colors:sh[n].colors||{}};
+  source="live";refresh();
+  const at=p.updatedAt?new Date(p.updatedAt):new Date();
+  status(`資料：Google 試算表 ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);
+ };
+ tag.onerror=()=>{if(!done){finish();status("暫時無法讀取試算表，顯示備份資料")}};
+ setTimeout(()=>{if(!done){finish();status("試算表回應逾時，顯示備份資料")}},15000);
+ tag.src=`${LIVE_URL}?callback=${cb}&t=${Date.now()}`;
+ document.body.appendChild(tag);
+}
+if(!/claude|anthropic/.test(location.hostname)){
+ loadLive();
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadLive()});
 }
 (async()=>{
  if(!window.claude||!window.claude.use)return;
