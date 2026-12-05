@@ -3,13 +3,17 @@
 
 Outputs:
   data/csv/<sheet>.csv   - one CSV per sheet, same cells as the spreadsheet
-  data/mvm.json          - normalized MVM promotions (FY26 + FY27) for the web app
+  data/mvm.json          - normalized MVM promotions (FY26 + FY27)
+  data/items.json        - item number -> product names as written in the sheets
+                           (use these exact names when adding new specials)
+  web/index.html         - the web page, with a snapshot of the MVM sheets embedded
 
 Run:  python3 scripts/build_data.py
 """
 import csv
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -134,6 +138,24 @@ def main():
     }
     (ROOT / "data" / "mvm.json").write_text(
         json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    # Item catalog: FY26 first (it is the full reference list), then FY27.
+    items = {}
+    for p in sorted(all_promos, key=lambda x: x["fiscal_year"]):
+        names = items.setdefault(p["item"], [])
+        if p["name"] not in names:
+            names.append(p["name"])
+    (ROOT / "data" / "items.json").write_text(
+        json.dumps(dict(sorted(items.items(), key=lambda kv: kv[1][0])),
+                   ensure_ascii=False, indent=1), encoding="utf-8")
+
+    sheets = {}
+    for path in sorted(RAW.glob("FY* MVM.json")):
+        sheets[path.stem] = json.loads(path.read_text(encoding="utf-8"))["values"]
+    snap = json.dumps({"exportedAt": date.today().isoformat(), "sheets": sheets},
+                      ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    tpl = (ROOT / "web" / "template.html").read_text(encoding="utf-8")
+    (ROOT / "web" / "index.html").write_text(tpl.replace("__SNAPSHOT__", snap), encoding="utf-8")
     print(f"{len(all_promos)} promotions, {len(all_notes)} period/notes rows")
 
 
