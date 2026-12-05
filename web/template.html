@@ -41,8 +41,27 @@ tr.pw td span{color:var(--ink);font-weight:500}
 tr.pw td span.w12{color:#006600}tr.pw td span.w34{color:#b94003}
 tr.nt td{color:var(--mute);font-size:15px}
 .empty{padding:20px 8px;color:var(--mute)}
+#add{display:none;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;padding:10px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:4px}
+#add.on{display:flex}
+#add .g{display:flex;align-items:center;gap:4px}
+#add label{font-size:14px;color:var(--mute);font-weight:500}
+#add select,#add input{min-height:40px;font-size:16px;border:1px solid #c5ccd6;border-radius:4px;background-color:#fff;color:var(--ink);font-weight:400}
+#add select{padding:4px 22px 4px 6px;background-position:calc(100% - 12px) 17px,calc(100% - 7px) 17px}
+#add input{padding:4px 8px;flex:none;max-width:none}
+#add .y{width:84px}#add .m,#add .d2{width:62px}
+#add .it{width:110px}#add .n{width:84px}
+#add .ty{width:86px;font-weight:700}
+#add .ty.mvm{color:#0070c0}#add .ty.irc{color:#7030a0}
+#add button,dialog button{font:inherit;font-size:16px;font-weight:700;min-height:40px;padding:4px 18px;border:0;border-radius:4px;background:var(--red);color:#fff;cursor:pointer}
+#add button:focus-visible,dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+dialog{border:0;border-top:5px solid var(--blue);border-radius:6px;padding:18px;max-width:min(92vw,460px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+dialog p{margin:0 0 14px;font-size:17px}
+dialog .pv{font-size:15px;line-height:1.7;margin:0 0 14px}
+dialog .bt{display:flex;gap:8px;justify-content:flex-end}
+dialog button.no{background:#e9edf2;color:var(--ink)}
 #st{margin:10px 0 0;font-size:13px;color:var(--mute)}
-@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:13px}td,th{padding:5px 5px}tr.pw td,tr.nt td{font-size:14px}}
+@media(max-width:600px){#add .it{width:120px}h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:13px}td,th{padding:5px 5px}tr.pw td,tr.nt td{font-size:14px}}
 </style>
 </head>
 <body>
@@ -57,12 +76,22 @@ tr.nt td{color:var(--mute);font-size:15px}
  </div>
 </header>
 <main>
+ <form id="add" autocomplete="off" novalidate>
+  <div class="g"><label>起</label><select class="y" id="sy"></select><select class="m" id="sm"></select><select class="d2" id="sd"></select></div>
+  <div class="g"><label>迄</label><select class="y" id="ey"></select><select class="m" id="em"></select><select class="d2" id="ed"></select></div>
+  <div class="g"><input class="it" id="ai" inputmode="numeric" placeholder="item" aria-label="item">
+   <select class="ty mvm" id="at" aria-label="類型"><option value="MVM">MVM</option><option value="IRC">IRC</option></select></div>
+  <div class="g"><input class="n" id="ao" inputmode="numeric" placeholder="折價" aria-label="折價金額">
+   <input class="n" id="ar" inputmode="numeric" placeholder="原價" aria-label="原價">
+   <button type="submit">新增</button></div>
+ </form>
  <div class="scroll"><table>
   <thead><tr><th>日期</th><th>ITEM</th><th>品名</th><th>限購</th><th class="n">原價</th><th class="n">特價</th></tr></thead>
   <tbody id="tb"></tbody>
  </table></div>
  <p id="st"></p>
 </main>
+<dialog id="dlg"><p id="dm"></p><div class="pv" id="dp"></div><div class="bt"><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
 <script id="snap" type="application/json">__SNAPSHOT__</script>
 <script>
 {
@@ -120,7 +149,7 @@ function parse(sheet,fy){
     if(!heads.some(h=>h.label===a))heads.push({label:a,p,range:pwRange(fy,p,wa,wb),paid:b.replace(/^付費\s*/,"").trim()});return}
    if(/^\d+$/.test(b)){
     const key=a+"|"+b+"|"+g(2);if(seen.has(key))return;seen.add(key);
-    promos.push({date:a,color:dateColor(colors[ri+","+c]),item:b,label:g(2),limit:g(3),reg:g(4),sale:g(5),p,range:parseDates(a,fy),row:ri});
+    promos.push({col:c,date:a,color:dateColor(colors[ri+","+c]),item:b,label:g(2),limit:g(3),reg:g(4),sale:g(5),p,range:parseDates(a,fy),row:ri});
    }else{
     const text=[a,b].filter(Boolean).join(" ").replace(/\s+/g," ");
     const last=notes[notes.length-1],range=noteDates(text,fy);
@@ -243,25 +272,93 @@ function colorsOf(p){
  return out;
 }
 // GitHub Pages: load live data from the Apps Script web app (JSONP).
-function loadLive(){
- if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(LIVE_URL))return;
- const cb="__mvm"+Date.now();let done=false;
- const tag=document.createElement("script");
- const finish=()=>{done=true;delete window[cb];tag.remove()};
- window[cb]=p=>{
-  if(done)return;finish();
+const liveOk=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(LIVE_URL)&&!/claude|anthropic/.test(location.hostname);
+// JSONP call to the Apps Script web app. Resolves with its answer, or null on failure/timeout.
+function jsonp(params,ms){
+ return new Promise(res=>{
+  const cb="__mvm"+Date.now()+Math.floor(Math.random()*1e4);let done=false;
+  const tag=document.createElement("script");
+  const finish=v=>{if(done)return;done=true;delete window[cb];tag.remove();res(v)};
+  window[cb]=p=>finish(p||null);
+  tag.onerror=()=>finish(null);
+  setTimeout(()=>finish(null),ms||15000);
+  tag.src=`${LIVE_URL}?${new URLSearchParams({...params,callback:cb,t:Date.now()})}`;
+  document.body.appendChild(tag);
+ });
+}
+async function loadLive(){
+ if(!liveOk)return;
+ const p=await jsonp({});
+ {
   const sh=p&&p.sheets;if(!sh||!Object.keys(sh).length){status("暫時無法讀取試算表，顯示備份資料");return}
   for(const n in sh)if(Array.isArray(sh[n].values))raw[n]={values:sh[n].values,colors:sh[n].colors||{}};
   source="live";refresh();
   const at=p.updatedAt?new Date(p.updatedAt):new Date();
   status(`資料：Google 試算表 ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);
- };
- tag.onerror=()=>{if(!done){finish();status("暫時無法讀取試算表，顯示備份資料")}};
- setTimeout(()=>{if(!done){finish();status("試算表回應逾時，顯示備份資料")}},15000);
- tag.src=`${LIVE_URL}?callback=${cb}&t=${Date.now()}`;
- document.body.appendChild(tag);
+ }
 }
-if(!/claude|anthropic/.test(location.hostname)){
+
+// ---------- 新增特價 ----------
+const dlg=$("dlg");
+function ask(msg,preview,okText){
+ return new Promise(res=>{
+  $("dm").textContent=msg;$("dp").innerHTML=preview||"";$("dp").hidden=!preview;
+  $("dy").textContent=okText||"確定";$("dn").hidden=!okText;
+  const close=v=>{$("dy").onclick=$("dn").onclick=null;dlg.close?dlg.close():dlg.removeAttribute("open");res(v)};
+  $("dy").onclick=()=>close(true);$("dn").onclick=()=>close(false);
+  dlg.showModal?dlg.showModal():dlg.setAttribute("open","");
+ });
+}
+const opt=(v,t)=>`<option value="${v}">${t}</option>`;
+function fillDate(y,m,d){
+ const y0=today.getFullYear();
+ $(y).innerHTML=opt("","年")+[y0-1,y0,y0+1].map(v=>opt(v,v)).join("");
+ $(m).innerHTML=opt("","月")+Array.from({length:12},(_,i)=>opt(i+1,i+1)).join("");
+ $(d).innerHTML=opt("","日")+Array.from({length:31},(_,i)=>opt(i+1,i+1)).join("");
+}
+function readDate(y,m,d){
+ const Y=+$(y).value,M=+$(m).value,D=+$(d).value;if(!Y||!M||!D)return null;
+ const t=mkDate(Y,M,D);return t.getMonth()===M-1?t:null;
+}
+// Same rules as the Apps Script: latest row of the item gives 品名, 限購, 原價 (and the discount if left blank).
+function itemInfo(item){
+ const hits=[];
+ for(const fy of fys())for(const x of (data[fy]?.promos||[]))if(x.item===item)hits.push({x,rank:fy*1e6+BLOCKS.indexOf(x.col)*1e4+x.row});
+ if(!hits.length)return null;
+ hits.sort((a,b)=>b.rank-a.rank);
+ const h=hits[0].x,lbl=h.label.trim();
+ const name=lbl.replace(/\s*-?\s*專案價.*$/,"").replace(/\s*-\s*\d+.*$/,"").replace(/\s*-\s*$/,"").trim()||lbl;
+ const num=s=>{const n=+String(s||"").replace(/,/g,"");return n>0?n:null};
+ const reg=hits.map(k=>num(k.x.reg)).find(v=>v!=null)??null;
+ const m=/-\s*(\d+)/.exec(lbl);
+ return {name,limit:h.limit,reg,off:m?+m[1]:null,special:/專案價/.test(lbl),sale:num(h.sale)};
+}
+const posInt=s=>/^\d+$/.test(String(s).trim())?+String(s).trim():null;
+$("at").addEventListener("change",e=>{e.target.className="ty "+e.target.value.toLowerCase()});
+$("add").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const s=readDate("sy","sm","sd"),en=readDate("ey","em","ed"),item=$("ai").value.trim(),type=$("at").value;
+ const info=/^\d+$/.test(item)?itemInfo(item):null;
+ const offIn=$("ao").value.trim(),regIn=$("ar").value.trim();
+ if(!s||!en||en<s||!info||(offIn&&posInt(offIn)==null)||(regIn&&posInt(regIn)==null)){await ask("請輸入日期 & item");return}
+ let off=posInt(offIn),reg=posInt(regIn)??info.reg,label,sale="";
+ if(off==null&&info.special){label=info.name+" 專案價";sale=info.sale??"";if(posInt(regIn)==null)reg=null}
+ else{if(off==null)off=info.off;label=off!=null?`${info.name} -${off}`:info.name;if(off!=null&&reg!=null)sale=reg-off}
+ const date=`${s.getMonth()+1}/${s.getDate()}-${en.getMonth()+1}/${en.getDate()}`;
+ const color=type==="IRC"?"#7030a0":"#0070c0";
+ const pv=`<span style="color:${color};font-weight:700">${esc(date)}</span>　${esc(type)}<br>${esc(item)}　${labelHtml(label)}　${esc(info.limit)}<br>原價 ${esc(reg??"—")}　特價 <b style="color:var(--red)">${esc(sale||"—")}</b>`;
+ if(!await ask("確認新增這筆特價？",pv,"新增"))return;
+ const btn=$("add").querySelector("button");btn.disabled=true;btn.textContent="新增中…";
+ const r=await jsonp({action:"add",start:ymd(s),end:ymd(en),item,type,off:offIn,reg:regIn},30000);
+ btn.disabled=false;btn.textContent="新增";
+ if(r&&r.ok){
+  $("ai").value=$("ao").value=$("ar").value="";
+  await ask(`已新增到 ${r.sheet} 第 ${r.row} 列`);
+  loadLive();
+ }else await ask(r&&r.error?r.error:"新增失敗，請稍後再試（無法連到試算表）");
+});
+if(liveOk){
+ fillDate("sy","sm","sd");fillDate("ey","em","ed");$("add").classList.add("on");
  loadLive();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadLive()});
 }

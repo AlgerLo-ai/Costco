@@ -7,12 +7,23 @@ Costco 藥局 MVM 檔期與表單資料，以及網頁「藥局專用」。
 - `web/template.html`：頁面原始碼；`web/index.html` 由 `scripts/build_data.py` 產生（內嵌 FY MVM 工作表備份）。
 - GitHub Pages：Settings → Pages 設為 `main` 分支 `/docs` 資料夾；`docs/index.html` 由 build 腳本產生，只顯示內嵌備份資料，更新資料要重新 build 並 push。
 - 也發佈在 Claude Artifact「藥局專用」。開啟時透過檢視者的 Google Sheets 連接器即時讀取試算表；無法連線時顯示內嵌備份。
-- 介面：年度（FY）→ 檢視方式（Px Wx / 月份）→ 期間。Px Wx 以會計年度起始週一推算（FY26 起 2025-09-01，FY27 起 2026-08-31，每期 4 週）。
+- 介面：年度（FY）＋ 期間（Px Wx / 月份）下拉選單，與 ITEM / 品名搜尋框。Px Wx 以會計年度起始週一推算（FY26 起 2025-09-01，FY27 起 2026-08-31，每期 4 週）。
 
 ## 即時資料（GitHub Pages）
 
 `apps-script/Code.gs` 是放在試算表裡的 Apps Script，部署成網頁應用程式後回傳各 FY MVM 分頁的內容與日期字色。
 把部署網址（`https://script.google.com/macros/s/.../exec`）寫進 `web/live_url.txt` 後執行 `python3 scripts/build_data.py`，GitHub Pages 版就會每次開啟時即時讀試算表；讀不到時顯示內嵌備份。
+
+## 網頁新增特價（輸入欄）
+
+GitHub Pages 版在即時資料連上後，頁首下方會出現輸入欄：起日、迄日（年 月 日）、item、MVM（藍）/ IRC（紫）、折價、原價，按「新增」。
+
+- 品名、限購、原價由系統依該 item 最近一筆自動帶入，品名不會打錯；折價留空沿用最近一次折扣（專案價則沿用專案價）。
+- 日期或 item 空白、錯誤時跳出「請輸入日期 & item」；送出前會先顯示預覽確認。
+- 寫入對應 FY 分頁的 Px 區段（B–G 欄，只插入該區塊的儲存格，不影響右側區塊），日期字色藍 / 紫，折扣紅字。
+- 需要部署含 `action=add` 的 `apps-script/Code.gs`（貼上後：部署 → 管理部署作業 → 編輯 → 新版本）。
+
+**還原舊版**：加入輸入欄前的版本保留在 `/v1/`（`docs/v1/index.html`、`web/template.v1.html`）。要還原：`cp web/template.v1.html web/template.html && python3 scripts/build_data.py`，或 `git revert` 此次 commit。
 
 ## 用對話新增特價
 
