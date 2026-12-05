@@ -11,7 +11,7 @@
  *   (B, I, P, W): blue #0070c0 = MVM (DM 特價), purple #7030a0 = IRC (臨時特價).
  *
  * GET ?action=add&start=2026-12-21&end=2027-01-03&item=994049&type=MVM|IRC
- *      [&off=160][&reg=799][&limit=2]&callback=fn
+ *      &pw=密碼 [&off=160][&reg=799][&limit=2]&callback=fn
  *   → fn({ ok: true, sheet, row, entry }) or fn({ ok: false, error })
  *   Adds one row to the matching FY sheet, in the first block (B–G), at the
  *   end of its Px section. 品名, 限購 and 原價 come from the item's latest row,
@@ -20,6 +20,8 @@
 var DATE_COLS = [1, 8, 15, 22]; // 0-based: B, I, P, W
 var COLOR = { MVM: '#0070c0', IRC: '#7030a0' };
 var PAID_COLOR = { W12: '#006600', W34: '#b94003' };
+// SHA-256 of the add password (the password itself is not stored in this public repo).
+var PW_SHA256 = '41c991eb6a66242c0454191244278183ce58cf4a6bcd372f799e4b9cc01886af';
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
@@ -79,6 +81,7 @@ function mvmSheets_() {
 // ---------- add ----------
 
 function addSpecial_(p) {
+  if (sha256Hex_(String(p.pw || '').trim()) !== PW_SHA256) return { ok: false, error: '密碼錯誤' };
   var start = parseDay_(p.start), end = parseDay_(p.end);
   var item = String(p.item || '').trim();
   var type = String(p.type || '').toUpperCase();
@@ -213,6 +216,11 @@ function insertRowFor_(sh, period) {
   row = endIdx + 2; // the row just after the section's last row
   sh.getRange(row, 2, 1, 7).insertCells(SpreadsheetApp.Dimension.ROWS);
   return row;
+}
+
+function sha256Hex_(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
 }
 
 function parseDay_(s) {

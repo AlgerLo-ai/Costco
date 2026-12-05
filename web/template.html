@@ -61,6 +61,8 @@ dialog{border:0;border-top:5px solid var(--blue);border-radius:6px;padding:18px;
 dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog p{margin:0 0 14px;font-size:17px}
 dialog .pv{font-size:15px;line-height:1.7;margin:0 0 14px}
+dialog #dw{display:block;width:100%;max-width:none;height:40px;font-size:18px;letter-spacing:4px;padding:4px 10px;margin:0 0 14px;border:1px solid #c5ccd6;border-radius:4px}
+dialog #dw[hidden]{display:none}
 dialog .bt{display:flex;gap:8px;justify-content:flex-end}
 dialog button.no{background:#e9edf2;color:var(--ink)}
 #st{margin:10px 0 0;font-size:13px;color:var(--mute)}
@@ -94,7 +96,7 @@ dialog button.no{background:#e9edf2;color:var(--ink)}
  </table></div>
  <p id="st"></p>
 </main>
-<dialog id="dlg"><p id="dm"></p><div class="pv" id="dp"></div><div class="bt"><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
+<dialog id="dlg"><p id="dm"></p><div class="pv" id="dp"></div><input type="password" id="dw" inputmode="numeric" autocomplete="off" placeholder="密碼" aria-label="密碼" hidden><div class="bt"><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
 <script id="snap" type="application/json">__SNAPSHOT__</script>
 <script>
 {
@@ -303,15 +305,23 @@ async function loadLive(){
 
 // ---------- 新增特價 ----------
 const dlg=$("dlg");
-function ask(msg,preview,okText){
+// ask(msg, previewHtml, okText, pw): pw !== undefined shows a password box (prefilled with pw) and resolves to its value, or false on cancel.
+function ask(msg,preview,okText,pw){
  return new Promise(res=>{
+  const w=$("dw"),usePw=pw!==undefined;
   $("dm").textContent=msg;$("dp").innerHTML=preview||"";$("dp").hidden=!preview;
+  w.hidden=!usePw;w.value=usePw?pw:"";
   $("dy").textContent=okText||"確定";$("dn").hidden=!okText;
-  const close=v=>{$("dy").onclick=$("dn").onclick=null;dlg.close?dlg.close():dlg.removeAttribute("open");res(v)};
-  $("dy").onclick=()=>close(true);$("dn").onclick=()=>close(false);
+  const close=v=>{$("dy").onclick=$("dn").onclick=w.onkeydown=dlg.oncancel=null;dlg.close?dlg.close():dlg.removeAttribute("open");res(v)};
+  const ok=()=>close(usePw?w.value.trim():true);
+  $("dy").onclick=ok;$("dn").onclick=()=>close(false);
+  w.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();ok()}};
+  dlg.oncancel=e=>{e.preventDefault();close(false)};
   dlg.showModal?dlg.showModal():dlg.setAttribute("open","");
+  if(usePw)w.focus();
  });
 }
+let addPw="";
 const opt=(v,t)=>`<option value="${v}">${t}</option>`;
 function fillDate(y,m,d){
  const y0=today.getFullYear();
@@ -352,15 +362,16 @@ $("add").addEventListener("submit",async e=>{
  const date=`${s.getMonth()+1}/${s.getDate()}-${en.getMonth()+1}/${en.getDate()}`;
  const color=type==="IRC"?"#7030a0":"#0070c0";
  const pv=`<span style="color:${color};font-weight:700">${esc(date)}</span>　${esc(type)}<br>${esc(item)}　${labelHtml(label)}　${esc(limit)}<br>原價 ${esc(reg??"—")}　特價 <b style="color:var(--red)">${esc(sale||"—")}</b>`;
- if(!await ask("確認新增這筆特價？",pv,"新增"))return;
+ let pw;
+ for(;;){pw=await ask("請輸入密碼",pv,"新增",addPw);if(pw===false)return;if(pw)break}
  const btn=$("ab");btn.disabled=true;btn.textContent="新增中…";
- const r=await jsonp({action:"add",start:ymd(s),end:ymd(en),item,type,off:offIn,reg:regIn,limit:limIn},30000);
+ const r=await jsonp({action:"add",start:ymd(s),end:ymd(en),item,type,off:offIn,reg:regIn,limit:limIn,pw},30000);
  btn.disabled=false;btn.textContent="新增";
  if(r&&r.ok){
-  $("ai").value=$("ao").value=$("ar").value=$("al").value="";
+  addPw=pw;$("ai").value=$("ao").value=$("ar").value=$("al").value="";$("ai").focus();
   await ask(`已新增到 ${r.sheet} 第 ${r.row} 列`);
   loadLive();
- }else await ask(r&&r.error?r.error:"新增失敗，請稍後再試（無法連到試算表）");
+ }else{if(r&&r.error==="密碼錯誤")addPw="";await ask(r&&r.error?r.error:"新增失敗，請稍後再試（無法連到試算表）")}
 });
 if(liveOk){
  fillDate("sy","sm","sd");fillDate("ey","em","ed");$("add").classList.add("on");
