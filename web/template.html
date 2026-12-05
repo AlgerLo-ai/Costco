@@ -168,14 +168,21 @@ function fillPick(keep){
 const norm=s=>String(s??"").toLowerCase().replace(/\s+/g,"");
 const rowHtml=x=>`<tr><td class="d"${x.color?` style="color:${x.color}"`:""}>${esc(x.date)}</td><td class="i">${esc(x.item)}</td><td>${labelHtml(x.label)}</td><td class="d">${esc(x.limit)}</td><td class="n">${esc(x.reg)}</td><td class="n s">${esc(x.sale)}</td></tr>`;
 function search(q){
- let h="",n=0;
- for(const fy of fys()){
-  const rows=(data[fy]?.promos||[]).filter(x=>norm(x.item).includes(q)||norm(x.label).includes(q))
-   .sort((a,b)=>(b.range?b.range[0]:-Infinity)-(a.range?a.range[0]:-Infinity)||b.row-a.row);
-  if(!rows.length)continue;n+=rows.length;
-  h+=`<tr class="pw"><td colspan="6">FY${fy}　<span>${rows.length} 筆</span></td></tr>`+rows.map(rowHtml).join("");
+ // Group by calendar year of the promotion's start date (not fiscal year).
+ const all=[];
+ for(const fy of fys())for(const x of (data[fy]?.promos||[])){
+  if(!(norm(x.item).includes(q)||norm(x.label).includes(q)))continue;
+  const d=x.range?x.range[0]:(x.p?pOf(fy,x.p)[0]:fyStart(fy));
+  all.push({x,d});
  }
- $("tb").innerHTML=n?h:`<tr><td colspan="6" class="empty">找不到「${esc($("q").value.trim())}」</td></tr>`;
+ all.sort((a,b)=>b.d-a.d||b.x.row-a.x.row);
+ let h="",y=null;
+ for(const {x,d} of all){
+  if(d.getFullYear()!==y){y=d.getFullYear();const c=all.filter(r=>r.d.getFullYear()===y).length;
+   h+=`<tr class="pw"><td colspan="6">${y}年　<span>${c} 筆</span></td></tr>`}
+  h+=rowHtml(x);
+ }
+ $("tb").innerHTML=all.length?h:`<tr><td colspan="6" class="empty">找不到「${esc($("q").value.trim())}」</td></tr>`;
 }
 function render(){
  const q=norm($("q").value);if(q)return search(q);
