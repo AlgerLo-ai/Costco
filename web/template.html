@@ -25,7 +25,9 @@ h1{margin:0 0 10px;font-size:32px;line-height:1.05;font-weight:700}
 select{font:inherit;font-size:16px;min-height:44px;padding:6px 32px 6px 10px;border:0;border-radius:4px;background:#fff;color:#005DAB;font-weight:700;appearance:none;
  background-image:linear-gradient(45deg,transparent 50%,#005DAB 50%),linear-gradient(135deg,#005DAB 50%,transparent 50%);
  background-position:calc(100% - 16px) 19px,calc(100% - 11px) 19px;background-size:5px 5px;background-repeat:no-repeat}
-select:focus-visible{outline:3px solid #E31837;outline-offset:2px}
+input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:0;border-radius:4px;background:#fff;color:#1a1a1a;flex:1 1 200px;max-width:360px}
+input::placeholder{color:#6b7684}
+select:focus-visible,input:focus-visible{outline:3px solid #E31837;outline-offset:2px}
 main{padding:12px max(4vw,12px) 28px;max-width:1100px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
@@ -47,8 +49,8 @@ tr.nt td{color:var(--mute);font-size:14px}
  <h1>藥局專用</h1>
  <div class="sel">
   <select id="fy" aria-label="年度"></select>
-  <select id="mode" aria-label="檢視方式"><option value="pw">Px Wx</option><option value="m">月份</option></select>
   <select id="pick" aria-label="期間"></select>
+  <input id="q" type="search" placeholder="搜尋 ITEM 或品名" aria-label="搜尋 ITEM 或品名" autocomplete="off">
  </div>
 </header>
 <main>
@@ -125,14 +127,11 @@ const today=new Date();today.setHours(0,0,0,0);
 const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`;
 function options(fy){
  const out=[];
- if($("mode").value==="pw"){
-  for(let p=1;p<=13;p++)for(const [a,b] of [[1,2],[3,4]]){
-   const r=pwRange(fy,p,a,b);out.push({v:`P${p}W${a}W${b}`,t:`P${p}W${a}W${b}　${fmt(r[0])}–${fmt(r[1])}`,r})}
- }else{
-  const s=fyStart(fy);for(let i=0;i<12;i++){
-   const m0=new Date(s.getFullYear(),s.getMonth()+i+(s.getDate()>15?1:0),1);
-   out.push({v:ymd(m0),t:`${m0.getFullYear()}年${m0.getMonth()+1}月`,r:[m0,new Date(m0.getFullYear(),m0.getMonth()+1,0)]})}
- }
+ for(let p=1;p<=13;p++)for(const [a,b] of [[1,2],[3,4]]){
+  const r=pwRange(fy,p,a,b);out.push({g:"pw",v:`P${p}W${a}W${b}`,t:`P${p}W${a}W${b}　${fmt(r[0])}–${fmt(r[1])}`,r})}
+ const s=fyStart(fy);for(let i=0;i<12;i++){
+  const m0=new Date(s.getFullYear(),s.getMonth()+i+(s.getDate()>15?1:0),1);
+  out.push({g:"m",v:ymd(m0),t:`${m0.getFullYear()}年${m0.getMonth()+1}月`,r:[m0,new Date(m0.getFullYear(),m0.getMonth()+1,0)]})}
  return out;
 }
 const hit=(r,s)=>r&&r[0]<=s[1]&&r[1]>=s[0];
@@ -146,14 +145,28 @@ function fillFy(keep){
 }
 function fillPick(keep){
  const fy=+$("fy").value;const opts=options(fy);
- $("pick").innerHTML=opts.map(o=>`<option value="${o.v}">${esc(o.t)}</option>`).join("");
- const now=opts.find(o=>hit(o.r,[today,today]));
+ const grp=(g,l)=>`<optgroup label="${l}">`+opts.filter(o=>o.g===g).map(o=>`<option value="${o.v}">${esc(o.t)}</option>`).join("")+`</optgroup>`;
+ $("pick").innerHTML=grp("pw","Px Wx")+grp("m","月份");
+ const now=opts.find(o=>o.g==="pw"&&hit(o.r,[today,today]));
  $("pick").value=opts.some(o=>o.v===keep)?keep:(now||opts[0]).v;
 }
+const norm=s=>String(s??"").toLowerCase().replace(/\s+/g,"");
+const rowHtml=x=>`<tr><td class="d">${esc(x.date)}</td><td class="i">${esc(x.item)}</td><td>${esc(x.label)}</td><td class="d">${esc(x.limit)}</td><td class="n">${esc(x.reg)}</td><td class="n s">${esc(x.sale)}</td></tr>`;
+function search(q){
+ let h="",n=0;
+ for(const fy of fys()){
+  const rows=(data[fy]?.promos||[]).filter(x=>norm(x.item).includes(q)||norm(x.label).includes(q))
+   .sort((a,b)=>(b.range?b.range[0]:-Infinity)-(a.range?a.range[0]:-Infinity)||b.row-a.row);
+  if(!rows.length)continue;n+=rows.length;
+  h+=`<tr class="pw"><td colspan="6">FY${fy}　<span>${rows.length} 筆</span></td></tr>`+rows.map(rowHtml).join("");
+ }
+ $("tb").innerHTML=n?h:`<tr><td colspan="6" class="empty">找不到「${esc($("q").value.trim())}」</td></tr>`;
+}
 function render(){
+ const q=norm($("q").value);if(q)return search(q);
  const fy=+$("fy").value,d=data[fy];const o=options(fy).find(x=>x.v===$("pick").value);
  if(!d||!o){$("tb").innerHTML=`<tr><td colspan="6" class="empty">沒有資料</td></tr>`;return}
- const sel=o.r,pws=$("mode").value==="pw";
+ const sel=o.r;
  const ps=new Set();for(let p=1;p<=13;p++)if(hit(pOf(fy,p),sel))ps.add(p);
  const heads=d.heads.filter(h=>hit(h.range,sel)&&h.paid!==undefined);
  const notes=d.notes.filter(n=>n.range?hit(n.range,sel):(n.p&&ps.has(n.p)));
@@ -162,15 +175,15 @@ function render(){
  let h="";
  for(const x of heads)h+=`<tr class="pw"><td colspan="6">${esc(x.label)}　<span>付費 ${esc(x.paid||"無")}</span></td></tr>`;
  for(const n of notes)h+=`<tr class="nt"><td colspan="6">${esc(n.text)}</td></tr>`;
- for(const x of rows)h+=`<tr><td class="d">${esc(x.date)}</td><td class="i">${esc(x.item)}</td><td>${esc(x.label)}</td><td class="d">${esc(x.limit)}</td><td class="n">${esc(x.reg)}</td><td class="n s">${esc(x.sale)}</td></tr>`;
+ h+=rows.map(rowHtml).join("");
  if(!rows.length)h+=`<tr><td colspan="6" class="empty">這段期間沒有特價</td></tr>`;
  $("tb").innerHTML=h;
 }
 function status(t){$("st").textContent=t}
 
 $("fy").addEventListener("change",()=>{fillPick();render()});
-$("mode").addEventListener("change",()=>{fillPick();render()});
-$("pick").addEventListener("change",render);
+$("pick").addEventListener("change",()=>{$("q").value="";render()});
+$("q").addEventListener("input",render);
 
 rebuild();fillFy();fillPick();render();
 status(snap.exportedAt?`資料：試算表備份 ${snap.exportedAt}`:"");
