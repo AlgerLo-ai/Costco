@@ -28,11 +28,12 @@ input::placeholder{color:#6b7684}
 select:focus-visible,input:focus-visible{outline:3px solid #E31837;outline-offset:2px}
 main{padding:12px max(4vw,12px) 28px;max-width:1100px}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
-th{background:var(--blue);color:#fff;font-weight:500;letter-spacing:.04em;text-align:left;padding:7px 8px;white-space:nowrap}
-td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table{border-collapse:collapse;width:auto;max-width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th{background:var(--blue);color:#fff;font-weight:500;letter-spacing:.04em;text-align:left;padding:7px .3em;white-space:nowrap}
+td{padding:6px .3em;border-bottom:1px solid var(--line);vertical-align:top}
 td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td.d,td.i{white-space:nowrap}
+th:first-child,td:first-child{padding-left:8px}th:last-child,td:last-child{padding-right:8px}
 td.d{font-weight:500}td.i{color:#444}
 .off{color:var(--red);font-weight:500}
 td.s{color:var(--red);font-weight:700}
@@ -66,7 +67,7 @@ dialog #dw[hidden]{display:none}
 dialog .bt{display:flex;gap:8px;justify-content:flex-end}
 dialog button.no{background:#e9edf2;color:var(--ink)}
 #st{margin:10px 0 0;font-size:13px;color:var(--mute)}
-@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:13px}td,th{padding:5px 5px}tr.pw td,tr.nt td{font-size:14px}}
+@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:13px}td,th{padding:5px .3em}th{width:1%}th:nth-child(3){width:auto}tr.pw td,tr.nt td{font-size:14px}}
 </style>
 </head>
 <body>
