@@ -11,7 +11,7 @@
  *   (B, I, P, W): blue #0070c0 = MVM (DM 特價), purple #7030a0 = IRC (臨時特價).
  *
  * GET ?action=add&start=2026-12-21&end=2027-01-03&item=994049&type=MVM|IRC
- *      [&off=160][&reg=799]&callback=fn
+ *      [&off=160][&reg=799][&limit=2]&callback=fn
  *   → fn({ ok: true, sheet, row, entry }) or fn({ ok: false, error })
  *   Adds one row to the matching FY sheet, in the first block (B–G), at the
  *   end of its Px section. 品名, 限購 and 原價 come from the item's latest row,
@@ -85,11 +85,14 @@ function addSpecial_(p) {
   if (!start || !end || end < start || !/^\d+$/.test(item) || !COLOR[type]) {
     return { ok: false, error: '請輸入日期 & item' };
   }
-  var off = /^\d+$/.test(String(p.off || '').trim()) ? Number(p.off) : null;
+  var offTxt = String(p.off || '').trim().replace(/^-\s*/, '');
+  var off = /^\d+$/.test(offTxt) ? Number(offTxt) : null;
   var regIn = /^\d+$/.test(String(p.reg || '').trim()) ? Number(p.reg) : null;
+  var limIn = /^[1-9]\d*$/.test(String(p.limit || '').trim()) ? '限' + Number(p.limit) : null;
 
   var info = latestInfo_(item);
   if (!info) return { ok: false, error: '請輸入日期 & item' };
+  var limit = limIn || info.limit || '';
 
   var fy = fiscalYear_(start);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -120,7 +123,7 @@ function addSpecial_(p) {
     if (above && /^\d+$/.test(String(sh.getRange(row - 1, 3).getDisplayValue()))) {
       above.copyTo(tgt, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
     }
-    tgt.setValues([[dateText, Number(item), label, info.limit || '', reg == null ? '' : reg, sale]]);
+    tgt.setValues([[dateText, Number(item), label, limit, reg == null ? '' : reg, sale]]);
     sh.getRange(row, 2).setFontColor(COLOR[type]);
     var cut = label.indexOf(' -');
     if (cut < 0) cut = label.indexOf(' 專案價');
@@ -137,7 +140,7 @@ function addSpecial_(p) {
   CacheService.getScriptCache().remove('sheets');
   return {
     ok: true, sheet: sh.getName(), row: row,
-    entry: { date: dateText, item: item, label: label, limit: info.limit || '', reg: reg, sale: sale, type: type }
+    entry: { date: dateText, item: item, label: label, limit: limit, reg: reg, sale: sale, type: type }
   };
 }
 

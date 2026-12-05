@@ -41,18 +41,20 @@ tr.pw td span{color:var(--ink);font-weight:500}
 tr.pw td span.w12{color:#006600}tr.pw td span.w34{color:#b94003}
 tr.nt td{color:var(--mute);font-size:15px}
 .empty{padding:20px 8px;color:var(--mute)}
-#add{display:none;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px;padding:10px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:4px}
+#add{display:none;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:0 0 10px;padding:6px 8px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:4px}
 #add.on{display:flex}
 #add .g{display:flex;align-items:center;gap:4px}
-#add label{font-size:14px;color:var(--mute);font-weight:500}
-#add select,#add input{min-height:40px;font-size:16px;border:1px solid #c5ccd6;border-radius:4px;background-color:#fff;color:var(--ink);font-weight:400}
-#add select{padding:4px 22px 4px 6px;background-position:calc(100% - 12px) 17px,calc(100% - 7px) 17px}
-#add input{padding:4px 8px;flex:none;max-width:none}
-#add .y{width:84px}#add .m,#add .d2{width:62px}
-#add .it{width:110px}#add .n{width:84px}
-#add .ty{width:86px;font-weight:700}
+#add label{font-size:13px;color:var(--mute);font-weight:500}
+#add select,#add input{height:32px;min-height:0;font-size:14px;border:1px solid #c5ccd6;border-radius:4px;background-color:#fff;color:var(--ink);font-weight:400}
+#add select{padding:2px 18px 2px 5px;background-position:calc(100% - 10px) 13px,calc(100% - 5px) 13px}
+#add input{padding:2px 6px;flex:none;max-width:none;flex-basis:auto}
+#add .y{width:62px}#add .m,#add .d2{width:46px}
+#add .it{width:80px}#add .n{width:60px}#add .lm{width:52px}
+#add .neg{display:inline-flex;align-items:center;color:var(--red);font-weight:700;gap:1px}#add .neg input{color:var(--red)}
+#add .ty{width:64px;font-weight:700}
 #add .ty.mvm{color:#0070c0}#add .ty.irc{color:#7030a0}
-#add button,dialog button{font:inherit;font-size:16px;font-weight:700;min-height:40px;padding:4px 18px;border:0;border-radius:4px;background:var(--red);color:#fff;cursor:pointer}
+#add button{height:32px;font-size:14px;padding:2px 12px}
+#add button,dialog button{font:inherit;font-weight:700;padding:4px 18px;border:0;border-radius:4px;background:var(--red);color:#fff;cursor:pointer}
 #add button:focus-visible,dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 dialog{border:0;border-top:5px solid var(--blue);border-radius:6px;padding:18px;max-width:min(92vw,460px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(0,0,0,.35)}
@@ -61,7 +63,7 @@ dialog .pv{font-size:15px;line-height:1.7;margin:0 0 14px}
 dialog .bt{display:flex;gap:8px;justify-content:flex-end}
 dialog button.no{background:#e9edf2;color:var(--ink)}
 #st{margin:10px 0 0;font-size:13px;color:var(--mute)}
-@media(max-width:600px){#add .it{width:120px}h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:13px}td,th{padding:5px 5px}tr.pw td,tr.nt td{font-size:14px}}
+@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:13px}td,th{padding:5px 5px}tr.pw td,tr.nt td{font-size:14px}}
 </style>
 </head>
 <body>
@@ -81,8 +83,9 @@ dialog button.no{background:#e9edf2;color:var(--ink)}
   <div class="g"><label>迄</label><select class="y" id="ey"></select><select class="m" id="em"></select><select class="d2" id="ed"></select></div>
   <div class="g"><input class="it" id="ai" inputmode="numeric" placeholder="item" aria-label="item">
    <select class="ty mvm" id="at" aria-label="類型"><option value="MVM">MVM</option><option value="IRC">IRC</option></select></div>
-  <div class="g"><input class="n" id="ao" inputmode="numeric" placeholder="折價" aria-label="折價金額">
+  <div class="g"><span class="neg">-<input class="n" id="ao" inputmode="numeric" placeholder="折扣" aria-label="折扣"></span>
    <input class="n" id="ar" inputmode="numeric" placeholder="原價" aria-label="原價">
+   <input class="lm" id="al" inputmode="numeric" placeholder="限購" aria-label="限購數量">
    <button type="submit">新增</button></div>
  </form>
  <div class="scroll"><table>
@@ -339,20 +342,21 @@ $("add").addEventListener("submit",async e=>{
  e.preventDefault();
  const s=readDate("sy","sm","sd"),en=readDate("ey","em","ed"),item=$("ai").value.trim(),type=$("at").value;
  const info=/^\d+$/.test(item)?itemInfo(item):null;
- const offIn=$("ao").value.trim(),regIn=$("ar").value.trim();
- if(!s||!en||en<s||!info||(offIn&&posInt(offIn)==null)||(regIn&&posInt(regIn)==null)){await ask("請輸入日期 & item");return}
+ const offIn=$("ao").value.trim().replace(/^-\s*/,""),regIn=$("ar").value.trim(),limIn=$("al").value.trim().replace(/^限\s*/,"");
+ if(!s||!en||en<s||!info||(offIn&&posInt(offIn)==null)||(regIn&&posInt(regIn)==null)||(limIn&&!posInt(limIn))){await ask("請輸入日期 & item");return}
  let off=posInt(offIn),reg=posInt(regIn)??info.reg,label,sale="";
  if(off==null&&info.special){label=info.name+" 專案價";sale=info.sale??"";if(posInt(regIn)==null)reg=null}
  else{if(off==null)off=info.off;label=off!=null?`${info.name} -${off}`:info.name;if(off!=null&&reg!=null)sale=reg-off}
+ const limit=limIn?"限"+posInt(limIn):info.limit;
  const date=`${s.getMonth()+1}/${s.getDate()}-${en.getMonth()+1}/${en.getDate()}`;
  const color=type==="IRC"?"#7030a0":"#0070c0";
- const pv=`<span style="color:${color};font-weight:700">${esc(date)}</span>　${esc(type)}<br>${esc(item)}　${labelHtml(label)}　${esc(info.limit)}<br>原價 ${esc(reg??"—")}　特價 <b style="color:var(--red)">${esc(sale||"—")}</b>`;
+ const pv=`<span style="color:${color};font-weight:700">${esc(date)}</span>　${esc(type)}<br>${esc(item)}　${labelHtml(label)}　${esc(limit)}<br>原價 ${esc(reg??"—")}　特價 <b style="color:var(--red)">${esc(sale||"—")}</b>`;
  if(!await ask("確認新增這筆特價？",pv,"新增"))return;
  const btn=$("add").querySelector("button");btn.disabled=true;btn.textContent="新增中…";
- const r=await jsonp({action:"add",start:ymd(s),end:ymd(en),item,type,off:offIn,reg:regIn},30000);
+ const r=await jsonp({action:"add",start:ymd(s),end:ymd(en),item,type,off:offIn,reg:regIn,limit:limIn},30000);
  btn.disabled=false;btn.textContent="新增";
  if(r&&r.ok){
-  $("ai").value=$("ao").value=$("ar").value="";
+  $("ai").value=$("ao").value=$("ar").value=$("al").value="";
   await ask(`已新增到 ${r.sheet} 第 ${r.row} 列`);
   loadLive();
  }else await ask(r&&r.error?r.error:"新增失敗，請稍後再試（無法連到試算表）");
