@@ -301,6 +301,7 @@ function editNote_(p) {
     if (op === 'add') {
       var start = parseDay_(p.start), end = parseDay_(p.end);
       if (!start || !end || end < start || !l1) return { ok: false, error: '請輸入日期 & 內容' };
+      if (end - start > 120 * 864e5) return { ok: false, error: '日期錯誤，請輸入像 12/21-1/3 的起迄日（迄日不能早於起日）' };
       var fy = fiscalYear_(start);
       var sh = ss.getSheetByName('FY' + fy + ' MVM');
       if (!sh) return { ok: false, error: '找不到 FY' + fy + ' MVM 分頁' };
@@ -338,7 +339,8 @@ function editNote_(p) {
     }
     if (op !== 'edit') return { ok: false, error: '不支援的動作' };
     var d = String(p.date || '').trim();
-    if (!l1 || (d && !/^\d{1,2}\/\d{1,2}-(\d{1,2}\/)?\d{1,2}$/.test(d))) return { ok: false, error: '請輸入日期 & 內容' };
+    if (!l1) return { ok: false, error: '請輸入日期 & 內容' };
+    if (d && !noteDateOk_(d, Number(p.fy))) return { ok: false, error: '日期錯誤，請輸入像 12/21-1/3 的起迄日（迄日不能早於起日）' };
     var want = l2 ? 2 : 1;
     locs.forEach(function (L) {
       var row = L[0], col = L[1], have = Math.max(1, Number(L[2]) || 1);
@@ -359,6 +361,16 @@ function writeNote_(sh, row, col, n, date, l1, l2) {
   var rng = sh.getRange(row, col, n, 2);
   rng.setValues(vals.slice(0, n)).setFontColor('#000000');
   if (date) sh.getRange(row, col).setFontColor(NOTE_COLOR);
+}
+
+/** "12/21-1/3": real dates, end on or after start (a later month number than the start's means the same year). */
+function noteDateOk_(d, fy) {
+  var m = /^(\d{1,2})\/(\d{1,2})-(?:(\d{1,2})\/)?(\d{1,2})$/.exec(d);
+  if (!m || !fy) return false;
+  var k = rowKey_(d, '', fy), sm = Number(m[1]), sd = Number(m[2]), em = m[3] ? Number(m[3]) : sm, ed = Number(m[4]);
+  var s = new Date(k.start), e = new Date(k.end);
+  return s.getMonth() === sm - 1 && s.getDate() === sd && e.getMonth() === em - 1 && e.getDate() === ed &&
+    k.end >= k.start && k.end - k.start <= 120 * 864e5;
 }
 
 function done_() {

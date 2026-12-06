@@ -68,7 +68,7 @@ dialog #dw[hidden]{display:none}
 dialog #df input{display:block;width:100%;max-width:none;height:38px;font-size:16px;padding:4px 10px;margin:0 0 8px;border:1px solid #c5ccd6;border-radius:4px}
 dialog #df[hidden]{display:none}
 dialog button.del{background:#fff;color:var(--red);border:1px solid var(--red);margin-right:auto}
-tr.ed{cursor:pointer}tr.ed:hover td{background:#fff7d6}
+tr.ed{cursor:pointer}tr.nt.add td{color:#8a94a3;font-size:13px;padding-top:3px;padding-bottom:3px}tr.ed:hover td{background:#fff7d6}
 #add .nl{flex:1 1 0;min-width:0;width:auto}#add .nl[hidden],#add [hidden]{display:none}
 dialog .bt{display:flex;gap:8px;justify-content:flex-end}
 dialog button.no{background:#e9edf2;color:var(--ink)}
@@ -167,7 +167,7 @@ function parse(sheet,fy){
     promos.push({col:c,date:a,color:dateColor(colors[ri+","+c]),item:b,label:g(2),limit:g(3),reg:g(4),sale:g(5),p,range:parseDates(a,fy),row:ri});
    }else{
     const text=[a,b].filter(Boolean).join(" ").replace(/\s+/g," ");
-    const last=notes[notes.length-1],range=noteDates(text,fy);
+    const last=notes[notes.length-1];let range=noteDates(text,fy);if(range&&(range[1]<range[0]||range[1]-range[0]>120*864e5))range=[range[0],range[0]];
     const loc=()=>[ri+1,c+1,1,a+"|"+b];
     if(!range&&skipped===ri-1){skipped=ri;if(dupLoc)dupLoc[2]++;return}
     if(!range&&last&&last.col===c&&last.row===ri-1){last.text+="\n"+text;last.a.push(a.trim());last.b.push(b.trim());last.row=ri;last.locs[0][2]++;return}
@@ -243,6 +243,13 @@ function noteCols(n){
  return {da:n.a,tb:[],date:""};
 }
 // "2026/12/21-2027/01/03" -> "12/21-1/3"
+// "12/21-1/3" style, a real calendar date, ending on or after the start (within one fiscal year).
+function goodDate(t,fy){
+ const m=/^(\d{1,2})\/(\d{1,2})-(?:(\d{1,2})\/)?(\d{1,2})$/.exec(String(t||"").trim());if(!m)return null;
+ const ok=(mo,d)=>mo>=1&&mo<=12&&d>=1&&d<=new Date(2001,mo,0).getDate();
+ if(!ok(+m[1],+m[2])||!ok(m[3]?+m[3]:+m[1],+m[4]))return null;
+ const r=parseDates(t.trim(),fy);return r&&r[1]>=r[0]&&r[1]-r[0]<=120*864e5?r:null;
+}
 const shortDate=t=>String(t||"").replace(/(\d{4})\/0?(\d{1,2})\/0?(\d{1,2})/g,"$2/$3").replace(/\s+/g,"");
 function render(){
  const q=norm($("q").value);if(q)return search(q);
@@ -268,6 +275,7 @@ function render(){
    ?`<tr ${at}><td class="d"${n.color?` style="color:${n.color}"`:""}>${esc(da.join("\n"))}</td><td colspan="5">${esc(tb.join("\n"))}</td></tr>`
    :`<tr ${at}><td colspan="6">${esc(n.text)}</td></tr>`;
  }
+ if(liveOk)h+=`<tr class="nt ed add" data-newnote="1"><td colspan="6">＋ 新增備註（Fence / Roadshow / Quad）</td></tr>`;
  h+=rows.map(rowHtml).join("");
  if(!rows.length)h+=`<tr><td colspan="6" class="empty">這段期間沒有特價</td></tr>`;
  $("tb").innerHTML=h;
@@ -363,7 +371,7 @@ function ask(msg,preview,okText,opt){
 // Ask (again) until a password is typed; keeps what was typed in the fields. Resolves null on cancel.
 async function askPw(msg,preview,okText,opt){
  opt={...opt};
- for(;;){const r=await ask(msg,preview,okText,{...opt,pw:addPw});if(!r)return null;
+ for(;;){const r=await ask(msg,preview,okText,{...opt,pw:opt.pw??addPw});if(!r)return null;
   if(r.pw)return r;
   opt.fields=(opt.fields||[]).map(x=>({...x,v:r.f[x.id]}));msg="請輸入密碼"}
 }
@@ -446,6 +454,18 @@ $("tb").addEventListener("click",async e=>{
   if(r)await send({action:"paid",fy,label,text:r.f.t},r.pw,`已更新 ${label} 付費`);
   return;
  }
+ if(tr.dataset.newnote){
+  let pw0;
+  let f=[{id:"date",ph:"日期（例 12/21-1/3）"},{id:"l1",ph:"第一行"},{id:"l2",ph:"第二行（可空白）"}];
+  for(;;){
+   const r=await askPw("新增備註","","新增",{fields:f,pw:pw0});if(!r)return;
+   f=f.map(x=>({...x,v:r.f[x.id]}));pw0=r.pw;
+   const rg=goodDate(r.f.date,fy);
+   if(!r.f.l1||!r.f.date){await ask("請輸入日期 & 內容");continue}
+   if(!rg){await ask("日期錯誤，請輸入像 12/21-1/3 的起迄日（迄日不能早於起日）");continue}
+   await send({action:"note",op:"add",start:ymd(rg[0]),end:ymd(rg[1]),l1:r.f.l1,l2:r.f.l2},r.pw,"已新增備註");return;
+  }
+ }
  const n=d.notes[+tr.dataset.note];if(!n)return;
  const c=noteCols(n),lines=c.tb.length?c.tb:n.a;
  const r=await askPw("修改備註",`目前：<br>${esc(n.text).replace(/\n/g,"<br>")}`,"儲存",{del:true,fields:[
@@ -453,7 +473,8 @@ $("tb").addEventListener("click",async e=>{
  if(!r)return;
  const locs=JSON.stringify(n.locs);
  if(r.del){if(await ask("確定刪除這則備註？",esc(n.text).replace(/\n/g,"<br>"),"刪除"))await send({action:"note",op:"delete",fy,locs},r.pw,"已刪除備註");return}
- if(!r.f.l1||(r.f.date&&!/^\d{1,2}\/\d{1,2}-(\d{1,2}\/)?\d{1,2}$/.test(r.f.date))){await ask("請輸入日期 & 內容");return}
+ if(!r.f.l1){await ask("請輸入日期 & 內容");return}
+ if(r.f.date&&!goodDate(r.f.date,fy)){await ask("日期錯誤，請輸入像 12/21-1/3 的起迄日（迄日不能早於起日）");return}
  await send({action:"note",op:"edit",fy,locs,date:r.f.date,l1:r.f.l1,l2:r.f.l2},r.pw,"已更新備註");
 });
 if(liveOk){
