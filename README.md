@@ -20,7 +20,7 @@ GitHub Pages 版在即時資料連上後，頁首下方會出現輸入欄：起�
 
 - 品名由系統依該 item 最近一筆自動帶入，品名不會打錯；折扣、原價、限購留空時沿用最近一筆（專案價則沿用專案價）。
 - 日期或 item 空白、錯誤時跳出「請輸入日期 & item」；送出前跳出預覽與「請輸入密碼」，密碼由 Apps Script 檢查（程式裡只存 SHA-256）。同一頁面輸入過一次後會自動帶入；新增後起迄日保留，方便連續新增。
-- 寫入對應 FY 分頁的 Px 區段（B–G 欄，只插入該區塊的儲存格，不影響右側區塊），日期字色藍 / 紫，折扣紅字。
+- 寫入對應 FY 分頁的 Px 區段（B–G 欄，只插入該區塊的儲存格，不影響右側區塊），依「起日 → 迄日先結束 → MVM 在 IRC 前」插在對的位置；日期字色藍 / 紫，折扣紅字。網頁顯示也用同一規則排序。
 - 需要部署含 `action=add` 的 `apps-script/Code.gs`（貼上後：部署 → 管理部署作業 → 編輯 → 新版本）。
 
 **還原舊版**：加入輸入欄前的版本保留在 `/v1/`（`docs/v1/index.html`、`web/template.v1.html`）。要還原：`cp web/template.v1.html web/template.html && python3 scripts/build_data.py`，或 `git revert` 此次 commit。

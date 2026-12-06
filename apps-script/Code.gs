@@ -120,12 +120,14 @@ function addSpecial_(p) {
     var dateText = (start.getMonth() + 1) + '/' + start.getDate() + '-' + (end.getMonth() + 1) + '/' + end.getDate();
 
     var period = Math.floor((start - fyStart_(fy)) / 864e5 / 28) + 1;
-    var row = insertRowFor_(sh, period);
+    var row = insertRowFor_(sh, period, fy, { start: +start, end: +end, rank: type === 'MVM' ? 0 : 1 });
     var tgt = sh.getRange(row, 2, 1, 6);
-    var above = row > 1 ? sh.getRange(row - 1, 2, 1, 6) : null;
-    if (above && /^\d+$/.test(String(sh.getRange(row - 1, 3).getDisplayValue()))) {
-      above.copyTo(tgt, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
-    }
+    // Copy the cell format of a neighbouring promotion row (below first, else above).
+    [row + 1, row - 1].some(function (r) {
+      if (r < 1 || !/^\d+$/.test(String(sh.getRange(r, 3).getDisplayValue()))) return false;
+      sh.getRange(r, 2, 1, 6).copyTo(tgt, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+      return true;
+    });
     tgt.setValues([[dateText, Number(item), label, limit, reg == null ? '' : reg, sale]]);
     sh.getRange(row, 2).setFontColor(COLOR[type]);
     var cut = label.indexOf(' -');
@@ -182,16 +184,18 @@ function latestInfo_(item) {
 }
 
 /**
- * Row (1-based) to write into, in column block B–G: after the last promotion
- * row of period P{period}. Inserts cells in B:H only, so the other blocks
+ * Row (1-based) to write into, in column block B–G, inside period P{period}:
+ * promotions stay sorted by start date, then the one that ends first, then
+ * MVM (blue) before IRC (purple); a new row goes after rows that tie with it.
+ * Existing rows are never reordered. Inserts cells in B:H only, so the other blocks
  * (I–O, P–V, W–AC) do not move. Adds PxW1W2 / PxW3W4 headers if missing.
  */
-function insertRowFor_(sh, period) {
+function insertRowFor_(sh, period, fy, key) {
   var last = Math.max(sh.getLastRow(), 1);
   var col = sh.getRange(1, 2, last, 2).getDisplayValues(); // B, C
   var head = new RegExp('^P' + period + 'W');
   var anyHead = /^P(\d+)W/;
-  var startIdx = -1, endIdx = -1, lastUsed = -1;
+  var startIdx = -1, endIdx = -1, lastUsed = -1, promoRows = [];
   for (var r = 0; r < col.length; r++) {
     var b = String(col[r][0]).trim(), c = String(col[r][1]).trim();
     if (b || c) lastUsed = r;
@@ -201,7 +205,7 @@ function insertRowFor_(sh, period) {
       else if (startIdx >= 0 && Number(m[1]) !== period) break;
       continue;
     }
-    if (startIdx >= 0 && /^\d+$/.test(c)) endIdx = r;
+    if (startIdx >= 0 && /^\d+$/.test(c)) { endIdx = r; promoRows.push(r); }
   }
   var row;
   if (startIdx < 0) {
@@ -213,9 +217,32 @@ function insertRowFor_(sh, period) {
     sh.getRange(row + 1, 3).setFontColor(PAID_COLOR.W34);
     return row + 2;
   }
-  row = endIdx + 2; // the row just after the section's last row
+  row = endIdx + 2; // default: just after the section's last row
+  var fonts = sh.getRange(1, 2, last, 1).getFontColors();
+  for (var i = 0; i < promoRows.length; i++) {
+    var k = rowKey_(col[promoRows[i]][0], fonts[promoRows[i]][0], fy);
+    if (compareKey_(key, k) < 0) { row = promoRows[i] + 1; break; }
+  }
   sh.getRange(row, 2, 1, 7).insertCells(SpreadsheetApp.Dimension.ROWS);
   return row;
+}
+
+/** Sort key of a sheet row: "11/30-12/6" + date font colour. Undated rows (平日限定) sort last. */
+function rowKey_(text, color, fy) {
+  var m = /^(\d{1,2})\/(\d{1,2})-(?:(\d{1,2})\/)?(\d{1,2})/.exec(String(text || '').trim());
+  var rank = { '#0070c0': 0, '#7030a0': 1 }[String(color || '').toLowerCase()];
+  if (rank === undefined) rank = 2;
+  if (!m) return { start: Infinity, end: Infinity, rank: rank };
+  var sm = Number(m[1]), sd = Number(m[2]), em = m[3] ? Number(m[3]) : sm, ed = Number(m[4]);
+  var sy = 2000 + fy - ((sm >= 9 || (sm === 8 && sd >= 25)) ? 1 : 0);
+  var ey = em < sm ? sy + 1 : sy;
+  return { start: +new Date(sy, sm - 1, sd), end: +new Date(ey, em - 1, ed), rank: rank };
+}
+
+function compareKey_(a, b) {
+  if (a.start !== b.start) return a.start < b.start ? -1 : 1;
+  if (a.end !== b.end) return a.end < b.end ? -1 : 1;
+  return a.rank - b.rank;
 }
 
 function sha256Hex_(s) {

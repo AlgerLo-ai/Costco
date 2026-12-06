@@ -187,6 +187,10 @@ function options(fy){
    const r=pwRange(fy,p,a,b);out.push({g:"pw",v:`P${p}W${a}W${b}`,t:`P${p} W${a}W${b}　${fmt(r[0])}–${fmt(r[1])}`,r})}}
  return out;
 }
+// Order within a period: start date, then the one that ends first, then MVM (blue) before IRC (purple), then sheet order.
+const typeRank=c=>({"#0070c0":0,"#7030a0":1})[String(c||"").toLowerCase()]??2;
+const promoOrder=(a,b)=>(a.range?a.range[0]:Infinity)-(b.range?b.range[0]:Infinity)||(a.range&&b.range?a.range[1]-b.range[1]:0)
+ ||typeRank(a.color)-typeRank(b.color)||BLOCKS.indexOf(a.col)-BLOCKS.indexOf(b.col)||a.row-b.row;
 const hit=(r,s)=>r&&r[0]<=s[1]&&r[1]>=s[0];
 const pOf=(fy,p)=>pwRange(fy,p,1,4);
 
@@ -230,7 +234,7 @@ function render(){
  const heads=d.heads.filter(h=>hit(h.range,sel)&&h.paid!==undefined);
  const notes=d.notes.filter(n=>n.range?hit(n.range,sel):(n.p&&ps.has(n.p)));
  const rows=d.promos.filter(x=>x.range?hit(x.range,sel):(x.p&&ps.has(x.p)))
-  .sort((a,b)=>(a.range?a.range[0]:Infinity)-(b.range?b.range[0]:Infinity)||(a.range&&b.range?a.range[1]-b.range[1]:0)||a.row-b.row);
+  .sort(promoOrder);
  let h="";
  for(const x of heads)h+=`<tr class="pw"><td colspan="6">${esc(x.label)}　<span class="${/W[34]/.test(x.label)?"w34":"w12"}">付費 ${esc(x.paid||"無")}</span></td></tr>`;
  // A note keeps the sheet's columns: text in the date column stays under 日期, text from the item column starts under ITEM.
