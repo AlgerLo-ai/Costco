@@ -14,9 +14,20 @@
  *      &pw=密碼 [&off=160][&reg=799][&limit=2]&callback=fn
  *   → fn({ ok: true, sheet, row, entry }) or fn({ ok: false, error })
  *   Adds one row to the matching FY sheet, in the first block (B–G), at the
- *   end of its Px section. 品名, 限購 and 原價 come from the item's latest row,
+ *   right place of its Px section. 品名, 限購 and 原價 come from the item's latest row,
  *   so names are never typed by hand.
+ *
+ * GET ?action=paid&fy=27&label=P4W1W2&text=夜酵素 膠原錠&pw=…  → replaces「付費 …」of that
+ *   header (every copy of it in the sheet); empty text = 付費 無. Adds the Px headers if missing.
+ *
+ * GET ?action=note&op=add&start=2026-12-21&end=2027-01-03&l1=…&l2=…&pw=…
+ *     ?action=note&op=edit&fy=27&locs=[[row,col,lines,"B|C"],…]&date=12/21-1/3&l1=…&l2=…&pw=…
+ *     ?action=note&op=delete&fy=27&locs=[…]&pw=…
+ *   Fence / Roadshow / Quad notes, written Fence style: date in B, text in C, second line in C below.
+ *   locs: 1-based row, 1-based first column of the block, number of lines, and the first line as
+ *   "B|C" so a sheet that changed in the meantime is not overwritten.
  */
+var NOTE_COLOR = '#38761d';
 var DATE_COLS = [1, 8, 15, 22]; // 0-based: B, I, P, W
 var COLOR = { MVM: '#0070c0', IRC: '#7030a0' };
 var PAID_COLOR = { W12: '#006600', W34: '#b94003' };
@@ -27,7 +38,10 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var result;
   try {
-    result = p.action === 'add' ? addSpecial_(p) : readSheets_();
+    result = p.action === 'add' ? addSpecial_(p)
+      : p.action === 'paid' ? setPaid_(p)
+      : p.action === 'note' ? editNote_(p)
+      : readSheets_();
   } catch (err) {
     result = { ok: false, error: String(err && err.message || err) };
   }
@@ -80,8 +94,10 @@ function mvmSheets_() {
 
 // ---------- add ----------
 
+function pwOk_(p) { return sha256Hex_(String(p.pw || '').trim()) === PW_SHA256; }
+
 function addSpecial_(p) {
-  if (sha256Hex_(String(p.pw || '').trim()) !== PW_SHA256) return { ok: false, error: '密碼錯誤' };
+  if (!pwOk_(p)) return { ok: false, error: '密碼錯誤' };
   var start = parseDay_(p.start), end = parseDay_(p.end);
   var item = String(p.item || '').trim();
   var type = String(p.type || '').toUpperCase();
@@ -191,41 +207,167 @@ function latestInfo_(item) {
  * (I–O, P–V, W–AC) do not move. Adds PxW1W2 / PxW3W4 headers if missing.
  */
 function insertRowFor_(sh, period, fy, key) {
-  var last = Math.max(sh.getLastRow(), 1);
-  var col = sh.getRange(1, 2, last, 2).getDisplayValues(); // B, C
-  var head = new RegExp('^P' + period + 'W');
-  var anyHead = /^P(\d+)W/;
-  var startIdx = -1, endIdx = -1, lastUsed = -1, promoRows = [];
-  for (var r = 0; r < col.length; r++) {
-    var b = String(col[r][0]).trim(), c = String(col[r][1]).trim();
-    if (b || c) lastUsed = r;
-    var m = b.match(anyHead);
-    if (m) {
-      if (Number(m[1]) === period) { if (startIdx < 0) startIdx = r; endIdx = r; }
-      else if (startIdx >= 0 && Number(m[1]) !== period) break;
-      continue;
-    }
-    if (startIdx >= 0 && /^\d+$/.test(c)) { endIdx = r; promoRows.push(r); }
-  }
-  var row;
-  if (startIdx < 0) {
-    // No section yet: add the two header rows after the last used row.
-    row = lastUsed + 2;
-    var hdr = sh.getRange(row, 2, 2, 2);
-    hdr.setValues([['P' + period + 'W1W2', '付費 '], ['P' + period + 'W3W4', '付費 ']]);
-    sh.getRange(row, 3).setFontColor(PAID_COLOR.W12);
-    sh.getRange(row + 1, 3).setFontColor(PAID_COLOR.W34);
-    return row + 2;
-  }
-  row = endIdx + 2; // default: just after the section's last row
-  var fonts = sh.getRange(1, 2, last, 1).getFontColors();
-  for (var i = 0; i < promoRows.length; i++) {
-    var k = rowKey_(col[promoRows[i]][0], fonts[promoRows[i]][0], fy);
-    if (compareKey_(key, k) < 0) { row = promoRows[i] + 1; break; }
+  var s = findSection_(sh, period);
+  if (s.startIdx < 0) return addSectionHeaders_(sh, s, period) + 2;
+  var row = s.endIdx + 2; // default: just after the section's last row
+  var fonts = sh.getRange(1, 2, s.last, 1).getFontColors();
+  for (var i = 0; i < s.promoRows.length; i++) {
+    var k = rowKey_(s.col[s.promoRows[i]][0], fonts[s.promoRows[i]][0], fy);
+    if (compareKey_(key, k) < 0) { row = s.promoRows[i] + 1; break; }
   }
   sh.getRange(row, 2, 1, 7).insertCells(SpreadsheetApp.Dimension.ROWS);
   return row;
 }
+
+/** Period P{period} in block B–G: 0-based indexes of its first/last row and of its promotion rows. */
+function findSection_(sh, period) {
+  var last = Math.max(sh.getLastRow(), 1);
+  var col = sh.getRange(1, 2, last, 2).getDisplayValues(); // B, C
+  var anyHead = /^P(\d+)W/;
+  var s = { last: last, col: col, startIdx: -1, endIdx: -1, lastUsed: -1, promoRows: [] };
+  for (var r = 0; r < col.length; r++) {
+    var b = String(col[r][0]).trim(), c = String(col[r][1]).trim();
+    if (b || c) s.lastUsed = r;
+    var m = b.match(anyHead);
+    if (m) {
+      if (Number(m[1]) === period) { if (s.startIdx < 0) s.startIdx = r; s.endIdx = r; }
+      else if (s.startIdx >= 0) break;
+      continue;
+    }
+    if (s.startIdx >= 0 && /^\d+$/.test(c)) { s.endIdx = r; s.promoRows.push(r); }
+  }
+  return s;
+}
+
+/** Adds PxW1W2 / PxW3W4 header rows after the last used row; returns the first header's row (1-based). */
+function addSectionHeaders_(sh, s, period) {
+  var row = s.lastUsed + 2;
+  sh.getRange(row, 2, 2, 2).setValues([['P' + period + 'W1W2', '付費 無'], ['P' + period + 'W3W4', '付費 無']]);
+  sh.getRange(row, 3).setFontColor(PAID_COLOR.W12);
+  sh.getRange(row + 1, 3).setFontColor(PAID_COLOR.W34);
+  return row;
+}
+
+// ---------- 付費 ----------
+
+function setPaid_(p) {
+  if (!pwOk_(p)) return { ok: false, error: '密碼錯誤' };
+  var label = String(p.label || '').trim(), m = /^P(\d+)W([13])W([24])$/.exec(label);
+  var fy = Number(p.fy);
+  var sh = fy && SpreadsheetApp.getActiveSpreadsheet().getSheetByName('FY' + fy + ' MVM');
+  if (!m || !sh) return { ok: false, error: '找不到這個期別' };
+  var text = '付費 ' + (oneLine_(p.text) || '無');
+  var color = m[2] === '1' ? PAID_COLOR.W12 : PAID_COLOR.W34;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var cells = findLabel_(sh, label);
+    if (!cells.length) {
+      var s = findSection_(sh, Number(m[1]));
+      if (s.startIdx >= 0) return { ok: false, error: '試算表裡找不到 ' + label };
+      addSectionHeaders_(sh, s, Number(m[1]));
+      cells = findLabel_(sh, label);
+    }
+    cells.forEach(function (rc) { sh.getRange(rc[0], rc[1] + 1).setValue(text).setFontColor(color); });
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+  CacheService.getScriptCache().remove('sheets');
+  return { ok: true, sheet: sh.getName(), label: label, text: text };
+}
+
+/** [row, col] (1-based) of every header cell equal to label, in any block. */
+function findLabel_(sh, label) {
+  var v = sh.getDataRange().getDisplayValues(), out = [];
+  for (var r = 0; r < v.length; r++) {
+    for (var i = 0; i < DATE_COLS.length; i++) {
+      if (String(v[r][DATE_COLS[i]] || '').trim() === label) out.push([r + 1, DATE_COLS[i] + 1]);
+    }
+  }
+  return out;
+}
+
+// ---------- 備註 (Fence / Roadshow / Quad) ----------
+
+function editNote_(p) {
+  if (!pwOk_(p)) return { ok: false, error: '密碼錯誤' };
+  var op = String(p.op || '');
+  var l1 = oneLine_(p.l1), l2 = oneLine_(p.l2);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (op === 'add') {
+      var start = parseDay_(p.start), end = parseDay_(p.end);
+      if (!start || !end || end < start || !l1) return { ok: false, error: '請輸入日期 & 內容' };
+      var fy = fiscalYear_(start);
+      var sh = ss.getSheetByName('FY' + fy + ' MVM');
+      if (!sh) return { ok: false, error: '找不到 FY' + fy + ' MVM 分頁' };
+      var date = (start.getMonth() + 1) + '/' + start.getDate() + '-' + (end.getMonth() + 1) + '/' + end.getDate();
+      var period = Math.floor((start - fyStart_(fy)) / 864e5 / 28) + 1;
+      var n = l2 ? 2 : 1, s = findSection_(sh, period), row;
+      if (s.startIdx < 0) {
+        row = addSectionHeaders_(sh, s, period) + 2;
+      } else {
+        // After the headers and earlier notes, before the first special.
+        row = s.promoRows.length ? s.promoRows[0] + 1 : s.endIdx + 2;
+        sh.getRange(row, 2, n, 7).insertCells(SpreadsheetApp.Dimension.ROWS);
+      }
+      writeNote_(sh, row, 2, n, date, l1, l2);
+      done_();
+      return { ok: true, sheet: sh.getName(), row: row };
+    }
+
+    var sh2 = ss.getSheetByName('FY' + Number(p.fy) + ' MVM');
+    var locs;
+    try { locs = JSON.parse(p.locs || '[]'); } catch (err) { locs = []; }
+    if (!sh2 || !locs.length) return { ok: false, error: '找不到這則備註' };
+    // Check every copy first: the sheet may have changed since the page was loaded.
+    for (var i = 0; i < locs.length; i++) {
+      var L = locs[i], got = sh2.getRange(L[0], L[1], 1, 2).getDisplayValues()[0];
+      if (squash_(got[0]) + '|' + squash_(got[1]) !== squash_(String(L[3]).split('|')[0]) + '|' + squash_(String(L[3]).split('|').slice(1).join('|'))) {
+        return { ok: false, error: '試算表已變動，請重新整理後再試' };
+      }
+    }
+    locs.sort(function (a, b) { return b[0] - a[0]; }); // bottom first, so rows above stay put
+    if (op === 'delete') {
+      locs.forEach(function (L) { sh2.getRange(L[0], L[1], L[2], 7).deleteCells(SpreadsheetApp.Dimension.ROWS); });
+      done_();
+      return { ok: true, sheet: sh2.getName() };
+    }
+    if (op !== 'edit') return { ok: false, error: '不支援的動作' };
+    var d = String(p.date || '').trim();
+    if (!l1 || (d && !/^\d{1,2}\/\d{1,2}-(\d{1,2}\/)?\d{1,2}$/.test(d))) return { ok: false, error: '請輸入日期 & 內容' };
+    var want = l2 ? 2 : 1;
+    locs.forEach(function (L) {
+      var row = L[0], col = L[1], have = Math.max(1, Number(L[2]) || 1);
+      if (want > have) sh2.getRange(row + have, col, want - have, 7).insertCells(SpreadsheetApp.Dimension.ROWS);
+      if (want < have) sh2.getRange(row + want, col, have - want, 7).deleteCells(SpreadsheetApp.Dimension.ROWS);
+      writeNote_(sh2, row, col, want, d, l1, l2);
+    });
+    done_();
+    return { ok: true, sheet: sh2.getName() };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Fence style: date in the block's first column, text in the second; without a date the text stays in the first. */
+function writeNote_(sh, row, col, n, date, l1, l2) {
+  var vals = date ? [[date, l1], ['', l2]] : [[l1, ''], [l2, '']];
+  var rng = sh.getRange(row, col, n, 2);
+  rng.setValues(vals.slice(0, n)).setFontColor('#000000');
+  if (date) sh.getRange(row, col).setFontColor(NOTE_COLOR);
+}
+
+function done_() {
+  SpreadsheetApp.flush();
+  CacheService.getScriptCache().remove('sheets');
+}
+
+function oneLine_(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 200); }
+function squash_(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
 
 /** Sort key of a sheet row: "11/30-12/6" + date font colour. Undated rows (平日限定) sort last. */
 function rowKey_(text, color, fy) {
