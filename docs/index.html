@@ -179,11 +179,11 @@ const today=new Date();today.setHours(0,0,0,0);
 const fmt=d=>`${d.getMonth()+1}/${d.getDate()}`;
 function options(fy){
  const out=[];
- for(let p=1;p<=13;p++)for(const [a,b] of [[1,2],[3,4]]){
-  const r=pwRange(fy,p,a,b);out.push({g:"pw",v:`P${p}W${a}W${b}`,t:`P${p}W${a}W${b}　${fmt(r[0])}–${fmt(r[1])}`,r})}
- const s=fyStart(fy);for(let i=0;i<12;i++){
-  const m0=new Date(s.getFullYear(),s.getMonth()+i+(s.getDate()>15?1:0),1);
-  out.push({g:"m",v:ymd(m0),t:`${m0.getFullYear()}年${m0.getMonth()+1}月`,r:[m0,new Date(m0.getFullYear(),m0.getMonth()+1,0)]})}
+ // Each period: the whole P (W1–W4), then its two halves.
+ for(let p=1;p<=13;p++){
+  const r=pwRange(fy,p,1,4);out.push({g:"p",v:`P${p}`,t:`P${p}　${fmt(r[0])}–${fmt(r[1])}`,r});
+  for(const [a,b] of [[1,2],[3,4]]){
+   const r=pwRange(fy,p,a,b);out.push({g:"pw",v:`P${p}W${a}W${b}`,t:`P${p} W${a}W${b}　${fmt(r[0])}–${fmt(r[1])}`,r})}}
  return out;
 }
 const hit=(r,s)=>r&&r[0]<=s[1]&&r[1]>=s[0];
@@ -197,8 +197,7 @@ function fillFy(keep){
 }
 function fillPick(keep){
  const fy=+$("fy").value;const opts=options(fy);
- const grp=(g,l)=>`<optgroup label="${l}">`+opts.filter(o=>o.g===g).map(o=>`<option value="${o.v}">${esc(o.t)}</option>`).join("")+`</optgroup>`;
- $("pick").innerHTML=grp("pw","Px Wx")+grp("m","月份");
+ $("pick").innerHTML=opts.map(o=>`<option value="${o.v}">${esc(o.t)}</option>`).join("");
  const now=opts.find(o=>o.g==="pw"&&hit(o.r,[today,today]));
  $("pick").value=opts.some(o=>o.v===keep)?keep:(now||opts[0]).v;
 }
