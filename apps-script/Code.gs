@@ -29,6 +29,14 @@
  */
 var NOTE_COLOR = '#38761d';
 var DATE_COLS = [1, 8, 15, 22]; // 0-based: B, I, P, W
+// Read results are cached this long. Changes made from the web page clear the cache at once,
+// and so does any edit typed in the spreadsheet (onEdit below).
+var CACHE_SECONDS = 600;
+
+/** Simple trigger: a hand edit in the sheet clears the cache, so the web page shows it on next load. */
+function onEdit() {
+  CacheService.getScriptCache().remove('sheets');
+}
 var COLOR = { MVM: '#0070c0', IRC: '#7030a0' };
 var PAID_COLOR = { W12: '#006600', W34: '#b94003' };
 // SHA-256 of the add password (the password itself is not stored in this public repo).
@@ -82,7 +90,7 @@ function readSheets_() {
     while (values.length && values[values.length - 1].length === 0) values.pop();
     out.sheets[sh.getName()] = { values: values, colors: colors };
   });
-  try { cache.put('sheets', JSON.stringify(out), 30); } catch (err) {}
+  try { cache.put('sheets', JSON.stringify(out), CACHE_SECONDS); } catch (err) {}
   return out;
 }
 

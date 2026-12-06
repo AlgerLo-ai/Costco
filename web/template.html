@@ -333,16 +333,22 @@ function jsonp(params,ms){
   document.body.appendChild(tag);
  });
 }
+// The last live answer is kept in this browser, so the page opens with it at once and then refreshes.
+const LS_KEY="mvm-live-v1";
+function applyLive(p,cached){
+ const sh=p&&p.sheets;if(!sh||!Object.keys(sh).length)return false;
+ for(const n in sh)if(Array.isArray(sh[n].values))raw[n]={values:sh[n].values,colors:sh[n].colors||{}};
+ source="live";refresh();
+ const at=p.updatedAt?new Date(p.updatedAt):new Date();
+ status(`資料：Google 試算表 ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}${cached?"（更新中…）":""}`);
+ return true;
+}
+if(liveOk)try{applyLive(JSON.parse(localStorage.getItem(LS_KEY)||"null"),true)}catch(e){}
 async function loadLive(){
  if(!liveOk)return;
  const p=await jsonp({});
- {
-  const sh=p&&p.sheets;if(!sh||!Object.keys(sh).length){status("暫時無法讀取試算表，顯示備份資料");return}
-  for(const n in sh)if(Array.isArray(sh[n].values))raw[n]={values:sh[n].values,colors:sh[n].colors||{}};
-  source="live";refresh();
-  const at=p.updatedAt?new Date(p.updatedAt):new Date();
-  status(`資料：Google 試算表 ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);
- }
+ if(applyLive(p,false)){try{localStorage.setItem(LS_KEY,JSON.stringify(p))}catch(e){}return}
+ status(source==="live"?"暫時無法更新，顯示上次讀到的資料":"暫時無法讀取試算表，顯示備份資料");
 }
 
 // ---------- 新增特價 ----------
@@ -479,7 +485,8 @@ $("tb").addEventListener("click",async e=>{
 });
 if(liveOk){
  fillDate("sy","sm","sd");fillDate("ey","em","ed");$("add").classList.add("on");
- loadLive();
+ // Start after the page has loaded, so the browser does not keep "loading" while Apps Script answers.
+ if(document.readyState==="complete")loadLive();else addEventListener("load",()=>loadLive());
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadLive()});
 }
 (async()=>{
