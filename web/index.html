@@ -234,9 +234,15 @@ function render(){
  let h="";
  for(const x of heads)h+=`<tr class="pw"><td colspan="6">${esc(x.label)}　<span class="${/W[34]/.test(x.label)?"w34":"w12"}">付費 ${esc(x.paid||"無")}</span></td></tr>`;
  // A note keeps the sheet's columns: text in the date column stays under 日期, text from the item column starts under ITEM.
- for(const n of notes)h+=n.b.some(Boolean)
-  ?`<tr class="nt"><td class="d"${n.color?` style="color:${n.color}"`:""}>${esc(n.a.join("\n"))}</td><td colspan="5">${esc(n.b.join("\n"))}</td></tr>`
-  :`<tr class="nt"><td colspan="6">${esc(n.text)}</td></tr>`;
+ // A note written in one cell that starts with a date (Roadshow) is split the same way; a long date breaks after "-".
+ for(const n of notes){
+  let da=n.a,tb=n.b;
+  if(!tb.some(Boolean)){const m=/^(\d{1,4}\/\d{1,2}(?:\/\d{1,2})?-\S+)\s+(.+)$/.exec(n.a[0]);
+   if(m){da=[m[1].length>10?m[1].replace("-","-\n"):m[1]];tb=[m[2],...n.a.slice(1)]}}
+  h+=tb.some(Boolean)
+   ?`<tr class="nt"><td class="d"${n.color?` style="color:${n.color}"`:""}>${esc(da.join("\n"))}</td><td colspan="5">${esc(tb.join("\n"))}</td></tr>`
+   :`<tr class="nt"><td colspan="6">${esc(n.text)}</td></tr>`;
+ }
  h+=rows.map(rowHtml).join("");
  if(!rows.length)h+=`<tr><td colspan="6" class="empty">這段期間沒有特價</td></tr>`;
  $("tb").innerHTML=h;
