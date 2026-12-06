@@ -40,7 +40,7 @@ td.s{color:var(--red);font-weight:700}
 tr.pw td{background:var(--soft);font-weight:700;color:var(--blue);font-size:16px}
 tr.pw td span{color:var(--ink);font-weight:500}
 tr.pw td span.w12{color:#006600}tr.pw td span.w34{color:#b94003}
-tr.nt td{color:var(--mute);font-size:15px}
+tr.nt td{color:var(--mute);font-size:15px;white-space:pre-line}
 .empty{padding:20px 8px;color:var(--mute)}
 #add{display:none;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:0 0 10px;padding:6px 8px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:4px}
 #add.on{display:flex}
@@ -67,7 +67,7 @@ dialog #dw[hidden]{display:none}
 dialog .bt{display:flex;gap:8px;justify-content:flex-end}
 dialog button.no{background:#e9edf2;color:var(--ink)}
 #st{margin:10px 0 0;font-size:13px;color:var(--mute)}
-@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:13px}td,th{padding:5px .3em}th{width:1%}th:nth-child(3){width:auto}tr.pw td,tr.nt td{font-size:14px}}
+@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:13px}td,th{padding:5px .3em}th{width:1%}th:nth-child(3){width:auto}tr.pw td{font-size:14px}tr.nt td{font-size:min(14px,3.05vw)}}
 </style>
 </head>
 <body>
@@ -160,7 +160,7 @@ function parse(sheet,fy){
     const text=[a,b].filter(Boolean).join(" ").replace(/\s+/g," ");
     const last=notes[notes.length-1],range=noteDates(text,fy);
     if(!range&&skipped===ri-1){skipped=ri;return}
-    if(!range&&last&&last.col===c&&last.row===ri-1){last.text+="　"+text;last.row=ri;return}
+    if(!range&&last&&last.col===c&&last.row===ri-1){last.text+="\n"+text;last.row=ri;return}
     if(notes.some(n=>n.text.startsWith(text))){skipped=ri;return}
     notes.push({text,p,range,col:c,row:ri});
    }
