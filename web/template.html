@@ -77,7 +77,7 @@ tr.ed{cursor:pointer}tr.nt.add td{color:#8a94a3;font-size:13px;padding-top:3px;p
 dialog .bt{display:flex;gap:8px;justify-content:flex-end}
 dialog button.no{background:#e9edf2;color:var(--ink)}
 #st{margin:10px 0 0;font-size:13px;color:var(--mute)}
-@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:13px}td,th{padding:5px .3em}th{width:1%}th:nth-child(3){width:auto}tr.pw td{font-size:14px}tr.nt td{font-size:min(14px,3.05vw)}}
+@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:12.5px}td,th{padding:5px .22em}td.nm{white-space:nowrap}td.d{letter-spacing:-.02em}th{width:1%}th:nth-child(3){width:auto}tr.pw td{font-size:14px}tr.nt td{font-size:min(14px,3.05vw)}}
 </style>
 </head>
 <body>
@@ -238,7 +238,7 @@ function search(q){
    h+=`<tr class="pw"><td colspan="6">${y}年　<span>${c} 筆</span></td></tr>`}
   h+=rowHtml(x);
  }
- $("tb").innerHTML=all.length?h:`<tr><td colspan="6" class="empty">找不到「${esc($("q").value.trim())}」</td></tr>`;
+ $("tb").innerHTML=all.length?h:`<tr><td colspan="6" class="empty">找不到「${esc($("q").value.trim())}」</td></tr>`;fitNames();
 }
 // Date column / text column of a note. One-cell notes that start with a date (Roadshow) are split; a long date breaks after "-".
 function noteCols(n){
@@ -283,8 +283,20 @@ function render(){
  if(liveOk)h+=`<tr class="nt ed add" data-newnote="1"><td colspan="6">＋ 新增備註（Fence / Roadshow / Quad）</td></tr>`;
  h+=rows.map(rowHtml).join("");
  if(!rows.length)h+=`<tr><td colspan="6" class="empty">這段期間沒有特價</td></tr>`;
- $("tb").innerHTML=h;
+  $("tb").innerHTML=h;fitNames();
 }
+// 手機版：品名不換行；放不下的那格自己縮小字（最小 9px）。電腦版不動。
+const phone=matchMedia("(max-width:600px)");
+function fitNames(){
+ const cells=[...$("tb").querySelectorAll("td.nm")];cells.forEach(td=>td.style.fontSize="");
+ if(!phone.matches||!cells.length)return;
+ const tbl=$("tb").closest("table"),W=tbl.parentElement.clientWidth;if(tbl.offsetWidth<=W)return;
+ const avail=cells[0].clientWidth-(tbl.offsetWidth-W),r=document.createRange();
+ for(const td of cells){const cs=getComputedStyle(td),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
+  r.selectNodeContents(td);const w=r.getBoundingClientRect().width,room=avail-pad;
+  if(w>room)td.style.fontSize=Math.max(9,Math.floor(parseFloat(cs.fontSize)*room/w*10)/10)+"px"}
+}
+let fitT;addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeout(fitNames,150)});
 function status(t){$("st").textContent=t}
 
 $("fy").addEventListener("change",()=>{fillPick();render()});
