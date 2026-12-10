@@ -11,7 +11,7 @@
  *   (B, I, P, W): blue #0070c0 = MVM (DM 特價), purple #7030a0 = IRC (臨時特價).
  *
  * GET ?action=add&start=2026-12-21&end=2027-01-03&item=994049&type=MVM|IRC
- *      &pw=密碼 [&off=160][&reg=799][&limit=2]&callback=fn
+ *      &pw=密碼 [&off=160][&reg=799][&limit=2][&special=1&sale=3799][&weekday=1][&name=首次特價的品名]&callback=fn
  *   → fn({ ok: true, sheet, row, entry }) or fn({ ok: false, error })
  *   Adds one row to the matching FY sheet, in the first block (B–G), at the
  *   right place of its Px section. 品名, 限購 and 原價 come from the item's latest row,
@@ -49,6 +49,7 @@ function doGet(e) {
     result = p.action === 'add' ? addSpecial_(p)
       : p.action === 'paid' ? setPaid_(p)
       : p.action === 'note' ? editNote_(p)
+      : p.action === 'promo' ? editPromo_(p)
       : readSheets_();
   } catch (err) {
     result = { ok: false, error: String(err && err.message || err) };
@@ -106,19 +107,28 @@ function pwOk_(p) { return sha256Hex_(String(p.pw || '').trim()) === PW_SHA256; 
 
 function addSpecial_(p) {
   if (!pwOk_(p)) return { ok: false, error: '密碼錯誤' };
-  var start = parseDay_(p.start), end = parseDay_(p.end);
+  var weekday = p.weekday === '1', special = p.special === '1';
+  var start = parseDay_(p.start), end = weekday ? start : parseDay_(p.end);
   var item = String(p.item || '').trim();
   var type = String(p.type || '').toUpperCase();
   if (!start || !end || end < start || !/^\d+$/.test(item) || !COLOR[type]) {
     return { ok: false, error: '請輸入日期 & item' };
   }
-  var offTxt = String(p.off || '').trim().replace(/^-\s*/, '');
-  var off = /^\d+$/.test(offTxt) ? Number(offTxt) : null;
-  var regIn = /^\d+$/.test(String(p.reg || '').trim()) ? Number(p.reg) : null;
+  var off = num_(p.off), regIn = num_(p.reg), saleIn = num_(p.sale);
   var limIn = /^[1-9]\d*$/.test(String(p.limit || '').trim()) ? '限' + Number(p.limit) : null;
 
-  var info = latestInfo_(item);
-  if (!info) return { ok: false, error: '請輸入日期 & item' };
+  // 品名 / 限購 / 原價 come from the item's row whose date is closest to this one.
+  var info = latestInfo_(item, +start);
+  if (!info) {
+    // First special for this item: the name is typed once, then found by item from then on.
+    var nm = oneLine_(p.name);
+    if (!nm) return { ok: false, error: '找不到 item ' + item, notFound: true };
+    if (nameWidth_(nm) > 7) return { ok: false, error: '品名限七個中文字內' };
+    if (special ? saleIn == null : (off == null || regIn == null)) {
+      return { ok: false, error: special ? '首次特價請輸入特價' : '首次特價請輸入折扣及原價' };
+    }
+    info = { name: nm, limit: '', reg: null, off: null, special: false, sale: null };
+  }
   var limit = limIn || info.limit || '';
 
   var fy = fiscalYear_(start);
@@ -126,25 +136,30 @@ function addSpecial_(p) {
   var sh = ss.getSheetByName('FY' + fy + ' MVM');
   if (!sh) return { ok: false, error: '找不到 FY' + fy + ' MVM 分頁' };
 
+  // 專案價 (chosen, or carried over when 折扣 is blank): typed 特價, else the last 專案價 price.
+  var reg = regIn != null ? regIn : info.reg;
+  var label, sale = '';
+  if (special || (off == null && info.special)) {
+    label = info.name + ' 專案價';
+    sale = saleIn != null ? saleIn : (info.special && info.sale != null ? info.sale : '');
+    if (sale === '') return { ok: false, error: '請輸入專案價的特價' };
+    if (regIn == null) reg = null;
+  } else {
+    if (off == null) off = info.off;
+    label = off != null ? info.name + ' -' + off : info.name;
+    if (off != null && reg != null) sale = reg - off;
+  }
+  var dateText = weekday ? '平日限定'
+    : (start.getMonth() + 1) + '/' + start.getDate() + '-' + (end.getMonth() + 1) + '/' + end.getDate();
+
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
+  var row;
   try {
-    // Blank 折價 / 原價: carry over the item's latest row (its discount, or 專案價 and its price).
-    var reg = regIn != null ? regIn : info.reg;
-    var label, sale = '';
-    if (off == null && info.special) {
-      label = info.name + ' 專案價';
-      sale = info.sale != null ? info.sale : '';
-      if (regIn == null) reg = null;
-    } else {
-      if (off == null) off = info.off;
-      label = off != null ? info.name + ' -' + off : info.name;
-      if (off != null && reg != null) sale = reg - off;
-    }
-    var dateText = (start.getMonth() + 1) + '/' + start.getDate() + '-' + (end.getMonth() + 1) + '/' + end.getDate();
-
     var period = Math.floor((start - fyStart_(fy)) / 864e5 / 28) + 1;
-    var row = insertRowFor_(sh, period, fy, { start: +start, end: +end, rank: type === 'MVM' ? 0 : 1 });
+    var rank = type === 'MVM' ? 0 : 1;
+    // 平日限定 has no dates: it goes after the dated specials of its period.
+    row = insertRowFor_(sh, period, fy, weekday ? { start: Infinity, end: Infinity, rank: rank } : { start: +start, end: +end, rank: rank });
     var tgt = sh.getRange(row, 2, 1, 6);
     // Copy the cell format of a neighbouring promotion row (below first, else above).
     [row + 1, row - 1].some(function (r) {
@@ -154,14 +169,7 @@ function addSpecial_(p) {
     });
     tgt.setValues([[dateText, Number(item), label, limit, reg == null ? '' : reg, sale]]);
     sh.getRange(row, 2).setFontColor(COLOR[type]);
-    var cut = label.indexOf(' -');
-    if (cut < 0) cut = label.indexOf(' 專案價');
-    var rich = SpreadsheetApp.newRichTextValue().setText(label);
-    if (cut >= 0) {
-      rich.setTextStyle(cut + 1, label.length,
-        SpreadsheetApp.newTextStyle().setForegroundColor('#ff0000').build());
-    }
-    sh.getRange(row, 4).setRichTextValue(rich.build());
+    setLabel_(sh, row, 2, label);
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
@@ -173,12 +181,79 @@ function addSpecial_(p) {
   };
 }
 
+/** 品名 cell (third column of the block) with the discount part in red, as in the sheet. */
+function setLabel_(sh, row, col, label) {
+  var m = /-\s*\d+|-?\s*專案價/.exec(label);
+  var rich = SpreadsheetApp.newRichTextValue().setText(label);
+  if (m) rich.setTextStyle(m.index, label.length, SpreadsheetApp.newTextStyle().setForegroundColor('#ff0000').build());
+  sh.getRange(row, col + 2).setRichTextValue(rich.build());
+}
+
+/** Name part of a 品名 cell, without the discount / 專案價. */
+function namePart_(lbl) {
+  return String(lbl || '').replace(/\s*-?\s*專案價.*$/, '').replace(/\s*-\s*\d+.*$/, '').replace(/\s*-\s*$/, '').trim();
+}
+
+/** Width in Chinese characters: letters, digits and symbols count half. */
+function nameWidth_(s) {
+  var w = 0;
+  for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) < 256 ? 0.5 : 1;
+  return w;
+}
+
+function num_(x) {
+  var t = String(x == null ? '' : x).trim().replace(/^-\s*/, '').replace(/,/g, '');
+  return /^\d+$/.test(t) ? Number(t) : null;
+}
+
+// ---------- 修改品名 / 刪除特價 ----------
+
+/**
+ * GET ?action=promo&op=rename|delete&fy=27&locs=[[row,col,"date|item|品名"],…][&name=…]&pw=…
+ * rename keeps the discount part (-200, 專案價) and changes only the name; every copy is changed.
+ */
+function editPromo_(p) {
+  if (!pwOk_(p)) return { ok: false, error: '密碼錯誤' };
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('FY' + Number(p.fy) + ' MVM');
+  var locs;
+  try { locs = JSON.parse(p.locs || '[]'); } catch (err) { locs = []; }
+  if (!sh || !locs.length) return { ok: false, error: '找不到這筆特價' };
+  var op = String(p.op || ''), nm = oneLine_(p.name);
+  if (op === 'rename' && !nm) return { ok: false, error: '請輸入品名' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    for (var i = 0; i < locs.length; i++) {
+      var got = sh.getRange(locs[i][0], locs[i][1], 1, 3).getDisplayValues()[0].map(squash_).join('|');
+      if (got !== String(locs[i][2]).split('|').map(squash_).join('|')) {
+        return { ok: false, error: '試算表已變動，請重新整理後再試' };
+      }
+    }
+    locs.sort(function (a, b) { return b[0] - a[0]; });
+    if (op === 'delete') {
+      locs.forEach(function (L) { sh.getRange(L[0], L[1], 1, 7).deleteCells(SpreadsheetApp.Dimension.ROWS); });
+    } else if (op === 'rename') {
+      locs.forEach(function (L) {
+        var old = String(L[2]).split('|').slice(2).join('|').trim(), name = namePart_(old);
+        var rest = old.slice(old.indexOf(name) + name.length); // " -200", "-330", " 專案價", …
+        setLabel_(sh, L[0], L[1], nm + rest);
+      });
+    } else {
+      return { ok: false, error: '不支援的動作' };
+    }
+    done_();
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, sheet: sh.getName() };
+}
+
 /**
  * Latest row for this item across all FY MVM sheets: name (without discount),
  * limit, and the latest regular price that is filled in. Blocks run left to
  * right in time (B, I, P, W), then top to bottom.
  */
-function latestInfo_(item) {
+function latestInfo_(item, near) {
   var hits = [];
   mvmSheets_().forEach(function (sh) {
     var fy = Number(sh.getName().match(/^FY(\d+)/)[1]);
@@ -188,11 +263,10 @@ function latestInfo_(item) {
         var c = DATE_COLS[i];
         if (String(v[r][c + 1] || '').trim() !== item) continue;
         var lbl = String(v[r][c + 2] || '').trim();
-        var name = lbl.replace(/\s*-?\s*專案價.*$/, '').replace(/\s*-\s*\d+.*$/, '').replace(/\s*-\s*$/, '').trim();
         var reg = Number(String(v[r][c + 4] || '').replace(/,/g, ''));
         var sale = Number(String(v[r][c + 5] || '').replace(/,/g, ''));
         var m = lbl.match(/-\s*(\d+)/);
-        hits.push({ rank: fy * 1e6 + i * 1e4 + r, name: name || lbl,
+        hits.push({ rank: fy * 1e6 + i * 1e4 + r, start: rowKey_(v[r][c], '', fy).start, name: namePart_(lbl) || lbl,
                     limit: String(v[r][c + 3] || '').trim(), reg: reg > 0 ? reg : null,
                     off: m ? Number(m[1]) : null, special: /專案價/.test(lbl),
                     sale: sale > 0 ? sale : null });
@@ -200,7 +274,9 @@ function latestInfo_(item) {
     }
   });
   if (!hits.length) return null;
-  hits.sort(function (a, b) { return b.rank - a.rank; });
+  // The row whose start date is closest to the new special wins (rows without a date last), then the later row.
+  var dist = function (h) { return near == null || !isFinite(h.start) ? Infinity : Math.abs(h.start - near); };
+  hits.sort(function (a, b) { return (dist(a) - dist(b)) || (b.rank - a.rank); });
   var reg = null;
   for (var k = 0; k < hits.length && reg == null; k++) reg = hits[k].reg;
   var h = hits[0];

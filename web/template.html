@@ -50,10 +50,14 @@ tr.nt td.d{font-size:inherit;white-space:pre}
 #add select,#add input{height:32px;min-height:0;font-size:14px;border:1px solid #c5ccd6;border-radius:4px;background-color:#fff;color:var(--ink);font-weight:400}
 #add select{padding:2px 18px 2px 5px;background-position:calc(100% - 10px) 13px,calc(100% - 5px) 13px}
 #add input{padding:2px 6px;flex:none;max-width:none;flex-basis:auto}
-#add .y{width:62px}#add .m,#add .d2{width:46px}
+#add .y{width:62px}#add .m,#add .d2{width:44px}
 #add .it{width:76px}#add .n{width:54px}#add .lm{width:44px;padding:2px 4px}
 #add .neg{display:inline-flex;align-items:center;color:var(--red);font-weight:700;gap:1px}#add .neg input{color:var(--red)}
 #add .ty{width:62px;font-weight:700}
+#add .neg i{font-style:normal}#add .neg.sp i{display:none}
+#add select.sp{width:88px;font-size:12.5px;color:#9aa3ad;padding:2px 14px 2px 4px;background-position:calc(100% - 8px) 13px,calc(100% - 3px) 13px}#add select.sp.on{color:var(--red);font-weight:500;letter-spacing:-.02em}
+#add select:disabled{background-color:#f1f3f6;color:#b8bfc8}
+body.edit td.i,body.edit td.nm{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer}
 #add .ty.mvm{color:#0070c0}#add .ty.irc{color:#7030a0}#add .ty.note{color:#38761d}
 #add button.no{background:#e9edf2;color:var(--ink)}
 #add button,dialog button{font:inherit;font-weight:700;padding:4px 18px;border:0;border-radius:4px;background:var(--red);color:#fff;cursor:pointer}
@@ -89,12 +93,12 @@ dialog button.no{background:#e9edf2;color:var(--ink)}
 </header>
 <main>
  <form id="add" autocomplete="off" novalidate>
-  <div class="g"><label>起</label><select class="y" id="sy"></select><select class="m" id="sm"></select><select class="d2" id="sd"></select><button type="submit" id="ab">新增</button></div>
-  <div class="g"><label>迄</label><select class="y" id="ey"></select><select class="m" id="em"></select><select class="d2" id="ed"></select><button type="button" class="no" id="ac">清空</button></div>
+  <div class="g"><label>起</label><select class="y" id="sy"></select><select class="m" id="sm"></select><select class="d2" id="sd"></select><select class="sp" id="asp" aria-label="專案價"><option value="">專案價</option><option value="1">✔專案價</option></select><button type="submit" id="ab">新增</button></div>
+  <div class="g"><label>迄</label><select class="y" id="ey"></select><select class="m" id="em"></select><select class="d2" id="ed"></select><select class="sp" id="awd" aria-label="平日限定"><option value="">平日限定</option><option value="1">✔平日限定</option></select><button type="button" class="no" id="ac">清空</button></div>
   <div class="g"><input class="it" id="ai" inputmode="numeric" placeholder="item" aria-label="item">
    <select class="ty mvm" id="at" aria-label="類型"><option value="MVM">MVM</option><option value="IRC">IRC</option><option value="NOTE">備註</option></select>
    <input class="nl" id="n1" placeholder="第一行" aria-label="備註第一行" hidden><input class="nl" id="n2" placeholder="第二行" aria-label="備註第二行" hidden>
-   <span class="neg">-<input class="n" id="ao" inputmode="numeric" placeholder="折扣" aria-label="折扣"></span>
+   <span class="neg"><i>-</i><input class="n" id="ao" inputmode="numeric" placeholder="折扣" aria-label="折扣"></span>
    <input class="n" id="ar" inputmode="numeric" placeholder="原價" aria-label="原價">
    <input class="lm" id="al" inputmode="numeric" placeholder="限購" aria-label="限購數量"></div>
  </form>
@@ -153,7 +157,7 @@ function noteDates(t,fy){
 
 function parse(sheet,fy){
  const rows=sheet.values||[],colors=sheet.colors||{};
- const promos=[],heads=[],notes=[],seen=new Set();
+ const promos=[],heads=[],notes=[],seen=new Map();
  for(const c of BLOCKS){
   let p=null,skipped=-9,dupLoc=null;
   rows.forEach((row,ri)=>{
@@ -163,8 +167,8 @@ function parse(sheet,fy){
    if(pm){p=+pm[1];const wa=+pm[2],wb=pm[3]?+pm[3]:wa;
     if(!heads.some(h=>h.label===a))heads.push({label:a,p,range:pwRange(fy,p,wa,wb),paid:b.replace(/^付費\s*/,"").trim()});return}
    if(/^\d+$/.test(b)){
-    const key=a+"|"+b+"|"+g(2);if(seen.has(key))return;seen.add(key);
-    promos.push({col:c,date:a,color:dateColor(colors[ri+","+c]),item:b,label:g(2),limit:g(3),reg:g(4),sale:g(5),p,range:parseDates(a,fy),row:ri});
+    const key=a+"|"+b+"|"+g(2),loc=[ri+1,c+1,key];if(seen.has(key)){seen.get(key).locs.push(loc);return}
+    const x={fy,idx:promos.length,locs:[loc],col:c,date:a,color:dateColor(colors[ri+","+c]),item:b,label:g(2),limit:g(3),reg:g(4),sale:g(5),p,range:parseDates(a,fy),row:ri};seen.set(key,x);promos.push(x);
    }else{
     const text=[a,b].filter(Boolean).join(" ").replace(/\s+/g," ");
     const last=notes[notes.length-1];let range=noteDates(text,fy);if(range&&(range[1]<range[0]||range[1]-range[0]>120*864e5))range=[range[0],range[0]];
@@ -217,7 +221,7 @@ function fillPick(keep){
  $("pick").value=opts.some(o=>o.v===keep)?keep:(now||opts[0]).v;
 }
 const norm=s=>String(s??"").toLowerCase().replace(/\s+/g,"");
-const rowHtml=x=>`<tr><td class="d"${x.color?` style="color:${x.color}"`:""}>${esc(x.date)}</td><td class="i">${esc(x.item)}</td><td>${labelHtml(x.label)}</td><td class="d">${esc(x.limit)}</td><td class="n">${esc(x.reg)}</td><td class="n s">${esc(x.sale)}</td></tr>`;
+const rowHtml=x=>`<tr><td class="d"${x.color?` style="color:${x.color}"`:""}>${esc(x.date)}</td><td class="i" data-fy="${x.fy}" data-pi="${x.idx}">${esc(x.item)}</td><td class="nm" data-fy="${x.fy}" data-pi="${x.idx}">${labelHtml(x.label)}</td><td class="d">${esc(x.limit)}</td><td class="n">${esc(x.reg)}</td><td class="n s">${esc(x.sale)}</td></tr>`;
 function search(q){
  // Group by calendar year of the promotion's start date (not fiscal year).
  const all=[];
@@ -364,7 +368,7 @@ function ask(msg,preview,okText,opt){
   f.hidden=!fields.length;
   w.hidden=!usePw;w.value=usePw?opt.pw:"";
   $("dd").hidden=!opt.del;
-  $("dy").textContent=okText||"確定";$("dn").hidden=!okText;
+  $("dy").textContent=okText||"確定";$("dn").textContent=opt.no||"取消";$("dn").hidden=!okText;
   const out=del=>usePw||fields.length?{pw:w.value.trim(),f:Object.fromEntries(fields.map(x=>[x.id,$("f_"+x.id).value.trim()])),del}:true;
   const close=v=>{$("dy").onclick=$("dn").onclick=$("dd").onclick=dlg.onkeydown=dlg.oncancel=null;dlg.close?dlg.close():dlg.removeAttribute("open");res(v)};
   $("dy").onclick=()=>close(out(false));$("dn").onclick=()=>close(false);$("dd").onclick=()=>close(out(true));
@@ -401,21 +405,33 @@ function readDate(y,m,d){
  const Y=+$(y).value,M=+$(m).value,D=+$(d).value;if(!Y||!M||!D)return null;
  const t=mkDate(Y,M,D);return t.getMonth()===M-1?t:null;
 }
-// Same rules as the Apps Script: latest row of the item gives 品名, 限購, 原價 (and the discount if left blank).
-function itemInfo(item){
+// Same rules as the Apps Script: the item's row whose date is closest to `near` gives 品名, 限購, 原價
+// (and the discount if left blank); rows without a date come last, then the later row wins.
+const namePart=lbl=>String(lbl||"").trim().replace(/\s*-?\s*專案價.*$/,"").replace(/\s*-\s*\d+.*$/,"").replace(/\s*-\s*$/,"").trim();
+function itemInfo(item,near){
  const hits=[];
  for(const fy of fys())for(const x of (data[fy]?.promos||[]))if(x.item===item)hits.push({x,rank:fy*1e6+BLOCKS.indexOf(x.col)*1e4+x.row});
  if(!hits.length)return null;
- hits.sort((a,b)=>b.rank-a.rank);
+ const dist=h=>near&&h.x.range?Math.abs(h.x.range[0]-near):Infinity;
+ hits.sort((a,b)=>(dist(a)-dist(b))||b.rank-a.rank);
  const h=hits[0].x,lbl=h.label.trim();
- const name=lbl.replace(/\s*-?\s*專案價.*$/,"").replace(/\s*-\s*\d+.*$/,"").replace(/\s*-\s*$/,"").trim()||lbl;
+ const name=namePart(lbl)||lbl;
  const num=s=>{const n=+String(s||"").replace(/,/g,"");return n>0?n:null};
  const reg=hits.map(k=>num(k.x.reg)).find(v=>v!=null)??null;
  const m=/-\s*(\d+)/.exec(lbl);
  return {name,limit:h.limit,reg,off:m?+m[1]:null,special:/專案價/.test(lbl),sale:num(h.sale)};
 }
+// Width in Chinese characters: letters, digits and symbols count half.
+const nameWidth=t=>[...t].reduce((w,c)=>w+(c.charCodeAt(0)<256?.5:1),0);
 const posInt=s=>/^\d+$/.test(String(s).trim())?+String(s).trim():null;
-$("ac").addEventListener("click",()=>{$("add").reset();$("at").className="ty mvm";noteMode()});
+function flagMode(){
+ const sp=$("asp").value==="1",wd=$("awd").value==="1";
+ $("asp").classList.toggle("on",sp);$("awd").classList.toggle("on",wd);
+ $("ao").parentNode.classList.toggle("sp",sp);$("ao").placeholder=sp?"特價":"折扣";$("ao").setAttribute("aria-label",sp?"特價":"折扣");
+ for(const id of ["ey","em","ed"])$(id).disabled=wd;
+}
+$("asp").addEventListener("change",flagMode);$("awd").addEventListener("change",flagMode);
+$("ac").addEventListener("click",()=>{$("add").reset();$("at").className="ty mvm";noteMode();flagMode()});
 function noteMode(){const on=$("at").value==="NOTE";
  for(const id of ["ai","ar","al"])$(id).hidden=on;$("ao").parentNode.hidden=on;$("n1").hidden=$("n2").hidden=!on}
 $("at").addEventListener("change",e=>{e.target.className="ty "+e.target.value.toLowerCase();noteMode()});
@@ -431,19 +447,39 @@ $("add").addEventListener("submit",async e=>{
   if(await send({action:"note",op:"add",start:ymd(s),end:ymd(en),l1,l2},r.pw,"已新增備註")){$("n1").value=$("n2").value="";$("n1").focus()}
   return;
  }
- const info=/^\d+$/.test(item)?itemInfo(item):null;
- const offIn=$("ao").value.trim().replace(/^-\s*/,""),regIn=$("ar").value.trim(),limIn=$("al").value.trim().replace(/^限\s*/,"");
- if(!s||!en||en<s||!info||(offIn&&posInt(offIn)==null)||(regIn&&posInt(regIn)==null)||(limIn&&!posInt(limIn))){await ask("請輸入日期 & item");return}
+ const sp=$("asp").value==="1",wd=$("awd").value==="1";
+ const en2=wd?s:en;
+ const amtIn=$("ao").value.trim().replace(/^-\s*/,""),regIn=$("ar").value.trim(),limIn=$("al").value.trim().replace(/^限\s*/,"");
+ const offIn=sp?"":amtIn,saleIn=sp?amtIn:"";
+ if(!s||!en2||en2<s||!/^\d+$/.test(item)||(amtIn&&posInt(amtIn)==null)||(regIn&&posInt(regIn)==null)||(limIn&&!posInt(limIn))){await ask("請輸入日期 & item");return}
+ let info=itemInfo(item,s),newName="",pw;
+ const date=wd?"平日限定":`${s.getMonth()+1}/${s.getDate()}-${en2.getMonth()+1}/${en2.getDate()}`;
+ const color=type==="IRC"?"#7030a0":"#0070c0";
+ if(!info){
+  // First special for this item: ask for its name once.
+  if(sp?!saleIn:(!offIn||!regIn)){await ask(sp?"首次特價請輸入特價":"首次特價請輸入折扣及原價");return}
+  let f=[{id:"name",ph:"中文限七個字內"}],pw0;
+  for(;;){
+   const r=await askPw(`找不到 item ${item}，是首次特價嗎？`,"","新增",{fields:f,pw:pw0});if(!r)return;
+   f=[{id:"name",ph:"中文限七個字內",v:r.f.name}];pw0=r.pw;
+   if(!r.f.name){await ask("請輸入品名");continue}
+   if(nameWidth(r.f.name)>7){await ask("品名限七個中文字內（英數字算半個）");continue}
+   newName=r.f.name;pw=r.pw;break;
+  }
+  info={name:newName,limit:"",reg:null,off:null,special:false,sale:null};
+ }
  let off=posInt(offIn),reg=posInt(regIn)??info.reg,label,sale="";
- if(off==null&&info.special){label=info.name+" 專案價";sale=info.sale??"";if(posInt(regIn)==null)reg=null}
+ if(sp||(off==null&&info.special)){label=info.name+" 專案價";sale=posInt(saleIn)??(info.special?info.sale??"":"");if(posInt(regIn)==null)reg=null;
+  if(sale===""){await ask("請輸入專案價的特價");return}}
  else{if(off==null)off=info.off;label=off!=null?`${info.name} -${off}`:info.name;if(off!=null&&reg!=null)sale=reg-off}
  const limit=limIn?"限"+posInt(limIn):info.limit;
- const date=`${s.getMonth()+1}/${s.getDate()}-${en.getMonth()+1}/${en.getDate()}`;
- const color=type==="IRC"?"#7030a0":"#0070c0";
- const pv=`<span style="color:${color};font-weight:700">${esc(date)}</span>　${esc(type)}<br>${esc(item)}　${labelHtml(label)}　${esc(limit)}<br>原價 ${esc(reg??"—")}　特價 <b style="color:var(--red)">${esc(sale||"—")}</b>`;
- const ans=await askPw("請輸入密碼",pv,"新增");if(!ans)return;const pw=ans.pw;
+ if(!newName){
+  const pv=`<span style="color:${color};font-weight:700">${esc(date)}</span>　${esc(type)}<br>${esc(item)}　${labelHtml(label)}　${esc(limit)}<br>原價 ${esc(reg??"—")}　特價 <b style="color:var(--red)">${esc(sale||"—")}</b>`;
+  const ans=await askPw("請輸入密碼",pv,"新增");if(!ans)return;pw=ans.pw;
+ }
  const btn=$("ab");btn.disabled=true;btn.textContent="新增中…";
- const r=await jsonp({action:"add",start:ymd(s),end:ymd(en),item,type,off:offIn,reg:regIn,limit:limIn,pw},30000);
+ const r=await jsonp({action:"add",start:ymd(s),end:ymd(en2),item,type,off:offIn,reg:regIn,limit:limIn,
+  special:sp?"1":"",sale:saleIn,weekday:wd?"1":"",name:newName,pw},30000);
  btn.disabled=false;btn.textContent="新增";
  if(r&&r.ok){
   addPw=pw;$("ai").value=$("ao").value=$("ar").value=$("al").value="";$("ai").focus();
@@ -451,6 +487,32 @@ $("add").addEventListener("submit",async e=>{
   loadLive();
  }else{if(r&&r.error==="密碼錯誤")addPw="";await ask(r&&r.error?r.error:"新增失敗，請稍後再試（無法連到試算表）")}
 });
+async function promoAction(td){
+ const fy=+td.dataset.fy,x=data[fy]?.promos[+td.dataset.pi];if(!x)return;
+ const locs=JSON.stringify(x.locs);
+ if(td.classList.contains("i")){
+  if(!await ask(`請問要刪除 ${x.date} ${x.item} 特價嗎？`,labelHtml(x.label),"是",{no:"否"}))return;
+  const r=await askPw("確認刪除？","","是",{no:"否"});if(!r)return;
+  await send({action:"promo",op:"delete",fy,locs},r.pw,"已刪除");
+ }else{
+  const cur=namePart(x.label),rest=x.label.trim().slice(cur.length);
+  const r=await askPw("修改品名",`${esc(x.date)}　${esc(x.item)}<br>目前：${labelHtml(x.label)}<br><small style="color:#6b7785">折扣「${esc(rest.trim()||"無")}」不變</small>`,"儲存",{fields:[{id:"name",ph:"中文限七個字內",v:cur}]});
+  if(!r)return;
+  if(!r.f.name){await ask("請輸入品名");return}
+  if(r.f.name===cur)return;
+  await send({action:"promo",op:"rename",fy,locs,name:r.f.name},r.pw,"已修改品名");
+ }
+}
+// Double-click, or hold about half a second on a phone.
+$("tb").addEventListener("dblclick",e=>{if(!liveOk)return;const td=e.target.closest("td.i,td.nm");if(td){e.preventDefault();promoAction(td)}});
+{let timer=null,x0=0,y0=0;
+ const stop=()=>{clearTimeout(timer);timer=null};
+ $("tb").addEventListener("pointerdown",e=>{if(!liveOk||e.pointerType==="mouse")return;const td=e.target.closest("td.i,td.nm");if(!td)return;
+  x0=e.clientX;y0=e.clientY;stop();timer=setTimeout(()=>{timer=null;promoAction(td)},550)});
+ $("tb").addEventListener("pointermove",e=>{if(timer&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
+ for(const t of ["pointerup","pointercancel","pointerleave"])$("tb").addEventListener(t,stop);
+ $("tb").addEventListener("contextmenu",e=>{if(liveOk&&e.target.closest("td.i,td.nm"))e.preventDefault()});
+}
 $("tb").addEventListener("click",async e=>{
  if(!liveOk)return;const tr=e.target.closest("tr.ed");if(!tr)return;
  const fy=+$("fy").value,d=data[fy];if(!d)return;
@@ -484,7 +546,7 @@ $("tb").addEventListener("click",async e=>{
  await send({action:"note",op:"edit",fy,locs,date:r.f.date,l1:r.f.l1,l2:r.f.l2},r.pw,"已更新備註");
 });
 if(liveOk){
- fillDate("sy","sm","sd");fillDate("ey","em","ed");$("add").classList.add("on");
+ fillDate("sy","sm","sd");fillDate("ey","em","ed");$("add").classList.add("on");document.body.classList.add("edit");
  // Start after the page has loaded, so the browser does not keep "loading" while Apps Script answers.
  if(document.readyState==="complete")loadLive();else addEventListener("load",()=>loadLive());
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadLive()});
