@@ -405,15 +405,13 @@ function readDate(y,m,d){
  const Y=+$(y).value,M=+$(m).value,D=+$(d).value;if(!Y||!M||!D)return null;
  const t=mkDate(Y,M,D);return t.getMonth()===M-1?t:null;
 }
-// Same rules as the Apps Script: the item's row whose date is closest to `near` gives 品名, 限購, 原價
-// (and the discount if left blank); rows without a date come last, then the later row wins.
+// Same rules as the Apps Script: the item's latest row gives 品名, 限購, 原價 (and the discount if left blank).
 const namePart=lbl=>String(lbl||"").trim().replace(/\s*-?\s*專案價.*$/,"").replace(/\s*-\s*\d+.*$/,"").replace(/\s*-\s*$/,"").trim();
-function itemInfo(item,near){
+function itemInfo(item){
  const hits=[];
  for(const fy of fys())for(const x of (data[fy]?.promos||[]))if(x.item===item)hits.push({x,rank:fy*1e6+BLOCKS.indexOf(x.col)*1e4+x.row});
  if(!hits.length)return null;
- const dist=h=>near&&h.x.range?Math.abs(h.x.range[0]-near):Infinity;
- hits.sort((a,b)=>(dist(a)-dist(b))||b.rank-a.rank);
+ hits.sort((a,b)=>b.rank-a.rank);
  const h=hits[0].x,lbl=h.label.trim();
  const name=namePart(lbl)||lbl;
  const num=s=>{const n=+String(s||"").replace(/,/g,"");return n>0?n:null};
@@ -452,7 +450,7 @@ $("add").addEventListener("submit",async e=>{
  const amtIn=$("ao").value.trim().replace(/^-\s*/,""),regIn=$("ar").value.trim(),limIn=$("al").value.trim().replace(/^限\s*/,"");
  const offIn=sp?"":amtIn,saleIn=sp?amtIn:"";
  if(!s||!en2||en2<s||!/^\d+$/.test(item)||(amtIn&&posInt(amtIn)==null)||(regIn&&posInt(regIn)==null)||(limIn&&!posInt(limIn))){await ask("請輸入日期 & item");return}
- let info=itemInfo(item,s),newName="",pw;
+ let info=itemInfo(item),newName="",pw;
  const date=wd?"平日限定":`${s.getMonth()+1}/${s.getDate()}-${en2.getMonth()+1}/${en2.getDate()}`;
  const color=type==="IRC"?"#7030a0":"#0070c0";
  if(!info){

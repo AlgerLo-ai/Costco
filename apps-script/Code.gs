@@ -117,8 +117,8 @@ function addSpecial_(p) {
   var off = num_(p.off), regIn = num_(p.reg), saleIn = num_(p.sale);
   var limIn = /^[1-9]\d*$/.test(String(p.limit || '').trim()) ? '限' + Number(p.limit) : null;
 
-  // 品名 / 限購 / 原價 come from the item's row whose date is closest to this one.
-  var info = latestInfo_(item, +start);
+  // 品名 / 限購 / 原價 come from the item's latest row.
+  var info = latestInfo_(item);
   if (!info) {
     // First special for this item: the name is typed once, then found by item from then on.
     var nm = oneLine_(p.name);
@@ -253,7 +253,7 @@ function editPromo_(p) {
  * limit, and the latest regular price that is filled in. Blocks run left to
  * right in time (B, I, P, W), then top to bottom.
  */
-function latestInfo_(item, near) {
+function latestInfo_(item) {
   var hits = [];
   mvmSheets_().forEach(function (sh) {
     var fy = Number(sh.getName().match(/^FY(\d+)/)[1]);
@@ -266,7 +266,7 @@ function latestInfo_(item, near) {
         var reg = Number(String(v[r][c + 4] || '').replace(/,/g, ''));
         var sale = Number(String(v[r][c + 5] || '').replace(/,/g, ''));
         var m = lbl.match(/-\s*(\d+)/);
-        hits.push({ rank: fy * 1e6 + i * 1e4 + r, start: rowKey_(v[r][c], '', fy).start, name: namePart_(lbl) || lbl,
+        hits.push({ rank: fy * 1e6 + i * 1e4 + r, name: namePart_(lbl) || lbl,
                     limit: String(v[r][c + 3] || '').trim(), reg: reg > 0 ? reg : null,
                     off: m ? Number(m[1]) : null, special: /專案價/.test(lbl),
                     sale: sale > 0 ? sale : null });
@@ -274,9 +274,8 @@ function latestInfo_(item, near) {
     }
   });
   if (!hits.length) return null;
-  // The row whose start date is closest to the new special wins (rows without a date last), then the later row.
-  var dist = function (h) { return near == null || !isFinite(h.start) ? Infinity : Math.abs(h.start - near); };
-  hits.sort(function (a, b) { return (dist(a) - dist(b)) || (b.rank - a.rank); });
+  // The item's latest row wins (latest FY, then blocks left to right, then top to bottom).
+  hits.sort(function (a, b) { return b.rank - a.rank; });
   var reg = null;
   for (var k = 0; k < hits.length && reg == null; k++) reg = hits[k].reg;
   var h = hits[0];
