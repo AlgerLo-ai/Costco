@@ -206,11 +206,35 @@ function num_(x) {
   return /^\d+$/.test(t) ? Number(t) : null;
 }
 
-// ---------- 修改品名 / 刪除特價 ----------
+// ---------- 修改 / 刪除特價 ----------
+
+/** Row values for an edited special: [date, item, 品名, 限購, 原價, 特價], all as typed (nothing carried over). */
+function promoRow_(p, fy) {
+  var weekday = p.weekday === '1', special = p.special === '1';
+  var start = parseDay_(p.start), end = weekday ? start : parseDay_(p.end);
+  var item = String(p.item || '').trim(), type = String(p.type || '').toUpperCase(), nm = oneLine_(p.name);
+  if (!start || !end || end < start || !/^\d+$/.test(item) || !COLOR[type] || !nm) return { error: '請輸入日期、item 及品名' };
+  if (fiscalYear_(start) !== fy) return { error: '日期換到另一個年度了，請刪除後重新新增' };
+  var off = num_(p.off), reg = num_(p.reg), sale = num_(p.sale);
+  var limit = /^[1-9]\d*$/.test(String(p.limit || '').trim()) ? '限' + Number(p.limit) : '';
+  var label;
+  if (special) {
+    if (sale == null) return { error: '請輸入專案價的特價' };
+    label = nm + ' 專案價';
+  } else {
+    label = off != null ? nm + ' -' + off : nm;
+    sale = off != null && reg != null ? reg - off : '';
+  }
+  var dateText = weekday ? '平日限定'
+    : (start.getMonth() + 1) + '/' + start.getDate() + '-' + (end.getMonth() + 1) + '/' + end.getDate();
+  return { type: type, values: [dateText, Number(item), label, limit, reg == null ? '' : reg, sale == null ? '' : sale] };
+}
 
 /**
- * GET ?action=promo&op=rename|delete&fy=27&locs=[[row,col,"date|item|品名"],…][&name=…]&pw=…
+ * GET ?action=promo&op=rename|delete|update&fy=27&locs=[[row,col,"date|item|品名"],…][&name=…]&pw=…
  * rename keeps the discount part (-200, 專案價) and changes only the name; every copy is changed.
+ * update rewrites the whole row in place (every copy) from the same fields as action=add plus name:
+ *   start, end, weekday, type, item, name, off | special+sale, reg, limit.
  */
 function editPromo_(p) {
   if (!pwOk_(p)) return { ok: false, error: '密碼錯誤' };
@@ -232,6 +256,14 @@ function editPromo_(p) {
     locs.sort(function (a, b) { return b[0] - a[0]; });
     if (op === 'delete') {
       locs.forEach(function (L) { sh.getRange(L[0], L[1], 1, 7).deleteCells(SpreadsheetApp.Dimension.ROWS); });
+    } else if (op === 'update') {
+      var u = promoRow_(p, Number(p.fy));
+      if (u.error) return { ok: false, error: u.error };
+      locs.forEach(function (L) {
+        sh.getRange(L[0], L[1], 1, 6).setValues([u.values]);
+        sh.getRange(L[0], L[1]).setFontColor(COLOR[u.type]);
+        setLabel_(sh, L[0], L[1], u.values[2]);
+      });
     } else if (op === 'rename') {
       locs.forEach(function (L) {
         var old = String(L[2]).split('|').slice(2).join('|').trim(), name = namePart_(old);

@@ -44,7 +44,7 @@ tr.nt td{color:var(--mute);font-size:15px;white-space:pre-line}
 tr.nt td.d{font-size:inherit;white-space:pre}
 .empty{padding:20px 8px;color:var(--mute)}
 #add{display:none;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:0 0 10px;padding:6px 8px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:4px}
-#add.on{display:flex}
+#add.on{display:flex}#add.editing{border-left-color:#e08a00;background:#fffaf0}
 #add .g{display:flex;align-items:center;gap:4px;flex:1 1 100%;flex-wrap:nowrap}
 #add label{font-size:13px;color:var(--mute);font-weight:500}
 #add select,#add input{height:32px;min-height:0;font-size:14px;border:1px solid #c5ccd6;border-radius:4px;background-color:#fff;color:var(--ink);font-weight:400}
@@ -101,6 +101,7 @@ dialog button.no{background:#e9edf2;color:var(--ink)}
    <span class="neg"><i>-</i><input class="n" id="ao" inputmode="numeric" placeholder="折扣" aria-label="折扣"></span>
    <input class="n" id="ar" inputmode="numeric" placeholder="原價" aria-label="原價">
    <input class="lm" id="al" inputmode="numeric" placeholder="限購" aria-label="限購數量"></div>
+  <div class="g" id="nmrow" hidden><label>品名</label><input class="nl" id="anm" placeholder="品名" aria-label="品名"></div>
  </form>
  <div class="scroll"><table>
   <thead><tr><th>日期</th><th>ITEM</th><th>品名</th><th>限購</th><th class="n">原價</th><th class="n">特價</th></tr></thead>
@@ -428,12 +429,58 @@ function flagMode(){
  for(const id of ["ey","em","ed"])$(id).disabled=wd;
 }
 $("asp").addEventListener("change",flagMode);$("awd").addEventListener("change",flagMode);
-$("ac").addEventListener("click",()=>{$("add").reset();$("at").className="ty mvm";noteMode();flagMode()});
+// ---------- 修改特價：the special is loaded into this form; 新增 becomes 更改 and 清空 becomes 取消 ----------
+let editing=null;
+const fyOf=d=>{const f=d.getFullYear()-2000+1;return d>=fyStart(f)?f:f-1};
+function setSel(id,v){const el=$(id);v=String(v);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}
+function setDate(pre,d){setSel(pre+"y",d.getFullYear());setSel(pre+"m",d.getMonth()+1);setSel(pre+"d",d.getDate())}
+function clearForm(){$("add").reset();$("at").className="ty mvm";noteMode();flagMode()}
+function startEdit(x){
+ const wd=x.date==="平日限定",sp=/專案價/.test(x.label);
+ const s=x.range?x.range[0]:(x.p?pOf(x.fy,x.p)[0]:today),en=x.range?x.range[1]:s;
+ clearForm();
+ setDate("s",s);setDate("e",en);
+ $("asp").value=sp?"1":"";$("awd").value=wd?"1":"";
+ const type=String(x.color||"").toLowerCase()==="#7030a0"?"IRC":"MVM";$("at").value=type;$("at").className="ty "+type.toLowerCase();
+ $("at").querySelector('option[value="NOTE"]').disabled=true;
+ $("ai").value=x.item;
+ const m=/-\s*(\d+)/.exec(x.label);
+ $("ao").value=sp?String(x.sale||"").replace(/,/g,""):(m?m[1]:"");
+ $("ar").value=String(x.reg||"").replace(/,/g,"");$("al").value=String(x.limit||"").replace(/^限\s*/,"");
+ $("anm").value=namePart(x.label);$("nmrow").hidden=false;
+ editing=x;$("add").classList.add("editing");$("ab").textContent="更改";$("ac").textContent="取消";
+ noteMode();flagMode();
+ $("add").scrollIntoView({behavior:"smooth",block:"start"});$("anm").focus({preventScroll:true});
+}
+function endEdit(){
+ editing=null;$("add").classList.remove("editing");$("ab").textContent="新增";$("ac").textContent="清空";
+ $("nmrow").hidden=true;$("at").querySelector('option[value="NOTE"]').disabled=false;clearForm();
+}
+async function submitEdit(){
+ const x=editing,fy=x.fy;
+ const sp=$("asp").value==="1",wd=$("awd").value==="1",type=$("at").value;
+ const s=readDate("sy","sm","sd"),en=wd?s:readDate("ey","em","ed"),item=$("ai").value.trim(),name=$("anm").value.trim();
+ const amtIn=$("ao").value.trim().replace(/^-\s*/,""),regIn=$("ar").value.trim(),limIn=$("al").value.trim().replace(/^限\s*/,"");
+ if(!s||!en||en<s||!/^\d+$/.test(item)||!name||(amtIn&&posInt(amtIn)==null)||(regIn&&posInt(regIn)==null)||(limIn&&!posInt(limIn))){await ask("請輸入日期、item 及品名");return}
+ if(fyOf(s)!==fy){await ask("日期換到另一個年度了，請刪除後重新新增");return}
+ const off=sp?null:posInt(amtIn),reg=posInt(regIn);let label,sale="";
+ if(sp){sale=posInt(amtIn);if(sale==null){await ask("請輸入專案價的特價");return}label=name+" 專案價"}
+ else{label=off!=null?`${name} -${off}`:name;if(off!=null&&reg!=null)sale=reg-off}
+ const date=wd?"平日限定":`${s.getMonth()+1}/${s.getDate()}-${en.getMonth()+1}/${en.getDate()}`;
+ const limit=limIn?"限"+posInt(limIn):"",color=type==="IRC"?"#7030a0":"#0070c0";
+ const line=(d,c,i,l,lm,rg,sl)=>`<span style="color:${c||"inherit"};font-weight:700">${esc(d)}</span>　${esc(i)}　${labelHtml(l)}　${esc(lm)}　原價 ${esc(rg||"—")}　特價 <b style="color:var(--red)">${esc(sl||"—")}</b>`;
+ const pv=`<small style="color:#6b7785">原本</small><br>${line(x.date,x.color,x.item,x.label,x.limit,x.reg,x.sale)}<br><small style="color:#6b7785">改成</small><br>${line(date,color,item,label,limit,reg,sale)}`;
+ const r=await askPw("確認更改這筆特價？",pv,"更改");if(!r)return;
+ if(await send({action:"promo",op:"update",fy,locs:JSON.stringify(x.locs),start:ymd(s),end:ymd(en),weekday:wd?"1":"",special:sp?"1":"",
+   type,item,name,off:sp?"":amtIn,sale:sp?amtIn:"",reg:regIn,limit:limIn},r.pw,"已更改"))endEdit();
+}
+$("ac").addEventListener("click",()=>{if(editing)endEdit();else clearForm()});
 function noteMode(){const on=$("at").value==="NOTE";
  for(const id of ["ai","ar","al"])$(id).hidden=on;$("ao").parentNode.hidden=on;$("n1").hidden=$("n2").hidden=!on}
 $("at").addEventListener("change",e=>{e.target.className="ty "+e.target.value.toLowerCase();noteMode()});
 $("add").addEventListener("submit",async e=>{
  e.preventDefault();
+ if(editing)return submitEdit();
  const s=readDate("sy","sm","sd"),en=readDate("ey","em","ed"),item=$("ai").value.trim(),type=$("at").value;
  if(type==="NOTE"){
   const l1=$("n1").value.trim(),l2=$("n2").value.trim();
@@ -491,14 +538,7 @@ async function promoAction(td){
   if(!await ask(`請問要刪除 ${x.date} ${x.item} 特價嗎？`,labelHtml(x.label),"是",{no:"否"}))return;
   const r=await askPw("確認刪除？","","是",{no:"否"});if(!r)return;
   await send({action:"promo",op:"delete",fy,locs},r.pw,"已刪除");
- }else{
-  const cur=namePart(x.label),rest=x.label.trim().slice(cur.length);
-  const r=await askPw("修改品名",`${esc(x.date)}　${esc(x.item)}<br>目前：${labelHtml(x.label)}<br><small style="color:#6b7785">折扣「${esc(rest.trim()||"無")}」不變</small>`,"儲存",{fields:[{id:"name",ph:"中文限七個字內",v:cur}]});
-  if(!r)return;
-  if(!r.f.name){await ask("請輸入品名");return}
-  if(r.f.name===cur)return;
-  await send({action:"promo",op:"rename",fy,locs,name:r.f.name},r.pw,"已修改品名");
- }
+ }else startEdit(x);
 }
 // Double-click, or hold about half a second on a phone.
 $("tb").addEventListener("dblclick",e=>{if(!liveOk)return;const td=e.target.closest("td.i,td.nm");if(td){e.preventDefault();promoAction(td)}});
