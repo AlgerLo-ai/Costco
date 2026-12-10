@@ -50,13 +50,13 @@ tr.nt td.d{font-size:inherit;white-space:pre}
 #add select,#add input{height:32px;min-height:0;font-size:14px;border:1px solid #c5ccd6;border-radius:4px;background-color:#fff;color:var(--ink);font-weight:400}
 #add select{padding:2px 18px 2px 5px;background-position:calc(100% - 10px) 13px,calc(100% - 5px) 13px}
 #add input{padding:2px 6px;flex:none;max-width:none;flex-basis:auto}
-#add .y{width:62px}#add .m,#add .d2{width:44px}
+#add .y{width:58px;text-align:center}#add .m,#add .d2{width:40px;text-align:center}
 #add .it{width:76px}#add .n{width:54px}#add .lm{width:44px;padding:2px 4px}
 #add .neg{display:inline-flex;align-items:center;color:var(--red);font-weight:700;gap:1px}#add .neg input{color:var(--red)}
 #add .ty{width:62px;font-weight:700}
 #add .neg i{font-style:normal}#add .neg.sp i{display:none}
 #add select.sp{width:88px;font-size:12.5px;color:#9aa3ad;padding:2px 14px 2px 4px;background-position:calc(100% - 8px) 13px,calc(100% - 3px) 13px}#add select.sp.on{color:var(--red);font-weight:500;letter-spacing:-.02em}
-#add select:disabled{background-color:#f1f3f6;color:#b8bfc8}
+#add input:disabled,#add select:disabled{background-color:#f1f3f6;color:#b8bfc8}
 body.edit td.i,body.edit td.nm{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer}
 #add .ty.mvm{color:#0070c0}#add .ty.irc{color:#7030a0}#add .ty.note{color:#38761d}
 #add button.no{background:#e9edf2;color:var(--ink)}
@@ -93,8 +93,8 @@ dialog button.no{background:#e9edf2;color:var(--ink)}
 </header>
 <main>
  <form id="add" autocomplete="off" novalidate>
-  <div class="g"><label>起</label><select class="y" id="sy"></select><select class="m" id="sm"></select><select class="d2" id="sd"></select><select class="sp" id="asp" aria-label="專案價"><option value="">專案價</option><option value="1">✔專案價</option></select><button type="submit" id="ab">新增</button></div>
-  <div class="g"><label>迄</label><select class="y" id="ey"></select><select class="m" id="em"></select><select class="d2" id="ed"></select><select class="sp" id="awd" aria-label="平日限定"><option value="">平日限定</option><option value="1">✔平日限定</option></select><button type="button" class="no" id="ac">清空</button></div>
+  <div class="g"><label>起</label><input class="y" id="sy" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="年" aria-label="年"><input class="m" id="sm" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="月" aria-label="月"><input class="d2" id="sd" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="日" aria-label="日"><select class="sp" id="asp" aria-label="專案價"><option value="">專案價</option><option value="1">✔專案價</option></select><button type="submit" id="ab">新增</button></div>
+  <div class="g"><label>迄</label><input class="y" id="ey" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="年" aria-label="年"><input class="m" id="em" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="月" aria-label="月"><input class="d2" id="ed" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="日" aria-label="日"><select class="sp" id="awd" aria-label="平日限定"><option value="">平日限定</option><option value="1">✔平日限定</option></select><button type="button" class="no" id="ac">清空</button></div>
   <div class="g"><input class="it" id="ai" inputmode="numeric" placeholder="item" aria-label="item">
    <select class="ty mvm" id="at" aria-label="類型"><option value="MVM">MVM</option><option value="IRC">IRC</option><option value="NOTE">備註</option></select>
    <input class="nl" id="n1" placeholder="第一行" aria-label="備註第一行" hidden><input class="nl" id="n2" placeholder="第二行" aria-label="備註第二行" hidden>
@@ -395,14 +395,14 @@ async function send(params,pw,okMsg){
 }
 // The password is never remembered: it is typed each time.
 const opt=(v,t)=>`<option value="${v}">${t}</option>`;
+// 年月日手輸數字；年可只打兩位（26 → 2026）。打滿就跳到下一格。
 function fillDate(y,m,d){
- const y0=today.getFullYear();
- $(y).innerHTML=opt("","年")+[y0-1,y0,y0+1].map(v=>opt(v,v)).join("");
- $(m).innerHTML=opt("","月")+Array.from({length:12},(_,i)=>opt(i+1,i+1)).join("");
- $(d).innerHTML=opt("","日")+Array.from({length:31},(_,i)=>opt(i+1,i+1)).join("");
+ const nx=[[y,m,v=>v.length>=4||(v.length===2&&v!=="20")],[m,d,v=>v.length>=2||+v>=2],[d,()=>y==="sy"&&$("awd").value!=="1"?"ey":"ai",v=>v.length>=2||+v>=4]];
+ for(const [id,next,full] of nx)$(id).addEventListener("input",e=>{const el=e.target;el.value=el.value.replace(/\D/g,"");
+  if(e.inputType==="insertText"&&full(el.value)){const n=$(typeof next==="function"?next():next);n.focus();n.select()}});
 }
 function readDate(y,m,d){
- const Y=+$(y).value,M=+$(m).value,D=+$(d).value;if(!Y||!M||!D)return null;
+ let Y=+$(y).value.trim(),M=+$(m).value.trim(),D=+$(d).value.trim();if(!Y||!M||!D||M>12||D>31)return null;if(Y<100)Y+=2000;if(Y<2020||Y>2099)return null;
  const t=mkDate(Y,M,D);return t.getMonth()===M-1?t:null;
 }
 // Same rules as the Apps Script: the item's latest row gives 品名, 限購, 原價 (and the discount if left blank).
@@ -432,7 +432,7 @@ $("asp").addEventListener("change",flagMode);$("awd").addEventListener("change",
 // ---------- 修改特價：the special is loaded into this form; 新增 becomes 更改 and 清空 becomes 取消 ----------
 let editing=null;
 const fyOf=d=>{const f=d.getFullYear()-2000+1;return d>=fyStart(f)?f:f-1};
-function setSel(id,v){const el=$(id);v=String(v);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}
+function setSel(id,v){$(id).value=String(v)}
 function setDate(pre,d){setSel(pre+"y",d.getFullYear());setSel(pre+"m",d.getMonth()+1);setSel(pre+"d",d.getDate())}
 function clearForm(){$("add").reset();$("at").className="ty mvm";noteMode();flagMode()}
 function startEdit(x){
