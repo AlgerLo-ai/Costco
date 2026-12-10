@@ -67,7 +67,7 @@ dialog{border:0;border-top:5px solid var(--blue);border-radius:6px;padding:18px;
 dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog p{margin:0 0 14px;font-size:17px}
 dialog .pv{font-size:15px;line-height:1.7;margin:0 0 14px}
-dialog #dw{display:block;width:100%;max-width:none;height:40px;font-size:18px;letter-spacing:4px;padding:4px 10px;margin:0 0 14px;border:1px solid #c5ccd6;border-radius:4px}
+dialog #dw{-webkit-text-security:disc;text-security:disc;display:block;width:100%;max-width:none;height:40px;font-size:18px;letter-spacing:4px;padding:4px 10px;margin:0 0 14px;border:1px solid #c5ccd6;border-radius:4px}
 dialog #dw[hidden]{display:none}
 dialog #df input{display:block;width:100%;max-width:none;height:38px;font-size:16px;padding:4px 10px;margin:0 0 8px;border:1px solid #c5ccd6;border-radius:4px}
 dialog #df[hidden]{display:none}
@@ -108,7 +108,7 @@ dialog button.no{background:#e9edf2;color:var(--ink)}
  </table></div>
  <p id="st"></p>
 </main>
-<dialog id="dlg"><p id="dm"></p><div class="pv" id="dp"></div><div id="df"></div><input type="password" id="dw" inputmode="numeric" autocomplete="off" placeholder="密碼" aria-label="密碼" hidden><div class="bt"><button type="button" class="del" id="dd" hidden>刪除</button><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
+<dialog id="dlg"><p id="dm"></p><div class="pv" id="dp"></div><div id="df"></div><input type="text" id="dw" name="mvm-pin" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="密碼" aria-label="密碼" hidden><div class="bt"><button type="button" class="del" id="dd" hidden>刪除</button><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
 <script id="snap" type="application/json">__SNAPSHOT__</script>
 <script>
 {
@@ -381,7 +381,7 @@ function ask(msg,preview,okText,opt){
 // Ask (again) until a password is typed; keeps what was typed in the fields. Resolves null on cancel.
 async function askPw(msg,preview,okText,opt){
  opt={...opt};
- for(;;){const r=await ask(msg,preview,okText,{...opt,pw:opt.pw??addPw});if(!r)return null;
+ for(;;){const r=await ask(msg,preview,okText,{...opt,pw:opt.pw??""});if(!r)return null;
   if(r.pw)return r;
   opt.fields=(opt.fields||[]).map(x=>({...x,v:r.f[x.id]}));msg="請輸入密碼"}
 }
@@ -389,11 +389,10 @@ async function askPw(msg,preview,okText,opt){
 async function send(params,pw,okMsg){
  status("儲存中…");
  const r=await jsonp({...params,pw},30000);
- if(r&&r.ok){addPw=pw;await ask(okMsg);loadLive();return true}
- if(r&&r.error==="密碼錯誤")addPw="";
+ if(r&&r.ok){await ask(okMsg);loadLive();return true}
  status("");await ask(r&&r.error?r.error:"儲存失敗，請稍後再試（無法連到試算表）");return false;
 }
-let addPw="";
+// The password is never remembered: it is typed each time.
 const opt=(v,t)=>`<option value="${v}">${t}</option>`;
 function fillDate(y,m,d){
  const y0=today.getFullYear();
@@ -480,10 +479,10 @@ $("add").addEventListener("submit",async e=>{
   special:sp?"1":"",sale:saleIn,weekday:wd?"1":"",name:newName,pw},30000);
  btn.disabled=false;btn.textContent="新增";
  if(r&&r.ok){
-  addPw=pw;$("ai").value=$("ao").value=$("ar").value=$("al").value="";$("ai").focus();
+  $("ai").value=$("ao").value=$("ar").value=$("al").value="";$("ai").focus();
   await ask(`已新增到 ${r.sheet} 第 ${r.row} 列`);
   loadLive();
- }else{if(r&&r.error==="密碼錯誤")addPw="";await ask(r&&r.error?r.error:"新增失敗，請稍後再試（無法連到試算表）")}
+ }else{await ask(r&&r.error?r.error:"新增失敗，請稍後再試（無法連到試算表）")}
 });
 async function promoAction(td){
  const fy=+td.dataset.fy,x=data[fy]?.promos[+td.dataset.pi];if(!x)return;
