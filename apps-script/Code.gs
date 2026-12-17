@@ -59,10 +59,57 @@ function redrawLayout() {
 
 function onEdit(e) {
   CacheService.getScriptCache().remove('sheets');
-  // A hand edit in the「排面」tab is drawn into the「Layout」tab too.
+  // A hand edit in the「排面」tab is drawn into the「Layout」tab too;
+  // typing in a bay of the「Layout」tab writes that bay back to「排面」(so the web page follows).
   try {
-    if (e && e.range && e.range.getSheet().getName() === LAYOUT_SHEET) renderLayout_();
+    var name = e && e.range && e.range.getSheet().getName();
+    if (name === LAYOUT_SHEET) renderLayout_();
+    else if (name === LAYOUT_TAB) layoutCellEdit_(e.range);
   } catch (err) {}
+}
+
+/** Split a Layout cell's text into products: "item 品名" per line or "/", or the drawn "item⏎品名" form; 「光學」marks the bay. */
+function parseLayoutCell_(text) {
+  var parts = [], optic = false, pend = '';
+  String(text || '').split(/\n|\s\/\s*|\/\s+/).forEach(function (seg) {
+    seg = seg.replace(/\s+/g, ' ').trim();
+    if (!seg) return;
+    if (seg === '光學') { optic = true; return; }
+    if (/^\d{4,}$/.test(seg)) { if (pend) parts.push([pend, '']); pend = seg; return; }
+    var m = /^(\d{4,})\s+(.+)$/.exec(seg);
+    if (m) { if (pend) parts.push([pend, '']); pend = ''; parts.push([m[1], m[2]]); return; }
+    if (pend) { parts.push([pend, seg]); pend = ''; }
+  });
+  if (pend) parts.push([pend, '']);
+  return { items: parts, optic: optic };
+}
+
+function layoutCellEdit_(range) {
+  var sh = range.getSheet(), cell = range.getCell(1, 1);
+  var merged = cell.getMergedRanges();
+  if (merged.length) cell = merged[0].getCell(1, 1);
+  var slot = String(cell.getNote() || '').trim().toUpperCase();
+  if (!/^[A-Z]\d{1,2}$/.test(slot)) return;
+  var got = parseLayoutCell_(cell.getDisplayValue());
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var ls = layoutSheet_(), v = ls.getDataRange().getDisplayValues();
+    for (var r = v.length - 1; r >= 1; r--) {
+      if (String(v[r][0]).trim().toUpperCase() !== slot || String(v[r][4] || '').trim()) continue;
+      if (String(v[r][1]).trim() || String(v[r][3]).trim() === '光學') ls.deleteRow(r + 1);
+    }
+    if (got.optic) ls.appendRow([slot, '', '', '光學', '']);
+    got.items.forEach(function (it) {
+      var nm = it[1];
+      if (!nm) { var info = latestInfo_(it[0]); nm = info ? info.name : ''; }
+      ls.appendRow([slot, '', nm, '', '']);
+      ls.getRange(ls.getLastRow(), 2).setNumberFormat('@').setValue(it[0]);
+    });
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
 }
 var COLOR = { MVM: '#0070c0', IRC: '#7030a0' };
 var PAID_COLOR = { W12: '#006600', W34: '#b94003' };

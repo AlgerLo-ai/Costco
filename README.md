@@ -54,7 +54,7 @@ GitHub Pages：`/index2.html`（`docs/index2.html`，由 `web/layout.html` + `da
 - 格子底色：預設白底；Quad 標題旁的按鈕 MVM（黃底）、付費（橘底）、光學（斜紋，寫「光學」，不需貨號），一格一種，再按一次取消。
 - 資料只存在試算表「排面」分頁：`位置 | item | 品名 | 標示 | 範圍`（底色是一列只有「標示」的資料；Fence 格子的位置是一列有「範圍」的資料，品名欄放格子名稱）。**不會改動 FY MVM 特價分頁**，那邊只讀品名。
 - 位置代號：A 左上貨架、B 左排、C Fence（自由規劃）、D 中上貨架、E 中排一、F 中排二、G 右上、H 右中、I 右下，格子編號顯示在每格左上角。
-- 試算表「Layout」分頁（原 Layout(空白)）會自動同步：網頁每次新增／移除／標示，或手動改「排面」分頁後，Apps Script 依同一張平面圖重畫 Layout（item＋品名、MVM 黃／付費 橘／光學 灰；格子代號在儲存格附註）。Layout 是自動產生的，請不要直接改它（會被覆蓋）。試算表選單「排面 → 重畫 Layout」可手動重畫。平面圖格線由 `scripts/layout_geo.py` 從網頁的貨架座標產生，貼在 Code.gs 的 `LAYOUT_GEO`。
+- 試算表「Layout」分頁（原 Layout(空白)）會自動同步：網頁每次新增／移除／標示，或手動改「排面」分頁後，Apps Script 依同一張平面圖重畫 Layout（item＋品名、MVM 黃／付費 橘／光學 灰；格子代號在儲存格附註）。也可以直接在 Layout 的格子裡打字（每行或用「/」分開一個「item 品名」，打「光學」標成光學），Apps Script 會依格子附註的代號寫回「排面」，網頁就跟著變；但要改格子大小、增減格子請在網頁做，Layout 的格線會在「重畫 Layout」時依網頁重畫。試算表選單「排面 → 重畫 Layout」可手動重畫。平面圖格線由 `scripts/layout_geo.py` 從網頁的貨架座標產生，貼在 Code.gs 的 `LAYOUT_GEO`。
 - 需要部署含 `action=layout`（含 `op=flag`）的 `apps-script/Code.gs`（部署 → 管理部署作業 → 編輯 → 新版本）。
 
 ## 用對話新增特價
