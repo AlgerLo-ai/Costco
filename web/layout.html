@@ -83,6 +83,7 @@ body.fedit #fe{background:var(--red);color:#fff}
 .s .opt{font-size:13px;color:#555}
 .s:hover{filter:brightness(.97)}
 .s .id{position:absolute;left:2px;top:0;font-size:9px;color:#8c96a3;font-weight:700}
+.s.a-l{align-items:flex-start;text-align:left}.s.a-r{align-items:flex-end;text-align:right}
 .s .p{font-size:11.5px;line-height:1.25;word-break:break-all}
 .s .p b{display:block;font-weight:700;font-size:.96em;color:#333;letter-spacing:.02em}
 .s .p .tag{color:var(--red);font-weight:700;font-size:10px}
@@ -100,6 +101,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #quad h2 .fl{margin-left:auto;display:flex;gap:6px}
 #quad h2 .fl button{font-size:14px;padding:4px 10px;border:2px solid #c5ccd6;background:#fff;color:var(--ink)}
 #quad h2 .fl button.on{border-color:var(--ink)}
+#quad h2 .al button.on{background:#e8edf5}
 #quad h2 .fl button[data-f="MVM"].on{background:#fff27a}
 #quad h2 .fl button[data-f="付費"].on{background:#f8cba8}
 #quad h2 .fl button[data-f="光學"].on{background:repeating-linear-gradient(45deg,#e6e8eb 0 6px,#dadde1 6px 12px)}
@@ -252,6 +254,9 @@ const FLAGS={"MVM":"f-mvm","付費":"f-pay","光學":"f-opt"};
 const flagOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&!String(r[1]||"").trim()&&FLAGS[String(r[3]||"").trim()]);return r?String(r[3]).trim():""};
 let ENDCAP={};try{const v=JSON.parse(document.getElementById("endcap").textContent).values||[];for(const r of v.slice(1)){const i=String(r[0]||"").trim(),n=String(r[1]||"").trim();if(/^\d+$/.test(i)&&n&&!ENDCAP[i])ENDCAP[i]=n}}catch(e){}
 const nameFor=i=>NAMES[i]||ENDCAP[i]||"";
+// Text position in a bay: a row with only 標示「靠左」or「靠右」(no row = 置中).
+const ALIGNS={"靠左":"a-l","靠右":"a-r"};
+const alignOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&!String(r[1]||"").trim()&&ALIGNS[String(r[3]||"").trim()]);return r?String(r[3]).trim():""};
 const nameOf=x=>NAMES[x.item]||x.stored||ENDCAP[x.item]||"";
 
 // ---------- draw ----------
@@ -279,7 +284,7 @@ function render(){
   for(const s of r.slots){
    const S=SLOT[s[0]],list=W?wItems(S.id):items(S.id);
    const fl=W?"":flagOf(S.id);
-   const d=box("s"+(S.kind==="park"?" park":S.kind==="label"?" lbl":S.kind==="fence"?" fence":"")+(fl?" "+FLAGS[fl]:""),S.x+1,S.y+1,S.w-2,S.h-2);
+   const d=box("s"+(S.kind==="park"?" park":S.kind==="label"?" lbl":S.kind==="fence"?" fence":"")+(fl?" "+FLAGS[fl]:"")+(alignOf(S.id)?" "+ALIGNS[alignOf(S.id)]:""),S.x+1,S.y+1,S.w-2,S.h-2);
    d.dataset.slot=S.id;
    const tiny=S.h<60&&list.length>1;
    d.innerHTML=`<span class="id">${S.id}</span>`+(S.bay&&S.bay.name?`<div class="bn">${esc(S.bay.name)}</div>`:"")+(fenceEdit&&S.bay?`<i class="rh"></i>`:"")+(fl==="光學"?`<div class="opt">光學</div>`:"")+list.map(x=>
@@ -569,7 +574,7 @@ function openQuad(id){resetTouch();curSlot=id;renderQuad();if(!quad.open)quad.sh
 function renderQuad(){
  const W=mode==="work",S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
  const fl=W?"":flagOf(curSlot);
- $("qt").innerHTML=`${esc(curSlot)} <span>${W?"工作清單・":""}${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`+(W?"":`<span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`);
+ $("qt").innerHTML=`${esc(curSlot)} <span>${W?"工作清單・":""}${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`+(W?"":`<span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span><span class="fl al">${["靠左","置中","靠右"].map(a=>`<button type="button" data-a="${a}" class="${a===(alignOf(curSlot)||"置中")?"on":""}">${a}</button>`).join("")}</span>`);
  const fb=W?null:S.bay;$("qx").hidden=!fb;
  if(fb){$("qn").value=fb.name;$("qk").value=fb.label?"標籤":"";
   const cur=fb.label?null:placeOf(fb);$("qgw").hidden=fb.label;
@@ -589,11 +594,15 @@ $("qd").onclick=async()=>{
  commit({op:"geo",slot:b.id,del:1},()=>{layRows=layRows.filter(r=>String(r[0]).toUpperCase()!==b.id)});
 };
 $("qt").addEventListener("click",async e=>{
+ const a=e.target.closest("button[data-a]");
+ if(a){if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能變更":"這裡只能看，請在 GitHub Pages 開啟才能變更");return}
+  const slot=curSlot,na=a.dataset.a==="置中"?"":a.dataset.a;if(na===alignOf(slot))return;
+  commit({op:"align",slot,align:na},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()&&!isGeo(r)&&ALIGNS[String(r[3]||"").trim()]));if(na)layRows.push([slot,"","",na])});return}
  const b=e.target.closest("button[data-f]");if(!b)return;
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能變更":"這裡只能看，請在 GitHub Pages 開啟才能變更");return}
  const f=b.dataset.f,off=flagOf(curSlot)===f;
  const slot=curSlot,nf=off?"":f;
- commit({op:"flag",slot,flag:nf},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()&&!isGeo(r)));if(nf)layRows.push([slot,"","",nf])});
+ commit({op:"flag",slot,flag:nf},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()&&!isGeo(r)&&FLAGS[String(r[3]||"").trim()]));if(nf)layRows.push([slot,"","",nf])});
 });
 // On a phone the bay is opened on touch-end; the browser then sends a click at the same spot, which used to land
 // on the backdrop (closing the window again) or on a button in it. Clicks right after opening are ignored.

@@ -33,6 +33,7 @@
  *   品名 comes from the item's latest MVM row (FY27 first); notFound when the item has no row and no name.
  * GET ?action=layout&op=delete&slot=E5&item=994049
  * GET ?action=layout&op=flag&slot=E5&flag=MVM|付費|光學|(empty = 取消)   bay colour, one per bay
+ * GET ?action=layout&op=align&slot=E9&align=靠左|靠右|(empty = 置中)    text position of the bay on the web page
  * GET ?action=layout&op=swap&slot=E5&to=Z3   swaps everything in two bays (an empty bay = move)
  * GET ?action=layout&op=render   redraws the「Layout」tab from the「排面」tab
  * Only the「排面」and「Layout」tabs are written; the FY MVM tabs are only read (for 品名).
@@ -635,6 +636,7 @@ function fiscalYear_(d) {
 
 var LAYOUT_SHEET = '排面';
 var LAYOUT_FLAGS = ['MVM', '付費', '光學'];
+var LAYOUT_ALIGNS = ['靠左', '靠右'];
 
 function layoutSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -713,9 +715,20 @@ function editLayout_(p) {
       if (flag && LAYOUT_FLAGS.indexOf(flag) < 0) return { ok: false, error: '不支援的標示' };
       // one colour per bay: remove the old one(s), bottom first
       for (var r = v.length - 1; r >= 1; r--) {
-        if (String(v[r][0]).trim().toUpperCase() === slot && !String(v[r][1]).trim() && String(v[r][3]).trim() && !String(v[r][4] || '').trim()) sh.deleteRow(r + 1);
+        if (String(v[r][0]).trim().toUpperCase() === slot && !String(v[r][1]).trim() && LAYOUT_FLAGS.indexOf(String(v[r][3]).trim()) >= 0 && !String(v[r][4] || '').trim()) sh.deleteRow(r + 1);
       }
       if (flag) sh.appendRow([slot, '', '', flag]);
+      SpreadsheetApp.flush();
+      return syncLayout_({ ok: true });
+    }
+    if (p.op === 'align') {
+      // text position in the bay on the web page: a row with only 標示「靠左」/「靠右」; none = 置中. Not drawn on Layout.
+      var align = String(p.align || '').trim();
+      if (align && LAYOUT_ALIGNS.indexOf(align) < 0) return { ok: false, error: '不支援的對齊' };
+      for (var r = v.length - 1; r >= 1; r--) {
+        if (String(v[r][0]).trim().toUpperCase() === slot && !String(v[r][1]).trim() && LAYOUT_ALIGNS.indexOf(String(v[r][3]).trim()) >= 0 && !String(v[r][4] || '').trim()) sh.deleteRow(r + 1);
+      }
+      if (align) sh.appendRow([slot, '', '', align]);
       SpreadsheetApp.flush();
       return syncLayout_({ ok: true });
     }
