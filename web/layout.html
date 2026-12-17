@@ -287,16 +287,26 @@ function fitText(d){
 // ---------- camera: fit, zoom to a rack, drag and pinch ----------
 const vp=$("vp");let cam={s:1,x:0,y:0},zoomed=null;
 const fitScale=()=>Math.min((vp.clientWidth-12)/STW(),(vp.clientHeight-12)/900);
+// Portrait: the map sits below the buttons at the top (their band is kept free when the map is short enough).
+const portrait=()=>vp.clientHeight>vp.clientWidth;
+const topBand=()=>portrait()?$("tr").getBoundingClientRect().bottom+6:0;
 function clampCam(){
- const W=vp.clientWidth,H=vp.clientHeight,sw=STW()*cam.s,sh=900*cam.s;
+ const W=vp.clientWidth,H=vp.clientHeight,sw=STW()*cam.s,sh=900*cam.s,T=topBand();
  cam.x=sw<=W?(W-sw)/2:Math.min(0,Math.max(W-sw,cam.x));
- cam.y=sh<=H?(H-sh)/2:Math.min(0,Math.max(H-sh,cam.y));
+ cam.y=sh<=H-T?T+(H-T-sh)/2:sh<=H?H-sh:Math.min(0,Math.max(H-sh,cam.y));
 }
+// is the camera (c) at the left / right end of the map?
+const atEdge=(c,right)=>{const W=vp.clientWidth,sw=STW()*c.s;return sw<=W+1||(right?c.x<=W-sw+1:c.x>=-1)};
 const panX=()=>STW()*cam.s>vp.clientWidth+1;
 function apply(anim){clampCam();stage.classList.toggle("anim",!!anim);stage.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`}
 function view(x,y,w,h,padPx){const W=vp.clientWidth,H=vp.clientHeight,p=padPx??16;
  const s=Math.min((W-2*p)/w,(H-2*p)/h);cam={s,x:W/2-(x+w/2)*s,y:H/2-(y+h/2)*s}}
-function fitAll(anim){zoomed=null;view(0,0,STW(),900,6);apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
+// 全貌: landscape shows the whole map; portrait fills the height (排面 from its right side, 工作清單 from its left,
+// where 補貨 is) and is slid sideways with one finger.
+function fitAll(anim){zoomed=null;
+ if(portrait()){const W=vp.clientWidth,H=vp.clientHeight,T=topBand(),s=(H-T-8)/900;cam={s,x:mode==="work"?0:W-1500*s,y:T}}
+ else view(0,0,STW(),900,6);
+ apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
 function zoomTo(id,anim=true){
  const r=RACKS.find(k=>k.id===id);if(!r)return;zoomed=id;
  const [x,y,w,h]=r.box;view(x-8,y-22,w+16,h+30,10);cam.s=Math.min(cam.s,5);
@@ -345,9 +355,10 @@ const up=e=>{
  if(fdrag&&moved){fenceDrop();start=snapStart();return}
  fdrag=null;
  if(was===1&&!moved&&downAt&&Date.now()-downAt.t<450&&e.type==="pointerup")tap(e.clientX,e.clientY);
- else if(was===1&&moved&&downAt&&!fenceEdit&&e.type==="pointerup"&&!panX()){
+ else if(was===1&&moved&&downAt&&!fenceEdit&&e.type==="pointerup"){
+  // swipe sideways at the end of the map (it can't slide further that way) = turn the page
   const dx=e.clientX-downAt.x,dy=e.clientY-downAt.y;
-  if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)&&Date.now()-downAt.t<800){const m=dx<0?"work":"main";if(m!==mode)setMode(m,false,dx<0?"inL":"inR")}
+  if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)&&Date.now()-downAt.t<800&&atEdge(start.cam,dx<0)){const m=dx<0?"work":"main";if(m!==mode)setMode(m,false,dx<0?"inL":"inR")}
  }
  start=snapStart();
 };
