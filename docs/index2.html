@@ -21,7 +21,7 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","Ping
 #tabs button.on{background:var(--blue);color:#fff}
 #tabs button.drop{background:var(--red);color:#fff}
 @media (max-width:620px){#tabs{left:max(8px,env(safe-area-inset-left));transform:none}#tabs button{padding:0 12px}#tr button{padding:0 12px}}
-#flip{position:fixed;top:0;bottom:0;width:64px;z-index:6;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;letter-spacing:.3em;font-weight:900;font-size:16px;color:#fff;background:rgba(0,93,171,.55);pointer-events:auto}
+#flip{position:fixed;top:0;bottom:0;width:22px;z-index:6;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;line-height:1.15;text-align:center;color:#fff;background:rgba(0,93,171,.4);pointer-events:none}
 #flip.r{right:0}#flip.l{left:0}
 #flip.drop{background:rgba(227,24,55,.8)}
 @keyframes inL{from{transform:translateX(60px);opacity:.2}}@keyframes inR{from{transform:translateX(-60px);opacity:.2}}
@@ -50,7 +50,7 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","Ping
 #ql li button.w{position:static;display:block;margin-top:6px;font-size:12px;padding:2px 8px;background:#eef3fa;color:var(--blue);border:1px solid #c9d6ea}
 #st{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:5;font-size:11px;color:#cfd5dd;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vp{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab}
-#stage{position:absolute;left:0;top:0;width:1590px;height:900px;transform-origin:0 0;background:
+#stage{position:absolute;left:0;top:0;width:1500px;height:900px;transform-origin:0 0;background:
  linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,var(--floor);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 #stage.anim{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .rack{position:absolute;background:var(--rack);border-radius:3px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
@@ -75,9 +75,9 @@ body.fedit #fe{background:var(--red);color:#fff}
 #qgw:not([hidden]){display:flex;align-items:center;gap:4px;font-size:14px;white-space:nowrap}
 #qx button{background:#fff;color:var(--red);border:1px solid var(--red)}
 .s.drop{box-shadow:inset 0 0 0 4px var(--red);z-index:3}
-.ghost{position:fixed;z-index:20;pointer-events:none;background:#fff;border-top:4px solid var(--beam);border-radius:4px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3px;transform:translate(-50%,-60%) scale(1.08);font-size:12px;line-height:1.25;overflow:hidden}
+.ghost{position:fixed;z-index:20;pointer-events:none;background:#fff;border:1px solid var(--rack);border-radius:4px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3px;transform:translate(-50%,-60%) scale(1.08);font-size:12px;line-height:1.25;overflow:hidden}
 .ghost .id{display:none}
-.s{position:absolute;background:#fbfaf6;border-top:4px solid var(--beam);overflow:hidden;padding:2px 3px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:1px;transition:background .2s}
+.s{position:absolute;background:#fbfaf6;overflow:hidden;padding:2px 3px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:1px;transition:background .2s}
 .s.f-mvm{background:#fff27a}
 .s.f-pay{background:#f8cba8}
 .s.f-opt{background:repeating-linear-gradient(45deg,#e6e8eb 0 6px,#dadde1 6px 12px)}
@@ -106,7 +106,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #quad h2 .fl button[data-f="光學"].on{background:repeating-linear-gradient(45deg,#e6e8eb 0 6px,#dadde1 6px 12px)}
 #quad h2 span{font-size:13px;color:var(--mute);font-weight:500}
 #ql{list-style:none;margin:10px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
-#ql li{position:relative;border:2px solid #d5dae1;border-top:6px solid var(--beam);border-radius:4px;padding:8px 8px 6px;background:#fffdf8;min-height:70px}
+#ql li{position:relative;border:2px solid #d5dae1;border-radius:4px;padding:8px 8px 6px;background:#fffdf8;min-height:70px}
 #ql li b{display:block;font-size:16px;letter-spacing:.03em}
 #ql li .nm{font-size:14px}
 #ql li button.x{position:absolute;right:2px;top:0;border:0;background:none;font-size:20px;line-height:1;color:#a0a8b3;cursor:pointer;padding:4px 6px}
@@ -190,9 +190,8 @@ rack("G","右上",[1222,13,216,257],[
  [["pil",1247,252,24,16,""]]);
 rack("H","右中",[1222,302,216,284],[1,2,3,4,5,6].map(k=>["H"+k,1222+72*((k-1)%3),k<4?302:444,72,142,"end"]));
 rack("I","右下",[1222,611,216,279],[1,2,3,4,5,6].map(k=>["I"+k,1222+72*((k-1)%3),k<4?611:751,72,k<4?140:139,"end"]));
-// 暫放區: empty bays to park products while planning (left-bottom floor, and a column right of the aisle).
+// 暫放區: empty bays to park products while planning (left-bottom floor).
 rack("Z","暫放區",[459,491,144,396],[491,563,671,743,815].flatMap((y,r)=>[0,1].map(k=>["Z"+(r*2+k+1),459+72*k,y,72,72,"park"])));
-rack("Y","暫放區（右）",[1500,13,72,877],[[13,107],[120,150],[302,142],[444,142],[611,140],[751,139]].map(([y,h],k)=>["Y"+(k+1),1500,y,72,h,"park"]));
 const FLOOR=[["aisle",1452,300,36,300,"中央走道"]];
 const SLOT={};for(const r of RACKS)for(const s of r.slots)SLOT[s[0]]={id:s[0],rack:r,x:s[1],y:s[2],w:s[3],h:s[4],kind:s[5]};
 const RC=RACKS.find(r=>r.id==="C");
@@ -384,11 +383,13 @@ function tap(x,y){
 // ---- long-press: move / swap bays ----
 let ghost=null,edge=null,over=null;
 let pickFrom="main",tabHover=null;
-const tabAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest("#tabs button,#flip"):null};
+const FLIPW=22;
+const tabAt=(x,y)=>{const f=$("flip");if(!f.hidden&&(f.classList.contains("r")?x>=innerWidth-FLIPW:x<=FLIPW))return f;
+ const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest("#tabs button"):null};
 const onTab=(x,y)=>{const t=tabAt(x,y);return !!t&&t.id!=="flip"};
 // the edge strip flips the page once the map can't scroll further that way
 const flipReady=t=>t.id!=="flip"||!panX()||(t.classList.contains("r")?cam.x<=vp.clientWidth-STW()*cam.s+1:cam.x>=-1);
-function showFlip(){const f=$("flip");if(!pick||pickFrom!=="main"){f.hidden=true;return}const w=mode!=="work";f.hidden=false;f.className=w?"r":"l";f.dataset.m=w?"work":"main";f.textContent=w?"拖到這裡 → 工作清單":"← 回排面"}
+function showFlip(){const f=$("flip");if(!pick||pickFrom!=="main"){f.hidden=true;return}const w=mode!=="work";f.hidden=false;f.className=w?"r":"l";f.dataset.m=w?"work":"main";f.innerHTML=(w?"工作清單›":"‹排面").split("").join("<br>")}
 function pickUp(bay,x,y){
  pick=bay.dataset.slot;pickFrom=mode;showFlip();bay.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
  const r=bay.getBoundingClientRect();ghost=document.createElement("div");ghost.className="ghost";ghost.innerHTML=bay.innerHTML;
@@ -610,7 +611,7 @@ function add(slot,item,name){commit({op:"add",slot,item,name},()=>layRows.push([
 // Products are dragged in from 排面 (or added in the bay's window); the left side holds 補貨 (free text, one product
 // a line, voice input looks the names up in the MVM tabs) and the date is at the top left. Kept on this device only.
 const WORK_HIDE=new Set(["C","Z","Y"]),LS_WORK="worklist-v1";
-const STW=()=>mode==="work"?1500:1590;
+const STW=()=>1500;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 function fmtDate(s){const m=/^(\d+)-(\d+)-(\d+)$/.exec(s||"");if(!m)return s||"";const d=mkDate(+m[1],+m[2],+m[3]);return `${+m[2]}/${+m[3]}（${"日一二三四五六"[d.getDay()]}）`}
 let work={date:today(),rows:[],note:""};
@@ -653,7 +654,8 @@ function setMode(m,keepCam,anim){
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
  $("fe").textContent=m==="work"?"清空清單":"規劃自由區域";
  if(quad.open)quad.close();
- draw();if(!keepCam||!zoomed||(m==="work"&&WORK_HIDE.has(zoomed)))fitAll(false);
+ // while dragging a bay over (keepCam) the same part of the floor stays on screen, so it can be dropped right there
+ draw();if(!keepCam||(zoomed&&m==="work"&&WORK_HIDE.has(zoomed)))fitAll(false);else apply();
 }
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b)setMode(b.dataset.m)});
 async function editDate(){
