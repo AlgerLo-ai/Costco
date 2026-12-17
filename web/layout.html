@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>藥局排面</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -16,12 +16,20 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","Ping
 #all{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:5;font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
 #st{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:5;font-size:11px;color:#cfd5dd;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vp{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab}
-#stage{position:absolute;left:0;top:0;width:1500px;height:900px;transform-origin:0 0;background:
+#stage{position:absolute;left:0;top:0;width:1590px;height:900px;transform-origin:0 0;background:
  linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,var(--floor);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 #stage.anim{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .rack{position:absolute;background:var(--rack);border-radius:3px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .rack.dim{opacity:.55}
 .rack.walk{background:#6d7480}
+#vp,#vp *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{touch-action:none}
+.rack.park{background:rgba(255,255,255,.18);box-shadow:none;outline:2px dashed #8a94a3;outline-offset:-1px}
+.s.park{border-top:0;background:rgba(255,255,255,.6)}
+.s.lift{opacity:.35}
+.s.drop{box-shadow:inset 0 0 0 4px var(--red);z-index:3}
+.ghost{position:fixed;z-index:20;pointer-events:none;background:#fff;border-top:4px solid var(--beam);border-radius:4px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3px;transform:translate(-50%,-60%) scale(1.08);font-size:12px;line-height:1.25;overflow:hidden}
+.ghost .id{display:none}
 .s{position:absolute;background:#fbfaf6;border-top:4px solid var(--beam);overflow:hidden;padding:2px 3px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:1px;transition:background .2s}
 .s.f-mvm{background:#fff27a}
 .s.f-pay{background:#f8cba8}
@@ -42,7 +50,7 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","Ping
 /* Quad / dialogs */
 dialog{border:0;border-top:5px solid var(--blue);border-radius:8px;padding:16px;width:min(94vw,440px);max-height:92vh;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:15px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
-#quad h2{margin:0 0 4px;font-size:20px;color:var(--blue);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#quad h2{outline:none;margin:0 0 4px;font-size:20px;color:var(--blue);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #quad h2 .fl{margin-left:auto;display:flex;gap:6px}
 #quad h2 .fl button{font-size:14px;padding:4px 10px;border:2px solid #c5ccd6;background:#fff;color:var(--ink)}
 #quad h2 .fl button.on{border-color:var(--ink)}
@@ -60,7 +68,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .bt{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 dialog button{font:inherit;font-weight:700;padding:6px 18px;border:0;border-radius:4px;background:var(--red);color:#fff;cursor:pointer}
 dialog button.no{background:#e9edf2;color:var(--ink)}
+dialog button:focus{outline:none}
 dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#dm{outline:none}
 #dlg p{margin:0 0 12px;font-size:17px}
 #dlg .pv{font-size:16px;line-height:1.6;margin:0 0 12px}
 #df input,#dw{display:block;width:100%;height:40px;font-size:17px;padding:4px 10px;margin:0 0 10px;border:1px solid #c5ccd6;border-radius:4px}
@@ -74,11 +84,11 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <div id="vp"><div id="stage"></div></div>
 
 <dialog id="quad">
- <h2 id="qt"></h2>
+ <h2 id="qt" tabindex="-1"></h2>
  <ul id="ql"></ul>
  <div class="bt"><button type="button" class="no" id="qc">關閉</button><button type="button" id="qa">＋ 新增商品</button></div>
 </dialog>
-<dialog id="dlg"><p id="dm"></p><div class="pv" id="dp"></div><div id="df"></div><input type="text" id="dw" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="密碼" aria-label="密碼" hidden><div class="bt"><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
+<dialog id="dlg"><p id="dm" tabindex="-1"></p><div class="pv" id="dp"></div><div id="df"></div><input type="text" id="dw" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="密碼" aria-label="密碼" hidden><div class="bt"><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
 
 <script id="snap" type="application/json">__SNAPSHOT__</script>
 <script id="lay" type="application/json">__LAYOUT__</script>
@@ -121,6 +131,9 @@ rack("G","右上",[1222,13,216,257],[
  [["pil",1247,252,24,16,""]]);
 rack("H","右中",[1222,302,216,284],[1,2,3,4,5,6].map(k=>["H"+k,1222+72*((k-1)%3),k<4?302:444,72,142,"end"]));
 rack("I","右下",[1222,611,216,279],[1,2,3,4,5,6].map(k=>["I"+k,1222+72*((k-1)%3),k<4?611:751,72,k<4?140:139,"end"]));
+// 暫放區: empty bays to park products while planning (left-bottom floor, and a column right of the aisle).
+rack("Z","暫放區（左下）",[27,491,576,167],[[491,47],[538,48],[611,47]].flatMap(([y,h],r)=>[0,1,2,3,4,5,6,7].map(k=>["Z"+(r*8+k+1),27+72*k,y,72,h,"park"])));
+rack("Y","暫放區（右）",[1500,13,72,877],[[13,107],[120,50],[170,50],[220,50],[302,47],[349,47],[396,48],[444,47],[491,47],[538,48],[611,47],[658,47],[705,46],[751,47],[798,47],[845,45]].map(([y,h],k)=>["Y"+(k+1),1500,y,72,h,"park"]));
 const FLOOR=[["lbl",22,705,76,92,"Fence拐角"],["aisle",1452,300,36,300,"中央走道"]];
 const SLOT={};for(const r of RACKS)for(const s of r.slots)SLOT[s[0]]={id:s[0],rack:r,x:s[1],y:s[2],w:s[3],h:s[4],kind:s[5]};
 
@@ -172,12 +185,12 @@ function draw(){
  for(const f of FLOOR)box("fx "+f[0],f[1],f[2],f[3],f[4],esc(f[5]));
  for(const r of RACKS){
   const [x,y,w,h]=r.box;
-  const rk=box("rack",x-3,y-3,w+6,h+6);rk.dataset.rack=r.id;
+  const rk=box("rack"+(r.id==="Z"||r.id==="Y"?" park":""),x-3,y-3,w+6,h+6);rk.dataset.rack=r.id;
   const nm=box("gname",x-3,y-17,0,14,esc(r.id+" "+r.name));nm.style.width="auto";nm.style.height="14px";
   for(const s of r.slots){
    const S=SLOT[s[0]],list=items(S.id);
    const fl=flagOf(S.id);
-   const d=box("s"+(fl?" "+FLAGS[fl]:""),S.x+1,S.y+1,S.w-2,S.h-2);
+   const d=box("s"+(S.kind==="park"?" park":"")+(fl?" "+FLAGS[fl]:""),S.x+1,S.y+1,S.w-2,S.h-2);
    d.dataset.slot=S.id;
    const tiny=S.h<60&&list.length>1;
    d.innerHTML=`<span class="id">${S.id}</span>`+(fl==="光學"?`<div class="opt">光學</div>`:"")+list.map(x=>
@@ -199,7 +212,7 @@ const vp=$("vp");let cam={s:1,x:0,y:0},zoomed=null;
 function apply(anim){stage.classList.toggle("anim",!!anim);stage.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`}
 function view(x,y,w,h,padPx){const W=vp.clientWidth,H=vp.clientHeight,p=padPx??16;
  const s=Math.min((W-2*p)/w,(H-2*p)/h);cam={s,x:W/2-(x+w/2)*s,y:H/2-(y+h/2)*s}}
-function fitAll(anim){zoomed=null;view(0,0,1500,900,6);apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
+function fitAll(anim){zoomed=null;view(0,0,1590,900,6);apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
 function zoomTo(id,anim=true){
  const r=RACKS.find(k=>k.id===id);if(!r)return;zoomed=id;
  const [x,y,w,h]=r.box;view(x-8,y-22,w+16,h+30,10);cam.s=Math.min(cam.s,5);
@@ -210,37 +223,86 @@ function zoomTo(id,anim=true){
 window.addEventListener("resize",()=>zoomed?zoomTo(zoomed,false):fitAll(false));
 $("all").onclick=()=>fitAll(true);
 
-const pts=new Map();let moved=false,start=null;
-vp.addEventListener("pointerdown",e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;start={cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))};stage.classList.remove("anim")});
+// One finger: drag to pan; tap a rack to zoom in; double-tap a bay to open it; long-press a bay to pick it up
+// and drop it on another bay (the two swap, like moving app icons). Two fingers: zoom. Tap the floor: 全貌.
+const pts=new Map();let moved=false,start=null,hold=null,pick=null,lastTap=null,downAt=null;
+const bayAt=(x,y)=>{const el=document.elementFromPoint(x,y);const s=el&&el.closest&&el.closest(".s");return s&&vp.contains(s)?s:null};
+const snapStart=()=>({cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))});
+vp.addEventListener("contextmenu",e=>e.preventDefault());
+vp.addEventListener("pointerdown",e=>{
+ pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;start=snapStart();stage.classList.remove("anim");
+ clearTimeout(hold);hold=null;
+ if(pts.size===1){downAt={x:e.clientX,y:e.clientY,t:Date.now(),bay:bayAt(e.clientX,e.clientY)};
+  if(downAt.bay)hold=setTimeout(()=>{hold=null;if(!moved&&pts.size===1)pickUp(downAt.bay,downAt.x,downAt.y)},450)}
+});
 vp.addEventListener("pointermove",e=>{
  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pick){dragTo(e.clientX,e.clientY);return}
  const a=[...pts.values()],b=[...start.pts.values()];
- if(a.length===1&&b.length===1){const dx=a[0].x-b[0].x,dy=a[0].y-b[0].y;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;if(moved){cam.x=start.cam.x+dx;cam.y=start.cam.y+dy;apply()}}
- else if(a.length>=2&&b.length>=2){moved=true;
+ if(a.length===1&&b.length===1){const dx=a[0].x-b[0].x,dy=a[0].y-b[0].y;if(Math.abs(dx)+Math.abs(dy)>8){moved=true;clearTimeout(hold);hold=null}if(moved){cam.x=start.cam.x+dx;cam.y=start.cam.y+dy;apply()}}
+ else if(a.length>=2&&b.length>=2){moved=true;clearTimeout(hold);hold=null;
   const d=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),m=(p,q)=>({x:(p.x+q.x)/2,y:(p.y+q.y)/2});
   const r=vp.getBoundingClientRect(),m0=m(b[0],b[1]),m1=m(a[0],a[1]);
   const s=Math.max(.2,Math.min(8,start.cam.s*d(a[0],a[1])/Math.max(1,d(b[0],b[1]))));
   const wx=(m0.x-r.left-start.cam.x)/start.cam.s,wy=(m0.y-r.top-start.cam.y)/start.cam.s;
   cam={s,x:m1.x-r.left-wx*s,y:m1.y-r.top-wy*s};apply()}
 });
-const up=e=>{pts.delete(e.pointerId);start={cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))}};
+const up=e=>{
+ const was=pts.size;pts.delete(e.pointerId);clearTimeout(hold);hold=null;
+ if(pick){drop(e.clientX,e.clientY);start=snapStart();return}
+ if(was===1&&!moved&&downAt&&Date.now()-downAt.t<450&&e.type==="pointerup")tap(e.clientX,e.clientY);
+ start=snapStart();
+};
 vp.addEventListener("pointerup",up);vp.addEventListener("pointercancel",up);
 vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientRect(),k=Math.exp(-e.deltaY*.0015);
  const s=Math.max(.2,Math.min(8,cam.s*k)),px=e.clientX-r.left,py=e.clientY-r.top;
  cam={s,x:px-(px-cam.x)*s/cam.s,y:py-(py-cam.y)*s/cam.s};apply()},{passive:false});
-// Tap: first tap on a rack zooms in; a tap on a bay of the zoomed rack opens its Quad. Tap the floor to see everything.
-vp.addEventListener("click",e=>{
- if(moved)return;
- const s=e.target.closest(".s"),rk=e.target.closest(".rack");
- const id=s?SLOT[s.dataset.slot].rack.id:rk?rk.dataset.rack:null;
+function tap(x,y){
+ const el=document.elementFromPoint(x,y),s=bayAt(x,y),rk=el&&el.closest&&el.closest(".rack");
+ const slot=s&&s.dataset.slot,now=Date.now();
+ // double tap: second tap close to the first one (the first tap may have zoomed the map in between)
+ if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;openQuad(k);return}
+ lastTap=slot?{slot,t:now,x,y}:null;
+ const id=slot?SLOT[slot].rack.id:rk?rk.dataset.rack:null;
  if(!id){if(zoomed)fitAll(true);return}
- if(zoomed!==id){zoomTo(id);return}
- if(s)openQuad(s.dataset.slot);
-});
+ if(zoomed!==id)zoomTo(id);
+}
+// ---- long-press: move / swap bays ----
+let ghost=null,edge=null,over=null;
+function pickUp(bay,x,y){
+ pick=bay.dataset.slot;bay.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
+ const r=bay.getBoundingClientRect();ghost=document.createElement("div");ghost.className="ghost";ghost.innerHTML=bay.innerHTML;
+ ghost.style.width=Math.max(70,Math.min(160,r.width))+"px";ghost.style.height=Math.max(50,Math.min(120,r.height))+"px";
+ ghost.style.background=getComputedStyle(bay).background;
+ document.body.appendChild(ghost);dragTo(x,y);
+ const loop=()=>{if(!pick)return;const p=[...pts.values()][0];if(p){const W=innerWidth,H=innerHeight,m=46,v=9;
+   let dx=p.x<m?v:p.x>W-m?-v:0,dy=p.y<m?v:p.y>H-m?-v:0;if(dx||dy){cam.x+=dx;cam.y+=dy;apply();dragTo(p.x,p.y)}}
+  edge=requestAnimationFrame(loop)};edge=requestAnimationFrame(loop);
+}
+function dragTo(x,y){
+ if(ghost){ghost.style.left=x+"px";ghost.style.top=y+"px"}
+ const b=bayAt(x,y),t=b&&b.dataset.slot!==pick?b:null;
+ if(over!==t){if(over)over.classList.remove("drop");over=t;if(t)t.classList.add("drop")}
+}
+function drop(x,y){
+ const from=pick,to=over&&over.dataset.slot;
+ cancelAnimationFrame(edge);pick=null;if(ghost)ghost.remove();ghost=null;if(over)over.classList.remove("drop");over=null;
+ document.querySelectorAll(".s.lift").forEach(d=>d.classList.remove("lift"));
+ if(to)swapBays(from,to);
+}
+async function swapBays(a,b){
+ if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能移動":"這裡只能看，請在 GitHub Pages 開啟才能移動");return}
+ const prev=layRows.map(r=>r.slice());
+ layRows.forEach(r=>{const k=String(r[0]).toUpperCase();if(k===a)r[0]=b;else if(k===b)r[0]=a});draw();
+ status("移動中…");
+ const r=await jsonp({action:"layout",op:"swap",slot:a,to:b},30000);
+ if(r&&r.ok){loadLayout();return}
+ layRows=prev;draw();status("");await ask(r&&r.error?r.error:"移動失敗，請稍後再試（無法連到試算表）");
+}
 
 // ---------- Quad ----------
 const quad=$("quad");let curSlot=null;
-function openQuad(id){curSlot=id;renderQuad();quad.open||quad.showModal()}
+function openQuad(id){curSlot=id;renderQuad();if(!quad.open)quad.showModal();$("qt").focus()}
 function renderQuad(){
  const S=SLOT[curSlot],list=items(curSlot);
  const fl=flagOf(curSlot);
@@ -296,13 +358,13 @@ function ask(msg,preview,okText,opt){
   dlg.onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();close(out())}};
   dlg.oncancel=e=>{e.preventDefault();close(false)};
   dlg.showModal();
-  (fields.length?$("f_"+fields[0].id):usePw?w:$("dy")).focus();
+  (fields.length?$("f_"+fields[0].id):usePw?w:$("dm")).focus();
  });
 }
 async function send(params,okMsg){
  status("儲存中…");
  const r=await jsonp(params,30000);
- if(r&&r.ok){await loadLayout();status("");if(quad.open)renderQuad();await ask(okMsg);return true}
+ if(r&&r.ok){await loadLayout();if(quad.open)renderQuad();if(okMsg)await ask(okMsg);return true}
  status("");await ask(r&&r.error?r.error:"儲存失敗，請稍後再試（無法連到試算表）");return false;
 }
 

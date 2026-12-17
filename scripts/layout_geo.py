@@ -14,6 +14,8 @@ for s in g["slots"]:
 for f in g["fixed"]:
     if f["k"] == "case":
         xs |= {f["x"], f["x"] + f["w"]}; ys |= {f["y"], f["y"] + f["h"]}
+AISLE = (1452, 302, 36, 284)  # 中央走道
+xs |= {AISLE[0], AISLE[0] + AISLE[2]}
 
 def snap(v):
     out = []
@@ -25,18 +27,17 @@ def snap(v):
 
 xs, ys = snap(xs), snap(ys)
 near = lambda lines, v: min(range(len(lines)), key=lambda i: abs(lines[i] - v))
-# sheet column 1 / row 1 = margin; after the last x line: a gap column and the 中央走道 column
+# sheet column 1 / row 1 = margin
 COL0, ROW0 = 2, 2
 def rect(x, y, w, h):
     c1, c2 = near(xs, x), near(xs, x + w); r1, r2 = near(ys, y), near(ys, y + h)
     return [ROW0 + r1, COL0 + c1, ROW0 + r2 - 1, COL0 + c2 - 1]
 
-cols = [12] + [round((xs[i + 1] - xs[i]) * 1.1) for i in range(len(xs) - 1)] + [14, 36]
+cols = [12] + [max(8, round((xs[i + 1] - xs[i]) * 1.1)) for i in range(len(xs) - 1)]
 rows = [8] + [max(16, round(ys[i + 1] - ys[i])) for i in range(len(ys) - 1)]
 slots = [[s["id"]] + rect(s["x"], s["y"], s["w"], s["h"]) for s in g["slots"]]
 fixed = [["case"] + rect(f["x"], f["y"], f["w"], f["h"]) + [f["t"]] for f in g["fixed"] if f["k"] == "case"]
-aisle_col = COL0 + len(xs)  # after gap column
-fixed.append(["aisle", ROW0 + near(ys, 302), aisle_col, ROW0 + near(ys, 586) - 1, aisle_col, "中央走道"])
+fixed.append(["aisle"] + rect(*AISLE) + ["中央走道"])
 fixed.append(["lbl"] + rect(27, 705, 72, 92) + ["Fence拐角"])
 out = {"xs": xs, "ys": ys, "cols": cols, "rows": rows, "slots": slots, "fixed": fixed}
 out["v"] = hashlib.sha1(json.dumps(out, sort_keys=True).encode()).hexdigest()[:10]
