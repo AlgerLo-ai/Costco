@@ -237,6 +237,7 @@ function buildMvm(sheets){
  all.sort((a,b)=>rank(a)-rank(b));
  NAMES={};
  for(const x of all)NAMES[x.item]=namePart(x.label)||x.label;
+ namesVer++;
 }
 
 // ---------- layout data ----------
@@ -254,15 +255,24 @@ const nameOf=x=>NAMES[x.item]||x.stored||"";
 // ---------- draw ----------
 const stage=$("stage");
 function box(cls,x,y,w,h,html){const d=document.createElement("div");d.className=cls;Object.assign(d.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});if(html!=null)d.innerHTML=html;stage.appendChild(d);return d}
-function draw(){
- const W=mode==="work";
+// The floor is redrawn only when something on it changed (same data = nothing to do), and never under a finger:
+// a redraw while a bay is held or the map is being moved waits until the finger is lifted.
+let drawnKey="",drawLater=false,namesVer=0;
+function draw(force){
+ if(force!==true&&(pick||pts.size)){drawLater=true;return}
+ const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),work.note,work.date].join("\u0001");
+ if(!force&&key===drawnKey)return;
+ drawnKey=key;drawLater=false;render();
+}
+function render(){
+ const W=mode==="work",fit=[];
  stage.innerHTML="";syncFence();stage.style.width=STW()+"px";
  for(const f of FLOOR)box("fx "+f[0],f[1],f[2],f[3],f[4],f[0]==="aisle"?[...f[5]].map(c=>`<span>${esc(c)}</span>`).join(""):esc(f[5]));
  if(W)drawWork();
  for(const r of RACKS){
   if(W&&WORK_HIDE.has(r.id))continue;
   const [x,y,w,h]=r.box;
-  const rk=box("rack"+(r.id==="Z"||r.id==="Y"?" park":r.id==="C"?" park fz"+(fenceEdit?" edit":""):""),x-3,y-3,w+6,h+6);rk.dataset.rack=r.id;
+  const rk=box("rack"+(r.id==="Z"?" park":r.id==="C"?" park fz"+(fenceEdit?" edit":""):""),x-3,y-3,w+6,h+6);rk.dataset.rack=r.id;
   const nm=box("gname",x-3,y-17,0,14,esc(r.id+" "+r.name));nm.style.width="auto";nm.style.height="14px";
   for(const s of r.slots){
    const S=SLOT[s[0]],list=W?wItems(S.id):items(S.id);
@@ -273,17 +283,23 @@ function draw(){
    d.innerHTML=`<span class="id">${S.id}</span>`+(S.bay&&S.bay.name?`<div class="bn">${esc(S.bay.name)}</div>`:"")+(fenceEdit&&S.bay?`<i class="rh"></i>`:"")+(fl==="光學"?`<div class="opt">光學</div>`:"")+list.map(x=>
     S.kind==="glass"?`<div class="p">${esc(x.item)} ${esc(nameOf(x))}</div>`
     :`<div class="p"${tiny?' style="font-size:10px"':""}><b>${esc(x.item)}</b>${esc(nameOf(x))}</div>`).join("");
-   fitText(d);
+   if(list.length)fit.push(d);
   }
   for(const e of r.extra)box("fx "+e[0],e[1],e[2],e[3],e[4],esc(e[5]));
  }
+ fitText(fit);
 }
-// Shrink the text of a bay until it fits.
+// Shrink the text of the bays that overflow until it fits. All bays are measured together (one layout a round),
+// not one by one, which made every redraw slow on a phone.
 // (font-size, not zoom: the image export draws the page with html2canvas, which ignores zoom)
-function fitText(d){
- let f=1;const ps=[...d.querySelectorAll(".p")];if(!ps.length)return;
- const base=ps.map(p=>parseFloat(getComputedStyle(p).fontSize)||11.5);
- while((d.scrollHeight>d.clientHeight+1||d.scrollWidth>d.clientWidth+1)&&f>.55){f-=.08;ps.forEach((p,i)=>p.style.fontSize=base[i]*f+"px")}
+function fitText(ds){
+ const over=t=>t.d.scrollHeight>t.d.clientHeight+1||t.d.scrollWidth>t.d.clientWidth+1;
+ let todo=ds.map(d=>({d,f:1,ps:[...d.querySelectorAll(".p")]})).filter(t=>t.ps.length);
+ todo.forEach(t=>t.base=t.ps.map(p=>parseFloat(getComputedStyle(p).fontSize)||11.5));
+ for(let k=0;k<6&&todo.length;k++){
+  todo=todo.filter(over);
+  todo.forEach(t=>{t.f-=.08;t.ps.forEach((p,i)=>p.style.fontSize=t.base[i]*t.f+"px")});
+ }
 }
 
 // ---------- camera: fit, zoom to a rack, drag and pinch ----------
@@ -327,7 +343,10 @@ const snapStart=()=>({cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}])
 vp.addEventListener("contextmenu",e=>e.preventDefault());
 // A finger whose touch-end never arrived (iOS can drop it when a window opens or closes mid-touch) would stay in
 // pts and turn the next one-finger touch into a pinch: a new first finger, or a dialog opening, clears them.
-function resetTouch(){pts.clear();clearTimeout(hold);hold=null;moved=false;fdrag=null;if(pick)drop(-1,-1)}
+function resetTouch(){pts.clear();clearTimeout(hold);hold=null;moved=false;fdrag=null;if(pick)drop(-1,-1);if(drawLater)draw()}
+// Whatever goes wrong, the page must keep answering: an error or coming back to the page clears any half-done touch.
+window.addEventListener("error",()=>{try{resetTouch()}catch(e){}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)resetTouch()});
 vp.addEventListener("pointerdown",e=>{
  if(e.isPrimary||e.pointerType==="mouse")for(const k of [...pts.keys()])if(k!==e.pointerId)pts.delete(k);
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;start=snapStart();stage.classList.remove("anim");
@@ -353,6 +372,7 @@ window.addEventListener("pointermove",e=>{
 });
 const up=e=>{
  const was=pts.size;pts.delete(e.pointerId);clearTimeout(hold);hold=null;
+ if(drawLater&&!pts.size)setTimeout(()=>draw(),0);
  if(pick){drop(e.clientX,e.clientY);start=snapStart();return}
  if(fdrag&&moved){fenceDrop();start=snapStart();return}
  fdrag=null;
@@ -373,7 +393,7 @@ function tap(x,y){
  const slot=s&&s.dataset.slot,now=Date.now();
  if(mode==="work"){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
  // double tap: second tap close to the first one (the first tap may have zoomed the map in between)
- if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;openQuad(k);return}
+ if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;quiet={t:now+700,x,y};openQuad(k);return}
  lastTap=slot?{slot,t:now,x,y}:null;
  const id=slot?SLOT[slot].rack.id:rk?rk.dataset.rack:null;
  if(fenceEdit&&!slot&&id==="C"){fenceAdd(x,y);return}
@@ -521,7 +541,7 @@ async function choosePlace(b,v){
 }
 function setFenceEdit(on){
  fenceEdit=on;document.body.classList.toggle("fedit",on);$("fe").textContent=on?"完成":mode==="work"?"清空清單":"規劃自由區域";
- if(on)zoomTo("C");draw();
+ if(on)zoomTo("C");draw(true);
 }
 $("fe").onclick=async()=>{
  if(mode!=="work"){setFenceEdit(!fenceEdit);return}
@@ -531,7 +551,7 @@ $("fe").onclick=async()=>{
 
 // ---------- Quad ----------
 const quad=$("quad");let curSlot=null;
-function openQuad(id){resetTouch();curSlot=id;quietUntil=Date.now()+450;renderQuad();if(!quad.open)quad.showModal();$("qt").focus()}
+function openQuad(id){resetTouch();curSlot=id;renderQuad();if(!quad.open)quad.showModal();$("qt").focus()}
 function renderQuad(){
  const W=mode==="work",S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
  const fl=W?"":flagOf(curSlot);
@@ -563,8 +583,9 @@ $("qt").addEventListener("click",async e=>{
 });
 // On a phone the bay is opened on touch-end; the browser then sends a click at the same spot, which used to land
 // on the backdrop (closing the window again) or on a button in it. Clicks right after opening are ignored.
-let quietUntil=0;
-document.addEventListener("click",e=>{if(Date.now()<quietUntil){e.preventDefault();e.stopPropagation()}},true);
+// Only that one click (same spot, right after) is dropped; any other tap works at once.
+let quiet=null;
+document.addEventListener("click",e=>{if(quiet&&Date.now()<quiet.t&&Math.hypot(e.clientX-quiet.x,e.clientY-quiet.y)<30){quiet=null;e.preventDefault();e.stopPropagation()}},true);
 quad.addEventListener("close",resetTouch);
 quad.addEventListener("click",e=>{if(e.target!==quad)return;const r=quad.getBoundingClientRect();
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)quad.close()});
@@ -610,7 +631,7 @@ function add(slot,item,name){commit({op:"add",slot,item,name},()=>layRows.push([
 // ---------- 工作清單: a blank copy of the floor (no 自由區域 / 暫放區) to plan a day's work ----------
 // Products are dragged in from 排面 (or added in the bay's window); the left side holds 補貨 (free text, one product
 // a line, voice input looks the names up in the MVM tabs) and the date is at the top left. Kept on this device only.
-const WORK_HIDE=new Set(["C","Z","Y"]),LS_WORK="worklist-v1";
+const WORK_HIDE=new Set(["C","Z"]),LS_WORK="worklist-v1";
 const STW=()=>1500;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 function fmtDate(s){const m=/^(\d+)-(\d+)-(\d+)$/.exec(s||"");if(!m)return s||"";const d=mkDate(+m[1],+m[2],+m[3]);return `${+m[2]}/${+m[3]}（${"日一二三四五六"[d.getDay()]}）`}
@@ -655,7 +676,7 @@ function setMode(m,keepCam,anim){
  $("fe").textContent=m==="work"?"清空清單":"規劃自由區域";
  if(quad.open)quad.close();
  // while dragging a bay over (keepCam) the same part of the floor stays on screen, so it can be dropped right there
- draw();if(!keepCam||(zoomed&&m==="work"&&WORK_HIDE.has(zoomed)))fitAll(false);else apply();
+ draw(true);if(!keepCam||(zoomed&&m==="work"&&WORK_HIDE.has(zoomed)))fitAll(false);else apply();
 }
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b)setMode(b.dataset.m)});
 async function editDate(){
@@ -748,12 +769,15 @@ async function makeJpg(){
  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("無法產生圖片")),"image/jpeg",.9));
 }
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+let exporting=false;
 $("ex").onclick=async()=>{
+ if(exporting)return;exporting=true;setTimeout(()=>exporting=false,20000);
  if(fenceEdit)setFenceEdit(false);
  const W=mode==="work",d=W?work.date:today();
  status("匯出中…");
  try{download(await makeJpg(),`藥局${W?"工作清單":"排面"}_${d}.jpg`);status("已匯出圖片")}
  catch(e){status("");await ask("匯出失敗："+(e&&e.message||e))}
+ exporting=false;
 };
 
 // ---------- dialog (same as 藥局專用) ----------
