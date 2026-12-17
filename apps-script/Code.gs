@@ -29,11 +29,11 @@
  *
  * 藥局排面 (docs/index2.html), stored in the「排面」tab: 位置 | item | 品名.
  * GET ?action=layout                                   → fn({ ok, layout: [[位置, item, 品名, 標示], …], updatedAt })
- * GET ?action=layout&op=add&slot=E5&item=994049[&name=首次的品名]&pw=…
+ * GET ?action=layout&op=add&slot=E5&item=994049[&name=首次的品名]
  *   品名 comes from the item's latest MVM row (FY27 first); notFound when the item has no row and no name.
- * GET ?action=layout&op=delete&slot=E5&item=994049&pw=…
- * GET ?action=layout&op=flag&slot=E5&flag=MVM|付費|光學|(empty = 取消)&pw=…   bay colour, one per bay
- * GET ?action=layout&op=render&pw=…   redraws the「Layout」tab from the「排面」tab
+ * GET ?action=layout&op=delete&slot=E5&item=994049
+ * GET ?action=layout&op=flag&slot=E5&flag=MVM|付費|光學|(empty = 取消)   bay colour, one per bay
+ * GET ?action=layout&op=render   redraws the「Layout」tab from the「排面」tab
  * Only the「排面」and「Layout」tabs are written; the FY MVM tabs are only read (for 品名).
  * Every change (and any hand edit in「排面」) redraws「Layout」: the same floor plan as the page,
  * each bay shows item + 品名, background MVM yellow / 付費 orange / 光學 grey; the bay code is in the cell note.
@@ -597,7 +597,7 @@ function readLayout_() {
 }
 
 function editLayout_(p) {
-  if (!pwOk_(p)) return { ok: false, error: '密碼錯誤' };
+  // No password for 排面 (only the「排面」and「Layout」tabs change); 藥局專用's MVM password is unchanged.
   var slot = String(p.slot || '').trim().toUpperCase(), item = String(p.item || '').trim();
   if (!/^[A-Z]\d{1,2}$/.test(slot)) return { ok: false, error: '位置錯誤' };
   var lock = LockService.getScriptLock();

@@ -253,15 +253,15 @@ $("qt").addEventListener("click",async e=>{
  const b=e.target.closest("button[data-f]");if(!b)return;
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能變更":"這裡只能看，請在 GitHub Pages 開啟才能變更");return}
  const f=b.dataset.f,off=flagOf(curSlot)===f;
- const r=await askPw(off?`取消 ${curSlot} 的「${f}」？`:`${curSlot} 標示為「${f}」？`,"",off?"取消標示":"確定");if(!r)return;
- send({action:"layout",op:"flag",slot:curSlot,flag:off?"":f},r.pw,off?"已取消":"已標示");
+ if(!await ask(off?`取消 ${curSlot} 的「${f}」？`:`${curSlot} 標示為「${f}」？`,"",off?"取消標示":"確定"))return;
+ send({action:"layout",op:"flag",slot:curSlot,flag:off?"":f},off?"已取消":"已標示");
 });
 quad.addEventListener("click",e=>{if(e.target===quad)quad.close()});
 $("ql").addEventListener("click",async e=>{
  const b=e.target.closest("button.x");if(!b)return;
  const x=items(curSlot)[+b.dataset.i];
- const r=await askPw(`從 ${curSlot} 移除？`,`<b>${esc(x.item)}</b> ${esc(nameOf(x))}`,"移除");if(!r)return;
- send({action:"layout",op:"delete",slot:curSlot,item:x.item},r.pw,"已移除");
+ if(!await ask(`從 ${curSlot} 移除？`,`<b>${esc(x.item)}</b> ${esc(nameOf(x))}`,"移除"))return;
+ send({action:"layout",op:"delete",slot:curSlot,item:x.item},"已移除");
 });
 $("qa").onclick=async()=>{
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能新增":"這裡只能看，請在 GitHub Pages 開啟才能新增");return}
@@ -271,12 +271,12 @@ $("qa").onclick=async()=>{
  if(items(curSlot).some(x=>x.item===item)){await ask(`item ${item} 已在 ${curSlot}`);return}
  const name=NAMES[item];
  if(name){
-  const p=await askPw("確認新增","<b>"+esc(curSlot)+"</b>　"+esc(item)+"　"+esc(name),"新增");if(!p)return;
-  send({action:"layout",op:"add",slot:curSlot,item},p.pw,"已新增");
+  if(!await ask("確認新增","<b>"+esc(curSlot)+"</b>　"+esc(item)+"　"+esc(name),"新增"))return;
+  send({action:"layout",op:"add",slot:curSlot,item},"已新增");
  }else{
-  const p=await askPw(`MVM 分頁找不到 item ${item}，請輸入品名`,"","新增",{fields:[{id:"name",ph:"品名"}]});if(!p)return;
+  const p=await ask(`MVM 分頁找不到 item ${item}，請輸入品名`,"","新增",{fields:[{id:"name",ph:"品名"}]});if(!p)return;
   if(!p.f.name){await ask("請輸入品名");return}
-  send({action:"layout",op:"add",slot:curSlot,item,name:p.f.name},p.pw,"已新增");
+  send({action:"layout",op:"add",slot:curSlot,item,name:p.f.name},"已新增");
  }
 };
 
@@ -299,14 +299,9 @@ function ask(msg,preview,okText,opt){
   (fields.length?$("f_"+fields[0].id):usePw?w:$("dy")).focus();
  });
 }
-async function askPw(msg,preview,okText,opt){
- opt={...opt};
- for(;;){const r=await ask(msg,preview,okText,{...opt,pw:opt.pw??""});if(!r)return null;
-  if(r.pw)return r;opt.fields=(opt.fields||[]).map(x=>({...x,v:r.f[x.id]}));msg="請輸入密碼"}
-}
-async function send(params,pw,okMsg){
+async function send(params,okMsg){
  status("儲存中…");
- const r=await jsonp({...params,pw},30000);
+ const r=await jsonp(params,30000);
  if(r&&r.ok){await loadLayout();status("");if(quad.open)renderQuad();await ask(okMsg);return true}
  status("");await ask(r&&r.error?r.error:"儲存失敗，請稍後再試（無法連到試算表）");return false;
 }
