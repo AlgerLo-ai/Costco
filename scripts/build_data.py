@@ -8,6 +8,7 @@ Outputs:
                            (use these exact names when adding new specials)
   web/index.html         - the web page, with a snapshot of the MVM sheets embedded
   docs/index.html        - same page, served by GitHub Pages (main branch, /docs)
+  docs/index2.html       - 藥局排面 (shelf layout) from web/layout.html + data/raw/排面.json
 
 Run:  python3 scripts/build_data.py
 """
@@ -167,6 +168,16 @@ def main():
     docs.mkdir(exist_ok=True)
     (docs / "index.html").write_text(page, encoding="utf-8")
     (docs / ".nojekyll").touch()
+
+    # 藥局排面 (docs/index2.html): floor plan + the「排面」tab, names from the MVM sheets.
+    lay_path = RAW / "排面.json"
+    lay = json.loads(lay_path.read_text(encoding="utf-8")) if lay_path.exists() else {"values": []}
+    lay_json = json.dumps({"values": lay["values"]}, ensure_ascii=False,
+                          separators=(",", ":")).replace("<", "\\u003c")
+    tpl2 = (ROOT / "web" / "layout.html").read_text(encoding="utf-8")
+    page2 = (tpl2.replace("__SNAPSHOT__", snap).replace("__LAYOUT__", lay_json)
+             .replace("__LIVE_URL__", live_url))
+    (docs / "index2.html").write_text(page2, encoding="utf-8")
     print(f"{len(all_promos)} promotions, {len(all_notes)} period/notes rows")
 
 

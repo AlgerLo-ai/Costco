@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>藥局排面</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 藥局排面 W5010 D93 — top-down warehouse floor: blue rack uprights, orange beams, concrete floor.
+   Tap a rack to zoom in, tap a bay (Quad) to see and add products. */
+:root{--blue:#005DAB;--red:#E31837;--rack:#1f4e8c;--beam:#f39200;--floor:#cfccc4;--ink:#1d232b;--mute:#5b6675;--hot:#f8cba8}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+header{position:fixed;left:0;right:0;top:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:var(--blue);color:#fff;border-bottom:3px solid var(--red);z-index:5}
+h1{margin:0;font-size:19px;font-weight:900;letter-spacing:.08em;white-space:nowrap}
+h1 small{font-size:11px;font-weight:500;opacity:.8;letter-spacing:.04em;margin-left:6px}
+#q{font:inherit;font-size:15px;height:32px;padding:2px 10px;border:0;border-radius:4px;flex:0 1 220px;min-width:90px}
+#q:focus-visible{outline:3px solid var(--red)}
+header button{font:inherit;font-weight:700;font-size:14px;height:32px;padding:0 12px;border:0;border-radius:4px;background:#fff;color:var(--blue);cursor:pointer;white-space:nowrap}
+#hits{font-size:12px;white-space:nowrap;opacity:.9}
+#st{margin-left:auto;font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#vp{position:fixed;left:0;right:0;top:47px;bottom:0;overflow:hidden;touch-action:none;cursor:grab}
+#stage{position:absolute;left:0;top:0;width:1500px;height:900px;transform-origin:0 0;background:
+ linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,var(--floor);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+#stage.anim{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.rack{position:absolute;background:var(--rack);border-radius:3px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.rack.dim{opacity:.55}
+.rack.walk{background:#6d7480}
+.s{position:absolute;background:#fbfaf6;border-top:4px solid var(--beam);overflow:hidden;padding:2px 3px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:1px;transition:background .2s}
+.s.end{background:#fff3df}
+.s.hot{background:var(--hot)}
+.s.glass{background:#ffe0e2;border-top-color:var(--red)}
+.s:hover{filter:brightness(.97)}
+.s .id{position:absolute;left:2px;top:0;font-size:9px;color:#8c96a3;font-weight:700}
+.s .p{font-size:11.5px;line-height:1.25;word-break:break-all}
+.s .p b{display:block;font-weight:700;font-size:11px;color:#333;letter-spacing:.02em}
+.s .p .tag{color:var(--red);font-weight:700;font-size:10px}
+.s.glass .p{font-size:12px;color:#b00016;font-weight:700}
+.s.found{animation:pulse 1s ease-in-out infinite alternate;z-index:2}
+@keyframes pulse{from{box-shadow:inset 0 0 0 3px var(--red),0 0 0 0 rgba(227,24,55,.6)}to{box-shadow:inset 0 0 0 3px var(--red),0 0 0 8px rgba(227,24,55,0)}}
+.fx{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:#555;pointer-events:none}
+.fx.opt{background:repeating-linear-gradient(45deg,#e6e8eb 0 6px,#dadde1 6px 12px);border:2px solid var(--rack)}
+.fx.case{background:rgba(227,24,55,.92);color:#fff;font-weight:700;border-radius:2px}
+.fx.gap{background:var(--floor)}
+.fx.pil{background:#111;border-radius:2px}
+.fx.lbl{color:#3a3f46;font-weight:700}
+.fx.title{font-size:15px;font-weight:900;letter-spacing:.05em;color:#2a3340;justify-content:flex-start}
+.fx.aisle{writing-mode:vertical-rl;font-size:15px;font-weight:900;letter-spacing:.6em;color:#fff;background:#8a6d3b;border-radius:4px}
+.gname{position:absolute;font-size:11px;font-weight:900;color:#fff;background:var(--rack);padding:0 6px;border-radius:3px 3px 0 0;pointer-events:none;letter-spacing:.06em}
+#rot{display:none;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;font-size:13px;padding:6px 14px;border-radius:20px;z-index:6;pointer-events:none}
+@media (orientation:portrait) and (max-width:700px){#rot{display:block}h1 small,#hits{display:none}}
+@media (max-height:460px){header{height:38px}#vp{top:41px}h1{font-size:16px}#q,header button{height:28px;font-size:13px}}
+/* Quad / dialogs */
+dialog{border:0;border-top:5px solid var(--blue);border-radius:8px;padding:16px;width:min(94vw,440px);max-height:92vh;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:15px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+#quad h2{margin:0 0 4px;font-size:20px;color:var(--blue);display:flex;align-items:baseline;gap:8px}
+#quad h2 span{font-size:13px;color:var(--mute);font-weight:500}
+#ql{list-style:none;margin:10px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+#ql li{position:relative;border:2px solid #d5dae1;border-top:6px solid var(--beam);border-radius:4px;padding:8px 8px 6px;background:#fffdf8;min-height:70px}
+#ql li.hot{background:var(--hot)}
+#ql li b{display:block;font-size:16px;letter-spacing:.03em}
+#ql li .nm{font-size:14px}
+#ql li .tag{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:3px;padding:0 5px}
+#ql li .tag.irc{background:#7030a0}
+#ql li button.x{position:absolute;right:2px;top:0;border:0;background:none;font-size:20px;line-height:1;color:#a0a8b3;cursor:pointer;padding:4px 6px}
+#ql li button.x:hover{color:var(--red)}
+#ql .empty{grid-column:1/-1;color:var(--mute);padding:10px 2px}
+.bt{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+dialog button{font:inherit;font-weight:700;padding:6px 18px;border:0;border-radius:4px;background:var(--red);color:#fff;cursor:pointer}
+dialog button.no{background:#e9edf2;color:var(--ink)}
+dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#dlg p{margin:0 0 12px;font-size:17px}
+#dlg .pv{font-size:16px;line-height:1.6;margin:0 0 12px}
+#df input,#dw{display:block;width:100%;height:40px;font-size:17px;padding:4px 10px;margin:0 0 10px;border:1px solid #c5ccd6;border-radius:4px}
+#dw{-webkit-text-security:disc;letter-spacing:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+ <h1>藥局排面<small>W5010 D93</small></h1>
+ <input id="q" type="search" placeholder="找 item / 品名" aria-label="找 item 或品名" autocomplete="off">
+ <span id="hits"></span>
+ <button type="button" id="all">全貌</button>
+ <span id="st"></span>
+</header>
+<div id="vp"><div id="stage"></div></div>
+<div id="rot">手機橫放可看全貌 ↻</div>
+
+<dialog id="quad">
+ <h2 id="qt"></h2>
+ <ul id="ql"></ul>
+ <div class="bt"><button type="button" class="no" id="qc">關閉</button><button type="button" id="qa">＋ 新增商品</button></div>
+</dialog>
+<dialog id="dlg"><p id="dm"></p><div class="pv" id="dp"></div><div id="df"></div><input type="text" id="dw" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="密碼" aria-label="密碼" hidden><div class="bt"><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
+
+<script id="snap" type="application/json">__SNAPSHOT__</script>
+<script id="lay" type="application/json">__LAYOUT__</script>
+<script>
+{
+// Apps Script web app (apps-script/Code.gs): live MVM data + the「排面」tab.
+const LIVE_URL="__LIVE_URL__";
+const liveOk=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(LIVE_URL)&&!/claude|anthropic/.test(location.hostname);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const mkDate=(y,m,d)=>new Date(y,m-1,d);
+
+// ---------- floor plan (coordinates of the W5010 D93 layout drawing, 1500 × 900) ----------
+// Slot: [id, x, y, w, h, kind]  kind: "" shelf bay, "end" 端架, "glass" 玻璃櫃下層
+const RACKS=[];
+function rack(id,name,box,slots,extra){RACKS.push({id,name,box,slots,extra:extra||[]})}
+// Center gondolas: left end, 5 bays / 4 long shelves / 5 bays, right end.
+function gondola(L,y0,rows,endH){
+ const out=[[L+1,640,y0,72,endH[0],"end"],[L+2,640,y0+endH[0],72,endH[1],"end"]];let n=3;
+ const five=[[712,72],[784,87],[871,82],[953,82],[1035,82]],two=[[712,72],[784,333]];
+ rows.forEach((r,i)=>{const h=(rows[i+1]??(y0+endH[0]+endH[1]))-r;(i===0||i===rows.length-1?five:two).forEach(([x,w])=>out.push([L+(n++),x,r,w,h,""]))});
+ out.push([L+(n++),1117,y0,73,endH[0],"end"],[L+(n++),1117,y0+endH[0],73,endH[1],"end"]);
+ return out;
+}
+rack("A","左上貨架",[27,120,578,150],[
+ ["A1",99,120,144,50,""],["A2",243,120,144,50,""],["A3",99,170,144,50,""],["A4",243,170,144,50,""],
+ ["A5",99,220,144,50,""],["A6",243,220,72,50,""],["A7",315,220,72,50,""],["A8",387,220,218,50,"glass"]],
+ [["opt",27,120,72,100,"光學"],["case",387,120,145,100,"玻璃展示櫃"],["gap",532,117,35,103,""],["case",567,13,38,207,""],["pil",147,220,25,50,""]]);
+rack("B","左排",[27,302,577,142],[1,2,3,4,5,6,7].map(k=>["B"+k,99+72*(k-1),302,72,142,""]),[["opt",27,302,72,142,"光學"]]);
+rack("C","Fence 拐角",[99,705,216,92],[1,2,3].map(k=>["C"+k,99+72*(k-1),705,72,92,"end"]));
+rack("D","中上貨架",[711,120,479,150],[
+ ["D1",711,120,73,150,"end"],["D2",784,120,169,50,""],["D3",953,120,164,50,""],["D4",784,170,169,50,""],["D5",953,170,164,50,""],
+ ["D6",784,220,87,50,""],["D7",871,220,82,50,""],["D8",953,220,82,50,""],["D9",1035,220,82,50,""],["D10",1117,120,73,150,"end"]],
+ [["pil",812,120,19,150,""]]);
+rack("E","中排一",[640,302,550,284],gondola("E",302,[302,349,396,444,491,538],[142,142]));
+rack("F","中排二",[640,611,550,279],gondola("F",611,[611,658,705,751,798,845],[140,139]));
+rack("G","右上",[1222,13,216,257],[
+ ["G1",1222,13,72,107,"end"],["G2",1294,13,72,107,"end"],["G3",1366,13,72,107,"end"],["G4",1222,120,72,150,"end"],["G5",1294,120,72,150,"end"]],
+ [["opt",1366,120,72,150,"光學"],["pil",1247,252,24,16,""]]);
+rack("H","右中",[1222,302,216,284],[1,2,3,4,5,6].map(k=>["H"+k,1222+72*((k-1)%3),k<4?302:444,72,142,"end"]));
+rack("I","右下",[1222,611,216,279],[1,2,3,4,5,6].map(k=>["I"+k,1222+72*((k-1)%3),k<4?611:751,72,k<4?140:139,"end"]));
+const FLOOR=[["title",145,24,400,34,"W5010 D93 PHARMACY LAYOUT"],["lbl",22,705,76,92,"Fence拐角"],["aisle",1452,300,36,300,"中央走道"]];
+const SLOT={};for(const r of RACKS)for(const s of r.slots)SLOT[s[0]]={id:s[0],rack:r,x:s[1],y:s[2],w:s[3],h:s[4],kind:s[5]};
+
+// ---------- MVM data (same parsing as 藥局專用) → item → 品名, and what is on special today ----------
+const BLOCKS=[1,8,15,22],PW=/^P(\d+)W(\d+)(?:W(\d+))?$/;
+function parseDates(t,fy){
+ const m=/^(\d{1,2})\/(\d{1,2})-(?:(\d{1,2})\/)?(\d{1,2})/.exec(t);if(!m)return null;
+ const sm=+m[1],sd=+m[2],em=m[3]?+m[3]:sm,ed=+m[4];
+ const sy=(sm>=9||(sm===8&&sd>=25))?2000+fy-1:2000+fy;
+ return [mkDate(sy,sm,sd),mkDate(em<sm?sy+1:sy,em,ed)];
+}
+function promosOf(sheet,fy){
+ const out=[],rows=sheet.values||[],colors=sheet.colors||{};
+ for(const c of BLOCKS)rows.forEach((row,ri)=>{
+  const g=i=>String(row[c+i]??"").trim(),a=g(0),b=g(1);
+  if(!a||PW.test(a)||!/^\d+$/.test(b))return;
+  out.push({fy,col:c,row:ri,item:b,label:g(2),range:parseDates(a,fy),color:String(colors[ri+","+c]||"").toLowerCase()});
+ });
+ return out;
+}
+const namePart=l=>String(l||"").trim().replace(/\s*-?\s*專案價.*$/,"").replace(/\s*-\s*\d+.*$/,"").replace(/\s*-\s*$/,"").trim();
+let NAMES={},NOW={};
+function buildMvm(sheets){
+ const all=[];
+ for(const k in sheets){const fy=+(/^FY(\d+) MVM$/.exec(k)||[])[1];if(fy)all.push(...promosOf(sheets[k],fy))}
+ // latest row of each item wins (latest FY, blocks left to right, top to bottom) — same rule as the Apps Script
+ const rank=x=>x.fy*1e6+BLOCKS.indexOf(x.col)*1e4+x.row;
+ all.sort((a,b)=>rank(a)-rank(b));
+ NAMES={};NOW={};const t=new Date();t.setHours(0,0,0,0);
+ for(const x of all){NAMES[x.item]=namePart(x.label)||x.label;
+  if(x.range&&x.range[0]<=t&&t<=x.range[1])NOW[x.item]=x.color==="#7030a0"?"IRC":"MVM"}
+}
+
+// ---------- layout data ----------
+let snap={},layRows=[];
+try{snap=JSON.parse($("snap").textContent)}catch(e){}
+try{layRows=(JSON.parse($("lay").textContent).values||[]).slice(1)}catch(e){}
+let canEdit=false;
+const items=slot=>layRows.filter(r=>String(r[0]).toUpperCase()===slot).map(r=>({item:String(r[1]).trim(),stored:String(r[2]||"").trim()})).filter(r=>r.item);
+const nameOf=x=>NAMES[x.item]||x.stored||"";
+
+// ---------- draw ----------
+const stage=$("stage");
+function box(cls,x,y,w,h,html){const d=document.createElement("div");d.className=cls;Object.assign(d.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});if(html!=null)d.innerHTML=html;stage.appendChild(d);return d}
+function draw(){
+ stage.innerHTML="";
+ for(const f of FLOOR)box("fx "+f[0],f[1],f[2],f[3],f[4],esc(f[5]));
+ for(const r of RACKS){
+  const [x,y,w,h]=r.box;
+  const rk=box("rack",x-3,y-3,w+6,h+6);rk.dataset.rack=r.id;
+  const nm=box("gname",x-3,y-17,0,14,esc(r.id+" "+r.name));nm.style.width="auto";nm.style.height="14px";
+  for(const s of r.slots){
+   const S=SLOT[s[0]],list=items(S.id);
+   const hot=list.some(x=>NOW[x.item]);
+   const d=box("s"+(S.kind?" "+S.kind:"")+(hot?" hot":""),S.x+1,S.y+1,S.w-2,S.h-2);
+   d.dataset.slot=S.id;
+   const tiny=S.h<60&&list.length>1;
+   d.innerHTML=`<span class="id">${S.id}</span>`+list.map(x=>
+    S.kind==="glass"?`<div class="p">${esc(x.item)} ${esc(nameOf(x))}</div>`
+    :`<div class="p"${tiny?' style="font-size:10px"':""}><b>${esc(x.item)}</b>${esc(nameOf(x))}</div>`).join("");
+   fitText(d);
+  }
+  for(const e of r.extra)box("fx "+e[0],e[1],e[2],e[3],e[4],esc(e[5]));
+ }
+ search();
+}
+// Shrink the text of a bay until it fits.
+function fitText(d){
+ let f=1;const ps=d.querySelectorAll(".p");if(!ps.length)return;
+ while((d.scrollHeight>d.clientHeight+1||d.scrollWidth>d.clientWidth+1)&&f>.55){f-=.08;ps.forEach(p=>p.style.zoom=f)}
+}
+
+// ---------- camera: fit, zoom to a rack, drag and pinch ----------
+const vp=$("vp");let cam={s:1,x:0,y:0},zoomed=null;
+function apply(anim){stage.classList.toggle("anim",!!anim);stage.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`}
+function view(x,y,w,h,padPx){const W=vp.clientWidth,H=vp.clientHeight,p=padPx??16;
+ const s=Math.min((W-2*p)/w,(H-2*p)/h);cam={s,x:W/2-(x+w/2)*s,y:H/2-(y+h/2)*s}}
+function fitAll(anim){zoomed=null;view(0,0,1500,900,6);apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
+function zoomTo(id,anim=true){
+ const r=RACKS.find(k=>k.id===id);if(!r)return;zoomed=id;
+ const [x,y,w,h]=r.box;view(x-8,y-22,w+16,h+30,10);cam.s=Math.min(cam.s,5);
+ const W=vp.clientWidth,H=vp.clientHeight;cam.x=W/2-(x+w/2)*cam.s;cam.y=H/2-(y-7+h/2)*cam.s;
+ apply(anim);
+ document.querySelectorAll(".rack").forEach(k=>k.classList.toggle("dim",k.dataset.rack!==id));
+}
+window.addEventListener("resize",()=>zoomed?zoomTo(zoomed,false):fitAll(false));
+$("all").onclick=()=>fitAll(true);
+
+const pts=new Map();let moved=false,start=null;
+vp.addEventListener("pointerdown",e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;start={cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))};stage.classList.remove("anim")});
+vp.addEventListener("pointermove",e=>{
+ if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ const a=[...pts.values()],b=[...start.pts.values()];
+ if(a.length===1&&b.length===1){const dx=a[0].x-b[0].x,dy=a[0].y-b[0].y;if(Math.abs(dx)+Math.abs(dy)>8)moved=true;if(moved){cam.x=start.cam.x+dx;cam.y=start.cam.y+dy;apply()}}
+ else if(a.length>=2&&b.length>=2){moved=true;
+  const d=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),m=(p,q)=>({x:(p.x+q.x)/2,y:(p.y+q.y)/2});
+  const r=vp.getBoundingClientRect(),m0=m(b[0],b[1]),m1=m(a[0],a[1]);
+  const s=Math.max(.2,Math.min(8,start.cam.s*d(a[0],a[1])/Math.max(1,d(b[0],b[1]))));
+  const wx=(m0.x-r.left-start.cam.x)/start.cam.s,wy=(m0.y-r.top-start.cam.y)/start.cam.s;
+  cam={s,x:m1.x-r.left-wx*s,y:m1.y-r.top-wy*s};apply()}
+});
+const up=e=>{pts.delete(e.pointerId);start={cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))}};
+vp.addEventListener("pointerup",up);vp.addEventListener("pointercancel",up);
+vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientRect(),k=Math.exp(-e.deltaY*.0015);
+ const s=Math.max(.2,Math.min(8,cam.s*k)),px=e.clientX-r.left,py=e.clientY-r.top;
+ cam={s,x:px-(px-cam.x)*s/cam.s,y:py-(py-cam.y)*s/cam.s};apply()},{passive:false});
+// Tap: first tap on a rack zooms in; a tap on a bay of the zoomed rack opens its Quad. Tap the floor to see everything.
+vp.addEventListener("click",e=>{
+ if(moved)return;
+ const s=e.target.closest(".s"),rk=e.target.closest(".rack");
+ const id=s?SLOT[s.dataset.slot].rack.id:rk?rk.dataset.rack:null;
+ if(!id){if(zoomed)fitAll(true);return}
+ if(zoomed!==id){zoomTo(id);return}
+ if(s)openQuad(s.dataset.slot);
+});
+
+// ---------- search ----------
+function search(){
+ const q=$("q").value.trim().toLowerCase();let n=0;const racks=new Set();
+ document.querySelectorAll(".s").forEach(d=>{
+  const hit=!!q&&items(d.dataset.slot).some(x=>x.item.startsWith(q)||nameOf(x).toLowerCase().includes(q)||x.stored.toLowerCase().includes(q));
+  d.classList.toggle("found",hit);if(hit){n++;racks.add(SLOT[d.dataset.slot].rack.id)}
+ });
+ $("hits").textContent=q?(n?`${n} 個位置`:"沒有找到"):"";
+ return racks;
+}
+$("q").addEventListener("input",()=>{const r=search();if(r.size===1)zoomTo([...r][0]);else if(zoomed&&!$("q").value.trim())fitAll(true)});
+
+// ---------- Quad ----------
+const quad=$("quad");let curSlot=null;
+function openQuad(id){curSlot=id;renderQuad();quad.open||quad.showModal()}
+function renderQuad(){
+ const S=SLOT[curSlot],list=items(curSlot);
+ $("qt").innerHTML=`${esc(curSlot)} <span>${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`;
+ $("ql").innerHTML=list.length?list.map((x,i)=>`<li class="${NOW[x.item]?"hot":""}"><b>${esc(x.item)}</b><div class="nm">${esc(nameOf(x))}</div>${NOW[x.item]?`<span class="tag ${NOW[x.item]==="IRC"?"irc":""}">本期 ${NOW[x.item]}</span>`:""}${canEdit?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
+  :`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
+}
+$("qc").onclick=()=>quad.close();
+quad.addEventListener("click",e=>{if(e.target===quad)quad.close()});
+$("ql").addEventListener("click",async e=>{
+ const b=e.target.closest("button.x");if(!b)return;
+ const x=items(curSlot)[+b.dataset.i];
+ const r=await askPw(`從 ${curSlot} 移除？`,`<b>${esc(x.item)}</b> ${esc(nameOf(x))}`,"移除");if(!r)return;
+ send({action:"layout",op:"delete",slot:curSlot,item:x.item},r.pw,"已移除");
+});
+$("qa").onclick=async()=>{
+ if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能新增":"這裡只能看，請在 GitHub Pages 開啟才能新增");return}
+ const r=await ask(`新增到 ${curSlot}`,"","下一步",{fields:[{id:"item",ph:"item",num:true}]});if(!r)return;
+ const item=r.f.item.replace(/\D/g,"");
+ if(!item){await ask("請輸入 item");return}
+ if(items(curSlot).some(x=>x.item===item)){await ask(`item ${item} 已在 ${curSlot}`);return}
+ const name=NAMES[item];
+ if(name){
+  const p=await askPw("確認新增","<b>"+esc(curSlot)+"</b>　"+esc(item)+"　"+esc(name),"新增");if(!p)return;
+  send({action:"layout",op:"add",slot:curSlot,item},p.pw,"已新增");
+ }else{
+  const p=await askPw(`MVM 分頁找不到 item ${item}，請輸入品名`,"","新增",{fields:[{id:"name",ph:"品名"}]});if(!p)return;
+  if(!p.f.name){await ask("請輸入品名");return}
+  send({action:"layout",op:"add",slot:curSlot,item,name:p.f.name},p.pw,"已新增");
+ }
+};
+
+// ---------- dialog (same as 藥局專用) ----------
+const dlg=$("dlg");
+function ask(msg,preview,okText,opt){
+ opt=opt||{};
+ return new Promise(res=>{
+  const w=$("dw"),f=$("df"),usePw=opt.pw!==undefined,fields=opt.fields||[];
+  $("dm").textContent=msg;$("dp").innerHTML=preview||"";$("dp").hidden=!preview;
+  f.innerHTML=fields.map(x=>`<input id="f_${x.id}" placeholder="${esc(x.ph)}" aria-label="${esc(x.ph)}" value="${esc(x.v||"")}" autocomplete="off"${x.num?' inputmode="numeric"':""}>`).join("");
+  f.hidden=!fields.length;w.hidden=!usePw;w.value=usePw?opt.pw:"";
+  $("dy").textContent=okText||"確定";$("dn").hidden=!okText;
+  const out=()=>usePw||fields.length?{pw:w.value.trim(),f:Object.fromEntries(fields.map(x=>[x.id,$("f_"+x.id).value.trim()]))}:true;
+  const close=v=>{$("dy").onclick=$("dn").onclick=dlg.onkeydown=dlg.oncancel=null;dlg.close();res(v)};
+  $("dy").onclick=()=>close(out());$("dn").onclick=()=>close(false);
+  dlg.onkeydown=e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();close(out())}};
+  dlg.oncancel=e=>{e.preventDefault();close(false)};
+  dlg.showModal();
+  (fields.length?$("f_"+fields[0].id):usePw?w:$("dy")).focus();
+ });
+}
+async function askPw(msg,preview,okText,opt){
+ opt={...opt};
+ for(;;){const r=await ask(msg,preview,okText,{...opt,pw:opt.pw??""});if(!r)return null;
+  if(r.pw)return r;opt.fields=(opt.fields||[]).map(x=>({...x,v:r.f[x.id]}));msg="請輸入密碼"}
+}
+async function send(params,pw,okMsg){
+ status("儲存中…");
+ const r=await jsonp({...params,pw},30000);
+ if(r&&r.ok){await loadLayout();status("");if(quad.open)renderQuad();await ask(okMsg);return true}
+ status("");await ask(r&&r.error?r.error:"儲存失敗，請稍後再試（無法連到試算表）");return false;
+}
+
+// ---------- live data ----------
+function status(t){$("st").textContent=t}
+function jsonp(params,ms){
+ return new Promise(res=>{
+  const cb="__lay"+Date.now()+Math.floor(Math.random()*1e4);let done=false;
+  const tag=document.createElement("script");
+  const finish=v=>{if(done)return;done=true;delete window[cb];tag.remove();res(v)};
+  window[cb]=p=>finish(p||null);tag.onerror=()=>finish(null);setTimeout(()=>finish(null),ms||15000);
+  tag.src=`${LIVE_URL}?${new URLSearchParams({...params,callback:cb,t:Date.now()})}`;
+  document.body.appendChild(tag);
+ });
+}
+const LS_MVM="mvm-live-v1",LS_LAY="layout-live-v1";
+async function loadLayout(){
+ const p=await jsonp({action:"layout"});
+ if(p&&Array.isArray(p.layout)){layRows=p.layout;canEdit=true;try{localStorage.setItem(LS_LAY,JSON.stringify(p.layout))}catch(e){}draw();
+  const at=new Date(p.updatedAt||Date.now());status(`排面：Google 試算表 ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);return}
+ status(p&&p.sheets?"Apps Script 需要更新部署，才能新增（目前只能看）":"暫時無法讀取試算表，顯示備份");
+}
+async function loadMvm(){
+ const p=await jsonp({});
+ if(p&&p.sheets){buildMvm(p.sheets);try{localStorage.setItem(LS_MVM,JSON.stringify(p))}catch(e){}draw()}
+}
+
+// ---------- start ----------
+buildMvm(snap.sheets||{});
+if(liveOk){
+ try{const c=JSON.parse(localStorage.getItem(LS_MVM)||"null");if(c&&c.sheets)buildMvm(c.sheets)}catch(e){}
+ try{const c=JSON.parse(localStorage.getItem(LS_LAY)||"null");if(Array.isArray(c))layRows=c}catch(e){}
+}
+draw();fitAll(false);
+status(liveOk?"讀取中…":"備份資料（只能看）");
+if(liveOk){loadLayout();loadMvm()}
+}
+</script>
+</body>
+</html>

@@ -41,6 +41,17 @@ GitHub Pages 版在即時資料連上後，頁首下方會出現輸入欄：起�
 
 **還原舊版**：加入輸入欄前的版本保留在 `/v1/`（`docs/v1/index.html`、`web/template.v1.html`）。要還原：`cp web/template.v1.html web/template.html && python3 scripts/build_data.py`，或 `git revert` 此次 commit。
 
+## 藥局排面（index2）
+
+GitHub Pages：`/index2.html`（`docs/index2.html`，由 `web/layout.html` + `data/raw/排面.json` 經 `scripts/build_data.py` 產生）。
+
+- W5010 D93 藥局平面圖，貨架（藍色立柱、橘色橫樑）與端架；手機橫放可看全貌。
+- 點貨架放大該區，再點格子（Quad）看商品並「＋ 新增商品」/「×」移除；可拖曳、雙指縮放、滑鼠滾輪縮放，點地板或「全貌」回到全圖。上方可搜尋 item / 品名，找到的位置會閃紅框。
+- 新增只要輸入 item：品名依 MVM 分頁該 item 最近一筆自動帶入（FY27 優先）；MVM 分頁找不到時才請輸入品名。送出前輸入密碼（同藥局專用）。
+- 資料存在試算表新分頁「排面」：`位置 | item | 品名`。位置代號：A 左上貨架、B 左排、C Fence 拐角、D 中上貨架、E 中排一、F 中排二、G 右上、H 右中、I 右下，格子編號顯示在每格左上角。
+- 正在特價（今天在 MVM 分頁的檔期內）的商品格子會變橘色，Quad 內標示「本期 MVM / IRC」。
+- 需要部署含 `action=layout` 的 `apps-script/Code.gs`（部署 → 管理部署作業 → 編輯 → 新版本）；未更新前頁面只能看。
+
 ## 用對話新增特價
 
 在 Claude 對話中口述，例如「12/21 到 1/3 善存男性 減 310 限 2」，Claude 會：

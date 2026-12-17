@@ -26,6 +26,12 @@
  *   Fence / Roadshow / Quad notes, written Fence style: date in B, text in C, second line in C below.
  *   locs: 1-based row, 1-based first column of the block, number of lines, and the first line as
  *   "B|C" so a sheet that changed in the meantime is not overwritten.
+ *
+ * 藥局排面 (docs/index2.html), stored in the「排面」tab: 位置 | item | 品名.
+ * GET ?action=layout                                   → fn({ ok, layout: [[位置, item, 品名], …], updatedAt })
+ * GET ?action=layout&op=add&slot=E5&item=994049[&name=首次的品名]&pw=…
+ *   品名 comes from the item's latest MVM row (FY27 first); notFound when the item has no row and no name.
+ * GET ?action=layout&op=delete&slot=E5&item=994049&pw=…
  */
 var NOTE_COLOR = '#38761d';
 var DATE_COLS = [1, 8, 15, 22]; // 0-based: B, I, P, W
@@ -50,6 +56,7 @@ function doGet(e) {
       : p.action === 'paid' ? setPaid_(p)
       : p.action === 'note' ? editNote_(p)
       : p.action === 'promo' ? editPromo_(p)
+      : p.action === 'layout' ? (p.op ? editLayout_(p) : readLayout_())
       : readSheets_();
   } catch (err) {
     result = { ok: false, error: String(err && err.message || err) };
@@ -537,4 +544,64 @@ function fyStart_(fy) {
 function fiscalYear_(d) {
   var fy = d.getFullYear() - 2000 + 1;
   return d >= fyStart_(fy) ? fy : fy - 1;
+}
+
+// ---------- 藥局排面 ----------
+
+var LAYOUT_SHEET = '排面';
+
+function layoutSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(LAYOUT_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(LAYOUT_SHEET);
+    sh.getRange(1, 1, 1, 3).setValues([['位置', 'item', '品名']]);
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+function readLayout_() {
+  var v = layoutSheet_().getDataRange().getDisplayValues();
+  var rows = [];
+  for (var r = 1; r < v.length; r++) {
+    var slot = String(v[r][0] || '').trim(), item = String(v[r][1] || '').trim();
+    if (slot && item) rows.push([slot, item, String(v[r][2] || '').trim()]);
+  }
+  return { ok: true, layout: rows, updatedAt: new Date().toISOString() };
+}
+
+function editLayout_(p) {
+  if (!pwOk_(p)) return { ok: false, error: '密碼錯誤' };
+  var slot = String(p.slot || '').trim().toUpperCase(), item = String(p.item || '').trim();
+  if (!/^[A-Z]\d{1,2}$/.test(slot) || !/^\d+$/.test(item)) return { ok: false, error: '請輸入 item' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = layoutSheet_();
+    var v = sh.getDataRange().getDisplayValues();
+    var at = -1;
+    for (var r = 1; r < v.length; r++) {
+      if (String(v[r][0]).trim().toUpperCase() === slot && String(v[r][1]).trim() === item) { at = r + 1; break; }
+    }
+    if (p.op === 'add') {
+      if (at > 0) return { ok: false, error: 'item ' + item + ' 已在 ' + slot };
+      var info = latestInfo_(item), name = info ? info.name : oneLine_(p.name);
+      if (!name) return { ok: false, error: '找不到 item ' + item, notFound: true };
+      if (!info && nameWidth_(name) > 12) return { ok: false, error: '品名限十二個中文字內' };
+      sh.appendRow([slot, item, name]);
+      sh.getRange(sh.getLastRow(), 2).setNumberFormat('@').setValue(item);
+      SpreadsheetApp.flush();
+      return { ok: true, slot: slot, item: item, name: name };
+    }
+    if (p.op === 'delete') {
+      if (at < 0) return { ok: false, error: '試算表已變動，請重新整理後再試' };
+      sh.deleteRow(at);
+      SpreadsheetApp.flush();
+      return { ok: true };
+    }
+    return { ok: false, error: '不支援的動作' };
+  } finally {
+    lock.releaseLock();
+  }
 }
