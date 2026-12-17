@@ -41,7 +41,6 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","Ping
 #rbt{display:block;width:100%;height:min(52vh,420px);font:inherit;font-size:18px;line-height:1.5;padding:8px 10px;border:1px solid #c5ccd6;border-radius:4px;resize:vertical;touch-action:pan-y;-webkit-user-select:text;user-select:text}
 #rbd .bt{align-items:center;margin-top:10px}
 #rbs{flex:1;color:var(--mute);font-size:14px}
-#rbm.on{background:var(--red);color:#fff}
 #stage.print{background:#fff;box-shadow:none;border-radius:0}
 #stage.print .fx.gap{background:#fff}
 #stage.print .s.f-opt{background:#e2e5e9}
@@ -139,7 +138,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
  <ul id="ql"></ul>
  <div class="bt"><button type="button" class="no" id="qc">關閉</button><button type="button" id="qa">＋ 新增商品</button></div>
 </dialog>
-<dialog id="rbd"><h2>補貨</h2><textarea id="rbt" placeholder="一行一個商品（item 品名）&#10;只打 item 按換行會自動帶品名&#10;按「🎤 語音」用說的，會從 MVM 找品名"></textarea><div class="bt"><button type="button" class="no" id="rbm">🎤 語音</button><span id="rbs"></span><button type="button" id="rbc">完成</button></div></dialog>
+<dialog id="rbd"><h2>補貨</h2><textarea id="rbt" placeholder="一行一個商品（item 品名）&#10;只打 item 按換行會自動帶品名"></textarea><div class="bt"><span id="rbs"></span><button type="button" id="rbc">完成</button></div></dialog>
 <dialog id="dlg"><p id="dm" tabindex="-1"></p><div class="pv" id="dp"></div><div id="df"></div><input type="text" id="dw" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="密碼" aria-label="密碼" hidden><div class="bt"><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
 
 <script id="snap" type="application/json">__SNAPSHOT__</script>
@@ -630,7 +629,7 @@ function add(slot,item,name){commit({op:"add",slot,item,name},()=>layRows.push([
 
 // ---------- 工作清單: a blank copy of the floor (no 自由區域 / 暫放區) to plan a day's work ----------
 // Products are dragged in from 排面 (or added in the bay's window); the left side holds 補貨 (free text, one product
-// a line, voice input looks the names up in the MVM tabs) and the date is at the top left. Kept on this device only.
+// a line; an item number alone gets its 品名) and the date is at the top left. Kept on this device only.
 const WORK_HIDE=new Set(["C","Z"]),LS_WORK="worklist-v1";
 const STW=()=>1500;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
@@ -663,7 +662,7 @@ const RB={x:27,y:458,w:576,h:432};
 function drawWork(){
  box("wdate",27,22,520,80,`<b>${esc(fmtDate(work.date))}</b><i>✎ 點這裡改日期</i>`);
  const lines=work.note.split("\n");
- const d=box("wrb",RB.x,RB.y,RB.w,RB.h,`<h3>補貨</h3><div class="ls">${work.note.trim()?lines.map(l=>`<div class="ln">${esc(l.trim())}</div>`).join(""):`<div class="hint">點這裡輸入（可打字或語音），或把排面的格子拖到這裡</div>`}</div>`);
+ const d=box("wrb",RB.x,RB.y,RB.w,RB.h,`<h3>補貨</h3><div class="ls">${work.note.trim()?lines.map(l=>`<div class="ln">${esc(l.trim())}</div>`).join(""):`<div class="hint">點這裡輸入，或把排面的格子拖到這裡</div>`}</div>`);
  const ls=d.querySelector(".ls");
  for(const cols of [1,2])for(let f=22;f>=11;f-=1){ls.style.columnCount=cols;ls.style.columnGap="18px";ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
 }
@@ -686,9 +685,9 @@ async function editDate(){
 // 補貨: big text box, one product a line. A line of only an item number becomes「item  品名」.
 const rbd=$("rbd"),rbt=$("rbt");
 const expandLine=l=>{const t=l.trim();if(/^\d{4,7}$/.test(t)){const n=NAMES[t]||layName(t);if(n)return t+"  "+n}return l};
-function editNote(){rbt.value=work.note?work.note+"\n":"";$("rbs").textContent="";rbd.showModal();rbt.focus();rbt.selectionStart=rbt.selectionEnd=rbt.value.length;rbt.scrollTop=rbt.scrollHeight}
+function editNote(){rbt.value=work.note?work.note+"\n":"";rbd.showModal();rbt.focus();rbt.selectionStart=rbt.selectionEnd=rbt.value.length;rbt.scrollTop=rbt.scrollHeight}
 function closeNote(){
- stopVoice();work.note=rbt.value.split("\n").map(expandLine).join("\n").replace(/\s+$/,"");saveWork();rbd.close();if(mode==="work")draw();
+ work.note=rbt.value.split("\n").map(expandLine).join("\n").replace(/\s+$/,"");saveWork();rbd.close();if(mode==="work")draw();
 }
 $("rbc").onclick=closeNote;
 rbd.addEventListener("cancel",e=>{e.preventDefault();closeNote()});
@@ -697,57 +696,6 @@ rbt.addEventListener("keydown",e=>{
  const v=rbt.value,p=rbt.selectionStart,a=v.lastIndexOf("\n",p-1)+1,line=v.slice(a,p),nl=expandLine(line);
  if(nl!==line){rbt.value=v.slice(0,a)+nl+v.slice(p);rbt.selectionStart=rbt.selectionEnd=a+nl.length}
 });
-function insertLines(lines){
- if(!lines.length)return;
- const v=rbt.value,p=rbt.selectionStart??v.length,pre=v.slice(0,p),post=v.slice(p);
- const ins=(pre&&!pre.endsWith("\n")?"\n":"")+lines.join("\n")+(post.startsWith("\n")?"":"\n");
- rbt.value=pre+ins+post;rbt.selectionStart=rbt.selectionEnd=pre.length+ins.length;
-}
-// Voice: fuzzy search of the MVM names (and the 排面 names); a match is written as「item  品名」, else the words.
-const CN_DIG={"零":0,"〇":0,"○":0,"一":1,"么":1,"幺":1,"二":2,"兩":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
-const normQ=s=>String(s||"").replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).toLowerCase().replace(/[\s\-_.()（）\[\]【】,，、。:：'"’/+＋!！?？]/g,"");
-function lcs(a,b){let prev=new Array(b.length+1).fill(0);for(let i=1;i<=a.length;i++){const cur=[0];for(let j=1;j<=b.length;j++)cur[j]=a[i-1]===b[j-1]?prev[j-1]+1:Math.max(prev[j],cur[j-1]);prev=cur}return prev[b.length]}
-function pool(){
- const seen=new Set(),out=[];
- const put=(item,name)=>{const k=item+"|"+name;if(!name||seen.has(k))return;seen.add(k);out.push({item,name,n:normQ(name).replace(/mvm|newitem/g,"")})};
- for(const k in NAMES)put(k,NAMES[k]);
- for(const r of layRows)if(!isGeo(r))put(String(r[1]||"").trim(),String(r[2]||"").trim());
- return out;
-}
-function findProduct(q){
- const digits=q.replace(/[零〇○一么幺二兩三四五六七八九]/g,c=>CN_DIG[c]).replace(/\s/g,"");
- const num=(digits.match(/\d{5,7}/)||[])[0];
- if(num){const n=NAMES[num]||layName(num);if(n)return {item:num,name:n}}
- const nq=normQ(q);if(nq.length<2)return null;
- let best=null,bs=0;
- for(const p of pool()){if(!p.n)continue;const l=lcs(nq,p.n);if(l<2)continue;
-  const cov=l/nq.length,sc=cov*.7+l/p.n.length*.3+(p.n.includes(nq)||nq.includes(p.n)?.2:0);
-  if(cov>=.6&&sc>bs){bs=sc;best=p}}
- return best&&{item:best.item,name:best.name};
-}
-function voiceLines(alts){
- const t=String(alts[0]||"").replace(/^\s*(補貨|補)\s*/,"");
- const segs=t.split(/[，,、。；;！!？?\s]+|還有|然後|以及/).map(x=>x.trim()).filter(Boolean);
- const out=[];
- segs.forEach((seg,i)=>{let m=findProduct(seg);
-  if(!m&&segs.length===1)for(const a of alts.slice(1)){m=findProduct(String(a).replace(/^\s*(補貨|補)\s*/,""));if(m)break}
-  // not found: keep the words, spoken numbers as digits (九九七七八五 → 997785)
-  out.push(m?(m.item?m.item+"  ":"")+m.name:seg.replace(/[零〇○一么幺二兩三四五六七八九]{4,}/g,d=>[...d].map(c=>CN_DIG[c]).join("")))});
- return out;
-}
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
-$("rbm").hidden=!SR;
-function stopVoice(){if(rec){try{rec.abort()}catch(e){}rec=null}$("rbm").classList.remove("on");$("rbm").textContent="🎤 語音"}
-$("rbm").onclick=()=>{
- if(rec){try{rec.stop()}catch(e){}return}
- const r=new SR();rec=r;r.lang="zh-TW";r.interimResults=false;r.continuous=false;r.maxAlternatives=5;
- r.onresult=e=>{const res=e.results[e.results.length-1];const alts=[...res].map(a=>a.transcript);const ls=voiceLines(alts);insertLines(ls);rbt.focus();
-  $("rbs").textContent="聽到：「"+alts[0]+"」"};
- r.onerror=e=>{$("rbs").textContent=e.error==="not-allowed"||e.error==="service-not-allowed"?"請允許使用麥克風":e.error==="no-speech"?"沒聽到聲音，再按一次":"沒聽清楚，再試一次"};
- r.onend=()=>{if(rec===r)rec=null;$("rbm").classList.remove("on");$("rbm").textContent="🎤 語音"};
- try{r.start();$("rbm").classList.add("on");$("rbm").textContent="■ 停止";$("rbs").textContent="請說商品名稱或 item…"}catch(e){rec=null;$("rbs").textContent="無法使用語音"}
-};
-
 // ---------- 匯出: the page on screen as one landscape A4 JPG, downloaded ----------
 function loadH2C(){
  if(window.html2canvas)return Promise.resolve();
