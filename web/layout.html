@@ -258,8 +258,8 @@ const nameFor=i=>NAMES[i]||ENDCAP[i]||"";
 const ALIGNS={"靠左":"a-l","靠右":"a-r"};
 const alignOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&!String(r[1]||"").trim()&&ALIGNS[String(r[3]||"").trim()]);return r?String(r[3]).trim():""};
 // 工作清單 keeps its own text position per bay (this phone only, with the list).
-// Only the long middle strips of the D / E / F shelves (D2–D5, E/F 9·11·13·15·23–26) can be aligned.
-const canAlign=slot=>{const S=SLOT[slot];return !!S&&"DEF".includes(S.rack.id)&&S.w>=150};
+// Only the long middle strips of the D / E / F shelves (D2–D5, E/F 9·11·13·15·23–26) and A1–A4 can be aligned.
+const canAlign=slot=>{const S=SLOT[slot];return !!S&&(/^A[1-4]$/.test(slot)||"DEF".includes(S.rack.id)&&S.w>=150)};
 const alignAt=slot=>!canAlign(slot)?"":mode==="work"?(work.align[slot]||""):alignOf(slot);
 const nameOf=x=>NAMES[x.item]||x.stored||ENDCAP[x.item]||"";
 
