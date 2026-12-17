@@ -257,6 +257,8 @@ const nameFor=i=>NAMES[i]||ENDCAP[i]||"";
 // Text position in a bay: a row with only 標示「靠左」or「靠右」(no row = 置中).
 const ALIGNS={"靠左":"a-l","靠右":"a-r"};
 const alignOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&!String(r[1]||"").trim()&&ALIGNS[String(r[3]||"").trim()]);return r?String(r[3]).trim():""};
+// 工作清單 keeps its own text position per bay (this phone only, with the list).
+const alignAt=slot=>mode==="work"?(work.align[slot]||""):alignOf(slot);
 const nameOf=x=>NAMES[x.item]||x.stored||ENDCAP[x.item]||"";
 
 // ---------- draw ----------
@@ -267,7 +269,7 @@ function box(cls,x,y,w,h,html){const d=document.createElement("div");d.className
 let drawnKey="",drawLater=false,namesVer=0;
 function draw(force){
  if(force!==true&&(pick||pts.size)){drawLater=true;return}
- const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),work.note,work.date].join("\u0001");
+ const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),JSON.stringify(work.align),work.note,work.date].join("\u0001");
  if(!force&&key===drawnKey)return;
  drawnKey=key;drawLater=false;render();
 }
@@ -284,7 +286,7 @@ function render(){
   for(const s of r.slots){
    const S=SLOT[s[0]],list=W?wItems(S.id):items(S.id);
    const fl=W?"":flagOf(S.id);
-   const d=box("s"+(S.kind==="park"?" park":S.kind==="label"?" lbl":S.kind==="fence"?" fence":"")+(fl?" "+FLAGS[fl]:"")+(alignOf(S.id)?" "+ALIGNS[alignOf(S.id)]:""),S.x+1,S.y+1,S.w-2,S.h-2);
+   const d=box("s"+(S.kind==="park"?" park":S.kind==="label"?" lbl":S.kind==="fence"?" fence":"")+(fl?" "+FLAGS[fl]:"")+(alignAt(S.id)?" "+ALIGNS[alignAt(S.id)]:""),S.x+1,S.y+1,S.w-2,S.h-2);
    d.dataset.slot=S.id;
    const tiny=S.h<60&&list.length>1;
    d.innerHTML=`<span class="id">${S.id}</span>`+(S.bay&&S.bay.name?`<div class="bn">${esc(S.bay.name)}</div>`:"")+(fenceEdit&&S.bay?`<i class="rh"></i>`:"")+(fl==="光學"?`<div class="opt">光學</div>`:"")+list.map(x=>
@@ -565,7 +567,7 @@ function setFenceEdit(on){
 $("fe").onclick=async()=>{
  if(mode!=="work"){setFenceEdit(!fenceEdit);return}
  if(!await ask("清空工作清單？","貨架上的商品和補貨都會清掉，日期改回今天","清空"))return;
- work={date:today(),rows:[],note:""};saveWork();draw();
+ work={date:today(),rows:[],note:"",align:work.align};saveWork();draw();
 };
 
 // ---------- Quad ----------
@@ -574,7 +576,7 @@ function openQuad(id){resetTouch();curSlot=id;renderQuad();if(!quad.open)quad.sh
 function renderQuad(){
  const W=mode==="work",S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
  const fl=W?"":flagOf(curSlot);
- $("qt").innerHTML=`${esc(curSlot)} <span>${W?"工作清單・":""}${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`+(W?"":`<span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span><span class="fl al">${["靠左","置中","靠右"].map(a=>`<button type="button" data-a="${a}" class="${a===(alignOf(curSlot)||"置中")?"on":""}">${a}</button>`).join("")}</span>`);
+ $("qt").innerHTML=`${esc(curSlot)} <span>${W?"工作清單・":""}${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`+(W?"":`<span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`)+`<span class="fl al">${["靠左","置中","靠右"].map(a=>`<button type="button" data-a="${a}" class="${a===(alignAt(curSlot)||"置中")?"on":""}">${a}</button>`).join("")}</span>`;
  const fb=W?null:S.bay;$("qx").hidden=!fb;
  if(fb){$("qn").value=fb.name;$("qk").value=fb.label?"標籤":"";
   const cur=fb.label?null:placeOf(fb);$("qgw").hidden=fb.label;
@@ -595,6 +597,7 @@ $("qd").onclick=async()=>{
 };
 $("qt").addEventListener("click",async e=>{
  const a=e.target.closest("button[data-a]");
+ if(a&&mode==="work"){const na=a.dataset.a==="置中"?"":a.dataset.a;if(na)work.align[curSlot]=na;else delete work.align[curSlot];saveWork();draw();renderQuad();return}
  if(a){if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能變更":"這裡只能看，請在 GitHub Pages 開啟才能變更");return}
   const slot=curSlot,na=a.dataset.a==="置中"?"":a.dataset.a;if(na===alignOf(slot))return;
   commit({op:"align",slot,align:na},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()&&!isGeo(r)&&ALIGNS[String(r[3]||"").trim()]));if(na)layRows.push([slot,"","",na])});return}
@@ -658,8 +661,8 @@ const WORK_HIDE=new Set(["C","Z"]),LS_WORK="worklist-v1";
 const STW=()=>1500;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 function fmtDate(s){const m=/^(\d+)-(\d+)-(\d+)$/.exec(s||"");if(!m)return s||"";const d=mkDate(+m[1],+m[2],+m[3]);return `${+m[2]}/${+m[3]}（${"日一二三四五六"[d.getDay()]}）`}
-let work={date:today(),rows:[],note:""};
-try{const w=JSON.parse(localStorage.getItem(LS_WORK)||"null");if(w&&Array.isArray(w.rows))work={date:w.date||today(),rows:w.rows,note:String(w.note||"")}}catch(e){}
+let work={date:today(),rows:[],note:"",align:{}};
+try{const w=JSON.parse(localStorage.getItem(LS_WORK)||"null");if(w&&Array.isArray(w.rows))work={date:w.date||today(),rows:w.rows,note:String(w.note||""),align:w.align&&typeof w.align==="object"?w.align:{}}}catch(e){}
 const saveWork=()=>{try{localStorage.setItem(LS_WORK,JSON.stringify(work))}catch(e){}};
 const wItems=slot=>work.rows.filter(r=>r.slot===slot).map(r=>({item:r.item,stored:r.name}));
 const layName=item=>{const r=layRows.find(r=>String(r[1]||"").trim()===item&&String(r[2]||"").trim());return r?String(r[2]).trim():""};
