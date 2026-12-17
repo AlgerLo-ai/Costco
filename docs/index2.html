@@ -20,6 +20,12 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","Ping
 #tabs button{font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 16px;border:0;background:#fff;color:var(--blue);cursor:pointer}
 #tabs button.on{background:var(--blue);color:#fff}
 #tabs button.drop{background:var(--red);color:#fff}
+@media (max-width:620px){#tabs{left:max(8px,env(safe-area-inset-left));transform:none}#tabs button{padding:0 12px}#tr button{padding:0 12px}}
+#flip{position:fixed;top:0;bottom:0;width:64px;z-index:6;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;letter-spacing:.3em;font-weight:900;font-size:16px;color:#fff;background:rgba(0,93,171,.55);pointer-events:auto}
+#flip.r{right:0}#flip.l{left:0}
+#flip.drop{background:rgba(227,24,55,.8)}
+@keyframes inL{from{transform:translateX(60px);opacity:.2}}@keyframes inR{from{transform:translateX(-60px);opacity:.2}}
+#vp.inL{animation:inL .25s ease-out}#vp.inR{animation:inR .25s ease-out}
 /* 工作清單 */
 .wdate{position:absolute;display:flex;align-items:baseline;gap:14px;cursor:pointer;color:var(--ink)}
 .wdate small{font-size:18px;font-weight:700;color:var(--mute)}
@@ -121,6 +127,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <div id="tr"><button type="button" id="ex">匯出</button><button type="button" id="all">全貌</button></div>
 <button type="button" id="fe">規劃自由區域</button>
 <div id="st"></div>
+<div id="flip" hidden></div>
 <div id="vp"><div id="stage"></div></div>
 
 <dialog id="quad">
@@ -279,7 +286,14 @@ function fitText(d){
 
 // ---------- camera: fit, zoom to a rack, drag and pinch ----------
 const vp=$("vp");let cam={s:1,x:0,y:0},zoomed=null;
-function apply(anim){stage.classList.toggle("anim",!!anim);stage.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`}
+const fitScale=()=>Math.min((vp.clientWidth-12)/STW(),(vp.clientHeight-12)/900);
+function clampCam(){
+ const W=vp.clientWidth,H=vp.clientHeight,sw=STW()*cam.s,sh=900*cam.s;
+ cam.x=sw<=W?(W-sw)/2:Math.min(0,Math.max(W-sw,cam.x));
+ cam.y=sh<=H?(H-sh)/2:Math.min(0,Math.max(H-sh,cam.y));
+}
+const panX=()=>STW()*cam.s>vp.clientWidth+1;
+function apply(anim){clampCam();stage.classList.toggle("anim",!!anim);stage.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`}
 function view(x,y,w,h,padPx){const W=vp.clientWidth,H=vp.clientHeight,p=padPx??16;
  const s=Math.min((W-2*p)/w,(H-2*p)/h);cam={s,x:W/2-(x+w/2)*s,y:H/2-(y+h/2)*s}}
 function fitAll(anim){zoomed=null;view(0,0,STW(),900,6);apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
@@ -317,7 +331,7 @@ window.addEventListener("pointermove",e=>{
  else if(a.length>=2&&b.length>=2){moved=true;clearTimeout(hold);hold=null;
   const d=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y),m=(p,q)=>({x:(p.x+q.x)/2,y:(p.y+q.y)/2});
   const r=vp.getBoundingClientRect(),m0=m(b[0],b[1]),m1=m(a[0],a[1]);
-  const s=Math.max(.2,Math.min(8,start.cam.s*d(a[0],a[1])/Math.max(1,d(b[0],b[1]))));
+  const s=Math.max(fitScale(),Math.min(8,start.cam.s*d(a[0],a[1])/Math.max(1,d(b[0],b[1]))));
   const wx=(m0.x-r.left-start.cam.x)/start.cam.s,wy=(m0.y-r.top-start.cam.y)/start.cam.s;
   cam={s,x:m1.x-r.left-wx*s,y:m1.y-r.top-wy*s};apply()}
 });
@@ -327,11 +341,15 @@ const up=e=>{
  if(fdrag&&moved){fenceDrop();start=snapStart();return}
  fdrag=null;
  if(was===1&&!moved&&downAt&&Date.now()-downAt.t<450&&e.type==="pointerup")tap(e.clientX,e.clientY);
+ else if(was===1&&moved&&downAt&&!fenceEdit&&e.type==="pointerup"&&!panX()){
+  const dx=e.clientX-downAt.x,dy=e.clientY-downAt.y;
+  if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)&&Date.now()-downAt.t<800){const m=dx<0?"work":"main";if(m!==mode)setMode(m,false,dx<0?"inL":"inR")}
+ }
  start=snapStart();
 };
 window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
 vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientRect(),k=Math.exp(-e.deltaY*.0015);
- const s=Math.max(.2,Math.min(8,cam.s*k)),px=e.clientX-r.left,py=e.clientY-r.top;
+ const s=Math.max(fitScale(),Math.min(8,cam.s*k)),px=e.clientX-r.left,py=e.clientY-r.top;
  cam={s,x:px-(px-cam.x)*s/cam.s,y:py-(py-cam.y)*s/cam.s};apply()},{passive:false});
 function tap(x,y){
  const el=document.elementFromPoint(x,y),s=bayAt(x,y),rk=el&&el.closest&&el.closest(".rack");
@@ -348,26 +366,30 @@ function tap(x,y){
 // ---- long-press: move / swap bays ----
 let ghost=null,edge=null,over=null;
 let pickFrom="main",tabHover=null;
-const tabAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest("#tabs button"):null};
+const tabAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest("#tabs button,#flip"):null};
+const onTab=(x,y)=>{const t=tabAt(x,y);return !!t&&t.id!=="flip"};
+// the edge strip flips the page once the map can't scroll further that way
+const flipReady=t=>t.id!=="flip"||!panX()||(t.classList.contains("r")?cam.x<=vp.clientWidth-STW()*cam.s+1:cam.x>=-1);
+function showFlip(){const f=$("flip");if(!pick||pickFrom!=="main"){f.hidden=true;return}const w=mode!=="work";f.hidden=false;f.className=w?"r":"l";f.dataset.m=w?"work":"main";f.textContent=w?"拖到這裡 → 工作清單":"← 回排面"}
 function pickUp(bay,x,y){
- pick=bay.dataset.slot;pickFrom=mode;bay.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
+ pick=bay.dataset.slot;pickFrom=mode;showFlip();bay.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
  const r=bay.getBoundingClientRect();ghost=document.createElement("div");ghost.className="ghost";ghost.innerHTML=bay.innerHTML;
  ghost.style.width=Math.max(70,Math.min(160,r.width))+"px";ghost.style.height=Math.max(50,Math.min(120,r.height))+"px";
  ghost.style.background=getComputedStyle(bay).background;
  document.body.appendChild(ghost);dragTo(x,y);
  const loop=()=>{if(!pick)return;const p=[...pts.values()][0];if(p){const W=innerWidth,H=innerHeight,m=46,v=9;
-   let dx=p.x<m?v:p.x>W-m?-v:0,dy=p.y<m?v:p.y>H-m?-v:0;if((dx||dy)&&!tabAt(p.x,p.y)){cam.x+=dx;cam.y+=dy;apply();dragTo(p.x,p.y)}}
+   let dx=p.x<m?v:p.x>W-m?-v:0,dy=p.y<m?v:p.y>H-m?-v:0;if((dx||dy)&&!onTab(p.x,p.y)){cam.x+=dx;cam.y+=dy;apply();dragTo(p.x,p.y)}}
   edge=requestAnimationFrame(loop)};edge=requestAnimationFrame(loop);
 }
 // From 排面, a bay can be dragged onto the「工作清單」tab: hold it there and the list opens, then drop it on a bay
 // (its products are copied there) or on 補貨 (they are added as lines). Dropped on the tab itself: same bay number.
 function dragTo(x,y){
  if(ghost){ghost.style.left=x+"px";ghost.style.top=y+"px"}
- const tb=pickFrom==="main"?tabAt(x,y):null;
+ let tb=pickFrom==="main"?tabAt(x,y):null;if(tb&&!flipReady(tb))tb=null;
  if(!tb||tb.dataset.m===mode){if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop");tabHover=null}}
  if(tb&&tb.dataset.m!==mode&&(!tabHover||tabHover.el!==tb)){
   if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop")}
-  tb.classList.add("drop");tabHover={el:tb,t:setTimeout(()=>{tb.classList.remove("drop");tabHover=null;if(pick)setMode(tb.dataset.m,true)},400)};
+  tb.classList.add("drop");tabHover={el:tb,t:setTimeout(()=>{tb.classList.remove("drop");tabHover=null;if(pick){setMode(tb.dataset.m,true,tb.dataset.m==="work"?"inL":"inR");showFlip()}},350)};
  }
  const el=document.elementFromPoint(x,y),rb=mode==="work"&&el&&el.closest?el.closest(".wrb"):null;
  const b=rb||bayAt(x,y),t=b&&!(b.dataset.slot===pick&&mode===pickFrom)?b:null;
@@ -376,7 +398,7 @@ function dragTo(x,y){
 function drop(x,y){
  const from=pick,tgt=over,tb=pickFrom==="main"?tabAt(x,y):null;
  if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop");tabHover=null}
- cancelAnimationFrame(edge);pick=null;if(ghost)ghost.remove();ghost=null;if(over)over.classList.remove("drop");over=null;
+ cancelAnimationFrame(edge);pick=null;showFlip();if(ghost)ghost.remove();ghost=null;if(over)over.classList.remove("drop");over=null;
  document.querySelectorAll(".s.lift").forEach(d=>d.classList.remove("lift"));
  const src=pickFrom==="main"?items(from):wItems(from);
  if(tb&&tb.dataset.m==="work"){toWork(from,src);if(mode!=="work")setMode("work");return}
@@ -490,7 +512,7 @@ $("fe").onclick=async()=>{
 
 // ---------- Quad ----------
 const quad=$("quad");let curSlot=null;
-function openQuad(id){curSlot=id;renderQuad();if(!quad.open)quad.showModal();$("qt").focus()}
+function openQuad(id){curSlot=id;quietUntil=Date.now()+450;renderQuad();if(!quad.open)quad.showModal();$("qt").focus()}
 function renderQuad(){
  const W=mode==="work",S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
  const fl=W?"":flagOf(curSlot);
@@ -520,7 +542,12 @@ $("qt").addEventListener("click",async e=>{
  const slot=curSlot,nf=off?"":f;
  commit({op:"flag",slot,flag:nf},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()&&!isGeo(r)));if(nf)layRows.push([slot,"","",nf])});
 });
-quad.addEventListener("click",e=>{if(e.target===quad)quad.close()});
+// On a phone the bay is opened on touch-end; the browser then sends a click at the same spot, which used to land
+// on the backdrop (closing the window again) or on a button in it. Clicks right after opening are ignored.
+let quietUntil=0;
+document.addEventListener("click",e=>{if(Date.now()<quietUntil){e.preventDefault();e.stopPropagation()}},true);
+quad.addEventListener("click",e=>{if(e.target!==quad)return;const r=quad.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)quad.close()});
 $("ql").addEventListener("click",async e=>{
  const w=e.target.closest("button.w");
  if(w){const x=items(curSlot)[+w.dataset.w];if(!x)return;toWork(curSlot,[x]);w.textContent="✓ 已加入";w.disabled=true;return}
@@ -599,8 +626,9 @@ function drawWork(){
  const ls=d.querySelector(".ls");
  for(const cols of [1,2])for(let f=22;f>=11;f-=1){ls.style.columnCount=cols;ls.style.columnGap="18px";ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
 }
-function setMode(m,keepCam){
+function setMode(m,keepCam,anim){
  if(m===mode)return;
+ if(anim){vp.classList.remove("inL","inR");void vp.offsetWidth;vp.classList.add(anim);setTimeout(()=>vp.classList.remove(anim),300)}
  if(fenceEdit)setFenceEdit(false);
  mode=m;document.body.classList.toggle("work",m==="work");
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
