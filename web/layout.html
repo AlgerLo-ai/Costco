@@ -479,6 +479,7 @@ async function swapBays(a,b){
 // Changes show at once; they are saved to the sheet in the background, one after another.
 // The server answers with the whole 排面 list, which replaces the local copy once nothing else is waiting.
 let saving=Promise.resolve(),pending=0;
+let failed="";
 function commit(params,local){
  local();draw();if(quad.open)renderQuad();
  pending++;status("儲存中…");
@@ -487,10 +488,18 @@ function commit(params,local){
   if(r&&r.ok){
    if(!pending){if(Array.isArray(r.layout)){layRows=r.layout;try{localStorage.setItem(LS_LAY,JSON.stringify(r.layout))}catch(e){}draw();if(quad.open)renderQuad()}
     const t=new Date();status(`已儲存 ${pad(t.getHours())}:${pad(t.getMinutes())}`)}
+  }else if(r&&params.op==="delete"&&/已變動/.test(r.error||"")){
+   // the sheet no longer has it (older Apps Script): that is what was asked, so just catch up quietly
+   const still=()=>layRows.some(x=>String(x[0]).toUpperCase()===params.slot&&!isGeo(x)&&(params.item?String(x[1]||"").trim()===params.item:!String(x[1]||"").trim()&&String(x[2]||"").trim()===params.name&&!String(x[3]||"").trim()));
+   if(!pending){await loadLayout();
+    if(still()){const r2=await jsonp({action:"layout",...params},30000);   // it was still there: try once more
+     if(r2&&r2.ok&&Array.isArray(r2.layout)&&!pending){layRows=r2.layout;draw()}else if(!(r2&&r2.ok))failed=(r2&&r2.error)||"儲存失敗（無法連到試算表）"}
+    if(quad.open)renderQuad()}
   }else{
-   await loadLayout();if(quad.open)renderQuad();
-   await ask((r&&r.error?r.error:"儲存失敗（無法連到試算表）")+"，已還原成試算表的內容");
+   failed=(r&&r.error?r.error:"儲存失敗（無法連到試算表）");
   }
+  // after a failure, reload once when the queue is empty, so changes still waiting are not thrown away first
+  if(!pending&&failed){const m=failed;failed="";await loadLayout();if(quad.open)renderQuad();await ask(m+"，已還原成試算表的內容")}
  });
 }
 

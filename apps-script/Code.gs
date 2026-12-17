@@ -757,12 +757,11 @@ function editLayout_(p) {
       var nm0 = oneLine_(p.name);
       var at0 = rowOf(function (row) { return !String(row[1]).trim() && String(row[2]).trim() === nm0 && !String(row[3]).trim() && !String(row[4] || '').trim(); });
       if (p.op === 'add') {
-        if (at0 > 0) return { ok: false, error: nm0 + ' 已在 ' + slot };
+        if (at0 > 0) return syncLayout_({ ok: true });
         if (nameWidth_(nm0) > 30) return { ok: false, error: '品名太長' };
         sh.appendRow([slot, '', nm0, '', '']);
       } else {
-        if (at0 < 0) return { ok: false, error: '試算表已變動，請重新整理後再試' };
-        sh.deleteRow(at0);
+        if (at0 > 0) sh.deleteRow(at0); // already gone = done
       }
       SpreadsheetApp.flush();
       return syncLayout_({ ok: true });
@@ -770,7 +769,7 @@ function editLayout_(p) {
     if (!/^\d+$/.test(item)) return { ok: false, error: '請輸入 item' };
     var at = rowOf(function (row) { return String(row[1]).trim() === item; });
     if (p.op === 'add') {
-      if (at > 0) return { ok: false, error: 'item ' + item + ' 已在 ' + slot };
+      if (at > 0) return syncLayout_({ ok: true }); // already there = done
       // The page sends the 品名 it already looked up (same latest-row rule), so the MVM tabs are only scanned without it.
       var name = oneLine_(p.name);
       if (!name) name = layoutName_(item);
@@ -782,8 +781,7 @@ function editLayout_(p) {
       return syncLayout_({ ok: true, slot: slot, item: item, name: name });
     }
     if (p.op === 'delete') {
-      if (at < 0) return { ok: false, error: '試算表已變動，請重新整理後再試' };
-      sh.deleteRow(at);
+      if (at > 0) sh.deleteRow(at); // already gone = done
       SpreadsheetApp.flush();
       return syncLayout_({ ok: true });
     }
