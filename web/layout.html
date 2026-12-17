@@ -13,7 +13,32 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
-#all{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:5;font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+#tr{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:5;display:flex;gap:6px}
+#tr button{font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+#tr #ex{background:#fff;color:var(--blue)}
+#tabs{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:5;display:flex;border-radius:17px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#tabs button{font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 16px;border:0;background:#fff;color:var(--blue);cursor:pointer}
+#tabs button.on{background:var(--blue);color:#fff}
+#tabs button.drop{background:var(--red);color:#fff}
+/* 工作清單 */
+.wdate{position:absolute;display:flex;align-items:baseline;gap:14px;cursor:pointer;color:var(--ink)}
+.wdate small{font-size:18px;font-weight:700;color:var(--mute)}
+.wdate b{font-size:44px;font-weight:900;letter-spacing:.02em}
+.wrb{position:absolute;background:#fff;border:2px solid var(--rack);border-radius:4px;padding:8px 12px;cursor:pointer;overflow:hidden}
+.wrb.drop{box-shadow:inset 0 0 0 4px var(--red)}
+.wrb h3{margin:0 0 4px;font-size:20px;font-weight:900;color:var(--rack)}
+.wrb .ln{line-height:1.35;word-break:break-all}
+.wrb .ln:empty{height:.6em}
+.wrb .hint{color:#98a1ad;font-size:15px}
+#rbd{width:min(96vw,640px)}
+#rbd h2{margin:0 0 8px;font-size:20px;color:var(--blue)}
+#rbt{display:block;width:100%;height:min(52vh,420px);font:inherit;font-size:18px;line-height:1.5;padding:8px 10px;border:1px solid #c5ccd6;border-radius:4px;resize:vertical;touch-action:pan-y;-webkit-user-select:text;user-select:text}
+#rbd .bt{align-items:center;margin-top:10px}
+#rbs{flex:1;color:var(--mute);font-size:14px}
+#rbm.on{background:var(--red);color:#fff}
+#stage.print{background:#fff;box-shadow:none;border-radius:0}
+#stage.print .fx.gap{background:#fff}
+#ql li button.w{position:static;display:block;margin-top:6px;font-size:12px;padding:2px 8px;background:#eef3fa;color:var(--blue);border:1px solid #c9d6ea}
 #st{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:5;font-size:11px;color:#cfd5dd;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vp{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab}
 #stage{position:absolute;left:0;top:0;width:1590px;height:900px;transform-origin:0 0;background:
@@ -51,14 +76,14 @@ body.fedit #fe{background:var(--red);color:#fff}
 .s:hover{filter:brightness(.97)}
 .s .id{position:absolute;left:2px;top:0;font-size:9px;color:#8c96a3;font-weight:700}
 .s .p{font-size:11.5px;line-height:1.25;word-break:break-all}
-.s .p b{display:block;font-weight:700;font-size:11px;color:#333;letter-spacing:.02em}
+.s .p b{display:block;font-weight:700;font-size:.96em;color:#333;letter-spacing:.02em}
 .s .p .tag{color:var(--red);font-weight:700;font-size:10px}
 .fx{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:#555;pointer-events:none}
 .fx.case{background:rgba(227,24,55,.92);color:#fff;font-weight:700;border-radius:2px}
 .fx.gap{background:var(--floor)}
 .fx.pil{background:#111;border-radius:2px}
 .fx.lbl{color:#3a3f46;font-weight:700}
-.fx.aisle{writing-mode:vertical-rl;font-size:15px;font-weight:900;letter-spacing:.6em;color:#fff;background:#8a6d3b;border-radius:4px}
+.fx.aisle{flex-direction:column;gap:8px;font-size:15px;font-weight:900;color:#fff;background:#8a6d3b;border-radius:4px}
 .gname{position:absolute;font-size:11px;font-weight:900;color:#fff;background:var(--rack);padding:0 6px;border-radius:3px 3px 0 0;pointer-events:none;letter-spacing:.06em}
 /* Quad / dialogs */
 dialog{border:0;border-top:5px solid var(--blue);border-radius:8px;padding:16px;width:min(94vw,440px);max-height:92vh;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:15px}
@@ -92,7 +117,8 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 </head>
 <body>
-<button type="button" id="all">全貌</button>
+<div id="tabs"><button type="button" data-m="main" class="on">排面</button><button type="button" data-m="work">工作清單</button></div>
+<div id="tr"><button type="button" id="ex">匯出</button><button type="button" id="all">全貌</button></div>
 <button type="button" id="fe">規劃自由區域</button>
 <div id="st"></div>
 <div id="vp"><div id="stage"></div></div>
@@ -103,6 +129,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
  <ul id="ql"></ul>
  <div class="bt"><button type="button" class="no" id="qc">關閉</button><button type="button" id="qa">＋ 新增商品</button></div>
 </dialog>
+<dialog id="rbd"><h2>補貨</h2><textarea id="rbt" placeholder="一行一個商品（item 品名）&#10;只打 item 按換行會自動帶品名&#10;按「🎤 語音」用說的，會從 MVM 找品名"></textarea><div class="bt"><button type="button" class="no" id="rbm">🎤 語音</button><span id="rbs"></span><button type="button" id="rbc">完成</button></div></dialog>
 <dialog id="dlg"><p id="dm" tabindex="-1"></p><div class="pv" id="dp"></div><div id="df"></div><input type="text" id="dw" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="密碼" aria-label="密碼" hidden><div class="bt"><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
 
 <script id="snap" type="application/json">__SNAPSHOT__</script>
@@ -207,7 +234,7 @@ function buildMvm(sheets){
 let snap={},layRows=[];
 try{snap=JSON.parse($("snap").textContent)}catch(e){}
 try{layRows=(JSON.parse($("lay").textContent).values||[]).slice(1)}catch(e){}
-let canEdit=false,fenceEdit=false;
+let canEdit=false,fenceEdit=false,mode="main";
 // A product is a row with an item, or with only a 品名 (things with no item number, e.g. 紅棗 / 枸杞).
 const items=slot=>layRows.filter(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&(String(r[1]||"").trim()||String(r[2]||"").trim()&&!String(r[3]||"").trim())).map(r=>({item:String(r[1]||"").trim(),stored:String(r[2]||"").trim()}));
 // Bay colour: MVM (yellow), 付費 (orange), 光學 (hatched, no item number). One per bay.
@@ -219,15 +246,18 @@ const nameOf=x=>NAMES[x.item]||x.stored||"";
 const stage=$("stage");
 function box(cls,x,y,w,h,html){const d=document.createElement("div");d.className=cls;Object.assign(d.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});if(html!=null)d.innerHTML=html;stage.appendChild(d);return d}
 function draw(){
- stage.innerHTML="";syncFence();
- for(const f of FLOOR)box("fx "+f[0],f[1],f[2],f[3],f[4],esc(f[5]));
+ const W=mode==="work";
+ stage.innerHTML="";syncFence();stage.style.width=STW()+"px";
+ for(const f of FLOOR)box("fx "+f[0],f[1],f[2],f[3],f[4],f[0]==="aisle"?[...f[5]].map(c=>`<span>${esc(c)}</span>`).join(""):esc(f[5]));
+ if(W)drawWork();
  for(const r of RACKS){
+  if(W&&WORK_HIDE.has(r.id))continue;
   const [x,y,w,h]=r.box;
   const rk=box("rack"+(r.id==="Z"||r.id==="Y"?" park":r.id==="C"?" park fz"+(fenceEdit?" edit":""):""),x-3,y-3,w+6,h+6);rk.dataset.rack=r.id;
   const nm=box("gname",x-3,y-17,0,14,esc(r.id+" "+r.name));nm.style.width="auto";nm.style.height="14px";
   for(const s of r.slots){
-   const S=SLOT[s[0]],list=items(S.id);
-   const fl=flagOf(S.id);
+   const S=SLOT[s[0]],list=W?wItems(S.id):items(S.id);
+   const fl=W?"":flagOf(S.id);
    const d=box("s"+(S.kind==="park"?" park":S.kind==="label"?" lbl":S.kind==="fence"?" fence":"")+(fl?" "+FLAGS[fl]:""),S.x+1,S.y+1,S.w-2,S.h-2);
    d.dataset.slot=S.id;
    const tiny=S.h<60&&list.length>1;
@@ -240,9 +270,11 @@ function draw(){
  }
 }
 // Shrink the text of a bay until it fits.
+// (font-size, not zoom: the PDF export draws the page with html2canvas, which ignores zoom)
 function fitText(d){
- let f=1;const ps=d.querySelectorAll(".p");if(!ps.length)return;
- while((d.scrollHeight>d.clientHeight+1||d.scrollWidth>d.clientWidth+1)&&f>.55){f-=.08;ps.forEach(p=>p.style.zoom=f)}
+ let f=1;const ps=[...d.querySelectorAll(".p")];if(!ps.length)return;
+ const base=ps.map(p=>parseFloat(getComputedStyle(p).fontSize)||11.5);
+ while((d.scrollHeight>d.clientHeight+1||d.scrollWidth>d.clientWidth+1)&&f>.55){f-=.08;ps.forEach((p,i)=>p.style.fontSize=base[i]*f+"px")}
 }
 
 // ---------- camera: fit, zoom to a rack, drag and pinch ----------
@@ -250,7 +282,7 @@ const vp=$("vp");let cam={s:1,x:0,y:0},zoomed=null;
 function apply(anim){stage.classList.toggle("anim",!!anim);stage.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`}
 function view(x,y,w,h,padPx){const W=vp.clientWidth,H=vp.clientHeight,p=padPx??16;
  const s=Math.min((W-2*p)/w,(H-2*p)/h);cam={s,x:W/2-(x+w/2)*s,y:H/2-(y+h/2)*s}}
-function fitAll(anim){zoomed=null;view(0,0,1590,900,6);apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
+function fitAll(anim){zoomed=null;view(0,0,STW(),900,6);apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
 function zoomTo(id,anim=true){
  const r=RACKS.find(k=>k.id===id);if(!r)return;zoomed=id;
  const [x,y,w,h]=r.box;view(x-8,y-22,w+16,h+30,10);cam.s=Math.min(cam.s,5);
@@ -275,7 +307,7 @@ vp.addEventListener("pointerdown",e=>{
   if(fenceEdit&&S&&S.bay){fdrag={el:downAt.bay,b:{...S.bay},g:{...S.bay},resize:!!e.target.closest(".rh")};return}
   if(downAt.bay)hold=setTimeout(()=>{hold=null;if(!moved&&pts.size===1)pickUp(downAt.bay,downAt.x,downAt.y)},450)}
 });
-vp.addEventListener("pointermove",e=>{
+window.addEventListener("pointermove",e=>{
  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pick){dragTo(e.clientX,e.clientY);return}
  if(fdrag&&pts.size===1){const dx=e.clientX-downAt.x,dy=e.clientY-downAt.y;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;if(moved)fenceDrag(dx,dy);return}
@@ -297,13 +329,14 @@ const up=e=>{
  if(was===1&&!moved&&downAt&&Date.now()-downAt.t<450&&e.type==="pointerup")tap(e.clientX,e.clientY);
  start=snapStart();
 };
-vp.addEventListener("pointerup",up);vp.addEventListener("pointercancel",up);
+window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
 vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientRect(),k=Math.exp(-e.deltaY*.0015);
  const s=Math.max(.2,Math.min(8,cam.s*k)),px=e.clientX-r.left,py=e.clientY-r.top;
  cam={s,x:px-(px-cam.x)*s/cam.s,y:py-(py-cam.y)*s/cam.s};apply()},{passive:false});
 function tap(x,y){
  const el=document.elementFromPoint(x,y),s=bayAt(x,y),rk=el&&el.closest&&el.closest(".rack");
  const slot=s&&s.dataset.slot,now=Date.now();
+ if(mode==="work"){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
  // double tap: second tap close to the first one (the first tap may have zoomed the map in between)
  if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;openQuad(k);return}
  lastTap=slot?{slot,t:now,x,y}:null;
@@ -314,26 +347,45 @@ function tap(x,y){
 }
 // ---- long-press: move / swap bays ----
 let ghost=null,edge=null,over=null;
+let pickFrom="main",tabHover=null;
+const tabAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest("#tabs button"):null};
 function pickUp(bay,x,y){
- pick=bay.dataset.slot;bay.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
+ pick=bay.dataset.slot;pickFrom=mode;bay.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
  const r=bay.getBoundingClientRect();ghost=document.createElement("div");ghost.className="ghost";ghost.innerHTML=bay.innerHTML;
  ghost.style.width=Math.max(70,Math.min(160,r.width))+"px";ghost.style.height=Math.max(50,Math.min(120,r.height))+"px";
  ghost.style.background=getComputedStyle(bay).background;
  document.body.appendChild(ghost);dragTo(x,y);
  const loop=()=>{if(!pick)return;const p=[...pts.values()][0];if(p){const W=innerWidth,H=innerHeight,m=46,v=9;
-   let dx=p.x<m?v:p.x>W-m?-v:0,dy=p.y<m?v:p.y>H-m?-v:0;if(dx||dy){cam.x+=dx;cam.y+=dy;apply();dragTo(p.x,p.y)}}
+   let dx=p.x<m?v:p.x>W-m?-v:0,dy=p.y<m?v:p.y>H-m?-v:0;if((dx||dy)&&!tabAt(p.x,p.y)){cam.x+=dx;cam.y+=dy;apply();dragTo(p.x,p.y)}}
   edge=requestAnimationFrame(loop)};edge=requestAnimationFrame(loop);
 }
+// From 排面, a bay can be dragged onto the「工作清單」tab: hold it there and the list opens, then drop it on a bay
+// (its products are copied there) or on 補貨 (they are added as lines). Dropped on the tab itself: same bay number.
 function dragTo(x,y){
  if(ghost){ghost.style.left=x+"px";ghost.style.top=y+"px"}
- const b=bayAt(x,y),t=b&&b.dataset.slot!==pick?b:null;
+ const tb=pickFrom==="main"?tabAt(x,y):null;
+ if(!tb||tb.dataset.m===mode){if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop");tabHover=null}}
+ if(tb&&tb.dataset.m!==mode&&(!tabHover||tabHover.el!==tb)){
+  if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop")}
+  tb.classList.add("drop");tabHover={el:tb,t:setTimeout(()=>{tb.classList.remove("drop");tabHover=null;if(pick)setMode(tb.dataset.m,true)},400)};
+ }
+ const el=document.elementFromPoint(x,y),rb=mode==="work"&&el&&el.closest?el.closest(".wrb"):null;
+ const b=rb||bayAt(x,y),t=b&&!(b.dataset.slot===pick&&mode===pickFrom)?b:null;
  if(over!==t){if(over)over.classList.remove("drop");over=t;if(t)t.classList.add("drop")}
 }
 function drop(x,y){
- const from=pick,to=over&&over.dataset.slot;
+ const from=pick,tgt=over,tb=pickFrom==="main"?tabAt(x,y):null;
+ if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop");tabHover=null}
  cancelAnimationFrame(edge);pick=null;if(ghost)ghost.remove();ghost=null;if(over)over.classList.remove("drop");over=null;
  document.querySelectorAll(".s.lift").forEach(d=>d.classList.remove("lift"));
- if(to)swapBays(from,to);
+ const src=pickFrom==="main"?items(from):wItems(from);
+ if(tb&&tb.dataset.m==="work"){toWork(from,src);if(mode!=="work")setMode("work");return}
+ if(!tgt)return;
+ if(tgt.classList.contains("wrb")){noteAdd(src);if(pickFrom==="work"){work.rows=work.rows.filter(r=>r.slot!==from);saveWork()}draw();status(`已加到補貨：${from}`);return}
+ const to=tgt.dataset.slot;
+ if(pickFrom==="main"&&mode==="main")swapBays(from,to);
+ else if(pickFrom==="main"){const n=wAdd(to,src);draw();status(n?`已加到工作清單 ${to}`:`${to} 已經有這些商品`)}
+ else swapWork(from,to);
 }
 async function swapBays(a,b){
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能移動":"這裡只能看，請在 GitHub Pages 開啟才能移動");return}
@@ -427,23 +479,27 @@ async function choosePlace(b,v){
  saveBay(b.id,g,b.name,false);quad.close();
 }
 function setFenceEdit(on){
- fenceEdit=on;document.body.classList.toggle("fedit",on);$("fe").textContent=on?"完成":"規劃自由區域";
+ fenceEdit=on;document.body.classList.toggle("fedit",on);$("fe").textContent=on?"完成":mode==="work"?"清空清單":"規劃自由區域";
  if(on)zoomTo("C");draw();
 }
-$("fe").onclick=()=>setFenceEdit(!fenceEdit);
+$("fe").onclick=async()=>{
+ if(mode!=="work"){setFenceEdit(!fenceEdit);return}
+ if(!await ask("清空工作清單？","貨架上的商品和補貨都會清掉，日期改回今天","清空"))return;
+ work={date:today(),rows:[],note:""};saveWork();draw();
+};
 
 // ---------- Quad ----------
 const quad=$("quad");let curSlot=null;
 function openQuad(id){curSlot=id;renderQuad();if(!quad.open)quad.showModal();$("qt").focus()}
 function renderQuad(){
- const S=SLOT[curSlot],list=items(curSlot);
- const fl=flagOf(curSlot);
- $("qt").innerHTML=`${esc(curSlot)} <span>${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span><span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`;
- const fb=S.bay;$("qx").hidden=!fb;
+ const W=mode==="work",S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
+ const fl=W?"":flagOf(curSlot);
+ $("qt").innerHTML=`${esc(curSlot)} <span>${W?"工作清單・":""}${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`+(W?"":`<span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`);
+ const fb=W?null:S.bay;$("qx").hidden=!fb;
  if(fb){$("qn").value=fb.name;$("qk").value=fb.label?"標籤":"";
   const cur=fb.label?null:placeOf(fb);$("qgw").hidden=fb.label;
   $("qg").innerHTML=(cur?"":`<option value="">（未指定）</option>`)+places().map(L=>`<option value="${L.id}"${cur&&cur.id===L.id?" selected":""}>${esc(L.name||L.id)}</option>`).join("")+`<option value="__new">＋新增陳列位置…</option>`}
- $("ql").innerHTML=list.length?list.map((x,i)=>`<li><b>${esc(x.item)}</b><div class="nm">${esc(nameOf(x))}</div>${canEdit?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
+ $("ql").innerHTML=list.length?list.map((x,i)=>`<li><b>${esc(x.item)}</b><div class="nm">${esc(nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}${W?"":`<button type="button" class="w" data-w="${i}">＋工作清單</button>`}</li>`).join("")
   :`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
 }
 $("qc").onclick=()=>quad.close();
@@ -466,13 +522,23 @@ $("qt").addEventListener("click",async e=>{
 });
 quad.addEventListener("click",e=>{if(e.target===quad)quad.close()});
 $("ql").addEventListener("click",async e=>{
+ const w=e.target.closest("button.w");
+ if(w){const x=items(curSlot)[+w.dataset.w];if(!x)return;toWork(curSlot,[x]);w.textContent="✓ 已加入";w.disabled=true;return}
  const b=e.target.closest("button.x");if(!b)return;
+ if(mode==="work"){const x=wItems(curSlot)[+b.dataset.i];const slot=curSlot;
+  const i=work.rows.findIndex(r=>r.slot===slot&&r.item===x.item&&r.name===x.stored);if(i>=0)work.rows.splice(i,1);saveWork();draw();renderQuad();return}
  const x=items(curSlot)[+b.dataset.i];
  if(!await ask(`從 ${curSlot} 移除？`,`<b>${esc(x.item)}</b> ${esc(nameOf(x))}`,"移除"))return;
  const slot=curSlot;
  commit({op:"delete",slot,item:x.item,name:x.item?"":x.stored},()=>{const i=layRows.findIndex(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&String(r[1]||"").trim()===x.item&&(x.item||String(r[2]||"").trim()===x.stored&&!String(r[3]||"").trim()));if(i>=0)layRows.splice(i,1)});
 });
 $("qa").onclick=async()=>{
+ if(mode==="work"){
+  const r=await ask(`加到工作清單 ${curSlot}`,"沒有 item 的商品請留空，下一步輸入品名","下一步",{fields:[{id:"item",ph:"item",num:true}]});if(!r)return;
+  const item=r.f.item.replace(/\D/g,"");let name=item?NAMES[item]||layName(item):"";
+  if(!name){const p=await ask(item?`MVM 分頁找不到 item ${item}，請輸入品名`:"請輸入品名","","加入",{fields:[{id:"name",ph:"品名"}]});if(!p||!p.f.name)return;name=p.f.name}
+  wAdd(curSlot,[{item,stored:name}]);draw();renderQuad();return;
+ }
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能新增":"這裡只能看，請在 GitHub Pages 開啟才能新增");return}
  const r=await ask(`新增到 ${curSlot}`,"沒有 item 的商品（例：紅棗）請留空，下一步輸入品名","下一步",{fields:[{id:"item",ph:"item",num:true}]});if(!r)return;
  const item=r.f.item.replace(/\D/g,"");
@@ -494,6 +560,200 @@ $("qa").onclick=async()=>{
 };
 function add(slot,item,name){commit({op:"add",slot,item,name},()=>layRows.push([slot,item,name,"",""]))}
 
+// ---------- 工作清單: a blank copy of the floor (no 自由區域 / 暫放區) to plan a day's work ----------
+// Products are dragged in from 排面 (or added in the bay's window); the left side holds 補貨 (free text, one product
+// a line, voice input looks the names up in the MVM tabs) and the date is at the top left. Kept on this device only.
+const WORK_HIDE=new Set(["C","Z","Y"]),LS_WORK="worklist-v1";
+const STW=()=>mode==="work"?1500:1590;
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+function fmtDate(s){const m=/^(\d+)-(\d+)-(\d+)$/.exec(s||"");if(!m)return s||"";const d=mkDate(+m[1],+m[2],+m[3]);return `${+m[2]}/${+m[3]}（${"日一二三四五六"[d.getDay()]}）`}
+let work={date:today(),rows:[],note:""};
+try{const w=JSON.parse(localStorage.getItem(LS_WORK)||"null");if(w&&Array.isArray(w.rows))work={date:w.date||today(),rows:w.rows,note:String(w.note||"")}}catch(e){}
+const saveWork=()=>{try{localStorage.setItem(LS_WORK,JSON.stringify(work))}catch(e){}};
+const wItems=slot=>work.rows.filter(r=>r.slot===slot).map(r=>({item:r.item,stored:r.name}));
+const layName=item=>{const r=layRows.find(r=>String(r[1]||"").trim()===item&&String(r[2]||"").trim());return r?String(r[2]).trim():""};
+const lineOf=x=>(x.item?x.item+"  ":"")+nameOf(x);
+function wAdd(slot,list){
+ let n=0;
+ for(const x of list){if(work.rows.some(r=>r.slot===slot&&r.item===x.item&&(x.item||r.name===x.stored)))continue;work.rows.push({slot,item:x.item,name:nameOf(x)});n++}
+ saveWork();return n;
+}
+function noteAdd(list){
+ const have=new Set(work.note.split("\n").map(l=>l.trim()));
+ const add=list.map(lineOf).filter(l=>l&&!have.has(l));if(!add.length)return;
+ work.note=work.note.replace(/\s+$/,"")+(work.note.trim()?"\n":"")+add.join("\n");saveWork();
+}
+// Copy a bay's products from 排面 to the same bay of the list (bays the list doesn't have: into 補貨).
+function toWork(slot,list){
+ if(!list.length){status(`${slot} 沒有商品`);return}
+ if(WORK_HIDE.has(SLOT[slot].rack.id)){noteAdd(list);status(`已加到工作清單的補貨`)}
+ else{wAdd(slot,list);status(`已加到工作清單 ${slot}`)}
+ if(mode==="work")draw();
+}
+function swapWork(a,b){work.rows.forEach(r=>{if(r.slot===a)r.slot=b;else if(r.slot===b)r.slot=a});saveWork();draw()}
+const RB={x:27,y:458,w:576,h:432};
+function drawWork(){
+ box("wdate",27,22,520,80,`<small>工作清單</small><b>${esc(fmtDate(work.date))}</b>`);
+ const lines=work.note.split("\n");
+ const d=box("wrb",RB.x,RB.y,RB.w,RB.h,`<h3>補貨</h3><div class="ls">${work.note.trim()?lines.map(l=>`<div class="ln">${esc(l.trim())}</div>`).join(""):`<div class="hint">點這裡輸入（可打字或語音），或把排面的格子拖到這裡</div>`}</div>`);
+ const ls=d.querySelector(".ls");
+ for(const cols of [1,2])for(let f=22;f>=11;f-=1){ls.style.columnCount=cols;ls.style.columnGap="18px";ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
+}
+function setMode(m,keepCam){
+ if(m===mode)return;
+ if(fenceEdit)setFenceEdit(false);
+ mode=m;document.body.classList.toggle("work",m==="work");
+ document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
+ $("fe").textContent=m==="work"?"清空清單":"規劃自由區域";
+ if(quad.open)quad.close();
+ draw();if(!keepCam||!zoomed||(m==="work"&&WORK_HIDE.has(zoomed)))fitAll(false);
+}
+$("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b)setMode(b.dataset.m)});
+async function editDate(){
+ const r=await ask("工作清單日期","","確定",{fields:[{id:"d",ph:"日期",v:work.date,type:"date"}]});
+ if(r&&/^\d{4}-\d{2}-\d{2}$/.test(r.f.d)){work.date=r.f.d;saveWork();draw()}
+}
+// 補貨: big text box, one product a line. A line of only an item number becomes「item  品名」.
+const rbd=$("rbd"),rbt=$("rbt");
+const expandLine=l=>{const t=l.trim();if(/^\d{4,7}$/.test(t)){const n=NAMES[t]||layName(t);if(n)return t+"  "+n}return l};
+function editNote(){rbt.value=work.note?work.note+"\n":"";$("rbs").textContent="";rbd.showModal();rbt.focus();rbt.selectionStart=rbt.selectionEnd=rbt.value.length;rbt.scrollTop=rbt.scrollHeight}
+function closeNote(){
+ stopVoice();work.note=rbt.value.split("\n").map(expandLine).join("\n").replace(/\s+$/,"");saveWork();rbd.close();if(mode==="work")draw();
+}
+$("rbc").onclick=closeNote;
+rbd.addEventListener("cancel",e=>{e.preventDefault();closeNote()});
+rbt.addEventListener("keydown",e=>{
+ if(e.key!=="Enter"||e.isComposing)return;
+ const v=rbt.value,p=rbt.selectionStart,a=v.lastIndexOf("\n",p-1)+1,line=v.slice(a,p),nl=expandLine(line);
+ if(nl!==line){rbt.value=v.slice(0,a)+nl+v.slice(p);rbt.selectionStart=rbt.selectionEnd=a+nl.length}
+});
+function insertLines(lines){
+ if(!lines.length)return;
+ const v=rbt.value,p=rbt.selectionStart??v.length,pre=v.slice(0,p),post=v.slice(p);
+ const ins=(pre&&!pre.endsWith("\n")?"\n":"")+lines.join("\n")+(post.startsWith("\n")?"":"\n");
+ rbt.value=pre+ins+post;rbt.selectionStart=rbt.selectionEnd=pre.length+ins.length;
+}
+// Voice: fuzzy search of the MVM names (and the 排面 names); a match is written as「item  品名」, else the words.
+const CN_DIG={"零":0,"〇":0,"○":0,"一":1,"么":1,"幺":1,"二":2,"兩":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+const normQ=s=>String(s||"").replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).toLowerCase().replace(/[\s\-_.()（）\[\]【】,，、。:：'"’/+＋!！?？]/g,"");
+function lcs(a,b){let prev=new Array(b.length+1).fill(0);for(let i=1;i<=a.length;i++){const cur=[0];for(let j=1;j<=b.length;j++)cur[j]=a[i-1]===b[j-1]?prev[j-1]+1:Math.max(prev[j],cur[j-1]);prev=cur}return prev[b.length]}
+function pool(){
+ const seen=new Set(),out=[];
+ const put=(item,name)=>{const k=item+"|"+name;if(!name||seen.has(k))return;seen.add(k);out.push({item,name,n:normQ(name).replace(/mvm|newitem/g,"")})};
+ for(const k in NAMES)put(k,NAMES[k]);
+ for(const r of layRows)if(!isGeo(r))put(String(r[1]||"").trim(),String(r[2]||"").trim());
+ return out;
+}
+function findProduct(q){
+ const digits=q.replace(/[零〇○一么幺二兩三四五六七八九]/g,c=>CN_DIG[c]).replace(/\s/g,"");
+ const num=(digits.match(/\d{5,7}/)||[])[0];
+ if(num){const n=NAMES[num]||layName(num);if(n)return {item:num,name:n}}
+ const nq=normQ(q);if(nq.length<2)return null;
+ let best=null,bs=0;
+ for(const p of pool()){if(!p.n)continue;const l=lcs(nq,p.n);if(l<2)continue;
+  const cov=l/nq.length,sc=cov*.7+l/p.n.length*.3+(p.n.includes(nq)||nq.includes(p.n)?.2:0);
+  if(cov>=.6&&sc>bs){bs=sc;best=p}}
+ return best&&{item:best.item,name:best.name};
+}
+function voiceLines(alts){
+ const t=String(alts[0]||"").replace(/^\s*(補貨|補)\s*/,"");
+ const segs=t.split(/[，,、。；;！!？?\s]+|還有|然後|以及/).map(x=>x.trim()).filter(Boolean);
+ const out=[];
+ segs.forEach((seg,i)=>{let m=findProduct(seg);
+  if(!m&&segs.length===1)for(const a of alts.slice(1)){m=findProduct(String(a).replace(/^\s*(補貨|補)\s*/,""));if(m)break}
+  // not found: keep the words, spoken numbers as digits (九九七七八五 → 997785)
+  out.push(m?(m.item?m.item+"  ":"")+m.name:seg.replace(/[零〇○一么幺二兩三四五六七八九]{4,}/g,d=>[...d].map(c=>CN_DIG[c]).join("")))});
+ return out;
+}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+$("rbm").hidden=!SR;
+function stopVoice(){if(rec){try{rec.abort()}catch(e){}rec=null}$("rbm").classList.remove("on");$("rbm").textContent="🎤 語音"}
+$("rbm").onclick=()=>{
+ if(rec){try{rec.stop()}catch(e){}return}
+ const r=new SR();rec=r;r.lang="zh-TW";r.interimResults=false;r.continuous=false;r.maxAlternatives=5;
+ r.onresult=e=>{const res=e.results[e.results.length-1];const alts=[...res].map(a=>a.transcript);const ls=voiceLines(alts);insertLines(ls);rbt.focus();
+  $("rbs").textContent="聽到：「"+alts[0]+"」"};
+ r.onerror=e=>{$("rbs").textContent=e.error==="not-allowed"||e.error==="service-not-allowed"?"請允許使用麥克風":e.error==="no-speech"?"沒聽到聲音，再按一次":"沒聽清楚，再試一次"};
+ r.onend=()=>{if(rec===r)rec=null;$("rbm").classList.remove("on");$("rbm").textContent="🎤 語音"};
+ try{r.start();$("rbm").classList.add("on");$("rbm").textContent="■ 停止";$("rbs").textContent="請說商品名稱或 item…"}catch(e){rec=null;$("rbs").textContent="無法使用語音"}
+};
+
+// ---------- 匯出: one landscape A4 PDF of the page on screen, sent by e-mail (Apps Script MailApp) ----------
+const LS_MAIL="export-mail-v1";
+function loadH2C(){
+ if(window.html2canvas)return Promise.resolve();
+ return new Promise((res,rej)=>{const s=document.createElement("script");s.src="html2canvas.min.js";s.onload=res;s.onerror=()=>rej(new Error("無法載入匯出元件"));document.head.appendChild(s)});
+}
+async function makePdf(title){
+ await loadH2C();
+ const W=STW(),H=900,dims=[...document.querySelectorAll(".rack.dim")];
+ dims.forEach(r=>r.classList.remove("dim"));stage.classList.remove("anim");stage.classList.add("print");stage.style.transform="none";
+ let shot;
+ try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  shot=await html2canvas(stage,{scale:2,backgroundColor:"#ffffff",width:W,height:H,windowWidth:W+40,windowHeight:H+40,scrollX:0,scrollY:0,logging:false})}
+ finally{stage.classList.remove("print");dims.forEach(r=>r.classList.add("dim"));apply()}
+ // A4 landscape at ~200 dpi
+ const PW=2339,PH=1654,M=56,TH=70,c=document.createElement("canvas");c.width=PW;c.height=PH;
+ const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,PW,PH);
+ g.fillStyle="#1d232b";g.textBaseline="middle";g.font='900 40px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';g.fillText(title,M,M+TH/2-10);
+ const now=new Date();g.font='400 26px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';g.fillStyle="#5b6675";g.textAlign="right";
+ g.fillText(`匯出 ${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} ${pad(now.getHours())}:${pad(now.getMinutes())}`,PW-M,M+TH/2-10);
+ const aw=PW-2*M,ah=PH-2*M-TH,k=Math.min(aw/shot.width,ah/shot.height),iw=shot.width*k,ih=shot.height*k;
+ g.drawImage(shot,M+(aw-iw)/2,M+TH,iw,ih);
+ const jpg=Uint8Array.from(atob(c.toDataURL("image/jpeg",.88).split(",")[1]),ch=>ch.charCodeAt(0));
+ return pdfFromJpeg(jpg,PW,PH);
+}
+// The smallest PDF that holds one JPEG on one A4 landscape page.
+function pdfFromJpeg(jpg,w,h){
+ const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+ const push=b=>{if(typeof b==="string")b=enc.encode(b);parts.push(b);len+=b.length};
+ const obj=(n,f)=>{offs[n]=len;push(n+" 0 obj\n");f();push("\nendobj\n")};
+ const A4W=841.89,A4H=595.28,cs=`q ${A4W} 0 0 ${A4H} 0 0 cm /Im0 Do Q`;
+ push("%PDF-1.4\n");
+ obj(1,()=>push("<</Type/Catalog/Pages 2 0 R>>"));
+ obj(2,()=>push("<</Type/Pages/Kids[3 0 R]/Count 1>>"));
+ obj(3,()=>push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${A4W} ${A4H}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>`));
+ obj(4,()=>{push(`<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`);push(jpg);push("\nendstream")});
+ obj(5,()=>push(`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`));
+ const x=len;
+ push("xref\n0 6\n0000000000 65535 f \n"+[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
+ const out=new Uint8Array(len);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
+}
+function b64(u8){let s="";for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+function download(pdf,name){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// The PDF is too big for a JSONP url, so it is POSTed (no-cors: the answer can't be read) and the result is
+// then asked for with JSONP (action=mailstatus).
+async function sendMail(to,subject,filename,pdf){
+ const id="m"+Date.now()+Math.floor(Math.random()*1e6);
+ try{await fetch(LIVE_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"mail",id,to,subject,filename,pdf:b64(pdf)})})}catch(e){}
+ for(let i=0;i<10;i++){
+  const r=await jsonp({action:"mailstatus",id},12000);
+  if(r&&r.sheets)return "Apps Script 需要更新部署才能寄信";
+  if(r&&r.done)return r.ok?true:(r.error||"寄送失敗");
+  await sleep(2500);
+ }
+ return "等不到試算表回應（信可能還是會寄到）";
+}
+$("ex").onclick=async()=>{
+ if(fenceEdit)setFenceEdit(false);
+ const W=mode==="work",what=W?"工作清單":"排面";
+ const r=await ask(`匯出${what}（A4 橫式 PDF）`,"請輸入 E-mail","寄出",{fields:[{id:"to",ph:"E-mail",v:localStorage.getItem(LS_MAIL)||"",type:"email"}]});
+ if(!r)return;
+ const to=r.f.to;
+ if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)){await ask("E-mail 格式不對");return}
+ try{localStorage.setItem(LS_MAIL,to)}catch(e){}
+ const d=W?work.date:today(),title=`W5010 D93 藥局${what}　${fmtDate(d)}`,file=`藥局${what}_${d}.pdf`;
+ status("匯出中…");
+ let pdf;try{pdf=await makePdf(title)}catch(e){status("");await ask("匯出失敗："+(e&&e.message||e));return}
+ if(!liveOk){download(pdf,file);status("已下載 PDF（這裡無法寄信）");return}
+ status("寄送中…");
+ const ok=await sendMail(to,title,file,pdf);
+ if(ok===true){status(`已寄到 ${to}`);await ask(`已寄出到 ${to}`);return}
+ status("");
+ if(await ask(ok+"。要改成下載 PDF 嗎？","","下載"))download(pdf,file);
+};
+
 // ---------- dialog (same as 藥局專用) ----------
 const dlg=$("dlg");
 function ask(msg,preview,okText,opt){
@@ -501,7 +761,7 @@ function ask(msg,preview,okText,opt){
  return new Promise(res=>{
   const w=$("dw"),f=$("df"),usePw=opt.pw!==undefined,fields=opt.fields||[];
   $("dm").textContent=msg;$("dp").innerHTML=preview||"";$("dp").hidden=!preview;
-  f.innerHTML=fields.map(x=>`<input id="f_${x.id}" placeholder="${esc(x.ph)}" aria-label="${esc(x.ph)}" value="${esc(x.v||"")}" autocomplete="off"${x.num?' inputmode="numeric"':""}>`).join("");
+  f.innerHTML=fields.map(x=>`<input id="f_${x.id}" type="${x.type||"text"}" placeholder="${esc(x.ph)}" aria-label="${esc(x.ph)}" value="${esc(x.v||"")}" autocomplete="off"${x.num?' inputmode="numeric"':""}>`).join("");
   f.hidden=!fields.length;w.hidden=!usePw;w.value=usePw?opt.pw:"";
   $("dy").textContent=okText||"確定";$("dn").hidden=!okText;
   const out=()=>usePw||fields.length?{pw:w.value.trim(),f:Object.fromEntries(fields.map(x=>[x.id,$("f_"+x.id).value.trim()]))}:true;
