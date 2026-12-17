@@ -27,6 +27,18 @@ html,body{touch-action:none}
 .rack.park{background:rgba(255,255,255,.18);box-shadow:none;outline:2px dashed #8a94a3;outline-offset:-1px}
 .s.park{border-top:0;background:rgba(255,255,255,.6)}
 .s.lift{opacity:.35}
+.s.fence{border-top:0;box-shadow:inset 0 0 0 2px var(--rack)}
+.s.lbl{background:transparent;border-top:0}
+.s .bn{font-size:13px;font-weight:700;color:#2a3340}
+.rack.fz.edit{background:linear-gradient(rgba(31,78,140,.25) 1px,transparent 1px) -1px -1px/36px 36px,linear-gradient(90deg,rgba(31,78,140,.25) 1px,transparent 1px) -1px -1px/36px 36px,rgba(255,255,255,.35);outline-color:var(--blue)}
+.s .rh{position:absolute;right:0;bottom:0;width:22px;height:22px;background:linear-gradient(135deg,transparent 50%,var(--blue) 50%);cursor:nwse-resize}
+body.fedit .s.fence,body.fedit .s.lbl{outline:2px dashed var(--blue);outline-offset:-2px;cursor:move}
+#fe{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:5;font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 14px;border:0;border-radius:17px;background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+body.fedit #fe{background:var(--red);color:#fff}
+#qx{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+#qx input{font:inherit;font-size:15px;height:34px;padding:2px 8px;border:1px solid #c5ccd6;border-radius:4px;flex:1 1 120px;min-width:0}
+#qx select{font:inherit;font-size:15px;height:34px;border:1px solid #c5ccd6;border-radius:4px;background:#fff}
+#qx button{background:#fff;color:var(--red);border:1px solid var(--red)}
 .s.drop{box-shadow:inset 0 0 0 4px var(--red);z-index:3}
 .ghost{position:fixed;z-index:20;pointer-events:none;background:#fff;border-top:4px solid var(--beam);border-radius:4px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3px;transform:translate(-50%,-60%) scale(1.08);font-size:12px;line-height:1.25;overflow:hidden}
 .ghost .id{display:none}
@@ -80,11 +92,13 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </head>
 <body>
 <button type="button" id="all">全貌</button>
+<button type="button" id="fe">規劃 Fence</button>
 <div id="st"></div>
 <div id="vp"><div id="stage"></div></div>
 
 <dialog id="quad">
  <h2 id="qt" tabindex="-1"></h2>
+ <div id="qx" hidden><input id="qn" placeholder="格子名稱（例：展桌、201）" aria-label="格子名稱"><select id="qk" aria-label="樣式"><option value="">格子</option><option value="標籤">文字標籤</option></select><button type="button" id="qd">刪除這格</button></div>
  <ul id="ql"></ul>
  <div class="bt"><button type="button" class="no" id="qc">關閉</button><button type="button" id="qa">＋ 新增商品</button></div>
 </dialog>
@@ -119,7 +133,10 @@ rack("A","左上貨架",[27,120,578,150],[
  ["A5",99,220,144,50,""],["A6",243,220,72,50,""],["A7",315,220,72,50,""],["A8",387,220,218,50,"glass"],["A9",27,120,72,100,""]],
  [["case",387,120,145,100,"玻璃展示櫃"],["gap",24,220,75,53,""],["gap",532,117,35,103,""],["case",567,13,38,207,""],["pil",147,220,25,50,""]]);
 rack("B","左排",[27,302,577,142],[1,2,3,4,5,6,7].map(k=>["B"+k,99+72*(k-1),302,72,142,""]).concat([["B8",27,302,72,142,""]]));
-rack("C","Fence 拐角",[99,705,216,92],[1,2,3].map(k=>["C"+k,99+72*(k-1),705,72,92,"end"]));
+// Fence: free planning area on a 36-px grid (12 × 12 units). Its bays (C1, C2, …) are stored in the「排面」tab:
+// a row with only 範圍 "x,y,w,h" (grid units), 品名 = the bay's name, 標示 "標籤" = text only (no frame).
+const FENCE={x:27,y:455,u:36,cols:12,rows:12};
+rack("C","Fence（自由規劃）",[FENCE.x,FENCE.y,FENCE.u*FENCE.cols,FENCE.u*FENCE.rows],[]);
 rack("D","中上貨架",[711,120,479,150],[
  ["D1",711,120,73,150,"end"],["D2",784,120,169,50,""],["D3",953,120,164,50,""],["D4",784,170,169,50,""],["D5",953,170,164,50,""],
  ["D6",784,220,87,50,""],["D7",871,220,82,50,""],["D8",953,220,82,50,""],["D9",1035,220,82,50,""],["D10",1117,120,73,150,"end"]],
@@ -132,10 +149,25 @@ rack("G","右上",[1222,13,216,257],[
 rack("H","右中",[1222,302,216,284],[1,2,3,4,5,6].map(k=>["H"+k,1222+72*((k-1)%3),k<4?302:444,72,142,"end"]));
 rack("I","右下",[1222,611,216,279],[1,2,3,4,5,6].map(k=>["I"+k,1222+72*((k-1)%3),k<4?611:751,72,k<4?140:139,"end"]));
 // 暫放區: empty bays to park products while planning (left-bottom floor, and a column right of the aisle).
-rack("Z","暫放區（左下）",[27,491,576,167],[[491,47],[538,48],[611,47]].flatMap(([y,h],r)=>[0,1,2,3,4,5,6,7].map(k=>["Z"+(r*8+k+1),27+72*k,y,72,h,"park"])));
-rack("Y","暫放區（右）",[1500,13,72,877],[[13,107],[120,50],[170,50],[220,50],[302,47],[349,47],[396,48],[444,47],[491,47],[538,48],[611,47],[658,47],[705,46],[751,47],[798,47],[845,45]].map(([y,h],k)=>["Y"+(k+1),1500,y,72,h,"park"]));
-const FLOOR=[["lbl",22,705,76,92,"Fence拐角"],["aisle",1452,300,36,300,"中央走道"]];
+rack("Z","暫放區",[459,491,144,288],[0,1,2,3].flatMap(r=>[0,1].map(k=>["Z"+(r*2+k+1),459+72*k,491+72*r,72,72,"park"])));
+rack("Y","暫放區（右）",[1500,13,72,877],[[13,107],[120,50],[170,50],[220,50],[302,71],[373,71],[444,71],[515,71],[611,70],[681,70],[751,70],[821,69]].map(([y,h],k)=>["Y"+(k+1),1500,y,72,h,"park"]));
+const FLOOR=[["aisle",1452,300,36,300,"中央走道"]];
 const SLOT={};for(const r of RACKS)for(const s of r.slots)SLOT[s[0]]={id:s[0],rack:r,x:s[1],y:s[2],w:s[3],h:s[4],kind:s[5]};
+const RC=RACKS.find(r=>r.id==="C");
+const isGeo=r=>String(r[4]||"").trim()!=="";
+function fenceBays(){
+ const out=[];
+ for(const r of layRows){if(!isGeo(r))continue;const id=String(r[0]).toUpperCase(),m=/^(\d+),(\d+),(\d+),(\d+)$/.exec(String(r[4]).trim());
+  if(/^C\d{1,2}$/.test(id)&&m)out.push({id,ux:+m[1],uy:+m[2],uw:+m[3],uh:+m[4],name:String(r[2]||"").trim(),label:String(r[3]||"").trim()==="標籤"})}
+ return out;
+}
+// Rebuild the Fence bays (they change while planning).
+function syncFence(){
+ for(const k in SLOT)if(SLOT[k].rack===RC)delete SLOT[k];
+ RC.slots=[];
+ for(const b of fenceBays()){const x=FENCE.x+b.ux*FENCE.u,y=FENCE.y+b.uy*FENCE.u,w=b.uw*FENCE.u,h=b.uh*FENCE.u;
+  RC.slots.push([b.id,x,y,w,h,b.label?"label":"fence"]);SLOT[b.id]={id:b.id,rack:RC,x,y,w,h,kind:b.label?"label":"fence",bay:b}}
+}
 
 // ---------- MVM data (same parsing as 藥局專用) → item → 品名, and what is on special today ----------
 const BLOCKS=[1,8,15,22],PW=/^P(\d+)W(\d+)(?:W(\d+))?$/;
@@ -170,30 +202,30 @@ function buildMvm(sheets){
 let snap={},layRows=[];
 try{snap=JSON.parse($("snap").textContent)}catch(e){}
 try{layRows=(JSON.parse($("lay").textContent).values||[]).slice(1)}catch(e){}
-let canEdit=false;
-const items=slot=>layRows.filter(r=>String(r[0]).toUpperCase()===slot).map(r=>({item:String(r[1]||"").trim(),stored:String(r[2]||"").trim()})).filter(r=>r.item);
+let canEdit=false,fenceEdit=false;
+const items=slot=>layRows.filter(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)).map(r=>({item:String(r[1]||"").trim(),stored:String(r[2]||"").trim()})).filter(r=>r.item);
 // Bay colour: MVM (yellow), 付費 (orange), 光學 (hatched, no item number). One per bay.
 const FLAGS={"MVM":"f-mvm","付費":"f-pay","光學":"f-opt"};
-const flagOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()&&FLAGS[String(r[3]||"").trim()]);return r?String(r[3]).trim():""};
+const flagOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&!String(r[1]||"").trim()&&FLAGS[String(r[3]||"").trim()]);return r?String(r[3]).trim():""};
 const nameOf=x=>NAMES[x.item]||x.stored||"";
 
 // ---------- draw ----------
 const stage=$("stage");
 function box(cls,x,y,w,h,html){const d=document.createElement("div");d.className=cls;Object.assign(d.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});if(html!=null)d.innerHTML=html;stage.appendChild(d);return d}
 function draw(){
- stage.innerHTML="";
+ stage.innerHTML="";syncFence();
  for(const f of FLOOR)box("fx "+f[0],f[1],f[2],f[3],f[4],esc(f[5]));
  for(const r of RACKS){
   const [x,y,w,h]=r.box;
-  const rk=box("rack"+(r.id==="Z"||r.id==="Y"?" park":""),x-3,y-3,w+6,h+6);rk.dataset.rack=r.id;
+  const rk=box("rack"+(r.id==="Z"||r.id==="Y"?" park":r.id==="C"?" park fz"+(fenceEdit?" edit":""):""),x-3,y-3,w+6,h+6);rk.dataset.rack=r.id;
   const nm=box("gname",x-3,y-17,0,14,esc(r.id+" "+r.name));nm.style.width="auto";nm.style.height="14px";
   for(const s of r.slots){
    const S=SLOT[s[0]],list=items(S.id);
    const fl=flagOf(S.id);
-   const d=box("s"+(S.kind==="park"?" park":"")+(fl?" "+FLAGS[fl]:""),S.x+1,S.y+1,S.w-2,S.h-2);
+   const d=box("s"+(S.kind==="park"?" park":S.kind==="label"?" lbl":S.kind==="fence"?" fence":"")+(fl?" "+FLAGS[fl]:""),S.x+1,S.y+1,S.w-2,S.h-2);
    d.dataset.slot=S.id;
    const tiny=S.h<60&&list.length>1;
-   d.innerHTML=`<span class="id">${S.id}</span>`+(fl==="光學"?`<div class="opt">光學</div>`:"")+list.map(x=>
+   d.innerHTML=`<span class="id">${S.id}</span>`+(S.bay&&S.bay.name?`<div class="bn">${esc(S.bay.name)}</div>`:"")+(fenceEdit&&S.bay?`<i class="rh"></i>`:"")+(fl==="光學"?`<div class="opt">光學</div>`:"")+list.map(x=>
     S.kind==="glass"?`<div class="p">${esc(x.item)} ${esc(nameOf(x))}</div>`
     :`<div class="p"${tiny?' style="font-size:10px"':""}><b>${esc(x.item)}</b>${esc(nameOf(x))}</div>`).join("");
    fitText(d);
@@ -231,13 +263,17 @@ const snapStart=()=>({cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}])
 vp.addEventListener("contextmenu",e=>e.preventDefault());
 vp.addEventListener("pointerdown",e=>{
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;start=snapStart();stage.classList.remove("anim");
- clearTimeout(hold);hold=null;
+ clearTimeout(hold);hold=null;fdrag=null;
  if(pts.size===1){downAt={x:e.clientX,y:e.clientY,t:Date.now(),bay:bayAt(e.clientX,e.clientY)};
+  const S=downAt.bay&&SLOT[downAt.bay.dataset.slot];
+  if(fenceEdit&&S&&S.bay){fdrag={el:downAt.bay,b:{...S.bay},g:{...S.bay},resize:!!e.target.closest(".rh")};return}
   if(downAt.bay)hold=setTimeout(()=>{hold=null;if(!moved&&pts.size===1)pickUp(downAt.bay,downAt.x,downAt.y)},450)}
 });
 vp.addEventListener("pointermove",e=>{
  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pick){dragTo(e.clientX,e.clientY);return}
+ if(fdrag&&pts.size===1){const dx=e.clientX-downAt.x,dy=e.clientY-downAt.y;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;if(moved)fenceDrag(dx,dy);return}
+ if(fdrag&&pts.size>1)fdrag=null;
  const a=[...pts.values()],b=[...start.pts.values()];
  if(a.length===1&&b.length===1){const dx=a[0].x-b[0].x,dy=a[0].y-b[0].y;if(Math.abs(dx)+Math.abs(dy)>8){moved=true;clearTimeout(hold);hold=null}if(moved){cam.x=start.cam.x+dx;cam.y=start.cam.y+dy;apply()}}
  else if(a.length>=2&&b.length>=2){moved=true;clearTimeout(hold);hold=null;
@@ -250,6 +286,8 @@ vp.addEventListener("pointermove",e=>{
 const up=e=>{
  const was=pts.size;pts.delete(e.pointerId);clearTimeout(hold);hold=null;
  if(pick){drop(e.clientX,e.clientY);start=snapStart();return}
+ if(fdrag&&moved){fenceDrop();start=snapStart();return}
+ fdrag=null;
  if(was===1&&!moved&&downAt&&Date.now()-downAt.t<450&&e.type==="pointerup")tap(e.clientX,e.clientY);
  start=snapStart();
 };
@@ -264,7 +302,8 @@ function tap(x,y){
  if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;openQuad(k);return}
  lastTap=slot?{slot,t:now,x,y}:null;
  const id=slot?SLOT[slot].rack.id:rk?rk.dataset.rack:null;
- if(!id){if(zoomed)fitAll(true);return}
+ if(fenceEdit&&!slot&&id==="C"){fenceAdd(x,y);return}
+ if(!id){if(zoomed&&!fenceEdit)fitAll(true);return}
  if(zoomed!==id)zoomTo(id);
 }
 // ---- long-press: move / swap bays ----
@@ -292,7 +331,8 @@ function drop(x,y){
 }
 async function swapBays(a,b){
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能移動":"這裡只能看，請在 GitHub Pages 開啟才能移動");return}
- commit({op:"swap",slot:a,to:b},()=>layRows.forEach(r=>{const k=String(r[0]).toUpperCase();if(k===a)r[0]=b;else if(k===b)r[0]=a}));
+ // contents only: a Fence bay keeps its place and size (its 範圍 row stays)
+ commit({op:"swap",slot:a,to:b},()=>layRows.forEach(r=>{if(isGeo(r))return;const k=String(r[0]).toUpperCase();if(k===a)r[0]=b;else if(k===b)r[0]=a}));
 }
 // Changes show at once; they are saved to the sheet in the background, one after another.
 // The server answers with the whole 排面 list, which replaces the local copy once nothing else is waiting.
@@ -312,6 +352,45 @@ function commit(params,local){
  });
 }
 
+// ---------- Fence: free planning ----------
+let fdrag=null;
+const fits=(g,skip)=>g.ux>=0&&g.uy>=0&&g.uw>=1&&g.uh>=1&&g.ux+g.uw<=FENCE.cols&&g.uy+g.uh<=FENCE.rows&&
+ fenceBays().every(b=>b.id===skip||b.ux>=g.ux+g.uw||g.ux>=b.ux+b.uw||b.uy>=g.uy+g.uh||g.uy>=b.uy+b.uh);
+function fenceDrag(dx,dy){
+ const du=Math.round(dx/cam.s/FENCE.u),dv=Math.round(dy/cam.s/FENCE.u),b=fdrag.b;
+ const g=fdrag.resize?{...b,uw:b.uw+du,uh:b.uh+dv}:{...b,ux:b.ux+du,uy:b.uy+dv};
+ if(!fits(g,b.id))return;
+ fdrag.g=g;const el=fdrag.el;
+ Object.assign(el.style,{left:FENCE.x+g.ux*FENCE.u+1+"px",top:FENCE.y+g.uy*FENCE.u+1+"px",width:g.uw*FENCE.u-2+"px",height:g.uh*FENCE.u-2+"px"});
+}
+function fenceDrop(){
+ const {b,g}=fdrag;fdrag=null;
+ if(g.ux===b.ux&&g.uy===b.uy&&g.uw===b.uw&&g.uh===b.uh)return;
+ saveBay(b.id,g,b.name,b.label);
+}
+const geoStr=g=>[g.ux,g.uy,g.uw,g.uh].join(",");
+function saveBay(id,g,name,label){
+ commit({op:"geo",slot:id,geo:geoStr(g),name:name||"",kind:label?"標籤":""},()=>{
+  const r=layRows.find(r=>String(r[0]).toUpperCase()===id&&isGeo(r));
+  if(r){r[2]=name||"";r[3]=label?"標籤":"";r[4]=geoStr(g)}else layRows.push([id,"",name||"",label?"標籤":"",geoStr(g)]);
+ });
+}
+// Tap an empty spot of the grid: a new 2×2 bay there (or as big as fits).
+function fenceAdd(x,y){
+ if(!canEdit){ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能規劃":"這裡只能看，請在 GitHub Pages 開啟才能規劃");return}
+ const r=vp.getBoundingClientRect(),sx=(x-r.left-cam.x)/cam.s,sy=(y-r.top-cam.y)/cam.s;
+ const ux=Math.floor((sx-FENCE.x)/FENCE.u),uy=Math.floor((sy-FENCE.y)/FENCE.u);
+ const g=[[2,2],[2,1],[1,2],[1,1]].map(([w,h])=>({ux,uy,uw:w,uh:h})).find(g=>fits(g));if(!g)return;
+ const used=new Set(fenceBays().map(b=>b.id).concat(layRows.map(r=>String(r[0]).toUpperCase())));
+ let n=1;while(used.has("C"+n))n++;
+ saveBay("C"+n,g,"",false);
+}
+function setFenceEdit(on){
+ fenceEdit=on;document.body.classList.toggle("fedit",on);$("fe").textContent=on?"完成":"規劃 Fence";
+ if(on)zoomTo("C");draw();
+}
+$("fe").onclick=()=>setFenceEdit(!fenceEdit);
+
 // ---------- Quad ----------
 const quad=$("quad");let curSlot=null;
 function openQuad(id){curSlot=id;renderQuad();if(!quad.open)quad.showModal();$("qt").focus()}
@@ -319,16 +398,27 @@ function renderQuad(){
  const S=SLOT[curSlot],list=items(curSlot);
  const fl=flagOf(curSlot);
  $("qt").innerHTML=`${esc(curSlot)} <span>${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span><span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`;
+ const fb=S.bay;$("qx").hidden=!fb;
+ if(fb){$("qn").value=fb.name;$("qk").value=fb.label?"標籤":""}
  $("ql").innerHTML=list.length?list.map((x,i)=>`<li><b>${esc(x.item)}</b><div class="nm">${esc(nameOf(x))}</div>${canEdit?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
   :`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
 }
 $("qc").onclick=()=>quad.close();
+const bayNow=()=>fenceBays().find(b=>b.id===curSlot);
+$("qn").addEventListener("change",()=>{const b=bayNow();if(b&&canEdit)saveBay(b.id,b,$("qn").value.trim(),b.label)});
+$("qk").addEventListener("change",()=>{const b=bayNow();if(b&&canEdit)saveBay(b.id,b,b.name,$("qk").value==="標籤")});
+$("qd").onclick=async()=>{
+ const b=bayNow();if(!b||!canEdit)return;
+ if(!await ask(`刪除 ${b.id} 這格？`,items(b.id).length?"格子裡的商品也會一起移除":"","刪除"))return;
+ quad.close();
+ commit({op:"geo",slot:b.id,del:1},()=>{layRows=layRows.filter(r=>String(r[0]).toUpperCase()!==b.id)});
+};
 $("qt").addEventListener("click",async e=>{
  const b=e.target.closest("button[data-f]");if(!b)return;
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能變更":"這裡只能看，請在 GitHub Pages 開啟才能變更");return}
  const f=b.dataset.f,off=flagOf(curSlot)===f;
  const slot=curSlot,nf=off?"":f;
- commit({op:"flag",slot,flag:nf},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()));if(nf)layRows.push([slot,"","",nf])});
+ commit({op:"flag",slot,flag:nf},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()&&!isGeo(r)));if(nf)layRows.push([slot,"","",nf])});
 });
 quad.addEventListener("click",e=>{if(e.target===quad)quad.close()});
 $("ql").addEventListener("click",async e=>{
