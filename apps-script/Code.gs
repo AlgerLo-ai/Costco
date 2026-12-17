@@ -52,7 +52,7 @@ function onOpen() {
 }
 
 function redrawLayout() {
-  PropertiesService.getDocumentProperties().deleteProperty('layoutKey'); // full redraw, structure included
+  PropertiesService.getDocumentProperties().deleteProperty('layoutFree'); // the free area is drawn again too
   renderLayout_();
   SpreadsheetApp.getActiveSpreadsheet().toast('Layout 已依「排面」重畫');
 }
@@ -78,14 +78,14 @@ function parseLayoutCell_(text) {
     if (/^\d{4,}$/.test(seg)) { if (pend) parts.push([pend, '']); pend = seg; return; }
     var m = /^(\d{4,})\s+(.+)$/.exec(seg);
     if (m) { if (pend) parts.push([pend, '']); pend = ''; parts.push([m[1], m[2]]); return; }
-    if (pend) { parts.push([pend, seg]); pend = ''; }
+    if (pend) { parts.push([pend, seg]); pend = ''; } else parts.push(['', seg]);
   });
   if (pend) parts.push([pend, '']);
   return { items: parts, optic: optic };
 }
 
 function layoutCellEdit_(range) {
-  // Bays are found by position (the grid drawn by renderLayout_), so copy / paste cannot mix them up.
+  // Bays are found by position (LAYOUT_BAYS and the free area), so copy / paste cannot mix them up.
   var map = JSON.parse(PropertiesService.getDocumentProperties().getProperty('layoutCells') || '{}');
   var r0 = range.getRow(), c0 = range.getColumn(), txt = range.getDisplayValues(), got = {};
   for (var i = 0; i < txt.length; i++) for (var j = 0; j < txt[i].length; j++) {
@@ -101,14 +101,17 @@ function layoutCellEdit_(range) {
         var row = v[r].slice(0, 5), s = String(row[0]).trim().toUpperCase();
         while (row.length < 5) row.push('');
         if (!s && !row[1] && !row[3] && !row[4]) continue;
-        if (got[s] && !String(row[4]).trim() && (String(row[1]).trim() || String(row[3]).trim() === '光學')) continue;
+        if (got[s] && !String(row[4]).trim() && (String(row[1]).trim() || String(row[3]).trim() === '光學' || String(row[2]).trim() && !String(row[3]).trim())) continue;
         keep.push(row);
       }
+      var bayName = {};
+      v.forEach(function (row) { if (String(row[4] || '').trim()) bayName[String(row[0]).trim().toUpperCase()] = String(row[2]).trim(); });
       Object.keys(got).forEach(function (s) {
         if (got[s].optic) keep.push([s, '', '', '光學', '']);
-        got[s].items.forEach(function (it) {
+        got[s].items.forEach(function (it, k) {
+          if (!it[0] && k === 0 && bayName[s] && it[1] === bayName[s]) return; // the free-area bay's own name line
           var nm = it[1];
-          if (!nm) { var info = latestInfo_(it[0]); nm = info ? info.name : ''; }
+          if (!nm && it[0]) { var info = latestInfo_(it[0]); nm = info ? info.name : ''; }
           keep.push([s, it[0], nm, '', '']);
         });
       });
@@ -118,8 +121,8 @@ function layoutCellEdit_(range) {
       ls.getRange(2, 5, n, 1).setNumberFormat('@');
       if (keep.length) ls.getRange(2, 1, keep.length, 5).setValues(keep);
       SpreadsheetApp.flush();
+      renderLayout_(); // writes the bays back tidily (and their codes in the notes)
     }
-    renderLayout_(); // tidy the tab again: puts back bay codes a paste covered, drops text pasted outside the bays
   } finally {
     lock.releaseLock();
   }
@@ -654,7 +657,7 @@ function readLayout_() {
   var rows = [];
   for (var r = 1; r < v.length; r++) {
     var slot = String(v[r][0] || '').trim(), item = String(v[r][1] || '').trim(), flag = String(v[r][3] || '').trim(), geo = String(v[r][4] || '').trim();
-    if (slot && (item || flag || geo)) rows.push([slot, item, String(v[r][2] || '').trim(), flag, geo]);
+    if (slot && (item || flag || geo || String(v[r][2] || '').trim())) rows.push([slot, item, String(v[r][2] || '').trim(), flag, geo]);
   }
   return { ok: true, layout: rows, updatedAt: new Date().toISOString() };
 }
@@ -720,6 +723,21 @@ function editLayout_(p) {
       SpreadsheetApp.flush();
       return syncLayout_({ ok: true });
     }
+    if (!item && (p.op === 'add' || p.op === 'delete') && oneLine_(p.name)) {
+      // A product with no item number (e.g. 紅棗 / 枸杞): only its 品名 is kept.
+      var nm0 = oneLine_(p.name);
+      var at0 = rowOf(function (row) { return !String(row[1]).trim() && String(row[2]).trim() === nm0 && !String(row[3]).trim() && !String(row[4] || '').trim(); });
+      if (p.op === 'add') {
+        if (at0 > 0) return { ok: false, error: nm0 + ' 已在 ' + slot };
+        if (nameWidth_(nm0) > 30) return { ok: false, error: '品名太長' };
+        sh.appendRow([slot, '', nm0, '', '']);
+      } else {
+        if (at0 < 0) return { ok: false, error: '試算表已變動，請重新整理後再試' };
+        sh.deleteRow(at0);
+      }
+      SpreadsheetApp.flush();
+      return syncLayout_({ ok: true });
+    }
     if (!/^\d+$/.test(item)) return { ok: false, error: '請輸入 item' };
     var at = rowOf(function (row) { return String(row[1]).trim() === item; });
     if (p.op === 'add') {
@@ -750,33 +768,25 @@ function editLayout_(p) {
 
 var LAYOUT_TAB = 'Layout';
 var LAYOUT_BG = { 'MVM': '#fff27a', '付費': '#f8cba8', '光學': '#d9d9d9' };
-// The「Layout」tab in the user's own template (the original「Layout(空白)」grid: column widths, row heights, boxes),
-// with each page bay put in one of its boxes. A few long shelves are split where the page has two bays
-// (short + long shelf, the top-middle rack's pairs); template boxes with no page bay stay drawn but empty.
-// Fence bays (planned on the page) go in the empty lower-left area, the parking bays Z / Y in free cells.
-var LAYOUT_TPL = {"cols":[17,69,80,80,80,80,80,80,75,33,80,80,80,80,80,80,80,37,80,80,80,19,25,87,87,87],"rows":[21,63,67,67,67,67,21,68,68,68,68,68,68,26,65,65,65,65,65,65,106,46,46,46,46],"boxes":[["C4:C5","A9","bay"],["D4:E4","A1","bay"],["F4:G4","A2","bay"],["D5:E5","A3","bay"],["F5:G5","A4","bay"],["D6","A5","bay"],["E6","A6","bay"],["F6","A7","bay"],["G6","A8","bay"],["H4:I6","","case"],["B9:B10","B8","bay"],["C9:C10","B1","bay"],["D9:D10","B2","bay"],["E9:E10","B3","bay"],["F9:F10","B4","bay"],["G9:G10","B5","bay"],["H9:H10","B6","bay"],["I9:I10","B7","bay"],["M2","","dead"],["N2","","dead"],["O2","","dead"],["P2","","dead"],["L3","","dead"],["M3:P3","","dead"],["Q3","","dead"],["K4:K5","","dead"],["L4:L5","D1","bay"],["Q4:Q5","D10","bay"],["M4:N4","D2","bay"],["O4:P4","D3","bay"],["M5:N5","D4","bay"],["O5:P5","D5","bay"],["M6","D6","bay"],["N6","D7","bay"],["O6","D8","bay"],["P6","D9","bay"],["L8","E3","bay"],["M8","E4","bay"],["N8","E5","bay"],["O8","E6","bay"],["P8","E7","bay"],["K9:K10","E1","bay"],["K11:K12","E2","bay"],["Q9:Q10","E21","bay"],["Q11:Q12","E22","bay"],["L9","E8","bay"],["M9:P9","E9","bay"],["L10","E10","bay"],["M10:P10","E11","bay"],["L11","E12","bay"],["M11:P11","E13","bay"],["L12","E14","bay"],["M12:P12","E15","bay"],["L13","E16","bay"],["M13","E17","bay"],["N13","E18","bay"],["O13","E19","bay"],["P13","E20","bay"],["L15","F3","bay"],["M15","F4","bay"],["N15","F5","bay"],["O15","F6","bay"],["P15","F7","bay"],["K16:K17","F1","bay"],["K18:K19","F2","bay"],["Q16:Q17","F21","bay"],["Q18:Q19","F22","bay"],["L16","F8","bay"],["M16:P16","F9","bay"],["L17","F10","bay"],["M17:P17","F11","bay"],["L18","F12","bay"],["M18:P18","F13","bay"],["L19","F14","bay"],["M19:P19","F15","bay"],["L20","F16","bay"],["M20","F17","bay"],["N20","F18","bay"],["O20","F19","bay"],["P20","F20","bay"],["S3:S4","G1","bay"],["S5:S6","G4","bay"],["T3:T4","G2","bay"],["T5:T6","G5","bay"],["U3:U4","G3","bay"],["U5:U6","G6","bay"],["S9:S10","H1","bay"],["S11:S12","H4","bay"],["T9:T10","H2","bay"],["T11:T12","H5","bay"],["U9:U10","H3","bay"],["U11:U12","H6","bay"],["S16:S17","I1","bay"],["S18:S19","I4","bay"],["T16:T17","I2","bay"],["T18:T19","I5","bay"],["U16:U17","I3","bay"],["U18:U19","I6","bay"],["W3:W20","中 央 走 道","aisle"],["H15","Z1","park"],["I15","Z2","park"],["H16","Z3","park"],["I16","Z4","park"],["H17","Z5","park"],["I17","Z6","park"],["H18","Z7","park"],["I18","Z8","park"],["H14:I14","暫放區","text"],["Y3","Y1","park"],["Y4","Y2","park"],["Y5","Y3","park"],["Y6","Y4","park"],["Y9","Y5","park"],["Y10","Y6","park"],["Y11","Y7","park"],["Y12","Y8","park"],["Y16","Y9","park"],["Y17","Y10","park"],["Y18","Y11","park"],["Y19","Y12","park"],["Y2","暫放區（右）","text"]],"fence":{"col":2,"row":12,"cols":6,"rows":9}};
+// The「Layout」tab is the user's own drawing: its merged cells, columns and rows are never changed by this
+// script. Each page bay has one box of it (A1 range → bay code, as on the page); only the boxes' contents,
+// colours and notes (the bay code) are written. The free area B13:G24 (自由區域: Fence, 201, 202…) is planned on
+// the page, one grid unit = one column × one row, so that area is redrawn when its bays change.
+var LAYOUT_BAYS = [["B4:B5","A9"],["C4:D4","A1"],["E4:F4","A2"],["C5:D5","A3"],["E5:F5","A4"],["C6","A5"],["D6","A6"],["E6","A7"],["F6","A8"],["B9:B11","B8"],["C9:C11","B1"],["D9:D11","B2"],["E9:E11","B3"],["F9:F11","B4"],["G9:G11","B5"],["H9:H11","B6"],["I9:J11","B7"],["M4:M6","D1"],["N4:N6","D11"],["O4:P4","D2"],["Q4:R4","D3"],["O5:P5","D4"],["Q5:R5","D5"],["O6","D6"],["P6","D7"],["Q6","D8"],["R6","D9"],["S4:S6","D10"],["L9:L11","E1"],["L12:L14","E2"],["M9","E3"],["N9:O9","E4"],["P9","E5"],["Q9","E6"],["R9","E7"],["M10","E8"],["N10:P10","E9"],["Q10:R10","E23"],["M11","E10"],["N11:P11","E11"],["Q11:R11","E24"],["M12","E12"],["N12:P12","E13"],["Q12:R12","E25"],["M13","E14"],["N13:P13","E15"],["Q13:R13","E26"],["M14","E16"],["N14:O14","E17"],["P14","E18"],["Q14","E19"],["R14","E20"],["S9:S11","E21"],["S12:S14","E22"],["L17:L19","F1"],["L20:L22","F2"],["M17","F3"],["N17:O17","F4"],["P17","F5"],["Q17","F6"],["R17","F7"],["M18","F8"],["N18:P18","F9"],["Q18:R18","F23"],["M19","F10"],["N19:P19","F11"],["Q19:R19","F24"],["M20","F12"],["N20:P20","F13"],["Q20:R20","F25"],["M21","F14"],["N21:P21","F15"],["Q21:R21","F26"],["M22","F16"],["N22:O22","F17"],["P22","F18"],["Q22","F19"],["R22","F20"],["S17:S19","F21"],["S20:S22","F22"],["U2:U3","G1"],["U4:U6","G4"],["V2:V3","G2"],["V4:V6","G5"],["W2:W3","G3"],["W4:W6","G6"],["U9:U11","H1"],["U12:U14","H4"],["V9:V11","H2"],["V12:V14","H5"],["W9:W11","H3"],["W12:W14","H6"],["U17:U19","I1"],["U20:U22","I4"],["V17:V19","I2"],["V20:V22","I5"],["W17:W19","I3"],["W20:W22","I6"],["Y2:Y3","Y1"],["Y4:Y6","Y2"],["Y9:Y11","Y3"],["Y12:Y14","Y4"],["Y17:Y19","Y5"],["Y20:Y22","Y6"],["I13","Z1"],["J13","Z2"],["I14","Z3"],["J14","Z4"],["I17","Z5"],["J17","Z6"],["I18","Z7"],["J18","Z8"],["I19","Z9"],["J19","Z10"]];
+var LAYOUT_FREE = { row: 13, col: 2, rows: 12, cols: 6 }; // B13:G24
+var LAYOUT_AREA = { rows: 25, cols: 26 }; // A1:Z25 holds every box
 
-/** All boxes to draw: [A1 range, slot (or text), kind, name], the Fence ones from 排面 rows with 範圍. */
-function layoutBoxes_(lay) {
-  var out = LAYOUT_TPL.boxes.map(function (x) { return x.slice(); }), F = LAYOUT_TPL.fence, fence = [];
+/** Free-area boxes from the 排面 rows with 範圍: [A1 range, bay code, isLabel, name]. */
+function layoutFree_(lay) {
+  var F = LAYOUT_FREE, out = [];
   lay.forEach(function (row) {
     var m = /^(\d+),(\d+),(\d+),(\d+)$/.exec(row[4] || '');
-    if (m && /^C\d{1,2}$/i.test(row[0])) fence.push({ slot: row[0].toUpperCase(), x: +m[1], y: +m[2], w: +m[3], h: +m[4], label: row[3] === '標籤', name: row[2] });
-  });
-  var steps = function (vals) { return vals.filter(function (v, i) { return vals.indexOf(v) === i; }).sort(function (a, b) { return a - b; }); };
-  var xs = steps(fence.map(function (f) { return f.x; })), ys = steps(fence.map(function (f) { return f.y; }));
-  var used = {};
-  fence.forEach(function (f) {
-    var c = xs.indexOf(f.x), r = ys.indexOf(f.y);
-    var cw = Math.max(1, xs.filter(function (x) { return x >= f.x && x < f.x + f.w; }).length);
-    var rh = Math.max(1, ys.filter(function (y) { return y >= f.y && y < f.y + f.h; }).length);
-    c = Math.min(c, F.cols - 1); r = Math.min(r, F.rows - 1);
-    cw = Math.min(cw, F.cols - c); rh = Math.min(rh, F.rows - r);
-    var c1 = F.col + c, r1 = F.row + r, key = r1 + ',' + c1;
-    if (used[key]) return; // two bays on one spot: the sheet has no room, the page still shows it
-    used[key] = 1;
-    var a1 = String.fromCharCode(64 + c1) + r1 + (cw > 1 || rh > 1 ? ':' + String.fromCharCode(64 + c1 + cw - 1) + (r1 + rh - 1) : '');
-    out.push([a1, f.slot, f.label ? 'label' : 'bay', f.name || '']);
+    if (!m || !/^C\d{1,2}$/i.test(row[0])) return;
+    var x = +m[1], y = +m[2], w = +m[3], h = +m[4];
+    if (w < 1 || h < 1 || x + w > F.cols || y + h > F.rows) return;
+    var a1 = String.fromCharCode(64 + F.col + x) + (F.row + y);
+    if (w > 1 || h > 1) a1 += ':' + String.fromCharCode(64 + F.col + x + w - 1) + (F.row + y + h - 1);
+    out.push([a1, row[0].toUpperCase(), row[3] === '標籤', row[2]]);
   });
   return out;
 }
@@ -790,71 +800,50 @@ function syncLayout_(res) {
 
 function renderLayout_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(LAYOUT_TAB) || ss.getSheetByName('Layout(空白)');
-  if (!sh) sh = ss.insertSheet(LAYOUT_TAB);
-  if (sh.getName() !== LAYOUT_TAB) sh.setName(LAYOUT_TAB);
-  var T = LAYOUT_TPL, nR = T.rows.length, nC = T.cols.length;
-  var lay = readLayout_().layout, boxes = layoutBoxes_(lay);
-  var props = PropertiesService.getDocumentProperties();
-  var key = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(boxes)));
-  var map = {};
-  boxes.forEach(function (x) {
-    if (x[2] !== 'bay' && x[2] !== 'park') return;
-    var r = sh.getRange(x[0]);
-    map[r.getRow() + ',' + r.getColumn()] = x[1];
-  });
+  var sh = ss.getSheetByName(LAYOUT_TAB);
+  if (!sh) return;
+  var lay = readLayout_().layout, free = layoutFree_(lay), F = LAYOUT_FREE, props = PropertiesService.getDocumentProperties();
 
-  if (props.getProperty('layoutKey') !== key) {
-    // Structure: the template grid; only redrawn when it changes (a Fence bay added or moved).
-    sh.clear();
-    sh.clearNotes();
-    sh.getRange(1, 1, sh.getMaxRows(), sh.getMaxColumns()).breakApart().setBorder(false, false, false, false, false, false);
-    if (sh.getMaxColumns() < nC) sh.insertColumnsAfter(sh.getMaxColumns(), nC - sh.getMaxColumns());
-    if (sh.getMaxRows() < nR) sh.insertRowsAfter(sh.getMaxRows(), nR - sh.getMaxRows());
-    T.cols.forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
-    T.rows.forEach(function (h, i) { sh.setRowHeight(i + 1, h); });
-    sh.setHiddenGridlines(true);
-    sh.getRange(1, 1, nR, nC).setNumberFormat('@').setWrap(true).setHorizontalAlignment('center').setVerticalAlignment('middle').setFontSize(10);
-    var framed = [], notes = [];
-    for (var i = 0; i < nR; i++) notes.push(new Array(nC).fill(''));
-    boxes.forEach(function (x) {
-      var r = sh.getRange(x[0]);
+  var fKey = JSON.stringify(free);
+  if (props.getProperty('layoutFree') !== fKey) {
+    // Only the free area's boxes are drawn here (bays framed; 陳列位置 labels such as「201」have no frame).
+    var reg = sh.getRange(F.row, F.col, F.rows, F.cols);
+    reg.breakApart().setBorder(false, false, false, false, false, false).clearContent().clearNote().setBackground('#ffffff');
+    free.forEach(function (f) {
+      var r = sh.getRange(f[0]);
       if (r.getNumRows() > 1 || r.getNumColumns() > 1) r.merge();
-      if (x[2] === 'bay' || x[2] === 'park' || x[2] === 'dead') framed.push(x[0]);
-      if (x[2] === 'bay' || x[2] === 'park') notes[r.getRow() - 1][r.getColumn() - 1] = x[1];
-      if (x[2] === 'label' || x[2] === 'text') r.setFontWeight('bold');
+      r.setWrap(true).setHorizontalAlignment('center').setVerticalAlignment('middle');
+      if (!f[2]) r.setBorder(true, true, true, true, null, null, '#000000', SpreadsheetApp.BorderStyle.SOLID);
     });
-    sh.getRangeList(framed).setBorder(true, true, true, true, null, null, '#000000', SpreadsheetApp.BorderStyle.SOLID);
-    var parks = boxes.filter(function (x) { return x[2] === 'park'; }).map(function (x) { return x[0]; });
-    if (parks.length) sh.getRangeList(parks).setBorder(true, true, true, true, null, null, '#999999', SpreadsheetApp.BorderStyle.DASHED);
-    sh.getRange(1, 1, nR, nC).setNotes(notes); // bay codes, for reference only (edits are matched by position)
-    props.setProperty('layoutKey', key);
+    props.setProperty('layoutFree', fKey);
   }
-  props.setProperty('layoutCells', JSON.stringify(map));
 
-  // Contents and colours: one grid each.
-  var vals = [], bgs = [];
-  for (var i = 0; i < nR; i++) { vals.push(new Array(nC).fill('')); bgs.push(new Array(nC).fill('#ffffff')); }
-  var bySlot = {};
+  // Contents, colours and notes of the boxes; every other cell keeps what it has.
+  var A = LAYOUT_AREA, all = sh.getRange(1, 1, A.rows, A.cols);
+  var vals = all.getDisplayValues(), bgs = all.getBackgrounds(), notes = all.getNotes();
+  var bySlot = {}, map = {};
   lay.forEach(function (row) { if (!row[4]) (bySlot[row[0].toUpperCase()] = bySlot[row[0].toUpperCase()] || []).push(row); });
-  boxes.forEach(function (x) {
-    var r = sh.getRange(x[0]), R = r.getRow() - 1, C = r.getColumn() - 1;
-    if (x[2] === 'case') { vals[R][C] = '玻璃展示櫃'; bgs.forEach(function (row, k) { if (k >= R && k < R + r.getNumRows()) for (var c = C; c < C + r.getNumColumns(); c++) row[c] = '#bfbfbf'; }); return; }
-    if (x[2] === 'aisle' || x[2] === 'text') { vals[R][C] = x[1]; return; }
-    if (x[2] === 'label') { vals[R][C] = x[3] || ''; return; }
-    if (x[2] === 'dead') return;
+  var boxes = LAYOUT_BAYS.map(function (b) { return [b[0], b[1], false, '']; }).concat(free);
+  boxes.forEach(function (b) {
+    var r = sh.getRange(b[0]), R = r.getRow() - 1, C = r.getColumn() - 1;
+    if (b[2]) { vals[R][C] = b[3] || ''; notes[R][C] = ''; return; }
     var flag = '', lines = [];
-    (bySlot[x[1]] || []).forEach(function (row) {
-      if (row[1]) lines.push(row[1] + ' ' + row[2]);
+    (bySlot[b[1]] || []).forEach(function (row) {
+      if (row[1]) lines.push(row[1] + '  ' + row[2]);
       else if (LAYOUT_BG[row[3]]) flag = row[3];
+      else if (row[2]) lines.push(row[2]);
     });
     if (flag === '光學') lines.unshift('光學');
-    if (x[3]) lines.unshift(x[3]);
-    vals[R][C] = lines.join('\n');
-    if (flag) for (var k = R; k < R + r.getNumRows(); k++) for (var c = C; c < C + r.getNumColumns(); c++) bgs[k][c] = LAYOUT_BG[flag];
+    vals[R][C] = (b[3] ? b[3] + '\n' : '') + lines.join(' / ');
+    notes[R][C] = b[1];
+    map[(R + 1) + ',' + (C + 1)] = b[1];
+    var old = String(bgs[R][C]).toLowerCase(), mine = ['#ffffff', '#fff27a', '#f8cba8', '#f6caab', '#d9d9d9'];
+    var bg = flag ? LAYOUT_BG[flag] : (mine.indexOf(old) >= 0 ? '#ffffff' : bgs[R][C]);
+    for (var i = R; i < R + r.getNumRows(); i++) for (var j = C; j < C + r.getNumColumns(); j++) bgs[i][j] = bg;
   });
-  var all = sh.getRange(1, 1, nR, nC);
+  props.setProperty('layoutCells', JSON.stringify(map));
   all.setValues(vals);
   all.setBackgrounds(bgs);
+  all.setNotes(notes);
   SpreadsheetApp.flush();
 }

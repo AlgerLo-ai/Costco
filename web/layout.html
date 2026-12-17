@@ -30,7 +30,7 @@ html,body{touch-action:none}
 .s.fence{border-top:0;box-shadow:inset 0 0 0 2px var(--rack)}
 .s.lbl{background:transparent;border-top:0}
 .s .bn{font-size:13px;font-weight:700;color:#2a3340}
-.rack.fz.edit{background:linear-gradient(rgba(31,78,140,.25) 1px,transparent 1px) -1px -1px/36px 36px,linear-gradient(90deg,rgba(31,78,140,.25) 1px,transparent 1px) -1px -1px/36px 36px,rgba(255,255,255,.35);outline-color:var(--blue)}
+.rack.fz.edit{background:linear-gradient(rgba(31,78,140,.25) 1px,transparent 1px) -1px -1px/72px 36px,linear-gradient(90deg,rgba(31,78,140,.25) 1px,transparent 1px) -1px -1px/72px 36px,rgba(255,255,255,.35);outline-color:var(--blue)}
 .s .rh{position:absolute;right:0;bottom:0;width:22px;height:22px;background:linear-gradient(135deg,transparent 50%,var(--blue) 50%);cursor:nwse-resize}
 body.fedit .s.fence,body.fedit .s.lbl{outline:2px dashed var(--blue);outline-offset:-2px;cursor:move}
 #fe{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));z-index:5;font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 14px;border:0;border-radius:17px;background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
@@ -38,6 +38,7 @@ body.fedit #fe{background:var(--red);color:#fff}
 #qx{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
 #qx input{font:inherit;font-size:15px;height:34px;padding:2px 8px;border:1px solid #c5ccd6;border-radius:4px;flex:1 1 120px;min-width:0}
 #qx select{font:inherit;font-size:15px;height:34px;border:1px solid #c5ccd6;border-radius:4px;background:#fff}
+#qgw:not([hidden]){display:flex;align-items:center;gap:4px;font-size:14px;white-space:nowrap}
 #qx button{background:#fff;color:var(--red);border:1px solid var(--red)}
 .s.drop{box-shadow:inset 0 0 0 4px var(--red);z-index:3}
 .ghost{position:fixed;z-index:20;pointer-events:none;background:#fff;border-top:4px solid var(--beam);border-radius:4px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3px;transform:translate(-50%,-60%) scale(1.08);font-size:12px;line-height:1.25;overflow:hidden}
@@ -92,13 +93,13 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </head>
 <body>
 <button type="button" id="all">全貌</button>
-<button type="button" id="fe">規劃 Fence</button>
+<button type="button" id="fe">規劃自由區域</button>
 <div id="st"></div>
 <div id="vp"><div id="stage"></div></div>
 
 <dialog id="quad">
  <h2 id="qt" tabindex="-1"></h2>
- <div id="qx" hidden><input id="qn" placeholder="格子名稱（例：展桌、201）" aria-label="格子名稱"><select id="qk" aria-label="樣式"><option value="">格子</option><option value="標籤">文字標籤</option></select><button type="button" id="qd">刪除這格</button></div>
+ <div id="qx" hidden><label id="qgw">陳列位置 <select id="qg" aria-label="陳列位置"></select></label><input id="qn" placeholder="格子名稱（例：展桌）" aria-label="格子名稱"><select id="qk" aria-label="樣式"><option value="">格子</option><option value="標籤">文字標籤</option></select><button type="button" id="qd">刪除這格</button></div>
  <ul id="ql"></ul>
  <div class="bt"><button type="button" class="no" id="qc">關閉</button><button type="button" id="qa">＋ 新增商品</button></div>
 </dialog>
@@ -120,11 +121,14 @@ const mkDate=(y,m,d)=>new Date(y,m-1,d);
 // Slot: [id, x, y, w, h, kind]  kind: "" shelf bay, "end" 端架, "glass" 玻璃櫃下層
 const RACKS=[];
 function rack(id,name,box,slots,extra){RACKS.push({id,name,box,slots,extra:extra||[]})}
-// Center gondolas: left end, 5 bays / 4 long shelves / 5 bays, right end.
+// Center gondolas: left end, 5 bays / 4 shelves of 3 bays / 5 bays, right end (same boxes as the「Layout」tab).
+// The right third of each middle shelf came later, so it has its own numbers (23-26) and the older ones stay.
 function gondola(L,y0,rows,endH){
- const out=[[L+1,640,y0,72,endH[0],"end"],[L+2,640,y0+endH[0],72,endH[1],"end"]];let n=3;
- const five=[[712,72],[784,87],[871,82],[953,82],[1035,82]],two=[[712,72],[784,333]];
- rows.forEach((r,i)=>{const h=(rows[i+1]??(y0+endH[0]+endH[1]))-r;(i===0||i===rows.length-1?five:two).forEach(([x,w])=>out.push([L+(n++),x,r,w,h,""]))});
+ const out=[[L+1,640,y0,72,endH[0],"end"],[L+2,640,y0+endH[0],72,endH[1],"end"]];let n=3,extra=23;
+ const five=[[712,72],[784,87],[871,82],[953,82],[1035,82]],three=[[712,72],[784,169]];
+ rows.forEach((r,i)=>{const h=(rows[i+1]??(y0+endH[0]+endH[1]))-r;
+  if(i===0||i===rows.length-1)five.forEach(([x,w])=>out.push([L+(n++),x,r,w,h,""]));
+  else{three.forEach(([x,w])=>out.push([L+(n++),x,r,w,h,""]));out.push([L+(extra++),953,r,164,h,""])}});
  out.push([L+(n++),1117,y0,73,endH[0],"end"],[L+(n++),1117,y0+endH[0],73,endH[1],"end"]);
  return out;
 }
@@ -133,12 +137,13 @@ rack("A","左上貨架",[27,120,578,150],[
  ["A5",99,220,144,50,""],["A6",243,220,72,50,""],["A7",315,220,72,50,""],["A8",387,220,218,50,"glass"],["A9",27,120,72,100,""]],
  [["case",387,120,145,100,"玻璃展示櫃"],["gap",24,220,75,53,""],["gap",532,117,35,103,""],["case",567,13,38,207,""],["pil",147,220,25,50,""]]);
 rack("B","左排",[27,302,577,142],[1,2,3,4,5,6,7].map(k=>["B"+k,99+72*(k-1),302,72,142,""]).concat([["B8",27,302,72,142,""]]));
-// Fence: free planning area on a 36-px grid (12 × 12 units). Its bays (C1, C2, …) are stored in the「排面」tab:
-// a row with only 範圍 "x,y,w,h" (grid units), 品名 = the bay's name, 標示 "標籤" = text only (no frame).
-const FENCE={x:27,y:455,u:36,cols:12,rows:12};
-rack("C","Fence（自由規劃）",[FENCE.x,FENCE.y,FENCE.u*FENCE.cols,FENCE.u*FENCE.rows],[]);
+// 自由區域 (Fence, 201, 202…): free planning on a grid of 6 × 12 units, one unit = one column × one row of the
+// 「Layout」tab's free area (B13:G24). Its bays (C1, C2, …) are stored in the「排面」tab: a row with only 範圍
+// "x,y,w,h" (grid units), 品名 = the bay's name, 標示 "標籤" = a text label such as「201」or「Fence」(a 陳列位置).
+const FENCE={x:27,y:455,uw:72,uh:36,cols:6,rows:12};
+rack("C","自由區域",[FENCE.x,FENCE.y,FENCE.uw*FENCE.cols,FENCE.uh*FENCE.rows],[]);
 rack("D","中上貨架",[711,120,479,150],[
- ["D1",711,120,73,150,"end"],["D2",784,120,169,50,""],["D3",953,120,164,50,""],["D4",784,170,169,50,""],["D5",953,170,164,50,""],
+ ["D1",711,120,37,150,"end"],["D11",748,120,36,150,"end"],["D2",784,120,169,50,""],["D3",953,120,164,50,""],["D4",784,170,169,50,""],["D5",953,170,164,50,""],
  ["D6",784,220,87,50,""],["D7",871,220,82,50,""],["D8",953,220,82,50,""],["D9",1035,220,82,50,""],["D10",1117,120,73,150,"end"]],
  [["pil",812,120,19,150,""]]);
 rack("E","中排一",[640,302,550,284],gondola("E",302,[302,349,396,444,491,538],[142,142]));
@@ -149,8 +154,8 @@ rack("G","右上",[1222,13,216,257],[
 rack("H","右中",[1222,302,216,284],[1,2,3,4,5,6].map(k=>["H"+k,1222+72*((k-1)%3),k<4?302:444,72,142,"end"]));
 rack("I","右下",[1222,611,216,279],[1,2,3,4,5,6].map(k=>["I"+k,1222+72*((k-1)%3),k<4?611:751,72,k<4?140:139,"end"]));
 // 暫放區: empty bays to park products while planning (left-bottom floor, and a column right of the aisle).
-rack("Z","暫放區",[459,491,144,288],[0,1,2,3].flatMap(r=>[0,1].map(k=>["Z"+(r*2+k+1),459+72*k,491+72*r,72,72,"park"])));
-rack("Y","暫放區（右）",[1500,13,72,877],[[13,107],[120,50],[170,50],[220,50],[302,71],[373,71],[444,71],[515,71],[611,70],[681,70],[751,70],[821,69]].map(([y,h],k)=>["Y"+(k+1),1500,y,72,h,"park"]));
+rack("Z","暫放區",[459,491,144,396],[491,563,671,743,815].flatMap((y,r)=>[0,1].map(k=>["Z"+(r*2+k+1),459+72*k,y,72,72,"park"])));
+rack("Y","暫放區（右）",[1500,13,72,877],[[13,107],[120,150],[302,142],[444,142],[611,140],[751,139]].map(([y,h],k)=>["Y"+(k+1),1500,y,72,h,"park"]));
 const FLOOR=[["aisle",1452,300,36,300,"中央走道"]];
 const SLOT={};for(const r of RACKS)for(const s of r.slots)SLOT[s[0]]={id:s[0],rack:r,x:s[1],y:s[2],w:s[3],h:s[4],kind:s[5]};
 const RC=RACKS.find(r=>r.id==="C");
@@ -165,7 +170,7 @@ function fenceBays(){
 function syncFence(){
  for(const k in SLOT)if(SLOT[k].rack===RC)delete SLOT[k];
  RC.slots=[];
- for(const b of fenceBays()){const x=FENCE.x+b.ux*FENCE.u,y=FENCE.y+b.uy*FENCE.u,w=b.uw*FENCE.u,h=b.uh*FENCE.u;
+ for(const b of fenceBays()){const x=FENCE.x+b.ux*FENCE.uw,y=FENCE.y+b.uy*FENCE.uh,w=b.uw*FENCE.uw,h=b.uh*FENCE.uh;
   RC.slots.push([b.id,x,y,w,h,b.label?"label":"fence"]);SLOT[b.id]={id:b.id,rack:RC,x,y,w,h,kind:b.label?"label":"fence",bay:b}}
 }
 
@@ -203,7 +208,8 @@ let snap={},layRows=[];
 try{snap=JSON.parse($("snap").textContent)}catch(e){}
 try{layRows=(JSON.parse($("lay").textContent).values||[]).slice(1)}catch(e){}
 let canEdit=false,fenceEdit=false;
-const items=slot=>layRows.filter(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)).map(r=>({item:String(r[1]||"").trim(),stored:String(r[2]||"").trim()})).filter(r=>r.item);
+// A product is a row with an item, or with only a 品名 (things with no item number, e.g. 紅棗 / 枸杞).
+const items=slot=>layRows.filter(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&(String(r[1]||"").trim()||String(r[2]||"").trim()&&!String(r[3]||"").trim())).map(r=>({item:String(r[1]||"").trim(),stored:String(r[2]||"").trim()}));
 // Bay colour: MVM (yellow), 付費 (orange), 光學 (hatched, no item number). One per bay.
 const FLAGS={"MVM":"f-mvm","付費":"f-pay","光學":"f-opt"};
 const flagOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&!String(r[1]||"").trim()&&FLAGS[String(r[3]||"").trim()]);return r?String(r[3]).trim():""};
@@ -357,11 +363,11 @@ let fdrag=null;
 const fits=(g,skip)=>g.ux>=0&&g.uy>=0&&g.uw>=1&&g.uh>=1&&g.ux+g.uw<=FENCE.cols&&g.uy+g.uh<=FENCE.rows&&
  fenceBays().every(b=>b.id===skip||b.ux>=g.ux+g.uw||g.ux>=b.ux+b.uw||b.uy>=g.uy+g.uh||g.uy>=b.uy+b.uh);
 function fenceDrag(dx,dy){
- const du=Math.round(dx/cam.s/FENCE.u),dv=Math.round(dy/cam.s/FENCE.u),b=fdrag.b;
+ const du=Math.round(dx/cam.s/FENCE.uw),dv=Math.round(dy/cam.s/FENCE.uh),b=fdrag.b;
  const g=fdrag.resize?{...b,uw:b.uw+du,uh:b.uh+dv}:{...b,ux:b.ux+du,uy:b.uy+dv};
  if(!fits(g,b.id))return;
  fdrag.g=g;const el=fdrag.el;
- Object.assign(el.style,{left:FENCE.x+g.ux*FENCE.u+1+"px",top:FENCE.y+g.uy*FENCE.u+1+"px",width:g.uw*FENCE.u-2+"px",height:g.uh*FENCE.u-2+"px"});
+ Object.assign(el.style,{left:FENCE.x+g.ux*FENCE.uw+1+"px",top:FENCE.y+g.uy*FENCE.uh+1+"px",width:g.uw*FENCE.uw-2+"px",height:g.uh*FENCE.uh-2+"px"});
 }
 function fenceDrop(){
  const {b,g}=fdrag;fdrag=null;
@@ -379,14 +385,49 @@ function saveBay(id,g,name,label){
 function fenceAdd(x,y){
  if(!canEdit){ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能規劃":"這裡只能看，請在 GitHub Pages 開啟才能規劃");return}
  const r=vp.getBoundingClientRect(),sx=(x-r.left-cam.x)/cam.s,sy=(y-r.top-cam.y)/cam.s;
- const ux=Math.floor((sx-FENCE.x)/FENCE.u),uy=Math.floor((sy-FENCE.y)/FENCE.u);
- const g=[[2,2],[2,1],[1,2],[1,1]].map(([w,h])=>({ux,uy,uw:w,uh:h})).find(g=>fits(g));if(!g)return;
- const used=new Set(fenceBays().map(b=>b.id).concat(layRows.map(r=>String(r[0]).toUpperCase())));
+ const ux=Math.floor((sx-FENCE.x)/FENCE.uw),uy=Math.floor((sy-FENCE.y)/FENCE.uh);
+ const g=[[1,3],[1,2],[1,1]].map(([w,h])=>({ux,uy,uw:w,uh:h})).find(g=>fits(g));if(!g)return;
+ saveBay(nextFenceId(),g,"",false);
+}
+function nextFenceId(skip){
+ const used=new Set(fenceBays().map(b=>b.id).concat(layRows.map(r=>String(r[0]).toUpperCase()),skip||[]));
  let n=1;while(used.has("C"+n))n++;
- saveBay("C"+n,g,"",false);
+ return "C"+n;
+}
+// 陳列位置: the text labels of the free area (Fence, 201, 202…). A bay belongs to the nearest label on its left
+// in the same rows; choosing another one moves the bay next to that label.
+const places=()=>fenceBays().filter(b=>b.label);
+function placeOf(b){
+ let best=null,score=-1;
+ for(const L of places()){
+  const ov=Math.min(L.uy+L.uh,b.uy+b.uh)-Math.max(L.uy,b.uy);
+  if(L.ux>=b.ux||ov<=0)continue;
+  const sc=L.ux*100+ov;if(sc>score){score=sc;best=L}
+ }
+ return best;
+}
+function spotNear(L,b){
+ for(let y=Math.max(0,L.uy);y<=Math.min(FENCE.rows-b.uh,L.uy+L.uh-1);y++)
+  for(let x=L.ux+L.uw;x<=FENCE.cols-b.uw;x++){const g={ux:x,uy:y,uw:b.uw,uh:b.uh};if(fits(g,b.id))return g}
+ return null;
+}
+async function choosePlace(b,v){
+ if(v==="__new"){
+  const r=await ask("新增陳列位置","左邊會多一個文字標籤，這格移到它右邊","新增",{fields:[{id:"name",ph:"陳列位置名稱（例：203、端架）"}]});
+  if(!r||!r.f.name){renderQuad();return}
+  for(let y=0;y<=FENCE.rows-b.uh;y++){
+   const L={ux:0,uy:y,uw:1,uh:b.uh},g={ux:1,uy:y,uw:b.uw,uh:b.uh};
+   if(fits(L,b.id)&&fits(g,b.id)){const id=nextFenceId();saveBay(id,L,r.f.name,true);saveBay(b.id,g,b.name,false);quad.close();return}
+  }
+  await ask("自由區域左邊沒有空位了，請先按「規劃自由區域」騰出空間");renderQuad();return;
+ }
+ const L=places().find(x=>x.id===v);if(!L)return;
+ const g=spotNear(L,b);
+ if(!g){await ask(`「${L.name||L.id}」旁邊沒有空位，請先按「規劃自由區域」騰出空間`);renderQuad();return}
+ saveBay(b.id,g,b.name,false);quad.close();
 }
 function setFenceEdit(on){
- fenceEdit=on;document.body.classList.toggle("fedit",on);$("fe").textContent=on?"完成":"規劃 Fence";
+ fenceEdit=on;document.body.classList.toggle("fedit",on);$("fe").textContent=on?"完成":"規劃自由區域";
  if(on)zoomTo("C");draw();
 }
 $("fe").onclick=()=>setFenceEdit(!fenceEdit);
@@ -399,13 +440,16 @@ function renderQuad(){
  const fl=flagOf(curSlot);
  $("qt").innerHTML=`${esc(curSlot)} <span>${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span><span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`;
  const fb=S.bay;$("qx").hidden=!fb;
- if(fb){$("qn").value=fb.name;$("qk").value=fb.label?"標籤":""}
+ if(fb){$("qn").value=fb.name;$("qk").value=fb.label?"標籤":"";
+  const cur=fb.label?null:placeOf(fb);$("qgw").hidden=fb.label;
+  $("qg").innerHTML=(cur?"":`<option value="">（未指定）</option>`)+places().map(L=>`<option value="${L.id}"${cur&&cur.id===L.id?" selected":""}>${esc(L.name||L.id)}</option>`).join("")+`<option value="__new">＋新增陳列位置…</option>`}
  $("ql").innerHTML=list.length?list.map((x,i)=>`<li><b>${esc(x.item)}</b><div class="nm">${esc(nameOf(x))}</div>${canEdit?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
   :`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
 }
 $("qc").onclick=()=>quad.close();
 const bayNow=()=>fenceBays().find(b=>b.id===curSlot);
 $("qn").addEventListener("change",()=>{const b=bayNow();if(b&&canEdit)saveBay(b.id,b,$("qn").value.trim(),b.label)});
+$("qg").addEventListener("change",()=>{const b=bayNow();if(!b)return;if(!canEdit){renderQuad();return}choosePlace(b,$("qg").value)});
 $("qk").addEventListener("change",()=>{const b=bayNow();if(b&&canEdit)saveBay(b.id,b,b.name,$("qk").value==="標籤")});
 $("qd").onclick=async()=>{
  const b=bayNow();if(!b||!canEdit)return;
@@ -426,13 +470,17 @@ $("ql").addEventListener("click",async e=>{
  const x=items(curSlot)[+b.dataset.i];
  if(!await ask(`從 ${curSlot} 移除？`,`<b>${esc(x.item)}</b> ${esc(nameOf(x))}`,"移除"))return;
  const slot=curSlot;
- commit({op:"delete",slot,item:x.item},()=>{const i=layRows.findIndex(r=>String(r[0]).toUpperCase()===slot&&String(r[1]||"").trim()===x.item);if(i>=0)layRows.splice(i,1)});
+ commit({op:"delete",slot,item:x.item,name:x.item?"":x.stored},()=>{const i=layRows.findIndex(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&String(r[1]||"").trim()===x.item&&(x.item||String(r[2]||"").trim()===x.stored&&!String(r[3]||"").trim()));if(i>=0)layRows.splice(i,1)});
 });
 $("qa").onclick=async()=>{
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能新增":"這裡只能看，請在 GitHub Pages 開啟才能新增");return}
- const r=await ask(`新增到 ${curSlot}`,"","下一步",{fields:[{id:"item",ph:"item",num:true}]});if(!r)return;
+ const r=await ask(`新增到 ${curSlot}`,"沒有 item 的商品（例：紅棗）請留空，下一步輸入品名","下一步",{fields:[{id:"item",ph:"item",num:true}]});if(!r)return;
  const item=r.f.item.replace(/\D/g,"");
- if(!item){await ask("請輸入 item");return}
+ if(!item){
+  const p=await ask(`新增到 ${curSlot}（沒有 item）`,"","新增",{fields:[{id:"name",ph:"品名"}]});if(!p||!p.f.name)return;
+  if(items(curSlot).some(x=>!x.item&&x.stored===p.f.name)){await ask(`${p.f.name} 已在 ${curSlot}`);return}
+  add(curSlot,"",p.f.name);return;
+ }
  if(items(curSlot).some(x=>x.item===item)){await ask(`item ${item} 已在 ${curSlot}`);return}
  const name=NAMES[item];
  if(name){
@@ -444,7 +492,7 @@ $("qa").onclick=async()=>{
   add(curSlot,item,p.f.name);
  }
 };
-function add(slot,item,name){commit({op:"add",slot,item,name},()=>layRows.push([slot,item,name,""]))}
+function add(slot,item,name){commit({op:"add",slot,item,name},()=>layRows.push([slot,item,name,"",""]))}
 
 // ---------- dialog (same as 藥局專用) ----------
 const dlg=$("dlg");
