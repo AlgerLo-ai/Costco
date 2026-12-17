@@ -292,12 +292,24 @@ function drop(x,y){
 }
 async function swapBays(a,b){
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能移動":"這裡只能看，請在 GitHub Pages 開啟才能移動");return}
- const prev=layRows.map(r=>r.slice());
- layRows.forEach(r=>{const k=String(r[0]).toUpperCase();if(k===a)r[0]=b;else if(k===b)r[0]=a});draw();
- status("移動中…");
- const r=await jsonp({action:"layout",op:"swap",slot:a,to:b},30000);
- if(r&&r.ok){loadLayout();return}
- layRows=prev;draw();status("");await ask(r&&r.error?r.error:"移動失敗，請稍後再試（無法連到試算表）");
+ commit({op:"swap",slot:a,to:b},()=>layRows.forEach(r=>{const k=String(r[0]).toUpperCase();if(k===a)r[0]=b;else if(k===b)r[0]=a}));
+}
+// Changes show at once; they are saved to the sheet in the background, one after another.
+// The server answers with the whole 排面 list, which replaces the local copy once nothing else is waiting.
+let saving=Promise.resolve(),pending=0;
+function commit(params,local){
+ local();draw();if(quad.open)renderQuad();
+ pending++;status("儲存中…");
+ saving=saving.then(async()=>{
+  const r=await jsonp({action:"layout",...params},30000);pending--;
+  if(r&&r.ok){
+   if(!pending){if(Array.isArray(r.layout)){layRows=r.layout;try{localStorage.setItem(LS_LAY,JSON.stringify(r.layout))}catch(e){}draw();if(quad.open)renderQuad()}
+    const t=new Date();status(`已儲存 ${pad(t.getHours())}:${pad(t.getMinutes())}`)}
+  }else{
+   await loadLayout();if(quad.open)renderQuad();
+   await ask((r&&r.error?r.error:"儲存失敗（無法連到試算表）")+"，已還原成試算表的內容");
+  }
+ });
 }
 
 // ---------- Quad ----------
@@ -315,15 +327,16 @@ $("qt").addEventListener("click",async e=>{
  const b=e.target.closest("button[data-f]");if(!b)return;
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能變更":"這裡只能看，請在 GitHub Pages 開啟才能變更");return}
  const f=b.dataset.f,off=flagOf(curSlot)===f;
- if(!await ask(off?`取消 ${curSlot} 的「${f}」？`:`${curSlot} 標示為「${f}」？`,"",off?"取消標示":"確定"))return;
- send({action:"layout",op:"flag",slot:curSlot,flag:off?"":f},off?"已取消":"已標示");
+ const slot=curSlot,nf=off?"":f;
+ commit({op:"flag",slot,flag:nf},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()));if(nf)layRows.push([slot,"","",nf])});
 });
 quad.addEventListener("click",e=>{if(e.target===quad)quad.close()});
 $("ql").addEventListener("click",async e=>{
  const b=e.target.closest("button.x");if(!b)return;
  const x=items(curSlot)[+b.dataset.i];
  if(!await ask(`從 ${curSlot} 移除？`,`<b>${esc(x.item)}</b> ${esc(nameOf(x))}`,"移除"))return;
- send({action:"layout",op:"delete",slot:curSlot,item:x.item},"已移除");
+ const slot=curSlot;
+ commit({op:"delete",slot,item:x.item},()=>{const i=layRows.findIndex(r=>String(r[0]).toUpperCase()===slot&&String(r[1]||"").trim()===x.item);if(i>=0)layRows.splice(i,1)});
 });
 $("qa").onclick=async()=>{
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能新增":"這裡只能看，請在 GitHub Pages 開啟才能新增");return}
@@ -334,13 +347,14 @@ $("qa").onclick=async()=>{
  const name=NAMES[item];
  if(name){
   if(!await ask("確認新增","<b>"+esc(curSlot)+"</b>　"+esc(item)+"　"+esc(name),"新增"))return;
-  send({action:"layout",op:"add",slot:curSlot,item},"已新增");
+  add(curSlot,item,name);
  }else{
   const p=await ask(`MVM 分頁找不到 item ${item}，請輸入品名`,"","新增",{fields:[{id:"name",ph:"品名"}]});if(!p)return;
   if(!p.f.name){await ask("請輸入品名");return}
-  send({action:"layout",op:"add",slot:curSlot,item,name:p.f.name},"已新增");
+  add(curSlot,item,p.f.name);
  }
 };
+function add(slot,item,name){commit({op:"add",slot,item,name},()=>layRows.push([slot,item,name,""]))}
 
 // ---------- dialog (same as 藥局專用) ----------
 const dlg=$("dlg");
@@ -361,13 +375,6 @@ function ask(msg,preview,okText,opt){
   (fields.length?$("f_"+fields[0].id):usePw?w:$("dm")).focus();
  });
 }
-async function send(params,okMsg){
- status("儲存中…");
- const r=await jsonp(params,30000);
- if(r&&r.ok){await loadLayout();if(quad.open)renderQuad();if(okMsg)await ask(okMsg);return true}
- status("");await ask(r&&r.error?r.error:"儲存失敗，請稍後再試（無法連到試算表）");return false;
-}
-
 // ---------- live data ----------
 function status(t){$("st").textContent=t}
 function jsonp(params,ms){
