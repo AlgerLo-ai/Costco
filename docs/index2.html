@@ -280,7 +280,7 @@ function draw(){
  }
 }
 // Shrink the text of a bay until it fits.
-// (font-size, not zoom: the PDF export draws the page with html2canvas, which ignores zoom)
+// (font-size, not zoom: the image export draws the page with html2canvas, which ignores zoom)
 function fitText(d){
  let f=1;const ps=[...d.querySelectorAll(".p")];if(!ps.length)return;
  const base=ps.map(p=>parseFloat(getComputedStyle(p).fontSize)||11.5);
@@ -725,12 +725,12 @@ $("rbm").onclick=()=>{
  try{r.start();$("rbm").classList.add("on");$("rbm").textContent="■ 停止";$("rbs").textContent="請說商品名稱或 item…"}catch(e){rec=null;$("rbs").textContent="無法使用語音"}
 };
 
-// ---------- 匯出: one landscape A4 PDF of the page on screen, downloaded ----------
+// ---------- 匯出: the page on screen as one landscape A4 JPG, downloaded ----------
 function loadH2C(){
  if(window.html2canvas)return Promise.resolve();
  return new Promise((res,rej)=>{const s=document.createElement("script");s.src="html2canvas.min.js";s.onload=res;s.onerror=()=>rej(new Error("無法載入匯出元件"));document.head.appendChild(s)});
 }
-async function makePdf(){
+async function makeJpg(){
  await loadH2C();
  const W=STW(),H=900,dims=[...document.querySelectorAll(".rack.dim")];
  dims.forEach(r=>r.classList.remove("dim"));stage.classList.remove("anim");stage.classList.add("print");stage.style.transform="none";
@@ -743,31 +743,14 @@ async function makePdf(){
  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,PW,PH);
  const aw=PW-2*M,ah=PH-2*M,k=Math.min(aw/shot.width,ah/shot.height),iw=shot.width*k,ih=shot.height*k;
  g.drawImage(shot,M+(aw-iw)/2,M+(ah-ih)/2,iw,ih);
- const jpg=Uint8Array.from(atob(c.toDataURL("image/jpeg",.88).split(",")[1]),ch=>ch.charCodeAt(0));
- return pdfFromJpeg(jpg,PW,PH);
+ return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("無法產生圖片")),"image/jpeg",.9));
 }
-// The smallest PDF that holds one JPEG on one A4 landscape page.
-function pdfFromJpeg(jpg,w,h){
- const enc=new TextEncoder(),parts=[],offs=[];let len=0;
- const push=b=>{if(typeof b==="string")b=enc.encode(b);parts.push(b);len+=b.length};
- const obj=(n,f)=>{offs[n]=len;push(n+" 0 obj\n");f();push("\nendobj\n")};
- const A4W=841.89,A4H=595.28,cs=`q ${A4W} 0 0 ${A4H} 0 0 cm /Im0 Do Q`;
- push("%PDF-1.4\n");
- obj(1,()=>push("<</Type/Catalog/Pages 2 0 R>>"));
- obj(2,()=>push("<</Type/Pages/Kids[3 0 R]/Count 1>>"));
- obj(3,()=>push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${A4W} ${A4H}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>`));
- obj(4,()=>{push(`<</Type/XObject/Subtype/Image/Width ${w}/Height ${h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`);push(jpg);push("\nendstream")});
- obj(5,()=>push(`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`));
- const x=len;
- push("xref\n0 6\n0000000000 65535 f \n"+[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
- const out=new Uint8Array(len);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
-}
-function download(pdf,name){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 $("ex").onclick=async()=>{
  if(fenceEdit)setFenceEdit(false);
  const W=mode==="work",d=W?work.date:today();
  status("匯出中…");
- try{download(await makePdf(),`藥局${W?"工作清單":"排面"}_${d}.pdf`);status("已匯出 PDF")}
+ try{download(await makeJpg(),`藥局${W?"工作清單":"排面"}_${d}.jpg`);status("已匯出圖片")}
  catch(e){status("");await ask("匯出失敗："+(e&&e.message||e))}
 };
 
