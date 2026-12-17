@@ -44,6 +44,9 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","Ping
 #rbm.on{background:var(--red);color:#fff}
 #stage.print{background:#fff;box-shadow:none;border-radius:0}
 #stage.print .fx.gap{background:#fff}
+#stage.print .s.f-opt{background:#e2e5e9}
+#stage.print .gname,#stage.print .s .id,#stage.print .wdate i{display:none}
+.wdate i{font-style:normal;font-size:16px;color:#8c96a3}
 #ql li button.w{position:static;display:block;margin-top:6px;font-size:12px;padding:2px 8px;background:#eef3fa;color:var(--blue);border:1px solid #c9d6ea}
 #st{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:5;font-size:11px;color:#cfd5dd;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vp{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab}
@@ -636,7 +639,7 @@ function toWork(slot,list){
 function swapWork(a,b){work.rows.forEach(r=>{if(r.slot===a)r.slot=b;else if(r.slot===b)r.slot=a});saveWork();draw()}
 const RB={x:27,y:458,w:576,h:432};
 function drawWork(){
- box("wdate",27,22,520,80,`<small>工作清單</small><b>${esc(fmtDate(work.date))}</b>`);
+ box("wdate",27,22,520,80,`<b>${esc(fmtDate(work.date))}</b><i>✎ 點這裡改日期</i>`);
  const lines=work.note.split("\n");
  const d=box("wrb",RB.x,RB.y,RB.w,RB.h,`<h3>補貨</h3><div class="ls">${work.note.trim()?lines.map(l=>`<div class="ln">${esc(l.trim())}</div>`).join(""):`<div class="hint">點這裡輸入（可打字或語音），或把排面的格子拖到這裡</div>`}</div>`);
  const ls=d.querySelector(".ls");
@@ -722,13 +725,12 @@ $("rbm").onclick=()=>{
  try{r.start();$("rbm").classList.add("on");$("rbm").textContent="■ 停止";$("rbs").textContent="請說商品名稱或 item…"}catch(e){rec=null;$("rbs").textContent="無法使用語音"}
 };
 
-// ---------- 匯出: one landscape A4 PDF of the page on screen, sent by e-mail (Apps Script MailApp) ----------
-const LS_MAIL="export-mail-v1";
+// ---------- 匯出: one landscape A4 PDF of the page on screen, downloaded ----------
 function loadH2C(){
  if(window.html2canvas)return Promise.resolve();
  return new Promise((res,rej)=>{const s=document.createElement("script");s.src="html2canvas.min.js";s.onload=res;s.onerror=()=>rej(new Error("無法載入匯出元件"));document.head.appendChild(s)});
 }
-async function makePdf(title){
+async function makePdf(){
  await loadH2C();
  const W=STW(),H=900,dims=[...document.querySelectorAll(".rack.dim")];
  dims.forEach(r=>r.classList.remove("dim"));stage.classList.remove("anim");stage.classList.add("print");stage.style.transform="none";
@@ -736,14 +738,11 @@ async function makePdf(title){
  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
   shot=await html2canvas(stage,{scale:2,backgroundColor:"#ffffff",width:W,height:H,windowWidth:W+40,windowHeight:H+40,scrollX:0,scrollY:0,logging:false})}
  finally{stage.classList.remove("print");dims.forEach(r=>r.classList.add("dim"));apply()}
- // A4 landscape at ~200 dpi
- const PW=2339,PH=1654,M=56,TH=70,c=document.createElement("canvas");c.width=PW;c.height=PH;
+ // A4 landscape at ~200 dpi, the map as large as fits (no header: 工作清單 shows its own date)
+ const PW=2339,PH=1654,M=50,c=document.createElement("canvas");c.width=PW;c.height=PH;
  const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,PW,PH);
- g.fillStyle="#1d232b";g.textBaseline="middle";g.font='900 40px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';g.fillText(title,M,M+TH/2-10);
- const now=new Date();g.font='400 26px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';g.fillStyle="#5b6675";g.textAlign="right";
- g.fillText(`匯出 ${now.getFullYear()}/${now.getMonth()+1}/${now.getDate()} ${pad(now.getHours())}:${pad(now.getMinutes())}`,PW-M,M+TH/2-10);
- const aw=PW-2*M,ah=PH-2*M-TH,k=Math.min(aw/shot.width,ah/shot.height),iw=shot.width*k,ih=shot.height*k;
- g.drawImage(shot,M+(aw-iw)/2,M+TH,iw,ih);
+ const aw=PW-2*M,ah=PH-2*M,k=Math.min(aw/shot.width,ah/shot.height),iw=shot.width*k,ih=shot.height*k;
+ g.drawImage(shot,M+(aw-iw)/2,M+(ah-ih)/2,iw,ih);
  const jpg=Uint8Array.from(atob(c.toDataURL("image/jpeg",.88).split(",")[1]),ch=>ch.charCodeAt(0));
  return pdfFromJpeg(jpg,PW,PH);
 }
@@ -763,39 +762,13 @@ function pdfFromJpeg(jpg,w,h){
  push("xref\n0 6\n0000000000 65535 f \n"+[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,"0")+" 00000 n \n").join("")+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
  const out=new Uint8Array(len);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
 }
-function b64(u8){let s="";for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
 function download(pdf,name){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-// The PDF is too big for a JSONP url, so it is POSTed (no-cors: the answer can't be read) and the result is
-// then asked for with JSONP (action=mailstatus).
-async function sendMail(to,subject,filename,pdf){
- const id="m"+Date.now()+Math.floor(Math.random()*1e6);
- try{await fetch(LIVE_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"mail",id,to,subject,filename,pdf:b64(pdf)})})}catch(e){}
- for(let i=0;i<10;i++){
-  const r=await jsonp({action:"mailstatus",id},12000);
-  if(r&&r.sheets)return "Apps Script 需要更新部署才能寄信";
-  if(r&&r.done)return r.ok?true:(r.error||"寄送失敗");
-  await sleep(2500);
- }
- return "等不到試算表回應（信可能還是會寄到）";
-}
 $("ex").onclick=async()=>{
  if(fenceEdit)setFenceEdit(false);
- const W=mode==="work",what=W?"工作清單":"排面";
- const r=await ask(`匯出${what}（A4 橫式 PDF）`,"請輸入 E-mail","寄出",{fields:[{id:"to",ph:"E-mail",v:localStorage.getItem(LS_MAIL)||"",type:"email"}]});
- if(!r)return;
- const to=r.f.to;
- if(!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)){await ask("E-mail 格式不對");return}
- try{localStorage.setItem(LS_MAIL,to)}catch(e){}
- const d=W?work.date:today(),title=`W5010 D93 藥局${what}　${fmtDate(d)}`,file=`藥局${what}_${d}.pdf`;
+ const W=mode==="work",d=W?work.date:today();
  status("匯出中…");
- let pdf;try{pdf=await makePdf(title)}catch(e){status("");await ask("匯出失敗："+(e&&e.message||e));return}
- if(!liveOk){download(pdf,file);status("已下載 PDF（這裡無法寄信）");return}
- status("寄送中…");
- const ok=await sendMail(to,title,file,pdf);
- if(ok===true){status(`已寄到 ${to}`);await ask(`已寄出到 ${to}`);return}
- status("");
- if(await ask(ok+"。要改成下載 PDF 嗎？","","下載"))download(pdf,file);
+ try{download(await makePdf(),`藥局${W?"工作清單":"排面"}_${d}.pdf`);status("已匯出 PDF")}
+ catch(e){status("");await ask("匯出失敗："+(e&&e.message||e))}
 };
 
 // ---------- dialog (same as 藥局專用) ----------

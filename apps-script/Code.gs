@@ -35,8 +35,6 @@
  * GET ?action=layout&op=flag&slot=E5&flag=MVM|付費|光學|(empty = 取消)   bay colour, one per bay
  * GET ?action=layout&op=swap&slot=E5&to=Z3   swaps everything in two bays (an empty bay = move)
  * GET ?action=layout&op=render   redraws the「Layout」tab from the「排面」tab
- * POST (text/plain JSON) {action:'mail', id, to, subject, filename, pdf: base64}   e-mails the page's PDF (匯出)
- * GET ?action=mailstatus&id=…                         → fn({ ok, done, error })  result of that POST
  * Only the「排面」and「Layout」tabs are written; the FY MVM tabs are only read (for 品名).
  * Every change (and any hand edit in「排面」) redraws「Layout」: the same floor plan as the page,
  * each bay shows item + 品名, background MVM yellow / 付費 orange / 光學 grey; the bay code is in the cell note.
@@ -143,7 +141,6 @@ function doGet(e) {
       : p.action === 'note' ? editNote_(p)
       : p.action === 'promo' ? editPromo_(p)
       : p.action === 'layout' ? (p.op ? editLayout_(p) : readLayout_())
-      : p.action === 'mailstatus' ? mailStatus_(p)
       : readSheets_();
   } catch (err) {
     result = { ok: false, error: String(err && err.message || err) };
@@ -155,48 +152,6 @@ function doGet(e) {
       .setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
-}
-
-// ---------- 匯出: e-mail a PDF made by the page (藥局排面) ----------
-// The page POSTs (no-cors, so it can't read the answer) and then asks for the result with action=mailstatus.
-function doPost(e) {
-  var p = {}, out;
-  try {
-    p = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    if (p.action !== 'mail') throw new Error('unknown action');
-    out = sendPdfMail_(p);
-  } catch (err) {
-    out = { ok: false, error: String(err && err.message || err) };
-  }
-  out.done = true;
-  if (p && /^[\w-]{1,40}$/.test(String(p.id || ''))) {
-    CacheService.getScriptCache().put('mail_' + p.id, JSON.stringify(out), 900);
-  }
-  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
-}
-
-function sendPdfMail_(p) {
-  var to = String(p.to || '').trim();
-  if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to)) throw new Error('E-mail 格式不對');
-  var bytes = Utilities.base64Decode(String(p.pdf || ''));
-  if (bytes.length < 100 || bytes.length > 15000000) throw new Error('PDF 檔案有問題');
-  if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') throw new Error('不是 PDF 檔');
-  var name = String(p.filename || '藥局排面.pdf').replace(/[\\\/:*?"<>|]/g, '').slice(0, 80);
-  if (!/\.pdf$/i.test(name)) name += '.pdf';
-  var subject = String(p.subject || '藥局排面').replace(/[\r\n]/g, ' ').slice(0, 120);
-  MailApp.sendEmail({
-    to: to,
-    subject: subject,
-    body: subject + '\n\n附件是 A4 橫式 PDF（由藥局排面網頁匯出）。',
-    name: '藥局排面',
-    attachments: [Utilities.newBlob(bytes, 'application/pdf', name)]
-  });
-  return { ok: true };
-}
-
-function mailStatus_(p) {
-  var hit = /^[\w-]{1,40}$/.test(String(p.id || '')) && CacheService.getScriptCache().get('mail_' + p.id);
-  return hit ? JSON.parse(hit) : { ok: true, done: false };
 }
 
 // ---------- read ----------
