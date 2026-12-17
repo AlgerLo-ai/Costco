@@ -28,10 +28,12 @@
  *   "B|C" so a sheet that changed in the meantime is not overwritten.
  *
  * 藥局排面 (docs/index2.html), stored in the「排面」tab: 位置 | item | 品名.
- * GET ?action=layout                                   → fn({ ok, layout: [[位置, item, 品名], …], updatedAt })
+ * GET ?action=layout                                   → fn({ ok, layout: [[位置, item, 品名, 標示], …], updatedAt })
  * GET ?action=layout&op=add&slot=E5&item=994049[&name=首次的品名]&pw=…
  *   品名 comes from the item's latest MVM row (FY27 first); notFound when the item has no row and no name.
  * GET ?action=layout&op=delete&slot=E5&item=994049&pw=…
+ * GET ?action=layout&op=flag&slot=E5&flag=MVM|付費|光學|(empty = 取消)&pw=…   bay colour, one per bay
+ * Only the「排面」tab is touched; the FY MVM tabs are only read (for 品名).
  */
 var NOTE_COLOR = '#38761d';
 var DATE_COLS = [1, 8, 15, 22]; // 0-based: B, I, P, W
@@ -547,26 +549,31 @@ function fiscalYear_(d) {
 }
 
 // ---------- 藥局排面 ----------
+// Only the「排面」tab is read or written here: the FY MVM tabs (specials) are never changed.
 
 var LAYOUT_SHEET = '排面';
+var LAYOUT_FLAGS = ['MVM', '付費', '光學'];
 
 function layoutSheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(LAYOUT_SHEET);
   if (!sh) {
     sh = ss.insertSheet(LAYOUT_SHEET);
-    sh.getRange(1, 1, 1, 3).setValues([['位置', 'item', '品名']]);
+    sh.getRange(1, 1, 1, 4).setValues([['位置', 'item', '品名', '標示']]);
     sh.setFrozenRows(1);
   }
+  if (sh.getMaxColumns() < 4) sh.insertColumnsAfter(sh.getMaxColumns(), 4 - sh.getMaxColumns());
+  if (!sh.getRange(1, 4).getValue()) sh.getRange(1, 4).setValue('標示');
   return sh;
 }
 
+/** Rows: [位置, item, 品名, 標示]. A product row has an item; a bay's colour (MVM / 付費 / 光學) is a row with only 標示. */
 function readLayout_() {
   var v = layoutSheet_().getDataRange().getDisplayValues();
   var rows = [];
   for (var r = 1; r < v.length; r++) {
-    var slot = String(v[r][0] || '').trim(), item = String(v[r][1] || '').trim();
-    if (slot && item) rows.push([slot, item, String(v[r][2] || '').trim()]);
+    var slot = String(v[r][0] || '').trim(), item = String(v[r][1] || '').trim(), flag = String(v[r][3] || '').trim();
+    if (slot && (item || flag)) rows.push([slot, item, String(v[r][2] || '').trim(), flag]);
   }
   return { ok: true, layout: rows, updatedAt: new Date().toISOString() };
 }
@@ -574,22 +581,35 @@ function readLayout_() {
 function editLayout_(p) {
   if (!pwOk_(p)) return { ok: false, error: '密碼錯誤' };
   var slot = String(p.slot || '').trim().toUpperCase(), item = String(p.item || '').trim();
-  if (!/^[A-Z]\d{1,2}$/.test(slot) || !/^\d+$/.test(item)) return { ok: false, error: '請輸入 item' };
+  if (!/^[A-Z]\d{1,2}$/.test(slot)) return { ok: false, error: '位置錯誤' };
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var sh = layoutSheet_();
     var v = sh.getDataRange().getDisplayValues();
-    var at = -1;
-    for (var r = 1; r < v.length; r++) {
-      if (String(v[r][0]).trim().toUpperCase() === slot && String(v[r][1]).trim() === item) { at = r + 1; break; }
+    var rowOf = function (test) {
+      for (var r = 1; r < v.length; r++) if (String(v[r][0]).trim().toUpperCase() === slot && test(v[r])) return r + 1;
+      return -1;
+    };
+    if (p.op === 'flag') {
+      var flag = String(p.flag || '').trim();
+      if (flag && LAYOUT_FLAGS.indexOf(flag) < 0) return { ok: false, error: '不支援的標示' };
+      // one colour per bay: remove the old one(s), bottom first
+      for (var r = v.length - 1; r >= 1; r--) {
+        if (String(v[r][0]).trim().toUpperCase() === slot && !String(v[r][1]).trim() && String(v[r][3]).trim()) sh.deleteRow(r + 1);
+      }
+      if (flag) sh.appendRow([slot, '', '', flag]);
+      SpreadsheetApp.flush();
+      return { ok: true };
     }
+    if (!/^\d+$/.test(item)) return { ok: false, error: '請輸入 item' };
+    var at = rowOf(function (row) { return String(row[1]).trim() === item; });
     if (p.op === 'add') {
       if (at > 0) return { ok: false, error: 'item ' + item + ' 已在 ' + slot };
       var info = latestInfo_(item), name = info ? info.name : oneLine_(p.name);
       if (!name) return { ok: false, error: '找不到 item ' + item, notFound: true };
       if (!info && nameWidth_(name) > 12) return { ok: false, error: '品名限十二個中文字內' };
-      sh.appendRow([slot, item, name]);
+      sh.appendRow([slot, item, name, '']);
       sh.getRange(sh.getLastRow(), 2).setNumberFormat('@').setValue(item);
       SpreadsheetApp.flush();
       return { ok: true, slot: slot, item: item, name: name };
