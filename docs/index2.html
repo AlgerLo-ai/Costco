@@ -318,7 +318,19 @@ function clampCam(){
 // is the camera (c) at the left / right end of the map?
 const atEdge=(c,right)=>{const W=vp.clientWidth,sw=STW()*c.s;return sw<=W+1||(right?c.x<=W-sw+1:c.x>=-1)};
 const panX=()=>STW()*cam.s>vp.clientWidth+1;
-function apply(anim){clampCam();stage.classList.toggle("anim",!!anim);stage.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`}
+function apply(anim){clampCam();stage.classList.toggle("anim",!!anim);stage.style.transform=`translate(${cam.x}px,${cam.y}px) scale(${cam.s})`;saveView()}
+// The view of each tab is kept for this browser tab only (sessionStorage: survives a reload, cleared when the tab is closed).
+const SS_VIEW="view-v1";let views={},viewReady=false,saveT=0;
+try{views=JSON.parse(sessionStorage.getItem(SS_VIEW)||"{}")||{}}catch(e){}
+function saveView(now){if(!viewReady)return;clearTimeout(saveT);
+ const put=()=>{const W=vp.clientWidth,H=vp.clientHeight;views[mode]={cx:(W/2-cam.x)/cam.s,cy:(H/2-cam.y)/cam.s,s:cam.s,z:zoomed};views.mode=mode;
+  try{sessionStorage.setItem(SS_VIEW,JSON.stringify(views))}catch(e){}};
+ if(now)put();else saveT=setTimeout(put,250)}
+function restoreView(){const v=views[mode];
+ if(!v||!(v.s>0))return fitAll(false);
+ if(v.z&&RACKS.some(k=>k.id===v.z)&&!(mode==="work"&&WORK_HIDE.has(v.z)))return zoomTo(v.z,false);
+ zoomed=null;document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"));
+ const W=vp.clientWidth,H=vp.clientHeight;cam={s:v.s,x:W/2-v.cx*v.s,y:H/2-v.cy*v.s};apply()}
 function view(x,y,w,h,padPx){const W=vp.clientWidth,H=vp.clientHeight,p=padPx??16;
  const s=Math.min((W-2*p)/w,(H-2*p)/h);cam={s,x:W/2-(x+w/2)*s,y:H/2-(y+h/2)*s}}
 // 全貌: landscape shows the whole map; portrait fills the height (排面 from its right side, 工作清單 from its left,
@@ -334,7 +346,7 @@ function zoomTo(id,anim=true){
  apply(anim);
  document.querySelectorAll(".rack").forEach(k=>k.classList.toggle("dim",k.dataset.rack!==id));
 }
-window.addEventListener("resize",()=>zoomed?zoomTo(zoomed,false):fitAll(false));
+window.addEventListener("resize",()=>viewReady?restoreView():fitAll(false));
 $("all").onclick=()=>fitAll(true);
 
 // One finger: drag to pan; tap a rack to zoom in; double-tap a bay to open it; long-press a bay to pick it up
@@ -671,6 +683,7 @@ function drawWork(){
 }
 function setMode(m,keepCam,anim){
  if(m===mode)return;
+ saveView(true);
  if(anim){vp.classList.remove("inL","inR");void vp.offsetWidth;vp.classList.add(anim);setTimeout(()=>vp.classList.remove(anim),300)}
  if(fenceEdit)setFenceEdit(false);
  mode=m;document.body.classList.toggle("work",m==="work");
@@ -678,7 +691,7 @@ function setMode(m,keepCam,anim){
  $("fe").textContent=m==="work"?"清空清單":"規劃自由區域";
  if(quad.open)quad.close();
  // while dragging a bay over (keepCam) the same part of the floor stays on screen, so it can be dropped right there
- draw(true);if(!keepCam||(zoomed&&m==="work"&&WORK_HIDE.has(zoomed)))fitAll(false);else apply();
+ draw(true);if(!keepCam)restoreView();else if(zoomed&&m==="work"&&WORK_HIDE.has(zoomed))fitAll(false);else apply();
 }
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b)setMode(b.dataset.m)});
 async function editDate(){
@@ -781,7 +794,8 @@ if(liveOk){
  try{const c=JSON.parse(localStorage.getItem(LS_MVM)||"null");if(c&&c.sheets)buildMvm(c.sheets)}catch(e){}
  try{const c=JSON.parse(localStorage.getItem(LS_LAY)||"null");if(Array.isArray(c))layRows=c}catch(e){}
 }
-draw();fitAll(false);
+if(views.mode==="work")setMode("work");else draw();
+viewReady=true;restoreView();
 status(liveOk?"讀取中…":"備份資料（只能看）");
 if(liveOk){loadLayout();loadMvm()}
 }
