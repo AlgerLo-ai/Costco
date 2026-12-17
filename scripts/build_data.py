@@ -170,12 +170,17 @@ def main():
     (docs / ".nojekyll").touch()
 
     # 藥局排面 (docs/index2.html): floor plan + the「排面」tab, names from the MVM sheets.
+    ec_path = RAW / "端架.json"
+    endcap_json = (json.dumps(json.loads(ec_path.read_text(encoding="utf-8")), ensure_ascii=False,
+                              separators=(",", ":")).replace("<", "\\u003c")
+                   if ec_path.exists() else "{}")
     lay_path = RAW / "排面.json"
     lay = json.loads(lay_path.read_text(encoding="utf-8")) if lay_path.exists() else {"values": []}
     lay_json = json.dumps({"values": lay["values"]}, ensure_ascii=False,
                           separators=(",", ":")).replace("<", "\\u003c")
     tpl2 = (ROOT / "web" / "layout.html").read_text(encoding="utf-8")
     page2 = (tpl2.replace("__SNAPSHOT__", snap).replace("__LAYOUT__", lay_json)
+                 .replace("__ENDCAP__", endcap_json)
              .replace("__LIVE_URL__", live_url))
     (docs / "index2.html").write_text(page2, encoding="utf-8")
     print(f"{len(all_promos)} promotions, {len(all_notes)} period/notes rows")

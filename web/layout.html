@@ -143,6 +143,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 <script id="snap" type="application/json">__SNAPSHOT__</script>
 <script id="lay" type="application/json">__LAYOUT__</script>
+<script id="endcap" type="application/json">__ENDCAP__</script>
 <script>
 {
 // Apps Script web app (apps-script/Code.gs): live MVM data + the「排面」tab.
@@ -249,7 +250,9 @@ const items=slot=>layRows.filter(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)
 // Bay colour: MVM (yellow), 付費 (orange), 光學 (hatched, no item number). One per bay.
 const FLAGS={"MVM":"f-mvm","付費":"f-pay","光學":"f-opt"};
 const flagOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&!String(r[1]||"").trim()&&FLAGS[String(r[3]||"").trim()]);return r?String(r[3]).trim():""};
-const nameOf=x=>NAMES[x.item]||x.stored||"";
+let ENDCAP={};try{const v=JSON.parse(document.getElementById("endcap").textContent).values||[];for(const r of v.slice(1)){const i=String(r[0]||"").trim(),n=String(r[1]||"").trim();if(/^\d+$/.test(i)&&n&&!ENDCAP[i])ENDCAP[i]=n}}catch(e){}
+const nameFor=i=>NAMES[i]||ENDCAP[i]||"";
+const nameOf=x=>NAMES[x.item]||x.stored||ENDCAP[x.item]||"";
 
 // ---------- draw ----------
 const stage=$("stage");
@@ -602,7 +605,7 @@ $("ql").addEventListener("click",async e=>{
 $("qa").onclick=async()=>{
  if(mode==="work"){
   const r=await ask(`加到工作清單 ${curSlot}`,"沒有 item 的商品請留空，下一步輸入品名","下一步",{fields:[{id:"item",ph:"item",num:true}]});if(!r)return;
-  const item=r.f.item.replace(/\D/g,"");let name=item?NAMES[item]||layName(item):"";
+  const item=r.f.item.replace(/\D/g,"");let name=item?nameFor(item)||layName(item):"";
   if(!name){const p=await ask(item?`MVM 分頁找不到 item ${item}，請輸入品名`:"請輸入品名","","加入",{fields:[{id:"name",ph:"品名"}]});if(!p||!p.f.name)return;name=p.f.name}
   wAdd(curSlot,[{item,stored:name}]);draw();renderQuad();return;
  }
@@ -615,7 +618,7 @@ $("qa").onclick=async()=>{
   add(curSlot,"",p.f.name);return;
  }
  if(items(curSlot).some(x=>x.item===item)){await ask(`item ${item} 已在 ${curSlot}`);return}
- const name=NAMES[item];
+ const name=nameFor(item);
  if(name){
   if(!await ask("確認新增","<b>"+esc(curSlot)+"</b>　"+esc(item)+"　"+esc(name),"新增"))return;
   add(curSlot,item,name);
@@ -684,7 +687,7 @@ async function editDate(){
 }
 // 補貨: big text box, one product a line. A line of only an item number becomes「item  品名」.
 const rbd=$("rbd"),rbt=$("rbt");
-const expandLine=l=>{const t=l.trim();if(/^\d{4,7}$/.test(t)){const n=NAMES[t]||layName(t);if(n)return t+"  "+n}return l};
+const expandLine=l=>{const t=l.trim();if(/^\d{4,7}$/.test(t)){const n=nameFor(t)||layName(t);if(n)return t+"  "+n}return l};
 function editNote(){rbt.value=work.note?work.note+"\n":"";rbd.showModal();rbt.focus();rbt.selectionStart=rbt.selectionEnd=rbt.value.length;rbt.scrollTop=rbt.scrollHeight}
 function closeNote(){
  work.note=rbt.value.split("\n").map(expandLine).join("\n").replace(/\s+$/,"");saveWork();rbd.close();if(mode==="work")draw();
@@ -762,6 +765,7 @@ function jsonp(params,ms){
 const LS_MVM="mvm-live-v1",LS_LAY="layout-live-v1";
 async function loadLayout(){
  const p=await jsonp({action:"layout"});
+ if(p&&p.names&&typeof p.names==="object"&&Object.keys(p.names).length){ENDCAP=p.names;namesVer++}
  if(p&&Array.isArray(p.layout)){layRows=p.layout;canEdit=true;try{localStorage.setItem(LS_LAY,JSON.stringify(p.layout))}catch(e){}draw();
   const at=new Date(p.updatedAt||Date.now());status(`排面 ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);return}
  status(p&&p.sheets?"Apps Script 需要更新部署，才能新增（目前只能看）":"暫時無法讀取試算表，顯示備份");

@@ -111,7 +111,7 @@ function layoutCellEdit_(range) {
         got[s].items.forEach(function (it, k) {
           if (!it[0] && k === 0 && bayName[s] && it[1] === bayName[s]) return; // the free-area bay's own name line
           var nm = it[1];
-          if (!nm && it[0]) { var info = latestInfo_(it[0]); nm = info ? info.name : ''; }
+          if (!nm && it[0]) nm = layoutName_(it[0]);
           keep.push([s, it[0], nm, '', '']);
         });
       });
@@ -659,7 +659,23 @@ function readLayout_() {
     var slot = String(v[r][0] || '').trim(), item = String(v[r][1] || '').trim(), flag = String(v[r][3] || '').trim(), geo = String(v[r][4] || '').trim();
     if (slot && (item || flag || geo || String(v[r][2] || '').trim())) rows.push([slot, item, String(v[r][2] || '').trim(), flag, geo]);
   }
-  return { ok: true, layout: rows, updatedAt: new Date().toISOString() };
+  return { ok: true, layout: rows, names: endcapNames_(), updatedAt: new Date().toISOString() };
+}
+
+// 品名 for 排面: the MVM tabs first (latest row); items not on them come from the「端架」tab (ITEM | 品名).
+function layoutName_(item) {
+  var info = latestInfo_(item);
+  return info && info.name ? info.name : (endcapNames_()[item] || '');
+}
+
+function endcapNames_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('端架'), out = {};
+  if (!sh) return out;
+  sh.getDataRange().getDisplayValues().forEach(function (row, r) {
+    var item = String(row[0] || '').trim(), name = String(row[1] || '').replace(/\s+/g, ' ').trim();
+    if (r && /^\d+$/.test(item) && name && !out[item]) out[item] = name;
+  });
+  return out;
 }
 
 function editLayout_(p) {
@@ -744,9 +760,9 @@ function editLayout_(p) {
       if (at > 0) return { ok: false, error: 'item ' + item + ' 已在 ' + slot };
       // The page sends the 品名 it already looked up (same latest-row rule), so the MVM tabs are only scanned without it.
       var name = oneLine_(p.name);
-      if (!name) { var info = latestInfo_(item); name = info ? info.name : ''; }
+      if (!name) name = layoutName_(item);
       if (!name) return { ok: false, error: '找不到 item ' + item, notFound: true };
-      if (nameWidth_(name) > 30) return { ok: false, error: '品名太長' };
+      if (nameWidth_(name) > 60) return { ok: false, error: '品名太長' };
       sh.appendRow([slot, item, name, '']);
       sh.getRange(sh.getLastRow(), 2).setNumberFormat('@').setValue(item);
       SpreadsheetApp.flush();
