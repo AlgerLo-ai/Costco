@@ -313,7 +313,11 @@ const pts=new Map();let moved=false,start=null,hold=null,pick=null,lastTap=null,
 const bayAt=(x,y)=>{const el=document.elementFromPoint(x,y);const s=el&&el.closest&&el.closest(".s");return s&&vp.contains(s)?s:null};
 const snapStart=()=>({cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))});
 vp.addEventListener("contextmenu",e=>e.preventDefault());
+// A finger whose touch-end never arrived (iOS can drop it when a window opens or closes mid-touch) would stay in
+// pts and turn the next one-finger touch into a pinch: a new first finger, or a dialog opening, clears them.
+function resetTouch(){pts.clear();clearTimeout(hold);hold=null;moved=false;fdrag=null;if(pick)drop(-1,-1)}
 vp.addEventListener("pointerdown",e=>{
+ if(e.isPrimary||e.pointerType==="mouse")for(const k of [...pts.keys()])if(k!==e.pointerId)pts.delete(k);
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;start=snapStart();stage.classList.remove("anim");
  clearTimeout(hold);hold=null;fdrag=null;
  if(pts.size===1){downAt={x:e.clientX,y:e.clientY,t:Date.now(),bay:bayAt(e.clientX,e.clientY)};
@@ -512,7 +516,7 @@ $("fe").onclick=async()=>{
 
 // ---------- Quad ----------
 const quad=$("quad");let curSlot=null;
-function openQuad(id){curSlot=id;quietUntil=Date.now()+450;renderQuad();if(!quad.open)quad.showModal();$("qt").focus()}
+function openQuad(id){resetTouch();curSlot=id;quietUntil=Date.now()+450;renderQuad();if(!quad.open)quad.showModal();$("qt").focus()}
 function renderQuad(){
  const W=mode==="work",S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
  const fl=W?"":flagOf(curSlot);
@@ -546,6 +550,7 @@ $("qt").addEventListener("click",async e=>{
 // on the backdrop (closing the window again) or on a button in it. Clicks right after opening are ignored.
 let quietUntil=0;
 document.addEventListener("click",e=>{if(Date.now()<quietUntil){e.preventDefault();e.stopPropagation()}},true);
+quad.addEventListener("close",resetTouch);
 quad.addEventListener("click",e=>{if(e.target!==quad)return;const r=quad.getBoundingClientRect();
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)quad.close()});
 $("ql").addEventListener("click",async e=>{
@@ -783,7 +788,7 @@ $("ex").onclick=async()=>{
 };
 
 // ---------- dialog (same as 藥局專用) ----------
-const dlg=$("dlg");
+const dlg=$("dlg");dlg.addEventListener("close",resetTouch);rbd.addEventListener("close",resetTouch);
 function ask(msg,preview,okText,opt){
  opt=opt||{};
  return new Promise(res=>{
