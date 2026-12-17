@@ -258,7 +258,9 @@ const nameFor=i=>NAMES[i]||ENDCAP[i]||"";
 const ALIGNS={"靠左":"a-l","靠右":"a-r"};
 const alignOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&!String(r[1]||"").trim()&&ALIGNS[String(r[3]||"").trim()]);return r?String(r[3]).trim():""};
 // 工作清單 keeps its own text position per bay (this phone only, with the list).
-const alignAt=slot=>mode==="work"?(work.align[slot]||""):alignOf(slot);
+// Only the long middle strips of the D / E / F shelves (D2–D5, E/F 9·11·13·15·23–26) can be aligned.
+const canAlign=slot=>{const S=SLOT[slot];return !!S&&"DEF".includes(S.rack.id)&&S.w>=150};
+const alignAt=slot=>!canAlign(slot)?"":mode==="work"?(work.align[slot]||""):alignOf(slot);
 const nameOf=x=>NAMES[x.item]||x.stored||ENDCAP[x.item]||"";
 
 // ---------- draw ----------
@@ -576,7 +578,7 @@ function openQuad(id){resetTouch();curSlot=id;renderQuad();if(!quad.open)quad.sh
 function renderQuad(){
  const W=mode==="work",S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
  const fl=W?"":flagOf(curSlot);
- $("qt").innerHTML=`${esc(curSlot)} <span>${W?"工作清單・":""}${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`+(W?"":`<span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`)+`<span class="fl al">${["靠左","置中","靠右"].map(a=>`<button type="button" data-a="${a}" class="${a===(alignAt(curSlot)||"置中")?"on":""}">${a}</button>`).join("")}</span>`;
+ $("qt").innerHTML=`${esc(curSlot)} <span>${W?"工作清單・":""}${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`+(W?"":`<span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`)+(canAlign(curSlot)?`<span class="fl al">${["靠左","置中","靠右"].map(a=>`<button type="button" data-a="${a}" class="${a===(alignAt(curSlot)||"置中")?"on":""}">${a}</button>`).join("")}</span>`:"");
  const fb=W?null:S.bay;$("qx").hidden=!fb;
  if(fb){$("qn").value=fb.name;$("qk").value=fb.label?"標籤":"";
   const cur=fb.label?null:placeOf(fb);$("qgw").hidden=fb.label;
