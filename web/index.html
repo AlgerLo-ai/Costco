@@ -84,10 +84,10 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
 /* 匯出: the list drawn off screen at the computer layout, whatever the screen */
 #exp{position:absolute;left:-20000px;top:0;background:#fff;color:var(--ink)}
 #exp .pg{background:#fff;padding:0}
-#exp h2{margin:0 0 8px;font-size:20px;line-height:1.3;color:var(--blue);font-weight:700}
-#exp table{font-size:15px;width:auto;max-width:none;table-layout:fixed}
-#exp td,#exp th{padding:6px .4em;width:auto}#exp th:first-child,#exp td:first-child{padding-left:8px}#exp th:last-child,#exp td:last-child{padding-right:8px}
-#exp td.nm{white-space:nowrap}#exp td.d{letter-spacing:normal}#exp tr.pw td{font-size:16px}#exp tr.nt td{font-size:15px}
+#exp h2{margin:0 0 6px;font-size:16px;line-height:1.3;color:var(--blue);font-weight:700}
+#exp table{font-size:13px;width:auto;max-width:none}
+#exp td,#exp th{padding:5px .25em;width:auto}#exp th:first-child,#exp td:first-child{padding-left:5px}#exp th:last-child,#exp td:last-child{padding-right:5px}
+#exp td.nm{white-space:nowrap}#exp td.d{letter-spacing:-.02em}#exp tr.pw td{font-size:14px}#exp tr.nt td{font-size:13px}
 @media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}.qw{max-width:none;flex-basis:100%}table{font-size:12.5px}td,th{padding:5px .22em}td.nm{white-space:nowrap}td.d{letter-spacing:-.02em}th{width:1%}th:nth-child(3){width:auto}tr.pw td{font-size:14px}tr.nt td{font-size:min(14px,3.05vw)}}
 </style>
 </head>
@@ -322,43 +322,39 @@ function expTable(){
  for(const tr of $("tb").rows){if(tr.classList.contains("add"))continue;const c=tr.cloneNode(true);c.classList.remove("ed");
   c.querySelectorAll("td").forEach(td=>{td.style.fontSize="";td.removeAttribute("data-fy");td.removeAttribute("data-pi")});b.appendChild(c)}
  const pg=document.createElement("div");pg.className="pg";pg.innerHTML=`<h2>${esc(expTitle())}</h2>`;pg.appendChild(t);ex.appendChild(pg);
- t.style.tableLayout="auto";t.style.minWidth="720px";
- const W=Math.ceil(t.getBoundingClientRect().width),cw=[...t.tHead.rows[0].cells].map(th=>th.getBoundingClientRect().width);
- t.style.tableLayout="";t.style.width=W+"px";
+ const W=EXW,cells=[...t.querySelectorAll("td.nm")],r=document.createRange();
+ t.style.minWidth=W+"px";
+ if(t.offsetWidth>W&&cells.length){const avail=cells[0].clientWidth-(t.offsetWidth-W);
+  for(const td of cells){const cs=getComputedStyle(td),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
+   r.selectNodeContents(td);const w=r.getBoundingClientRect().width;
+   if(w>avail-pad)td.style.fontSize=Math.max(7,Math.floor(parseFloat(cs.fontSize)*(avail-pad)/w*10)/10)+"px"}}
+ const cw=[...t.tHead.rows[0].cells].map(th=>th.getBoundingClientRect().width);
+ t.style.tableLayout="fixed";t.style.width=W+"px";
  t.insertAdjacentHTML("afterbegin","<colgroup>"+cw.map(w=>`<col style="width:${w}px">`).join("")+"</colgroup>");
  return {ex,pg,t,W};
 }
-// A4 portrait, 1 cm margins: 190 × 277 mm. 300 dpi → 2244 × 3272 px of content on a 2480 × 3508 page.
-async function expPages(E){
+// 10.5 cm wide (half an A4), 0.5 cm margins, as long as the list: one page. 300 dpi → 1240 px wide, 59 px margins.
+const EXW=420,MM=300/25.4;
+async function expShot(E){
  await loadJs("html2canvas.min.js",()=>window.html2canvas);
  if(document.fonts&&document.fonts.ready)await document.fonts.ready;
- const {ex,pg,t,W}=E,H=W*277/190,rows=[...t.tBodies[0].rows],pages=[];
- pg.remove();
- let i=0;
- while(i<rows.length||!pages.length){
-  const p=pg.cloneNode(false);if(!pages.length)p.appendChild(pg.querySelector("h2").cloneNode(true));
-  const tt=t.cloneNode(false);tt.innerHTML=t.querySelector("colgroup").outerHTML+t.tHead.outerHTML+"<tbody></tbody>";p.appendChild(tt);ex.appendChild(p);
-  const tb=tt.tBodies[0];
-  while(i<rows.length){tb.appendChild(rows[i]);if(p.offsetHeight>H&&tb.rows.length>1){tb.lastChild.remove();break}i++}
-  pages.push(p);if(i>=rows.length)break;
- }
- const k=2244/W,out=[];
- for(const p of pages){p.style.width=W+"px";
-  out.push(await html2canvas(p,{scale:k,backgroundColor:"#ffffff",width:W,height:p.offsetHeight,windowWidth:Math.max(W+40,1000),logging:false,scrollX:0,scrollY:0}))}
- return out;
+ const {pg}=E,W=EXW;pg.style.width=W+"px";const H=pg.offsetHeight;
+ let k=(105-10)*MM/W;if(H*k>14000)k=14000/H;   // a very long list: keep under the phone's picture size limit
+ return html2canvas(pg,{scale:k,backgroundColor:"#ffffff",width:W,height:H,windowWidth:1000,logging:false,scrollX:0,scrollY:0});
 }
-const a4=shot=>{const c=document.createElement("canvas");c.width=2480;c.height=3508;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,2480,3508);
- g.drawImage(shot,118,118,2244,Math.round(shot.height*2244/shot.width));return c};
+// the page: content 95 mm wide, 5 mm all round
+const pageOf=shot=>{const w=Math.round(105*MM),m=Math.round(5*MM),cw=w-2*m,ch=Math.round(shot.height*cw/shot.width),c=document.createElement("canvas");
+ c.width=w;c.height=ch+2*m;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(shot,m,m,cw,ch);return c};
 // JPEG with 300 dpi written in its JFIF header
 async function jpgOf(shot){
- const b=await new Promise(r=>a4(shot).toBlob(r,"image/jpeg",.92)),u=new Uint8Array(await b.arrayBuffer());
+ const b=await new Promise(r=>pageOf(shot).toBlob(r,"image/jpeg",.92)),u=new Uint8Array(await b.arrayBuffer());
  if(u[2]===0xFF&&u[3]===0xE0&&String.fromCharCode(...u.slice(6,10))==="JFIF"){u[13]=1;u[14]=1;u[15]=44;u[16]=1;u[17]=44}
  return new Blob([u],{type:"image/jpeg"});
 }
-async function pdfOf(shots){
+async function pdfOf(shot){
  await loadJs("jspdf.umd.min.js",()=>window.jspdf);
- const pdf=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
- shots.forEach((s,n)=>{if(n)pdf.addPage();pdf.addImage(s.toDataURL("image/jpeg",.92),"JPEG",10,10,190,s.height*190/s.width)});
+ const h=shot.height*95/shot.width,pdf=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:[105,h+10],compress:true});
+ pdf.addImage(shot.toDataURL("image/jpeg",.92),"JPEG",5,5,95,h);
  return pdf.output("blob");
 }
 // Excel: the same rows, read from the copy's own colours (blue header, 付費 rows, notes, red discounts and prices).
@@ -391,8 +387,8 @@ function xlsxOf(E){
    for(let q=1;q<span;q++)row+=`<c r="${col(c+q)}${ri+1}" s="${s}"/>`;
    if(span>1)merges.push(`${col(c)}${ri+1}:${col(c+span-1)}${ri+1}`);c+=span}
   sd+=`<row r="${ri+1}"${lines>1?` ht="${lines*17}" customHeight="1"`:""}>${row}</row>`});
- const widths=[13,10,30,6,8,8],m=Math.round(1/2.54*1000)/1000,sn=X(expTitle().replace(/[\[\]:*?\/\\]/g," ").slice(0,31));
- const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20" customHeight="1"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${sd}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(x=>`<mergeCell ref="${x}"/>`).join("")}</mergeCells>`:""}<pageMargins left="${m}" right="${m}" top="${m}" bottom="${m}" header="0" footer="0"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+ const widths=[10.5,7.5,19,4.5,5.5,5.5],m=Math.round(.5/2.54*1000)/1000,mr=Math.round(11/2.54*1000)/1000,sn=X(expTitle().replace(/[\[\]:*?\/\\]/g," ").slice(0,31));
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20" customHeight="1"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${sd}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(x=>`<mergeCell ref="${x}"/>`).join("")}</mergeCells>`:""}<pageMargins left="${m}" right="${mr}" top="${m}" bottom="${m}" header="0" footer="0"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${fonts.length}">${fonts.join("")}</fonts><fills count="${fills.length}">${fills.join("")}</fills><borders count="${borders.length}">${borders.join("")}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
  const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
  const files={
@@ -427,10 +423,10 @@ $("ex").onclick=async()=>{
  const old=$("ex").textContent;$("ex").textContent="…";let E=null;
  try{E=expTable();
   // Every format is made before the dialog, so a tap on it can open the share sheet at once (it needs a fresh tap).
-  const xlsx=xlsxOf(E),shots=await expPages(E),pdf=await pdfOf(shots),jpgs=await Promise.all(shots.map(jpgOf));
+  const xlsx=xlsxOf(E),shot=await expShot(E),pdf=await pdfOf(shot),jpg=await jpgOf(shot);
   $("ex").textContent=old;
   const k=await ask("匯出格式",esc(name),null,{choices:[["PDF","pdf"],["JPG","jpg"],["Excel","xlsx"]]});
-  if(k){const files=k==="pdf"?[[pdf,".pdf"]]:k==="xlsx"?[[xlsx,".xlsx"]]:jpgs.map((b,n)=>[b,(jpgs.length>1?`_${n+1}`:"")+".jpg"]);
+  if(k){const files=[[{pdf,jpg,xlsx}[k],"."+k]];
    const fl=files.map(([b,ext])=>new File([b],name+ext,{type:b.type||"application/octet-stream"}));
    // iPhone/iPad: the share sheet (it has 儲存到檔案); a download there opens the file as a page of its own.
    if(IOS&&navigator.canShare&&navigator.canShare({files:fl})){try{await navigator.share({files:fl})}catch(e){if(!(e&&e.name==="AbortError"))fl.forEach(f=>download(f,f.name))}}
