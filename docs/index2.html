@@ -21,9 +21,9 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 Calibri,Carlito,"Mic
 #tabs button.on{background:var(--blue);color:#fff}
 #tabs button.drop{background:var(--red);color:#fff}
 @media (max-width:620px){#tabs{left:max(8px,env(safe-area-inset-left));transform:none}#tabs button{padding:0 12px}#tr button{padding:0 12px}}
-#flip{position:fixed;top:0;bottom:0;width:22px;z-index:6;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;line-height:1.15;text-align:center;color:#fff;background:rgba(0,93,171,.4);pointer-events:none}
-#flip.r{right:0}#flip.l{left:0}
-#flip.drop{background:rgba(227,24,55,.8)}
+#flip,#flip2{position:fixed;top:0;bottom:0;width:22px;z-index:6;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;line-height:1.15;text-align:center;color:#fff;background:rgba(0,93,171,.4);pointer-events:none}
+#flip.r,#flip2.r{right:0}#flip.l,#flip2.l{left:0}
+#flip.drop,#flip2.drop{background:rgba(227,24,55,.8)}
 @keyframes inL{from{transform:translateX(60px);opacity:.2}}@keyframes inR{from{transform:translateX(-60px);opacity:.2}}
 #vp.inL{animation:inL .25s ease-out}#vp.inR{animation:inR .25s ease-out}
 /* 工作清單 */
@@ -143,7 +143,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <div id="tr"><button type="button" id="ex">匯出</button><button type="button" id="all">全貌</button></div>
 <button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button>
 <div id="st"></div>
-<div id="flip" hidden></div>
+<div id="flip" class="r" hidden></div><div id="flip2" class="l" hidden></div>
 <div id="vp"><div id="stage"></div></div>
 
 <dialog id="quad">
@@ -451,16 +451,22 @@ function tap(x,y){
 }
 // ---- long-press: move / swap bays ----
 let ghost=null,edge=null,over=null;
-let pickFrom="main",tabHover=null;
+let pickFrom="main",tabHover=null,flipLock=false;
 const FLIPW=22;
-const tabAt=(x,y)=>{const f=$("flip");if(!f.hidden&&(f.classList.contains("r")?x>=innerWidth-FLIPW:x<=FLIPW))return f;
- const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest("#tabs button"):null};
-const onTab=(x,y)=>{const t=tabAt(x,y);return !!t&&t.id!=="flip"};
+const ORDER=["main","work","work2"];
+const tabAt=(x,y)=>{let t=null;const R=$("flip"),L=$("flip2");
+ if(!R.hidden&&x>=innerWidth-FLIPW)t=R;else if(!L.hidden&&x<=FLIPW)t=L;
+ else{const el=document.elementFromPoint(x,y);t=el&&el.closest?el.closest("#tabs button"):null}
+ return t&&pickFrom!=="main"&&t.dataset.m==="main"?null:t};
+const onTab=(x,y)=>{const t=tabAt(x,y);return !!t&&t.id!=="flip"&&t.id!=="flip2"};
 // the edge strip flips the page once the map can't scroll further that way
-const flipReady=t=>t.id!=="flip"||!panX()||(t.classList.contains("r")?cam.x<=vp.clientWidth-STW()*cam.s+1:cam.x>=-1);
-function showFlip(){const f=$("flip");if(!pick||pickFrom!=="main"){f.hidden=true;return}const w=mode==="main";f.hidden=false;f.className=w?"r":"l";f.dataset.m=w?"work":"main";f.innerHTML=(w?"工作清單›":"‹排面").split("").join("<br>")}
+const flipReady=t=>(t.id!=="flip"&&t.id!=="flip2")||!panX()||(t.classList.contains("r")?cam.x<=vp.clientWidth-STW()*cam.s+1:cam.x>=-1);
+function showFlip(){const R=$("flip"),L=$("flip2");R.hidden=L.hidden=true;if(!pick)return;
+ const i=ORDER.indexOf(mode),nm={main:"排面",work:"清單1",work2:"清單2"};
+ const set=(el,m,t)=>{if(!m||pickFrom!=="main"&&m==="main")return;el.hidden=false;el.dataset.m=m;el.innerHTML=t.split("").join("<br>")};
+ set(R,ORDER[i+1],nm[ORDER[i+1]]+"›");set(L,ORDER[i-1],"‹"+nm[ORDER[i-1]])}
 function pickUp(bay,x,y){
- pick=bay.dataset.slot;pickFrom=mode;showFlip();bay.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
+ pick=bay.dataset.slot;pickFrom=mode;flipLock=false;showFlip();bay.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
  const r=bay.getBoundingClientRect();ghost=document.createElement("div");ghost.className="ghost";ghost.innerHTML=bay.innerHTML;
  ghost.style.width=Math.max(70,Math.min(160,r.width))+"px";ghost.style.height=Math.max(50,Math.min(120,r.height))+"px";
  ghost.style.background=getComputedStyle(bay).background;
@@ -473,29 +479,38 @@ function pickUp(bay,x,y){
 // (its products are copied there) or on 補貨 (they are added as lines). Dropped on the tab itself: same bay number.
 function dragTo(x,y){
  if(ghost){ghost.style.left=x+"px";ghost.style.top=y+"px"}
- let tb=pickFrom==="main"?tabAt(x,y):null;if(tb&&!flipReady(tb))tb=null;
+ let tb=tabAt(x,y);if(tb&&!flipReady(tb))tb=null;
+ // after a flip the finger has to leave the tab / edge strip before it can flip again
+ if(flipLock){if(tb)tb=null;else flipLock=false}
  if(!tb||tb.dataset.m===mode){if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop");tabHover=null}}
  if(tb&&tb.dataset.m!==mode&&(!tabHover||tabHover.el!==tb)){
   if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop")}
-  tb.classList.add("drop");tabHover={el:tb,t:setTimeout(()=>{tb.classList.remove("drop");tabHover=null;if(pick){setMode(tb.dataset.m,true,tb.dataset.m!=="main"?"inL":"inR");showFlip()}},350)};
+  tb.classList.add("drop");tabHover={el:tb,t:setTimeout(()=>{tb.classList.remove("drop");tabHover=null;if(pick){setMode(tb.dataset.m,true,ORDER.indexOf(tb.dataset.m)>ORDER.indexOf(mode)?"inL":"inR");flipLock=true;showFlip()}},350)};
  }
  const el=document.elementFromPoint(x,y),rb=isW()&&el&&el.closest?el.closest(".wrb"):null;
  const b=rb||bayAt(x,y),t=b&&!(b.dataset.slot===pick&&mode===pickFrom)?b:null;
  if(over!==t){if(over)over.classList.remove("drop");over=t;if(t)t.classList.add("drop")}
 }
 function drop(x,y){
- const from=pick,tgt=over,tb=pickFrom==="main"?tabAt(x,y):null;
+ const from=pick,tgt=over,tb=tabAt(x,y);
  if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop");tabHover=null}
  cancelAnimationFrame(edge);pick=null;showFlip();if(ghost)ghost.remove();ghost=null;if(over)over.classList.remove("drop");over=null;
  document.querySelectorAll(".s.lift").forEach(d=>d.classList.remove("lift"));
- const src=pickFrom==="main"?items(from):wItems(from);
- if(tb&&tb.dataset.m!=="main"){const m=tb.dataset.m;useList(m);toWork(from,src);if(mode!==m)setMode(m);return}
+ // from 排面 the products are copied; from a list to the other list they are moved
+ const sl=pickFrom==="main"?null:lists[pickFrom];
+ const src=sl?sl.rows.filter(r=>r.slot===from).map(r=>({item:r.item,stored:r.name})):items(from);
+ const takeOut=()=>{if(!sl)return;sl.rows=sl.rows.filter(r=>r.slot!==from);saveList(pickFrom)};
+ if(tb&&tb.dataset.m!=="main"){const m=tb.dataset.m;
+  if(!sl){useList(m);toWork(from,src)}
+  else if(m!==pickFrom&&src.length){useList(m);if(/^W\d/.test(from))noteAdd(src);else wAdd(from,src);takeOut();status(`已移到${wName()} ${from}`)}
+  if(mode!==m)setMode(m);else draw();return}
  if(!tgt)return;
- if(tgt.classList.contains("wrb")){noteAdd(src);if(pickFrom!=="main"){work.rows=work.rows.filter(r=>r.slot!==from);saveWork()}draw();status(`已加到補貨：${from}`);return}
+ if(tgt.classList.contains("wrb")){noteAdd(src);takeOut();draw();status(`已加到補貨：${from}`);return}
  const to=tgt.dataset.slot;
- if(pickFrom==="main"&&mode==="main")swapBays(from,to);
- else if(pickFrom==="main"){const n=wAdd(to,src);draw();status(n?`已加到${wName()} ${to}`:`${to} 已經有這些商品`)}
- else swapWork(from,to);
+ if(!sl&&mode==="main")swapBays(from,to);
+ else if(!sl){const n=wAdd(to,src);draw();status(n?`已加到${wName()} ${to}`:`${to} 已經有這些商品`)}
+ else if(pickFrom===mode)swapWork(from,to);
+ else{wAdd(to,src);takeOut();draw();status(`已移到${wName()} ${to}`)}
 }
 async function swapBays(a,b){
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能移動":"這裡只能看，請在 GitHub Pages 開啟才能移動");return}
@@ -717,6 +732,7 @@ const lists={work:loadList("work"),work2:loadList("work2")};
 let wk="work",work=lists.work;
 const useList=k=>{if(LISTS[k]){wk=k;work=lists[k]}};
 const wName=()=>wk==="work2"?"工作清單2":"工作清單";
+const saveList=k=>{try{localStorage.setItem(LISTS[k],JSON.stringify(lists[k]))}catch(e){}};
 const saveWork=()=>{lists[wk]=work;try{localStorage.setItem(LISTS[wk],JSON.stringify(work))}catch(e){}};
 const wItems=slot=>work.rows.filter(r=>r.slot===slot).map(r=>({item:r.item,stored:r.name}));
 const layName=item=>{const r=layRows.find(r=>String(r[1]||"").trim()===item&&String(r[2]||"").trim());return r?String(r[2]).trim():""};
