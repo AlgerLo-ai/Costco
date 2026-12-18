@@ -48,7 +48,7 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 Calibri,Carlito,"Mic
    item and 品名 12 pt (a bay too small shrinks its own text, never under 6 pt), 補貨 title 16 pt, date 22 pt, 光學 etc. 16 pt */
 #stage.print .s .p{font-size:22.1px;line-height:1.12}
 #stage.print .s .p b{font-size:1em;white-space:nowrap}
-#stage.print .s .bn,#stage.print .s .opt,#stage.print .fx{font-size:29.5px}
+#stage.print .s .bn,#stage.print .s .opt,#stage.print .fx{font-size:25.8px}
 #stage.print .s .bn{white-space:nowrap}
 #stage.print .wrb h3{font-size:29.5px}
 #stage.print .wdate b{font-size:40.6px}
@@ -319,7 +319,7 @@ function render(){
  }
  fitText(fit,printing);
  // 匯出: a bay name (Fence, 201, 展桌…) wider than its bay gets smaller
- if(printing)stage.querySelectorAll(".s .bn").forEach(b=>{const w=b.parentElement.clientWidth-6;if(b.scrollWidth>w)b.style.fontSize=Math.max(PMIN,29.5*w/b.scrollWidth)+"px"});
+ if(printing)stage.querySelectorAll(".s .bn").forEach(b=>{const w=b.parentElement.clientWidth-6;if(b.scrollWidth>w)b.style.fontSize=Math.max(PMIN,25.8*w/b.scrollWidth)+"px"});
 }
 // Shrink the text of the bays that overflow until it fits. All bays are measured together (one layout a round),
 // not one by one, which made every redraw slow on a phone.
