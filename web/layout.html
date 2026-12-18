@@ -817,6 +817,11 @@ async function makePdf(){
 }
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 let exporting=false;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+// Coming back to the page (from a PDF an older version opened as a page): a new history entry drops the page
+// that was "next", so swiping from the right edge no longer leaves this page.
+function dropForward(){try{history.pushState({k:Date.now()},"",location.href)}catch(e){}}
+addEventListener("pageshow",e=>{const n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];if(e.persisted||n&&n.type==="back_forward")dropForward()});
 $("ex").onclick=async()=>{
  if(exporting)return;exporting=true;setTimeout(()=>exporting=false,20000);
  if(fenceEdit)setFenceEdit(false);
@@ -825,8 +830,11 @@ $("ex").onclick=async()=>{
  try{const blob=await makePdf(),name=`藥局${W?wName():"排面"}_${d}.pdf`,file=new File([blob],name,{type:"application/pdf"});
   // iPhone: the share sheet sends the PDF file itself (to Chat, LINE, 檔案…), not a link. It needs a tap, so ask first.
   if(navigator.canShare&&navigator.canShare({files:[file]})){status("");
-   if(await ask("PDF 已完成",esc(name)+"<br>按「分享」可以直接把檔案傳到 Chat、LINE，或存到「檔案」","分享",{no:"下載"})){
+   // iPhone/iPad: a download opens the PDF as a page of its own, which then sits in the history as the "next page"
+   // (swiping from the right edge brings it back), so there it is share only: the share sheet also has 儲存到檔案.
+   if(await ask("PDF 已完成",esc(name)+"<br>按「分享」可以直接把檔案傳到 Chat、LINE"+(IOS?"，或選「儲存到檔案」":"，或存到「檔案」"),"分享",{no:IOS?"取消":"下載"})){
     try{await navigator.share({files:[file]});status("已分享 PDF")}catch(e){if(e&&e.name==="AbortError")status("");else{download(blob,name);status("已匯出 PDF")}}}
+   else if(IOS)status("");
    else{download(blob,name);status("已匯出 PDF")}}
   else{download(blob,name);status("已匯出 PDF")}}
  catch(e){status("");await ask("匯出失敗："+(e&&e.message||e))}
