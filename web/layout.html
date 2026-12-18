@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>藥局排面</title>
+<script>
+// If the page's code stops with an error (an older iPad/iPhone that lacks something it uses), show the error on the
+// page in red, with the iOS and Safari version, so a photo of the screen says what to fix. Plain old JavaScript on
+// purpose, so this part runs on any Safari.
+(function(){function show(m){function put(){var d=document.getElementById("jserr");if(!d){d=document.createElement("div");d.id="jserr";
+ d.style.cssText="position:fixed;left:8px;right:8px;top:60px;z-index:999;background:#c00;color:#fff;font:15px/1.45 sans-serif;padding:10px 12px;border-radius:6px;white-space:pre-wrap;word-break:break-all";
+ d.textContent="程式錯誤（請拍照給 Claude）\n"+((navigator.userAgent.match(/OS [\d_]+|Version\/[\d.]+/g)||[navigator.userAgent]).join("  "))+"\n";document.body.appendChild(d)}
+ d.textContent+=m+"\n"}if(document.body)put();else document.addEventListener("DOMContentLoaded",put)}
+ window.addEventListener("error",function(e){if(e.target&&e.target!==window&&!e.message)return;show((e.message||"錯誤")+"  第 "+(e.lineno||"?")+" 行 "+(e.colno||"?"))});
+ window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("Promise: "+(r&&r.message||r))})})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
