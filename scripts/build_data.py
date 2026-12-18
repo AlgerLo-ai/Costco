@@ -183,6 +183,16 @@ def main():
                  .replace("__ENDCAP__", endcap_json)
              .replace("__LIVE_URL__", live_url))
     (docs / "index2.html").write_text(page2, encoding="utf-8")
+    # iOS 15 (Safari 15.0–15.3 has no <dialog>): the same page plus the dialog polyfill (docs/dialog-polyfill.js,
+    # BSD licence, docs/dialog-polyfill.LICENSE). Built from the same template, so it never falls behind.
+    poly_css = (ROOT / "web" / "dialog-polyfill.css").read_text(encoding="utf-8")
+    ios15 = (page2.replace("</style>", poly_css + "\n</style>", 1)
+             .replace('<script id="snap"',
+                      '<script src="dialog-polyfill.js"></script>\n<script>if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal)'
+                      'document.querySelectorAll("dialog").forEach(function(d){dialogPolyfill.registerDialog(d)})</script>\n'
+                      '<script id="snap"', 1))
+    assert ios15.count("dialog-polyfill.js") == 1
+    (docs / "index2-ios15.html").write_text(ios15, encoding="utf-8")
     print(f"{len(all_promos)} promotions, {len(all_notes)} period/notes rows")
 
 
