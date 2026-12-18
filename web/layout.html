@@ -44,6 +44,12 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","Ping
 #stage.print{background:#fff;box-shadow:none;border-radius:0}
 #stage.print .fx.gap{background:#fff}
 #stage.print .s.f-opt{background:#e2e5e9}
+/* 匯出 (A4 landscape, the 1500-wide map on 281 mm): 30 px ≈ 16 pt name, 37 px ≈ 20 pt item; a bay too small shrinks its own text */
+#stage.print .s .p{font-size:30px;line-height:1.12}
+#stage.print .s .p b{font-size:1.24em;white-space:nowrap}
+#stage.print .s .bn{font-size:26px}
+#stage.print .wrb h3{font-size:37px}
+#stage.print .s .p .tag{font-size:.7em}
 #stage.print .gname,#stage.print .s .id,#stage.print .wdate i{display:none}
 .wdate i{font-style:normal;font-size:16px;color:#8c96a3}
 #ql li button.w{position:static;display:block;margin-top:6px;font-size:12px;padding:2px 8px;background:#eef3fa;color:var(--blue);border:1px solid #c9d6ea}
@@ -276,7 +282,7 @@ const stage=$("stage");
 function box(cls,x,y,w,h,html){const d=document.createElement("div");d.className=cls;Object.assign(d.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});if(html!=null)d.innerHTML=html;stage.appendChild(d);return d}
 // The floor is redrawn only when something on it changed (same data = nothing to do), and never under a finger:
 // a redraw while a bay is held or the map is being moved waits until the finger is lifted.
-let drawnKey="",drawLater=false,namesVer=0;
+let drawnKey="",drawLater=false,namesVer=0,printing=false;
 function draw(force){
  if(force!==true&&(pick||pts.size)){drawLater=true;return}
  const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),JSON.stringify(work.align),JSON.stringify(work.free),work.note,work.date].join("\u0001");
@@ -302,23 +308,27 @@ function render(){
    const tiny=S.h<60&&list.length>1;
    d.innerHTML=`<span class="id">${S.id}</span>`+(S.bay&&S.bay.name?`<div class="bn">${esc(S.bay.name)}</div>`:"")+(fenceEdit&&S.bay?`<i class="rh"></i>`:"")+(fl==="光學"?`<div class="opt">光學</div>`:"")+list.map(x=>
     S.kind==="glass"?`<div class="p">${esc(x.item)} ${esc(nameOf(x))}</div>`
-    :`<div class="p"${tiny?' style="font-size:10px"':""}><b>${esc(x.item)}</b>${esc(nameOf(x))}</div>`).join("");
+    :`<div class="p"${tiny&&!printing?' style="font-size:10px"':""}><b>${esc(x.item)}</b>${esc(nameOf(x))}</div>`).join("");
    if(list.length)fit.push(d);
   }
   for(const e of r.extra)box("fx "+e[0],e[1],e[2],e[3],e[4],esc(e[5]));
  }
- fitText(fit);
+ fitText(fit,printing);
 }
 // Shrink the text of the bays that overflow until it fits. All bays are measured together (one layout a round),
 // not one by one, which made every redraw slow on a phone.
 // (font-size, not zoom: the image export draws the page with html2canvas, which ignores zoom)
-function fitText(ds){
+function fitText(ds,big){
  const over=t=>t.d.scrollHeight>t.d.clientHeight+1||t.d.scrollWidth>t.d.clientWidth+1;
  let todo=ds.map(d=>({d,f:1,ps:[...d.querySelectorAll(".p")]})).filter(t=>t.ps.length);
  todo.forEach(t=>t.base=t.ps.map(p=>parseFloat(getComputedStyle(p).fontSize)||11.5));
- for(let k=0;k<6&&todo.length;k++){
+ // 匯出: an item number too wide for its bay gets smaller on its own, so the 品名 keep their size
+ if(big){todo.forEach(t=>{const w=t.d.clientWidth-8;t.bs=t.ps.map(p=>p.querySelector("b"))});
+  const ws=todo.map(t=>t.bs.map(b=>b?[b.scrollWidth,parseFloat(getComputedStyle(b).fontSize)]:null));
+  todo.forEach((t,j)=>t.bs.forEach((b,i)=>{const m=ws[j][i];if(!m)return;const w=t.d.clientWidth-8,px=m[1]*Math.min(1,w/m[0]);b.style.fontSize=px+"px";t.bb=t.bb||[];t.bb[i]=px}))}
+ for(let k=0;k<(big?16:6)&&todo.length;k++){
   todo=todo.filter(over);
-  todo.forEach(t=>{t.f-=.08;t.ps.forEach((p,i)=>p.style.fontSize=t.base[i]*t.f+"px")});
+  todo.forEach(t=>{t.f-=big?.045:.08;t.ps.forEach((p,i)=>{p.style.fontSize=t.base[i]*t.f+"px";if(t.bb&&t.bb[i])t.bs[i].style.fontSize=t.bb[i]*t.f+"px"})});
  }
 }
 
@@ -724,7 +734,7 @@ function drawRB(S){
  const d=box("s wrb",S.x+1,S.y+1,S.w-2,S.h-2,(fenceEdit?`<i class="rh"></i>`:"")+`<h3>補貨</h3><div class="ls">${work.note.trim()?lines.map(l=>`<div class="ln">${esc(l.trim())}</div>`).join(""):`<div class="hint">點這裡輸入，或把排面的格子拖到這裡</div>`}</div>`);
  d.dataset.slot=S.id;
  const ls=d.querySelector(".ls");
- for(const cols of [1,2])for(let f=22;f>=11;f-=1){ls.style.columnCount=cols;ls.style.columnGap="18px";ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
+ for(const cols of [1,2])for(let f=printing?37:22;f>=(printing?14:11);f-=1){ls.style.columnCount=cols;ls.style.columnGap="18px";ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
 }
 function setMode(m,keepCam,anim){
  if(m===mode)return;
@@ -757,25 +767,22 @@ rbt.addEventListener("keydown",e=>{
  const v=rbt.value,p=rbt.selectionStart,a=v.lastIndexOf("\n",p-1)+1,line=v.slice(a,p),nl=expandLine(line);
  if(nl!==line){rbt.value=v.slice(0,a)+nl+v.slice(p);rbt.selectionStart=rbt.selectionEnd=a+nl.length}
 });
-// ---------- 匯出: the page on screen as one landscape A4 JPG, downloaded ----------
-function loadH2C(){
- if(window.html2canvas)return Promise.resolve();
- return new Promise((res,rej)=>{const s=document.createElement("script");s.src="html2canvas.min.js";s.onload=res;s.onerror=()=>rej(new Error("無法載入匯出元件"));document.head.appendChild(s)});
-}
-async function makeJpg(){
- await loadH2C();
- const W=STW(),H=900,dims=[...document.querySelectorAll(".rack.dim")];
- dims.forEach(r=>r.classList.remove("dim"));stage.classList.remove("anim");stage.classList.add("print");stage.style.transform="none";
+// ---------- 匯出: the page as one landscape A4 PDF (a 300 dpi picture of the map, larger print text), downloaded ----------
+const loadJs=(src,ok)=>ok()?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("無法載入匯出元件"));document.head.appendChild(s)});
+async function makePdf(){
+ await loadJs("html2canvas.min.js",()=>window.html2canvas);await loadJs("jspdf.umd.min.js",()=>window.jspdf);
+ const W=STW(),H=900;
+ stage.classList.remove("anim");stage.classList.add("print");stage.style.transform="none";printing=true;
  let shot;
- try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-  shot=await html2canvas(stage,{scale:2,backgroundColor:"#ffffff",width:W,height:H,windowWidth:W+40,windowHeight:H+40,scrollX:0,scrollY:0,logging:false})}
- finally{stage.classList.remove("print");dims.forEach(r=>r.classList.add("dim"));apply()}
- // A4 landscape at ~200 dpi, the map as large as fits (no header: 工作清單 shows its own date)
- const PW=2339,PH=1654,M=50,c=document.createElement("canvas");c.width=PW;c.height=PH;
- const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,PW,PH);
- const aw=PW-2*M,ah=PH-2*M,k=Math.min(aw/shot.width,ah/shot.height),iw=shot.width*k,ih=shot.height*k;
- g.drawImage(shot,M+(aw-iw)/2,M+(ah-ih)/2,iw,ih);
- return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("無法產生圖片")),"image/jpeg",.9));
+ try{render();if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+  // 1500 px → 281 mm at 300 dpi ≈ 3320 px: scale 2.25
+  shot=await html2canvas(stage,{scale:2.25,backgroundColor:"#ffffff",width:W,height:H,windowWidth:W+40,windowHeight:H+40,scrollX:0,scrollY:0,logging:false})}
+ finally{printing=false;stage.classList.remove("print");draw(true);
+  if(zoomed)document.querySelectorAll(".rack").forEach(k=>k.classList.toggle("dim",k.dataset.rack!==zoomed));apply()}
+ const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4",compress:true});
+ const PW=297,PH=210,M=8,aw=PW-2*M,ah=PH-2*M,k=Math.min(aw/shot.width,ah/shot.height),iw=shot.width*k,ih=shot.height*k;
+ pdf.addImage(shot.toDataURL("image/jpeg",.92),"JPEG",M+(aw-iw)/2,M+(ah-ih)/2,iw,ih);
+ return pdf.output("blob");
 }
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 let exporting=false;
@@ -784,7 +791,7 @@ $("ex").onclick=async()=>{
  if(fenceEdit)setFenceEdit(false);
  const W=mode==="work",d=W?work.date:today();
  status("匯出中…");
- try{download(await makeJpg(),`藥局${W?"工作清單":"排面"}_${d}.jpg`);status("已匯出圖片")}
+ try{download(await makePdf(),`藥局${W?"工作清單":"排面"}_${d}.pdf`);status("已匯出 PDF")}
  catch(e){status("");await ask("匯出失敗："+(e&&e.message||e))}
  exporting=false;
 };
