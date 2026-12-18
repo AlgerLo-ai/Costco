@@ -44,7 +44,7 @@ GitHub Pages 版在即時資料連上後，頁首下方會出現輸入欄：起�
 **還原舊版**：加入輸入欄前的版本保留在 `/v1/`（`docs/v1/index.html`、`web/template.v1.html`）。要還原：`cp web/template.v1.html web/template.html && python3 scripts/build_data.py`，或 `git revert` 此次 commit。
 
 **藥局排面備份與 iOS 15 版**
-- 備份（2026-12-18，匯出 PDF／JPG／Excel 三選一的版本）：網址 `/v2/index2.html`（`docs/v2/index2.html`，資料一樣即時讀試算表），原始碼 `web/layout.v2.html`，git 標籤 `layout-2026-12-18`。要還原：`cp web/layout.v2.html web/layout.html && python3 scripts/build_data.py`。
+- 備份（2026-12-18，匯出 PDF／JPG／Excel 三選一的版本）：網址 `/v2/index2.html`（`docs/v2/index2.html`，資料一樣即時讀試算表），原始碼 `web/layout.v2.html`。要還原：`cp web/layout.v2.html web/layout.html && python3 scripts/build_data.py`。
 - iOS 15 版：網址 `/index2-ios15.html`。iOS 15.0–15.3 的 Safari 沒有對話方塊（`<dialog>`），格子點不開、匯出選單出不來；這一版加上 Google 的 dialog-polyfill（`docs/dialog-polyfill.js`，BSD 授權，見 `docs/dialog-polyfill.LICENSE`）。它跟主版本同一份 `web/layout.html` 由 `scripts/build_data.py` 一起產生，所以功能永遠一樣、不會落後。其餘程式（語法、CSS、分享 PDF）都已確認 iOS 15 支援。
 
 ## 藥局排面（index2）
