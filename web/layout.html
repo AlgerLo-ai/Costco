@@ -820,7 +820,13 @@ $("ex").onclick=async()=>{
  if(fenceEdit)setFenceEdit(false);
  const W=isW(),d=W?work.date:today();
  status("匯出中…");
- try{download(await makePdf(),`藥局${W?wName():"排面"}_${d}.pdf`);status("已匯出 PDF")}
+ try{const blob=await makePdf(),name=`藥局${W?wName():"排面"}_${d}.pdf`,file=new File([blob],name,{type:"application/pdf"});
+  // iPhone: the share sheet sends the PDF file itself (to Chat, LINE, 檔案…), not a link. It needs a tap, so ask first.
+  if(navigator.canShare&&navigator.canShare({files:[file]})){status("");
+   if(await ask("PDF 已完成",esc(name)+"<br>按「分享」可以直接把檔案傳到 Chat、LINE，或存到「檔案」","分享",{no:"下載"})){
+    try{await navigator.share({files:[file]});status("已分享 PDF")}catch(e){if(e&&e.name==="AbortError")status("");else{download(blob,name);status("已匯出 PDF")}}}
+   else{download(blob,name);status("已匯出 PDF")}}
+  else{download(blob,name);status("已匯出 PDF")}}
  catch(e){status("");await ask("匯出失敗："+(e&&e.message||e))}
  exporting=false;
 };
@@ -834,7 +840,7 @@ function ask(msg,preview,okText,opt){
   $("dm").textContent=msg;$("dp").innerHTML=preview||"";$("dp").hidden=!preview;
   f.innerHTML=fields.map(x=>`<input id="f_${x.id}" type="${x.type||"text"}" placeholder="${esc(x.ph)}" aria-label="${esc(x.ph)}" value="${esc(x.v||"")}" autocomplete="off"${x.num?' inputmode="numeric"':""}>`).join("");
   f.hidden=!fields.length;w.hidden=!usePw;w.value=usePw?opt.pw:"";
-  $("dy").textContent=okText||"確定";$("dn").hidden=!okText;
+  $("dy").textContent=okText||"確定";$("dn").textContent=opt.no||"取消";$("dn").hidden=!okText;
   const out=()=>usePw||fields.length?{pw:w.value.trim(),f:Object.fromEntries(fields.map(x=>[x.id,$("f_"+x.id).value.trim()]))}:true;
   const close=v=>{$("dy").onclick=$("dn").onclick=dlg.onkeydown=dlg.oncancel=null;dlg.close();res(v)};
   $("dy").onclick=()=>close(out());$("dn").onclick=()=>close(false);
