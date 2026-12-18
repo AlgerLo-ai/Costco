@@ -77,9 +77,10 @@ tr.ed{cursor:pointer}tr.nt.add td{color:#8a94a3;font-size:13px;padding-top:3px;p
 dialog .bt{display:flex;gap:8px;justify-content:flex-end}
 dialog button.no{background:#e9edf2;color:var(--ink)}
 #st{margin:10px 0 0;font-size:13px;color:var(--mute)}
-.qw{position:relative;display:flex;flex:1 1 200px;max-width:360px}.qw input{flex:1 1 auto;max-width:none;padding-right:66px}
-#ex{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:32px;padding:0 12px;border:0;border-radius:4px;background:var(--soft);color:var(--blue);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
-#ex:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+.qw{position:relative;display:flex;flex:1 1 200px;max-width:360px}.qw input{flex:1 1 auto;max-width:none;padding-right:138px}
+#ex,#td0{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:32px;padding:0 12px;border:0;border-radius:4px;background:var(--soft);color:var(--blue);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#td0{right:70px}#td0.on{background:var(--blue);color:#fff}
+#ex:focus-visible,#td0:focus-visible{outline:3px solid var(--red);outline-offset:1px}
 dialog .bt .ch{background:var(--blue);min-width:64px}
 /* 匯出: the list drawn off screen at the computer layout, whatever the screen */
 #exp{position:absolute;left:-20000px;top:0;background:#fff;color:var(--ink)}
@@ -99,7 +100,7 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
    <select id="fy" aria-label="年度"></select>
    <select id="pick" aria-label="期間"></select>
   </div>
-  <div class="qw"><input id="q" type="search" placeholder="搜尋 ITEM 或品名" aria-label="搜尋 ITEM 或品名" autocomplete="off"><button type="button" id="ex">匯出</button></div>
+  <div class="qw"><input id="q" type="search" placeholder="搜尋 ITEM 或品名" aria-label="搜尋 ITEM 或品名" autocomplete="off"><button type="button" id="td0">今天起</button><button type="button" id="ex">匯出</button></div>
  </div>
 </header>
 <main>
@@ -267,19 +268,18 @@ function goodDate(t,fy){
  const r=parseDates(t.trim(),fy);return r&&r[1]>=r[0]&&r[1]-r[0]<=120*864e5?r:null;
 }
 const shortDate=t=>String(t||"").replace(/(\d{4})\/0?(\d{1,2})\/0?(\d{1,2})/g,"$2/$3").replace(/\s+/g,"");
-function render(){
- const q=norm($("q").value);if(q)return search(q);
- const fy=+$("fy").value,d=data[fy];const o=options(fy).find(x=>x.v===$("pick").value);
- if(!d||!o){$("tb").innerHTML=`<tr><td colspan="6" class="empty">沒有資料</td></tr>`;return}
- const sel=o.r;
+// One selection of one FY as rows: the 付費 rows, the notes, then the specials (what a period shows).
+function sectionHtml(fy,sel,addRow,seen){
+ const fresh=x=>!seen||!seen.has(x)&&seen.add(x);
+ const d=data[fy];
  const ps=new Set();for(let p=1;p<=13;p++)if(hit(pOf(fy,p),sel))ps.add(p);
  const heads=d.heads.filter(h=>hit(h.range,sel)&&h.paid!==undefined);
  // Editors also see a 付費 row for halves the sheet has no header for yet, so it can be filled in.
  if(liveOk)for(const p of ps)for(const [wa,wb] of [[1,2],[3,4]]){const label=`P${p}W${wa}W${wb}`,range=pwRange(fy,p,wa,wb);
   if(hit(range,sel)&&!heads.some(h=>h.label===label))heads.push({label,p,range,paid:""})}
  heads.sort((x,y)=>x.range[0]-y.range[0]);
- const notes=d.notes.filter(n=>n.range?hit(n.range,sel):(n.p&&ps.has(n.p)));
- const rows=d.promos.filter(x=>x.range?hit(x.range,sel):(x.p&&ps.has(x.p)))
+ const notes=d.notes.filter(n=>(n.range?hit(n.range,sel):(n.p&&ps.has(n.p)))&&fresh(n));
+ const rows=d.promos.filter(x=>(x.range?hit(x.range,sel):(x.p&&ps.has(x.p)))&&fresh(x))
   .sort(promoOrder);
  let h="";
  for(const x of heads)h+=`<tr class="pw${liveOk?" ed":""}" data-paid="${esc(x.label)}"><td colspan="6">${esc(x.label)}　<span class="${/W[34]/.test(x.label)?"w34":"w12"}">付費 ${esc(x.paid||"無")}</span></td></tr>`;
@@ -291,10 +291,29 @@ function render(){
    ?`<tr ${at}><td class="d"${n.color?` style="color:${n.color}"`:""}>${esc(da.join("\n"))}</td><td colspan="5">${esc(tb.join("\n"))}</td></tr>`
    :`<tr ${at}><td colspan="6">${esc(n.text)}</td></tr>`;
  }
- if(liveOk)h+=`<tr class="nt ed add" data-newnote="1"><td colspan="6">＋ 新增備註（Fence / Roadshow / Quad）</td></tr>`;
+ if(addRow&&liveOk)h+=`<tr class="nt ed add" data-newnote="1"><td colspan="6">＋ 新增備註（Fence / Roadshow / Quad）</td></tr>`;
  h+=rows.map(rowHtml).join("");
- if(!rows.length)h+=`<tr><td colspan="6" class="empty">這段期間沒有特價</td></tr>`;
-  $("tb").innerHTML=h;fitNames();
+ return {h,n:rows.length+notes.length};
+}
+// 今天起: every period from today on, one after the other (P5, P6 …, into the next FY), each as the period itself shows it,
+// without what has already ended.
+let fromToday=false;
+function renderFromToday(){
+ let h="";const seen=new Set();   // a special that runs into the next period is listed once, where it starts
+ for(const fy of fys().slice().reverse()){if(!data[fy])continue;
+  for(let p=1;p<=13;p++){const r=pOf(fy,p);if(r[1]<today)continue;
+   const sec=sectionHtml(fy,[r[0]<today?today:r[0],r[1]],false,seen);if(sec.n)h+=sec.h}}
+ $("tb").innerHTML=h||`<tr><td colspan="6" class="empty">今天起沒有特價</td></tr>`;fitNames();
+}
+function render(){
+ $("td0").classList.toggle("on",fromToday);
+ if(fromToday)return renderFromToday();
+ const q=norm($("q").value);if(q)return search(q);
+ const fy=+$("fy").value,d=data[fy];const o=options(fy).find(x=>x.v===$("pick").value);
+ if(!d||!o){$("tb").innerHTML=`<tr><td colspan="6" class="empty">沒有資料</td></tr>`;return}
+ const sec=sectionHtml(fy,o.r,true);let h=sec.h;
+ if(!/<tr><td class="d"/.test(h))h+=`<tr><td colspan="6" class="empty">這段期間沒有特價</td></tr>`;
+ $("tb").innerHTML=h;fitNames();
 }
 // 手機版：品名不換行；放不下的那格自己縮小字（最小 9px）。電腦版不動。
 const phone=matchMedia("(max-width:600px)");
@@ -311,6 +330,7 @@ function fitNames(){
 // ---------- 匯出: what the table shows now, as PDF / JPG (A4 portrait, 300 dpi) or Excel (same colours) ----------
 const loadJs=(src,ok)=>ok()?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("無法載入匯出元件"));document.head.appendChild(s)});
 function expTitle(){
+ if(fromToday)return `今天起 ${today.getMonth()+1}/${today.getDate()}`;
  const q=$("q").value.trim();if(q)return `搜尋「${q}」`;
  const o=$("pick").selectedOptions[0];return `FY${$("fy").value} ${(o?o.textContent:"").replace(/\s+/g," ").trim()}`;
 }
@@ -419,7 +439,7 @@ let exporting=false;
 const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
 $("ex").onclick=async()=>{
  if(exporting)return;exporting=true;
- const name=`藥局專用_${expTitle().replace(/[\\/:*?"<>|]/g," ").replace(/\s+/g," ").trim()}`;
+ const name=`藥局專用_${expTitle().replace(/\//g,"-").replace(/[\\/:*?"<>|]/g," ").replace(/\s+/g," ").trim()}`;
  const old=$("ex").textContent;$("ex").textContent="…";let E=null;
  try{E=expTable();
   // Every format is made before the dialog, so a tap on it can open the share sheet at once (it needs a fresh tap).
@@ -437,9 +457,10 @@ $("ex").onclick=async()=>{
 let fitT;addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeout(fitNames,150)});
 function status(t){$("st").textContent=t}
 
-$("fy").addEventListener("change",()=>{fillPick();render()});
-$("pick").addEventListener("change",()=>{$("q").value="";render()});
-$("q").addEventListener("input",render);
+$("fy").addEventListener("change",()=>{fromToday=false;fillPick();render()});
+$("pick").addEventListener("change",()=>{fromToday=false;$("q").value="";render()});
+$("q").addEventListener("input",()=>{fromToday=false;render()});
+$("td0").addEventListener("click",()=>{fromToday=!fromToday;if(fromToday)$("q").value="";render()});
 
 rebuild();fillFy();fillPick();render();
 status(snap.exportedAt?`資料：試算表備份 ${snap.exportedAt}`:"");
