@@ -329,6 +329,8 @@ function fitText(ds,big){
  const over=t=>t.d.scrollHeight>t.d.clientHeight+1||t.d.scrollWidth>t.d.clientWidth+1;
  let todo=ds.map(d=>({d,f:1,ps:[...d.querySelectorAll(".p")]})).filter(t=>t.ps.length);
  todo.forEach(t=>t.base=t.ps.map(p=>parseFloat(getComputedStyle(p).fontSize)||11.5));
+ // 匯出: 品名 at most as big as lets 3 Chinese characters stand on one line (顧可飛／葉黃素, not 顧可／飛葉／黃素)
+ if(big)todo.forEach(t=>{const c=(t.d.clientWidth-8)/3.04;t.base=t.base.map(v=>Math.max(PMIN,Math.min(v,c)));t.ps.forEach((p,i)=>{const bb=p.querySelector("b");if(bb)bb.style.fontSize=getComputedStyle(bb).fontSize;p.style.fontSize=t.base[i]+"px"})});
  // 匯出: an item number too wide for its bay gets smaller on its own, so the 品名 keep their size
  if(big){todo.forEach(t=>{const w=t.d.clientWidth-8;t.bs=t.ps.map(p=>p.querySelector("b"))});
   const ws=todo.map(t=>t.bs.map(b=>b?[b.scrollWidth,parseFloat(getComputedStyle(b).fontSize)]:null));
