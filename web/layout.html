@@ -947,7 +947,7 @@ $("ex").onclick=async()=>{
   // Every format is made before the dialog, so a tap on it can open the share sheet at once (it needs a fresh tap).
   const out={pdf:[pdfOf(shot),".pdf","application/pdf"],jpg:[await jpgOf(shot),".jpg","image/jpeg"],xlsx:[xlsxOf(W),".xlsx","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]};
   status("");
-  const k=await ask("匯出格式",esc(base)+"<br>"+(IOS?"選一種格式，會開啟分享選單：選 Chat、LINE 就是直接傳檔案，或選「儲存到檔案」":"選一種格式"),null,{choices:[["PDF","pdf"],["JPG","jpg"],["Excel","xlsx"]]});
+  const k=await ask("匯出格式",esc(`${W?wName():"排面"}_${d}`),null,{choices:[["PDF","pdf"],["JPG","jpg"],["Excel","xlsx"]]});
   if(k){const [blob,ext,type]=out[k],name=base+ext,file=new File([blob],name,{type}),label=ext.slice(1).toUpperCase().replace("XLSX","Excel");
    // iPhone/iPad: a download opens the file as a page of its own, which then sits in the history as the "next page"
    // (swiping from the right edge brings it back), so there the share sheet is used: it also has 儲存到檔案.
