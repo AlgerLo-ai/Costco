@@ -37,10 +37,11 @@ th:first-child,td:first-child{padding-left:8px}th:last-child,td:last-child{paddi
 td.d{font-weight:500}td.i{color:#444}
 .off{color:var(--red);font-weight:500}
 td.s{color:var(--red);font-weight:700}
-tr.pw td{background:var(--soft);font-weight:700;color:var(--blue);font-size:16px}
+tr.pw td{background:var(--soft);font-weight:700;color:var(--blue)}
 tr.pw td span{color:var(--ink);font-weight:500}
 tr.pw td span.w12{color:#006600}tr.pw td span.w34{color:#b94003}
-tr.nt td{color:var(--mute);font-size:15px;white-space:pre-line}
+tr.nt td{color:var(--mute);white-space:pre-line}
+.fit{width:0;min-width:100%;white-space:pre;overflow:hidden}
 tr.nt td.d{font-size:inherit;white-space:pre}
 .empty{padding:20px 8px;color:var(--mute)}
 #add{display:none;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:0 0 10px;padding:6px 8px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:4px}
@@ -77,7 +78,19 @@ tr.ed{cursor:pointer}tr.nt.add td{color:#8a94a3;font-size:13px;padding-top:3px;p
 dialog .bt{display:flex;gap:8px;justify-content:flex-end}
 dialog button.no{background:#e9edf2;color:var(--ink)}
 #st{margin:10px 0 0;font-size:13px;color:var(--mute)}
-@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}table{font-size:12.5px}td,th{padding:5px .22em}td.nm{white-space:nowrap}td.d{letter-spacing:-.02em}th{width:1%}th:nth-child(3){width:auto}tr.pw td{font-size:14px}tr.nt td{font-size:min(14px,3.05vw)}}
+.qw{position:relative;display:flex;flex:1 1 200px;max-width:360px}.qw input{flex:1 1 auto;max-width:none;padding-right:138px}
+#ex,#td0{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:32px;padding:0 12px;border:0;border-radius:4px;background:var(--soft);color:var(--blue);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#td0{right:70px}#td0.on{background:var(--blue);color:#fff}
+#ex:focus-visible,#td0:focus-visible{outline:3px solid var(--red);outline-offset:1px}
+dialog .bt .ch{background:var(--blue);min-width:64px}
+/* 匯出: the list drawn off screen at the computer layout, whatever the screen */
+#exp{position:absolute;left:-20000px;top:0;background:#fff;color:var(--ink)}
+#exp .pg{background:#fff;padding:0}
+#exp h2{margin:0 0 6px;font-size:16px;line-height:1.3;color:var(--blue);font-weight:700}
+#exp table{font-size:13px;width:auto;max-width:none}
+#exp td,#exp th{padding:5px .25em;width:auto}#exp th:first-child,#exp td:first-child{padding-left:5px}#exp th:last-child,#exp td:last-child{padding-right:5px}
+#exp td.nm{white-space:nowrap}#exp td.d{letter-spacing:-.02em}
+@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}.qw{max-width:none;flex-basis:100%}table{font-size:12.5px}td,th{padding:5px .22em}td.nm{white-space:nowrap}td.d{letter-spacing:-.02em}th{width:1%}th:nth-child(3){width:auto}}
 </style>
 </head>
 <body>
@@ -88,7 +101,7 @@ dialog button.no{background:#e9edf2;color:var(--ink)}
    <select id="fy" aria-label="年度"></select>
    <select id="pick" aria-label="期間"></select>
   </div>
-  <input id="q" type="search" placeholder="搜尋 ITEM 或品名" aria-label="搜尋 ITEM 或品名" autocomplete="off">
+  <div class="qw"><input id="q" type="search" placeholder="搜尋 ITEM 或品名" aria-label="搜尋 ITEM 或品名" autocomplete="off"><button type="button" id="td0">今天起</button><button type="button" id="ex">匯出</button></div>
  </div>
 </header>
 <main>
@@ -256,38 +269,62 @@ function goodDate(t,fy){
  const r=parseDates(t.trim(),fy);return r&&r[1]>=r[0]&&r[1]-r[0]<=120*864e5?r:null;
 }
 const shortDate=t=>String(t||"").replace(/(\d{4})\/0?(\d{1,2})\/0?(\d{1,2})/g,"$2/$3").replace(/\s+/g,"");
-function render(){
- const q=norm($("q").value);if(q)return search(q);
- const fy=+$("fy").value,d=data[fy];const o=options(fy).find(x=>x.v===$("pick").value);
- if(!d||!o){$("tb").innerHTML=`<tr><td colspan="6" class="empty">沒有資料</td></tr>`;return}
- const sel=o.r;
+// One selection of one FY as rows: the 付費 rows, the notes, then the specials (what a period shows).
+function sectionHtml(fy,sel,addRow,seen){
+ const fresh=x=>!seen||!seen.has(x)&&seen.add(x);
+ const d=data[fy];
  const ps=new Set();for(let p=1;p<=13;p++)if(hit(pOf(fy,p),sel))ps.add(p);
  const heads=d.heads.filter(h=>hit(h.range,sel)&&h.paid!==undefined);
  // Editors also see a 付費 row for halves the sheet has no header for yet, so it can be filled in.
  if(liveOk)for(const p of ps)for(const [wa,wb] of [[1,2],[3,4]]){const label=`P${p}W${wa}W${wb}`,range=pwRange(fy,p,wa,wb);
   if(hit(range,sel)&&!heads.some(h=>h.label===label))heads.push({label,p,range,paid:""})}
  heads.sort((x,y)=>x.range[0]-y.range[0]);
- const notes=d.notes.filter(n=>n.range?hit(n.range,sel):(n.p&&ps.has(n.p)));
- const rows=d.promos.filter(x=>x.range?hit(x.range,sel):(x.p&&ps.has(x.p)))
+ const notes=d.notes.filter(n=>(n.range?hit(n.range,sel):(n.p&&ps.has(n.p)))&&fresh(n));
+ const rows=d.promos.filter(x=>(x.range?hit(x.range,sel):(x.p&&ps.has(x.p)))&&fresh(x))
   .sort(promoOrder);
  let h="";
- for(const x of heads)h+=`<tr class="pw${liveOk?" ed":""}" data-paid="${esc(x.label)}"><td colspan="6">${esc(x.label)}　<span class="${/W[34]/.test(x.label)?"w34":"w12"}">付費 ${esc(x.paid||"無")}</span></td></tr>`;
+ for(const x of heads)h+=`<tr class="pw${liveOk?" ed":""}" data-paid="${esc(x.label)}"><td colspan="6"><div class="fit">${esc(x.label)}　<span class="${/W[34]/.test(x.label)?"w34":"w12"}">付費 ${esc(x.paid||"無")}</span></div></td></tr>`;
  // A note keeps the sheet's columns: text in the date column stays under 日期, text from the item column starts under ITEM.
  // A note written in one cell that starts with a date (Roadshow) is split the same way; a long date breaks after "-".
  for(const n of notes){
   const {da,tb}=noteCols(n),at=`class="nt${liveOk?" ed":""}" data-note="${d.notes.indexOf(n)}"`;
   h+=tb.some(Boolean)
-   ?`<tr ${at}><td class="d"${n.color?` style="color:${n.color}"`:""}>${esc(da.join("\n"))}</td><td colspan="5">${esc(tb.join("\n"))}</td></tr>`
-   :`<tr ${at}><td colspan="6">${esc(n.text)}</td></tr>`;
+   ?`<tr ${at}><td class="d"${n.color?` style="color:${n.color}"`:""}>${esc(da.join("\n"))}</td><td colspan="5"><div class="fit">${esc(tb.join("\n"))}</div></td></tr>`
+   :`<tr ${at}><td colspan="6"><div class="fit">${esc(n.text)}</div></td></tr>`;
  }
- if(liveOk)h+=`<tr class="nt ed add" data-newnote="1"><td colspan="6">＋ 新增備註（Fence / Roadshow / Quad）</td></tr>`;
+ if(addRow&&liveOk)h+=`<tr class="nt ed add" data-newnote="1"><td colspan="6">＋ 新增備註（Fence / Roadshow / Quad）</td></tr>`;
  h+=rows.map(rowHtml).join("");
- if(!rows.length)h+=`<tr><td colspan="6" class="empty">這段期間沒有特價</td></tr>`;
-  $("tb").innerHTML=h;fitNames();
+ return {h,n:rows.length+notes.length};
+}
+// 今天起: every period from today on, one after the other (P5, P6 …, into the next FY), each as the period itself shows it,
+// without what has already ended.
+let fromToday=false;
+function renderFromToday(){
+ let h="";const seen=new Set();   // a special that runs into the next period is listed once, where it starts
+ for(const fy of fys().slice().reverse()){if(!data[fy])continue;
+  for(let p=1;p<=13;p++){const r=pOf(fy,p);if(r[1]<today)continue;
+   const sec=sectionHtml(fy,[r[0]<today?today:r[0],r[1]],false,seen);if(sec.n)h+=sec.h}}
+ $("tb").innerHTML=h||`<tr><td colspan="6" class="empty">今天起沒有特價</td></tr>`;fitNames();
+}
+function render(){
+ $("td0").classList.toggle("on",fromToday);
+ if(fromToday)return renderFromToday();
+ const q=norm($("q").value);if(q)return search(q);
+ const fy=+$("fy").value,d=data[fy];const o=options(fy).find(x=>x.v===$("pick").value);
+ if(!d||!o){$("tb").innerHTML=`<tr><td colspan="6" class="empty">沒有資料</td></tr>`;return}
+ const sec=sectionHtml(fy,o.r,true);let h=sec.h;
+ if(!/<tr><td class="d"/.test(h))h+=`<tr><td colspan="6" class="empty">這段期間沒有特價</td></tr>`;
+ $("tb").innerHTML=h;fitNames();
 }
 // 手機版：品名不換行；放不下的那格自己縮小字（最小 9px）。電腦版不動。
 const phone=matchMedia("(max-width:600px)");
-function fitNames(){
+// 付費 rows and notes: one line each (a two-line note stays two lines); a line wider than the table gets smaller.
+function fitRows(root){
+ for(const d of root.querySelectorAll(".fit")){d.style.fontSize="";
+  if(d.scrollWidth>d.clientWidth+.5){const fs=parseFloat(getComputedStyle(d).fontSize);d.style.fontSize=Math.max(7,Math.floor(fs*d.clientWidth/d.scrollWidth*10)/10)+"px"}}
+}
+function fitNames(){fitNamesOnly();fitRows($("tb"))}
+function fitNamesOnly(){
  const cells=[...$("tb").querySelectorAll("td.nm")];cells.forEach(td=>td.style.fontSize="");
  if(!phone.matches||!cells.length)return;
  const tbl=$("tb").closest("table"),W=tbl.parentElement.clientWidth;if(tbl.offsetWidth<=W)return;
@@ -296,12 +333,142 @@ function fitNames(){
   r.selectNodeContents(td);const w=r.getBoundingClientRect().width,room=avail-pad;
   if(w>room)td.style.fontSize=Math.max(9,Math.floor(parseFloat(cs.fontSize)*room/w*10)/10)+"px"}
 }
+
+// ---------- 匯出: what the table shows now, as PDF / JPG (A4 portrait, 300 dpi) or Excel (same colours) ----------
+const loadJs=(src,ok)=>ok()?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=()=>rej(new Error("無法載入匯出元件"));document.head.appendChild(s)});
+function expTitle(){
+ if(fromToday)return `今天起 ${today.getMonth()+1}/${today.getDate()}`;
+ const q=$("q").value.trim();if(q)return `搜尋「${q}」`;
+ const o=$("pick").selectedOptions[0];return `FY${$("fy").value} ${(o?o.textContent:"").replace(/\s+/g," ").trim()}`;
+}
+// The rows as shown, without the editing bits, in a copy at the computer layout.
+function expTable(){
+ const ex=document.createElement("div");ex.id="exp";document.body.appendChild(ex);
+ const t=document.createElement("table");t.innerHTML=$("tb").closest("table").querySelector("thead").outerHTML+"<tbody></tbody>";
+ const b=t.tBodies[0];
+ for(const tr of $("tb").rows){if(tr.classList.contains("add"))continue;const c=tr.cloneNode(true);c.classList.remove("ed");
+  c.querySelectorAll("td").forEach(td=>{td.style.fontSize="";td.removeAttribute("data-fy");td.removeAttribute("data-pi")});b.appendChild(c)}
+ const pg=document.createElement("div");pg.className="pg";pg.innerHTML=`<h2>${esc(expTitle())}</h2>`;pg.appendChild(t);ex.appendChild(pg);
+ const W=EXW,cells=[...t.querySelectorAll("td.nm")],r=document.createRange();
+ t.style.minWidth=W+"px";
+ if(t.offsetWidth>W&&cells.length){const avail=cells[0].clientWidth-(t.offsetWidth-W);
+  for(const td of cells){const cs=getComputedStyle(td),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
+   r.selectNodeContents(td);const w=r.getBoundingClientRect().width;
+   if(w>avail-pad)td.style.fontSize=Math.max(7,Math.floor(parseFloat(cs.fontSize)*(avail-pad)/w*10)/10)+"px"}}
+ const cw=[...t.tHead.rows[0].cells].map(th=>th.getBoundingClientRect().width);
+ t.style.tableLayout="fixed";t.style.width=W+"px";
+ t.insertAdjacentHTML("afterbegin","<colgroup>"+cw.map(w=>`<col style="width:${w}px">`).join("")+"</colgroup>");
+ fitRows(t);
+ return {ex,pg,t,W};
+}
+// 10.5 cm wide (half an A4), 0.5 cm margins, as long as the list: one page. 300 dpi → 1240 px wide, 59 px margins.
+const EXW=420,MM=300/25.4;
+async function expShot(E){
+ await loadJs("html2canvas.min.js",()=>window.html2canvas);
+ if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+ const {pg}=E,W=EXW;pg.style.width=W+"px";const H=pg.offsetHeight;
+ let k=(105-10)*MM/W;if(H*k>14000)k=14000/H;   // a very long list: keep under the phone's picture size limit
+ return html2canvas(pg,{scale:k,backgroundColor:"#ffffff",width:W,height:H,windowWidth:1000,logging:false,scrollX:0,scrollY:0});
+}
+// the page: content 95 mm wide, 5 mm all round
+const pageOf=shot=>{const w=Math.round(105*MM),m=Math.round(5*MM),cw=w-2*m,ch=Math.round(shot.height*cw/shot.width),c=document.createElement("canvas");
+ c.width=w;c.height=ch+2*m;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(shot,m,m,cw,ch);return c};
+// JPEG with 300 dpi written in its JFIF header
+async function jpgOf(shot){
+ const b=await new Promise(r=>pageOf(shot).toBlob(r,"image/jpeg",.92)),u=new Uint8Array(await b.arrayBuffer());
+ if(u[2]===0xFF&&u[3]===0xE0&&String.fromCharCode(...u.slice(6,10))==="JFIF"){u[13]=1;u[14]=1;u[15]=44;u[16]=1;u[17]=44}
+ return new Blob([u],{type:"image/jpeg"});
+}
+async function pdfOf(shot){
+ await loadJs("jspdf.umd.min.js",()=>window.jspdf);
+ const h=shot.height*95/shot.width,pdf=new window.jspdf.jsPDF({orientation:"portrait",unit:"mm",format:[105,h+10],compress:true});
+ pdf.addImage(shot.toDataURL("image/jpeg",.92),"JPEG",5,5,95,h);
+ return pdf.output("blob");
+}
+// Excel: the same rows, read from the copy's own colours (blue header, 付費 rows, notes, red discounts and prices).
+function xlsxOf(E){
+ const X=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"");
+ const col=i=>String.fromCharCode(65+i);
+ const hex=c=>{const m=String(c).match(/[\d.]+/g);if(!m)return null;const a=m.length>3?+m[3]:1;if(a<.05)return null;
+  return m.slice(0,3).map(v=>Math.round(255-(255-v)*a).toString(16).padStart(2,"0")).join("").toUpperCase()};
+ const fonts=[],fontIx={},fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],fillIx={},xfs=[],xfIx={};
+ const fontOf=(c,b,sz)=>{const k=[c,b,sz].join();return fontIx[k]??(fontIx[k]=fonts.push(`<font>${b?"<b/>":""}<sz val="${sz}"/><color rgb="FF${c}"/><name val="微軟正黑體"/><family val="2"/></font>`)-1)};
+ const fillOf=c=>c?fillIx[c]??(fillIx[c]=fills.push(`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`)-1):0;
+ const borders=['<border><left/><right/><top/><bottom/><diagonal/></border>','<border><left/><right/><top/><bottom style="thin"><color rgb="FFE1E5EA"/></bottom><diagonal/></border>'];
+ const xf=(font,fill,h,wrap)=>{const k=[font,fill,h,wrap].join();return xfIx[k]??(xfIx[k]=xfs.push(`<xf numFmtId="0" fontId="${font}" fillId="${fillOf(fill)}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="top"${wrap?' wrapText="1"':""}/></xf>`)-1)};
+ fontOf("222222",false,11);xf(0,null,"left",false);
+ const sty=el=>{const cs=getComputedStyle(el);return{c:hex(cs.color)||"222222",b:+cs.fontWeight>=600,sz:Math.round(parseFloat(cs.fontSize)*.75*2)/2}};
+ const runsOf=td=>{const out=[],base=sty(td);
+  const walk=n=>{for(const k of n.childNodes){if(k.nodeType===3){if(k.textContent)out.push({...sty(k.parentElement),t:k.textContent})}else if(k.nodeType===1)walk(k)}};
+  walk(td);const m=[];for(const r of out){const l=m[m.length-1];if(l&&l.c===r.c&&l.b===r.b&&l.sz===r.sz)l.t+=r.t;else m.push({...r})}
+  if(getComputedStyle(td).whiteSpace!=="pre-line"&&getComputedStyle(td).whiteSpace!=="pre")m.forEach(r=>r.t=r.t.replace(/\s*\n\s*/g," "));
+  return {base,runs:m}};
+ const rich=rs=>rs.map(r=>`<r><rPr>${r.b?"<b/>":""}<sz val="${r.sz}"/><color rgb="FF${r.c}"/><rFont val="微軟正黑體"/><family val="2"/></rPr><t xml:space="preserve">${X(r.t)}</t></r>`).join("");
+ const allRows=[E.t.tHead.rows[0],...E.t.tBodies[0].rows],merges=[];let sd="";
+ allRows.forEach((tr,ri)=>{let c=0,row="",lines=1;
+  for(const td of tr.cells){const span=td.colSpan||1,{base,runs}=runsOf(td),text=runs.map(r=>r.t).join(""),fill=hex(getComputedStyle(td).backgroundColor);
+   const h=td.classList.contains("n")?"right":"left",wrap=/\n/.test(text),s=xf(fontOf(base.c,base.b,base.sz),fill,h,wrap),ref=col(c)+(ri+1);
+   lines=Math.max(lines,text.split("\n").length);
+   if(!text.trim())row+=`<c r="${ref}" s="${s}"/>`;
+   else if(/^\d{1,15}$/.test(text.trim())&&runs.length===1)row+=`<c r="${ref}" s="${s}"><v>${text.trim()}</v></c>`;
+   else row+=`<c r="${ref}" s="${s}" t="inlineStr"><is>${runs.length>1?rich(runs):`<t xml:space="preserve">${X(text)}</t>`}</is></c>`;
+   for(let q=1;q<span;q++)row+=`<c r="${col(c+q)}${ri+1}" s="${s}"/>`;
+   if(span>1)merges.push(`${col(c)}${ri+1}:${col(c+span-1)}${ri+1}`);c+=span}
+  sd+=`<row r="${ri+1}"${lines>1?` ht="${lines*17}" customHeight="1"`:""}>${row}</row>`});
+ const widths=[10.5,7.5,19,4.5,5.5,5.5],m=Math.round(.5/2.54*1000)/1000,mr=Math.round(11/2.54*1000)/1000,sn=X(expTitle().replace(/[\[\]:*?\/\\]/g," ").slice(0,31));
+ const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="20" customHeight="1"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${sd}</sheetData>${merges.length?`<mergeCells count="${merges.length}">${merges.map(x=>`<mergeCell ref="${x}"/>`).join("")}</mergeCells>`:""}<pageMargins left="${m}" right="${mr}" top="${m}" bottom="${m}" header="0" footer="0"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${fonts.length}">${fonts.join("")}</fonts><fills count="${fills.length}">${fills.join("")}</fills><borders count="${borders.length}">${borders.join("")}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join("")}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+ const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+ const files={
+  "[Content_Types].xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+  "_rels/.rels":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+  "xl/workbook.xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${R}"><sheets><sheet name="${sn}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${sn.replace(/'/g,"''")}'!$1:$1</definedName></definedNames></workbook>`,
+  "xl/_rels/workbook.xml.rels":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${R}/styles" Target="styles.xml"/></Relationships>`,
+  "xl/styles.xml":styles,"xl/worksheets/sheet1.xml":sheet};
+ return new Blob([zipStore(files)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function zipStore(files){
+ const T=zipStore.t||(zipStore.t=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0}));
+ const crc=b=>{let c=~0;for(let i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(~c)>>>0};
+ const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ const h=(n,v)=>{const a=new Uint8Array(n);const d=new DataView(a.buffer);v(d);return a};
+ for(const [name,text] of Object.entries(files)){
+  const nb=enc.encode(name),db=enc.encode(text),c=crc(db);
+  const lh=h(30,d=>{d.setUint32(0,0x04034b50,true);d.setUint16(4,20,true);d.setUint16(6,0x0800,true);d.setUint32(14,c,true);d.setUint32(18,db.length,true);d.setUint32(22,db.length,true);d.setUint16(26,nb.length,true)});
+  parts.push(lh,nb,db);
+  cen.push(h(46,d=>{d.setUint32(0,0x02014b50,true);d.setUint16(4,20,true);d.setUint16(6,20,true);d.setUint16(8,0x0800,true);d.setUint32(16,c,true);d.setUint32(20,db.length,true);d.setUint32(24,db.length,true);d.setUint16(28,nb.length,true);d.setUint32(42,off,true)}),nb);
+  off+=30+nb.length+db.length}
+ const cl=cen.reduce((a,b)=>a+b.length,0),n=Object.keys(files).length;
+ const end=h(22,d=>{d.setUint32(0,0x06054b50,true);d.setUint16(8,n,true);d.setUint16(10,n,true);d.setUint32(12,cl,true);d.setUint32(16,off,true)});
+ return new Blob([...parts,...cen,end]);
+}
+function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+let exporting=false;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+$("ex").onclick=async()=>{
+ if(exporting)return;exporting=true;
+ const name=`藥局專用_${expTitle().replace(/\//g,"-").replace(/[\\/:*?"<>|]/g," ").replace(/\s+/g," ").trim()}`;
+ const old=$("ex").textContent;$("ex").textContent="…";let E=null;
+ try{E=expTable();
+  // Every format is made before the dialog, so a tap on it can open the share sheet at once (it needs a fresh tap).
+  const xlsx=xlsxOf(E),shot=await expShot(E),pdf=await pdfOf(shot),jpg=await jpgOf(shot);
+  $("ex").textContent=old;
+  const k=await ask("匯出格式",esc(name),null,{choices:[["PDF","pdf"],["JPG","jpg"],["Excel","xlsx"]]});
+  if(k){const files=[[{pdf,jpg,xlsx}[k],"."+k]];
+   const fl=files.map(([b,ext])=>new File([b],name+ext,{type:b.type||"application/octet-stream"}));
+   // iPhone/iPad: the share sheet (it has 儲存到檔案); a download there opens the file as a page of its own.
+   if(IOS&&navigator.canShare&&navigator.canShare({files:fl})){try{await navigator.share({files:fl})}catch(e){if(!(e&&e.name==="AbortError"))fl.forEach(f=>download(f,f.name))}}
+   else fl.forEach(f=>download(f,f.name))}}
+ catch(e){$("ex").textContent=old;await ask("匯出失敗："+(e&&e.message||e))}
+ finally{E&&E.ex.remove();$("ex").textContent=old;exporting=false}
+};
 let fitT;addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeout(fitNames,150)});
 function status(t){$("st").textContent=t}
 
-$("fy").addEventListener("change",()=>{fillPick();render()});
-$("pick").addEventListener("change",()=>{$("q").value="";render()});
-$("q").addEventListener("input",render);
+$("fy").addEventListener("change",()=>{fromToday=false;fillPick();render()});
+$("pick").addEventListener("change",()=>{fromToday=false;$("q").value="";render()});
+$("q").addEventListener("input",()=>{fromToday=false;render()});
+$("td0").addEventListener("click",()=>{fromToday=!fromToday;if(fromToday)$("q").value="";render()});
 
 rebuild();fillFy();fillPick();render();
 status(snap.exportedAt?`資料：試算表備份 ${snap.exportedAt}`:"");
@@ -381,7 +548,9 @@ function ask(msg,preview,okText,opt){
   f.hidden=!fields.length;
   w.hidden=!usePw;w.value=usePw?opt.pw:"";
   $("dd").hidden=!opt.del;
-  $("dy").textContent=okText||"確定";$("dn").textContent=opt.no||"取消";$("dn").hidden=!okText;
+  $("dy").textContent=okText||"確定";$("dn").textContent=opt.no||"取消";$("dn").hidden=!okText&&!opt.choices;$("dy").hidden=!!opt.choices;
+  dlg.querySelectorAll(".bt .ch").forEach(b=>b.remove());
+  (opt.choices||[]).forEach(([t,v])=>{const b=document.createElement("button");b.type="button";b.className="ch";b.textContent=t;b.onclick=()=>close(v);$("dy").before(b)});
   const out=del=>usePw||fields.length?{pw:w.value.trim(),f:Object.fromEntries(fields.map(x=>[x.id,$("f_"+x.id).value.trim()])),del}:true;
   const close=v=>{$("dy").onclick=$("dn").onclick=$("dd").onclick=dlg.onkeydown=dlg.oncancel=null;dlg.close?dlg.close():dlg.removeAttribute("open");res(v)};
   $("dy").onclick=()=>close(out(false));$("dn").onclick=()=>close(false);$("dd").onclick=()=>close(out(true));
