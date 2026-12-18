@@ -44,11 +44,14 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 "Noto Sans TC","Ping
 #stage.print{background:#fff;box-shadow:none;border-radius:0}
 #stage.print .fx.gap{background:#fff}
 #stage.print .s.f-opt{background:#e2e5e9}
-/* 匯出 (A4 landscape, the 1500-wide map on 281 mm): 30 px ≈ 16 pt name, 37 px ≈ 20 pt item; a bay too small shrinks its own text */
-#stage.print .s .p{font-size:30px;line-height:1.12}
-#stage.print .s .p b{font-size:1.24em;white-space:nowrap}
-#stage.print .s .bn{font-size:26px}
-#stage.print .wrb h3{font-size:37px}
+/* 匯出 (A4 landscape, 0.5 cm margins: the 1500-wide map on 287 mm, so 1 pt ≈ 1.844 px):
+   item and 品名 12 pt (a bay too small shrinks its own text, never under 6 pt), 補貨 title 16 pt, date 22 pt, 光學 etc. 16 pt */
+#stage.print .s .p{font-size:22.1px;line-height:1.12}
+#stage.print .s .p b{font-size:1em;white-space:nowrap}
+#stage.print .s .bn,#stage.print .s .opt,#stage.print .fx{font-size:29.5px}
+#stage.print .s .bn{white-space:nowrap}
+#stage.print .wrb h3{font-size:29.5px}
+#stage.print .wdate b{font-size:40.6px}
 #stage.print .s .p .tag{font-size:.7em}
 #stage.print .gname,#stage.print .s .id,#stage.print .wdate i{display:none}
 .wdate i{font-style:normal;font-size:16px;color:#8c96a3}
@@ -314,10 +317,13 @@ function render(){
   for(const e of r.extra)box("fx "+e[0],e[1],e[2],e[3],e[4],esc(e[5]));
  }
  fitText(fit,printing);
+ // 匯出: a bay name (Fence, 201, 展桌…) wider than its bay gets smaller
+ if(printing)stage.querySelectorAll(".s .bn").forEach(b=>{const w=b.parentElement.clientWidth-6;if(b.scrollWidth>w)b.style.fontSize=Math.max(PMIN,29.5*w/b.scrollWidth)+"px"});
 }
 // Shrink the text of the bays that overflow until it fits. All bays are measured together (one layout a round),
 // not one by one, which made every redraw slow on a phone.
 // (font-size, not zoom: the image export draws the page with html2canvas, which ignores zoom)
+const PMIN=11.1; // 6 pt in the PDF
 function fitText(ds,big){
  const over=t=>t.d.scrollHeight>t.d.clientHeight+1||t.d.scrollWidth>t.d.clientWidth+1;
  let todo=ds.map(d=>({d,f:1,ps:[...d.querySelectorAll(".p")]})).filter(t=>t.ps.length);
@@ -325,10 +331,10 @@ function fitText(ds,big){
  // 匯出: an item number too wide for its bay gets smaller on its own, so the 品名 keep their size
  if(big){todo.forEach(t=>{const w=t.d.clientWidth-8;t.bs=t.ps.map(p=>p.querySelector("b"))});
   const ws=todo.map(t=>t.bs.map(b=>b?[b.scrollWidth,parseFloat(getComputedStyle(b).fontSize)]:null));
-  todo.forEach((t,j)=>t.bs.forEach((b,i)=>{const m=ws[j][i];if(!m)return;const w=t.d.clientWidth-8,px=m[1]*Math.min(1,w/m[0]);b.style.fontSize=px+"px";t.bb=t.bb||[];t.bb[i]=px}))}
+  todo.forEach((t,j)=>t.bs.forEach((b,i)=>{const m=ws[j][i];if(!m)return;const w=t.d.clientWidth-8,px=Math.max(PMIN,m[1]*Math.min(1,w/m[0]));b.style.fontSize=px+"px";t.bb=t.bb||[];t.bb[i]=px}))}
  for(let k=0;k<(big?16:6)&&todo.length;k++){
   todo=todo.filter(over);
-  todo.forEach(t=>{t.f-=big?.045:.08;t.ps.forEach((p,i)=>{p.style.fontSize=t.base[i]*t.f+"px";if(t.bb&&t.bb[i])t.bs[i].style.fontSize=t.bb[i]*t.f+"px"})});
+  todo.forEach(t=>{t.f-=big?.045:.08;t.ps.forEach((p,i)=>{p.style.fontSize=(big?Math.max(PMIN,t.base[i]*t.f):t.base[i]*t.f)+"px";if(t.bb&&t.bb[i])t.bs[i].style.fontSize=Math.max(PMIN,t.bb[i]*t.f)+"px"})});
  }
 }
 
@@ -734,7 +740,7 @@ function drawRB(S){
  const d=box("s wrb",S.x+1,S.y+1,S.w-2,S.h-2,(fenceEdit?`<i class="rh"></i>`:"")+`<h3>補貨</h3><div class="ls">${work.note.trim()?lines.map(l=>`<div class="ln">${esc(l.trim())}</div>`).join(""):`<div class="hint">點這裡輸入，或把排面的格子拖到這裡</div>`}</div>`);
  d.dataset.slot=S.id;
  const ls=d.querySelector(".ls");
- for(const cols of [1,2])for(let f=printing?37:22;f>=(printing?14:11);f-=1){ls.style.columnCount=cols;ls.style.columnGap="18px";ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
+ for(const cols of printing?[1,2,3]:[1,2])for(let f=printing?25.8:22;f>=(printing?22.1:11);f-=printing?.5:1){ls.style.columnCount=cols;ls.style.columnGap="18px";ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
 }
 function setMode(m,keepCam,anim){
  if(m===mode)return;
@@ -775,12 +781,12 @@ async function makePdf(){
  stage.classList.remove("anim");stage.classList.add("print");stage.style.transform="none";printing=true;
  let shot;
  try{render();if(document.fonts&&document.fonts.ready)await document.fonts.ready;
-  // 1500 px → 281 mm at 300 dpi ≈ 3320 px: scale 2.25
-  shot=await html2canvas(stage,{scale:2.25,backgroundColor:"#ffffff",width:W,height:H,windowWidth:W+40,windowHeight:H+40,scrollX:0,scrollY:0,logging:false})}
+  // 1500 px → 287 mm at 300 dpi ≈ 3390 px: scale 2.3
+  shot=await html2canvas(stage,{scale:2.3,backgroundColor:"#ffffff",width:W,height:H,windowWidth:W+40,windowHeight:H+40,scrollX:0,scrollY:0,logging:false})}
  finally{printing=false;stage.classList.remove("print");draw(true);
   if(zoomed)document.querySelectorAll(".rack").forEach(k=>k.classList.toggle("dim",k.dataset.rack!==zoomed));apply()}
  const pdf=new window.jspdf.jsPDF({orientation:"landscape",unit:"mm",format:"a4",compress:true});
- const PW=297,PH=210,M=8,aw=PW-2*M,ah=PH-2*M,k=Math.min(aw/shot.width,ah/shot.height),iw=shot.width*k,ih=shot.height*k;
+ const PW=297,PH=210,M=5,aw=PW-2*M,ah=PH-2*M,k=Math.min(aw/shot.width,ah/shot.height),iw=shot.width*k,ih=shot.height*k;
  pdf.addImage(shot.toDataURL("image/jpeg",.92),"JPEG",M+(aw-iw)/2,M+(ah-ih)/2,iw,ih);
  return pdf.output("blob");
 }
