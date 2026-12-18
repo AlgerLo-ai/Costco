@@ -55,7 +55,7 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 Calibri,Carlito,"Mic
 #stage.print .s .p .tag{font-size:.7em}
 #stage.print .gname,#stage.print .s .id,#stage.print .wdate i{display:none}
 .wdate i{font-style:normal;font-size:16px;color:#8c96a3}
-#ql li button.w{position:static;display:block;margin-top:6px;font-size:12px;padding:2px 8px;background:#eef3fa;color:var(--blue);border:1px solid #c9d6ea}
+#ql li button.w{position:static;display:inline-block;margin:6px 6px 0 0;font-size:12px;padding:2px 8px;background:#eef3fa;color:var(--blue);border:1px solid #c9d6ea}
 #st{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:5;font-size:11px;color:#cfd5dd;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vp{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab}
 #stage{position:absolute;left:0;top:0;width:1500px;height:900px;transform-origin:0 0;background:
@@ -139,7 +139,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 </head>
 <body>
-<div id="tabs"><button type="button" data-m="main" class="on">排面</button><button type="button" data-m="work">工作清單</button></div>
+<div id="tabs"><button type="button" data-m="main" class="on">排面</button><button type="button" data-m="work">工作清單</button><button type="button" data-m="work2">工作清單2</button></div>
 <div id="tr"><button type="button" id="ex">匯出</button><button type="button" id="all">全貌</button></div>
 <button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button>
 <div id="st"></div>
@@ -212,10 +212,11 @@ const RC=RACKS.find(r=>r.id==="C");
 const isGeo=r=>String(r[4]||"").trim()!=="";
 // 工作清單 has its own free area (kept on this phone with the list), 8 columns wide (no 暫放區 there), whose
 // 補貨 box (id "RB") is one of its bays: moved and resized like the others, but never deleted.
-const WCOLS=8,fcols=()=>mode==="work"?WCOLS:FENCE.cols;
+const isW=()=>mode!=="main";
+const WCOLS=8,fcols=()=>isW()?WCOLS:FENCE.cols;
 const RB0=()=>({id:"RB",ux:0,uy:0,uw:WCOLS,uh:FENCE.rows,name:"",label:false,rb:true});
 function fenceBays(){
- if(mode==="work")return work.free.map(b=>({...b}));
+ if(isW())return work.free.map(b=>({...b}));
  const out=[];
  for(const r of layRows){if(!isGeo(r))continue;const id=String(r[0]).toUpperCase(),m=/^(\d+),(\d+),(\d+),(\d+)$/.exec(String(r[4]).trim());
   if(/^C\d{1,2}$/.test(id)&&m)out.push({id,ux:+m[1],uy:+m[2],uw:+m[3],uh:+m[4],name:String(r[2]||"").trim(),label:String(r[3]||"").trim()==="標籤"})}
@@ -277,7 +278,7 @@ const alignOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&
 // 工作清單 keeps its own text position per bay (this phone only, with the list).
 // Only the long middle strips of the D / E / F shelves (D2–D5, E/F 9·11·13·15·23–26) and A1–A4 can be aligned.
 const canAlign=slot=>{const S=SLOT[slot];return !!S&&(/^A[1-4]$/.test(slot)||"DEF".includes(S.rack.id)&&S.w>=150)};
-const alignAt=slot=>!canAlign(slot)?"":mode==="work"?(work.align[slot]||""):alignOf(slot);
+const alignAt=slot=>!canAlign(slot)?"":isW()?(work.align[slot]||""):alignOf(slot);
 const nameOf=x=>NAMES[x.item]||x.stored||ENDCAP[x.item]||"";
 
 // ---------- draw ----------
@@ -293,7 +294,7 @@ function draw(force){
  drawnKey=key;drawLater=false;render();
 }
 function render(){
- const W=mode==="work",fit=[];
+ const W=isW(),fit=[];
  stage.innerHTML="";syncFence();stage.style.width=STW()+"px";
  for(const f of FLOOR)box("fx "+f[0],f[1],f[2],f[3],f[4],f[0]==="aisle"?[...f[5]].map(c=>`<span>${esc(c)}</span>`).join(""):esc(f[5]));
  if(W)drawWork();
@@ -362,7 +363,7 @@ function saveView(now){if(!viewReady)return;clearTimeout(saveT);
  if(now)put();else saveT=setTimeout(put,250)}
 function restoreView(){const v=views[mode];
  if(!v||!(v.s>0))return fitAll(false);
- if(v.z&&RACKS.some(k=>k.id===v.z)&&!(mode==="work"&&WORK_HIDE.has(v.z)))return zoomTo(v.z,false);
+ if(v.z&&RACKS.some(k=>k.id===v.z)&&!(isW()&&WORK_HIDE.has(v.z)))return zoomTo(v.z,false);
  zoomed=null;document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"));
  const W=vp.clientWidth,H=vp.clientHeight;cam={s:v.s,x:W/2-v.cx*v.s,y:H/2-v.cy*v.s};apply()}
 function view(x,y,w,h,padPx){const W=vp.clientWidth,H=vp.clientHeight,p=padPx??16;
@@ -370,7 +371,7 @@ function view(x,y,w,h,padPx){const W=vp.clientWidth,H=vp.clientHeight,p=padPx??1
 // 全貌: landscape shows the whole map; portrait fills the height (排面 from its right side, 工作清單 from its left,
 // where 補貨 is) and is slid sideways with one finger.
 function fitAll(anim){zoomed=null;
- if(portrait()){const W=vp.clientWidth,H=vp.clientHeight,T=topBand(),s=(H-T-8)/900;cam={s,x:mode==="work"?0:W-1500*s,y:T}}
+ if(portrait()){const W=vp.clientWidth,H=vp.clientHeight,T=topBand(),s=(H-T-8)/900;cam={s,x:isW()?0:W-1500*s,y:T}}
  else view(0,0,STW(),900,6);
  apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
 function zoomTo(id,anim=true){
@@ -428,7 +429,7 @@ const up=e=>{
  else if(was===1&&moved&&downAt&&!fenceEdit&&e.type==="pointerup"){
   // swipe sideways at the end of the map (it can't slide further that way) = turn the page
   const dx=e.clientX-downAt.x,dy=e.clientY-downAt.y;
-  if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)&&Date.now()-downAt.t<800&&atEdge(start.cam,dx<0)){const m=dx<0?"work":"main";if(m!==mode)setMode(m,false,dx<0?"inL":"inR")}
+  if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)&&Date.now()-downAt.t<800&&atEdge(start.cam,dx<0)){const O=["main","work","work2"],m=O[O.indexOf(mode)+(dx<0?1:-1)];if(m&&m!==mode)setMode(m,false,dx<0?"inL":"inR")}
  }
  start=snapStart();
 };
@@ -439,7 +440,7 @@ vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientR
 function tap(x,y){
  const el=document.elementFromPoint(x,y),s=bayAt(x,y),rk=el&&el.closest&&el.closest(".rack");
  const slot=s&&s.dataset.slot,now=Date.now();
- if(mode==="work"){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
+ if(isW()){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
  // double tap: second tap close to the first one (the first tap may have zoomed the map in between)
  if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;quiet={t:now+700,x,y};openQuad(k);return}
  lastTap=slot?{slot,t:now,x,y}:null;
@@ -457,7 +458,7 @@ const tabAt=(x,y)=>{const f=$("flip");if(!f.hidden&&(f.classList.contains("r")?x
 const onTab=(x,y)=>{const t=tabAt(x,y);return !!t&&t.id!=="flip"};
 // the edge strip flips the page once the map can't scroll further that way
 const flipReady=t=>t.id!=="flip"||!panX()||(t.classList.contains("r")?cam.x<=vp.clientWidth-STW()*cam.s+1:cam.x>=-1);
-function showFlip(){const f=$("flip");if(!pick||pickFrom!=="main"){f.hidden=true;return}const w=mode!=="work";f.hidden=false;f.className=w?"r":"l";f.dataset.m=w?"work":"main";f.innerHTML=(w?"工作清單›":"‹排面").split("").join("<br>")}
+function showFlip(){const f=$("flip");if(!pick||pickFrom!=="main"){f.hidden=true;return}const w=mode==="main";f.hidden=false;f.className=w?"r":"l";f.dataset.m=w?"work":"main";f.innerHTML=(w?"工作清單›":"‹排面").split("").join("<br>")}
 function pickUp(bay,x,y){
  pick=bay.dataset.slot;pickFrom=mode;showFlip();bay.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
  const r=bay.getBoundingClientRect();ghost=document.createElement("div");ghost.className="ghost";ghost.innerHTML=bay.innerHTML;
@@ -476,9 +477,9 @@ function dragTo(x,y){
  if(!tb||tb.dataset.m===mode){if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop");tabHover=null}}
  if(tb&&tb.dataset.m!==mode&&(!tabHover||tabHover.el!==tb)){
   if(tabHover){clearTimeout(tabHover.t);tabHover.el.classList.remove("drop")}
-  tb.classList.add("drop");tabHover={el:tb,t:setTimeout(()=>{tb.classList.remove("drop");tabHover=null;if(pick){setMode(tb.dataset.m,true,tb.dataset.m==="work"?"inL":"inR");showFlip()}},350)};
+  tb.classList.add("drop");tabHover={el:tb,t:setTimeout(()=>{tb.classList.remove("drop");tabHover=null;if(pick){setMode(tb.dataset.m,true,tb.dataset.m!=="main"?"inL":"inR");showFlip()}},350)};
  }
- const el=document.elementFromPoint(x,y),rb=mode==="work"&&el&&el.closest?el.closest(".wrb"):null;
+ const el=document.elementFromPoint(x,y),rb=isW()&&el&&el.closest?el.closest(".wrb"):null;
  const b=rb||bayAt(x,y),t=b&&!(b.dataset.slot===pick&&mode===pickFrom)?b:null;
  if(over!==t){if(over)over.classList.remove("drop");over=t;if(t)t.classList.add("drop")}
 }
@@ -488,12 +489,12 @@ function drop(x,y){
  cancelAnimationFrame(edge);pick=null;showFlip();if(ghost)ghost.remove();ghost=null;if(over)over.classList.remove("drop");over=null;
  document.querySelectorAll(".s.lift").forEach(d=>d.classList.remove("lift"));
  const src=pickFrom==="main"?items(from):wItems(from);
- if(tb&&tb.dataset.m==="work"){toWork(from,src);if(mode!=="work")setMode("work");return}
+ if(tb&&tb.dataset.m!=="main"){const m=tb.dataset.m;useList(m);toWork(from,src);if(mode!==m)setMode(m);return}
  if(!tgt)return;
- if(tgt.classList.contains("wrb")){noteAdd(src);if(pickFrom==="work"){work.rows=work.rows.filter(r=>r.slot!==from);saveWork()}draw();status(`已加到補貨：${from}`);return}
+ if(tgt.classList.contains("wrb")){noteAdd(src);if(pickFrom!=="main"){work.rows=work.rows.filter(r=>r.slot!==from);saveWork()}draw();status(`已加到補貨：${from}`);return}
  const to=tgt.dataset.slot;
  if(pickFrom==="main"&&mode==="main")swapBays(from,to);
- else if(pickFrom==="main"){const n=wAdd(to,src);draw();status(n?`已加到工作清單 ${to}`:`${to} 已經有這些商品`)}
+ else if(pickFrom==="main"){const n=wAdd(to,src);draw();status(n?`已加到${wName()} ${to}`:`${to} 已經有這些商品`)}
  else swapWork(from,to);
 }
 async function swapBays(a,b){
@@ -549,7 +550,7 @@ function fenceDrop(){
 }
 const geoStr=g=>[g.ux,g.uy,g.uw,g.uh].join(",");
 function saveBay(id,g,name,label){
- if(mode==="work"){const b=work.free.find(b=>b.id===id);
+ if(isW()){const b=work.free.find(b=>b.id===id);
   if(b)Object.assign(b,{ux:g.ux,uy:g.uy,uw:g.uw,uh:g.uh,name:name||"",label:!!label});
   else work.free.push({id,ux:g.ux,uy:g.uy,uw:g.uw,uh:g.uh,name:name||"",label:!!label});
   saveWork();draw();if(quad.open)renderQuad();return}
@@ -560,14 +561,14 @@ function saveBay(id,g,name,label){
 }
 // Tap an empty spot of the grid: a new 2×2 bay there (or as big as fits).
 function fenceAdd(x,y){
- if(!canEdit&&mode!=="work"){ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能規劃":"這裡只能看，請在 GitHub Pages 開啟才能規劃");return}
+ if(!canEdit&&!isW()){ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能規劃":"這裡只能看，請在 GitHub Pages 開啟才能規劃");return}
  const r=vp.getBoundingClientRect(),sx=(x-r.left-cam.x)/cam.s,sy=(y-r.top-cam.y)/cam.s;
  const ux=Math.floor((sx-FENCE.x)/FENCE.uw),uy=Math.floor((sy-FENCE.y)/FENCE.uh);
  const g=[[1,3],[1,2],[1,1]].map(([w,h])=>({ux,uy,uw:w,uh:h})).find(g=>fits(g));if(!g)return;
  saveBay(nextFenceId(),g,"",false);
 }
 function nextFenceId(skip){
- if(mode==="work"){const used=new Set(work.free.map(b=>b.id).concat(work.rows.map(r=>r.slot)));let n=1;while(used.has("W"+n))n++;return "W"+n}
+ if(isW()){const used=new Set(work.free.map(b=>b.id).concat(work.rows.map(r=>r.slot)));let n=1;while(used.has("W"+n))n++;return "W"+n}
  const used=new Set(fenceBays().map(b=>b.id).concat(layRows.map(r=>String(r[0]).toUpperCase()),skip||[]));
  let n=1;while(used.has("C"+n))n++;
  return "C"+n;
@@ -619,32 +620,32 @@ $("fc").onclick=async()=>{
 const quad=$("quad");let curSlot=null;
 function openQuad(id){resetTouch();curSlot=id;renderQuad();if(!quad.open)quad.showModal();$("qt").focus()}
 function renderQuad(){
- const W=mode==="work",S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
+ const W=isW(),S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
  const fl=W?"":flagOf(curSlot);
- $("qt").innerHTML=`${esc(curSlot)} <span>${W?"工作清單・":""}${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`+(W?"":`<span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`)+(canAlign(curSlot)?`<span class="fl al">${["靠左","置中","靠右"].map(a=>`<button type="button" data-a="${a}" class="${a===(alignAt(curSlot)||"置中")?"on":""}">${a}</button>`).join("")}</span>`:"");
+ $("qt").innerHTML=`${esc(curSlot)} <span>${W?wName()+"・":""}${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`+(W?"":`<span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`)+(canAlign(curSlot)?`<span class="fl al">${["靠左","置中","靠右"].map(a=>`<button type="button" data-a="${a}" class="${a===(alignAt(curSlot)||"置中")?"on":""}">${a}</button>`).join("")}</span>`:"");
  const fb=S.bay&&!S.bay.rb?S.bay:null;$("qx").hidden=!fb;
  if(fb){$("qn").value=fb.name;$("qk").value=fb.label?"標籤":"";
   const cur=fb.label?null:placeOf(fb);$("qgw").hidden=fb.label;
   $("qg").innerHTML=(cur?"":`<option value="">（未指定）</option>`)+places().map(L=>`<option value="${L.id}"${cur&&cur.id===L.id?" selected":""}>${esc(L.name||L.id)}</option>`).join("")+`<option value="__new">＋新增陳列位置…</option>`}
- $("ql").innerHTML=list.length?list.map((x,i)=>`<li><b>${esc(x.item)}</b><div class="nm">${esc(nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}${W?"":`<button type="button" class="w" data-w="${i}">＋工作清單</button>`}</li>`).join("")
+ $("ql").innerHTML=list.length?list.map((x,i)=>`<li><b>${esc(x.item)}</b><div class="nm">${esc(nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}${W?"":`<button type="button" class="w" data-w="${i}" data-l="work">＋清單1</button><button type="button" class="w" data-w="${i}" data-l="work2">＋清單2</button>`}</li>`).join("")
   :`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
 }
 $("qc").onclick=()=>quad.close();
 const bayNow=()=>fenceBays().find(b=>b.id===curSlot);
-const bayEdit=()=>canEdit||mode==="work";
+const bayEdit=()=>canEdit||isW();
 $("qn").addEventListener("change",()=>{const b=bayNow();if(b&&bayEdit())saveBay(b.id,b,$("qn").value.trim(),b.label)});
 $("qg").addEventListener("change",()=>{const b=bayNow();if(!b)return;if(!bayEdit()){renderQuad();return}choosePlace(b,$("qg").value)});
 $("qk").addEventListener("change",()=>{const b=bayNow();if(b&&bayEdit())saveBay(b.id,b,b.name,$("qk").value==="標籤")});
 $("qd").onclick=async()=>{
  const b=bayNow();if(!b||!bayEdit()||b.rb)return;
- if(!await ask(`刪除 ${b.id} 這格？`,(mode==="work"?wItems(b.id):items(b.id)).length?"格子裡的商品也會一起移除":"","刪除"))return;
+ if(!await ask(`刪除 ${b.id} 這格？`,(isW()?wItems(b.id):items(b.id)).length?"格子裡的商品也會一起移除":"","刪除"))return;
  quad.close();
- if(mode==="work"){work.free=work.free.filter(x=>x.id!==b.id);work.rows=work.rows.filter(r=>r.slot!==b.id);saveWork();draw();return}
+ if(isW()){work.free=work.free.filter(x=>x.id!==b.id);work.rows=work.rows.filter(r=>r.slot!==b.id);saveWork();draw();return}
  commit({op:"geo",slot:b.id,del:1},()=>{layRows=layRows.filter(r=>String(r[0]).toUpperCase()!==b.id)});
 };
 $("qt").addEventListener("click",async e=>{
  const a=e.target.closest("button[data-a]");
- if(a&&mode==="work"){const na=a.dataset.a==="置中"?"":a.dataset.a;if(na)work.align[curSlot]=na;else delete work.align[curSlot];saveWork();draw();renderQuad();return}
+ if(a&&isW()){const na=a.dataset.a==="置中"?"":a.dataset.a;if(na)work.align[curSlot]=na;else delete work.align[curSlot];saveWork();draw();renderQuad();return}
  if(a){if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能變更":"這裡只能看，請在 GitHub Pages 開啟才能變更");return}
   const slot=curSlot,na=a.dataset.a==="置中"?"":a.dataset.a;if(na===alignOf(slot))return;
   commit({op:"align",slot,align:na},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()&&!isGeo(r)&&ALIGNS[String(r[3]||"").trim()]));if(na)layRows.push([slot,"","",na])});return}
@@ -664,9 +665,9 @@ quad.addEventListener("click",e=>{if(e.target!==quad)return;const r=quad.getBoun
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)quad.close()});
 $("ql").addEventListener("click",async e=>{
  const w=e.target.closest("button.w");
- if(w){const x=items(curSlot)[+w.dataset.w];if(!x)return;toWork(curSlot,[x]);w.textContent="✓ 已加入";w.disabled=true;return}
+ if(w){const x=items(curSlot)[+w.dataset.w];if(!x)return;useList(w.dataset.l);toWork(curSlot,[x]);w.textContent="✓ 已加入";w.disabled=true;return}
  const b=e.target.closest("button.x");if(!b)return;
- if(mode==="work"){const x=wItems(curSlot)[+b.dataset.i];const slot=curSlot;
+ if(isW()){const x=wItems(curSlot)[+b.dataset.i];const slot=curSlot;
   const i=work.rows.findIndex(r=>r.slot===slot&&r.item===x.item&&r.name===x.stored);if(i>=0)work.rows.splice(i,1);saveWork();draw();renderQuad();return}
  const x=items(curSlot)[+b.dataset.i];
  if(!await ask(`從 ${curSlot} 移除？`,`<b>${esc(x.item)}</b> ${esc(nameOf(x))}`,"移除"))return;
@@ -674,7 +675,7 @@ $("ql").addEventListener("click",async e=>{
  commit({op:"delete",slot,item:x.item,name:x.item?"":x.stored},()=>{const i=layRows.findIndex(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&String(r[1]||"").trim()===x.item&&(x.item||String(r[2]||"").trim()===x.stored&&!String(r[3]||"").trim()));if(i>=0)layRows.splice(i,1)});
 });
 $("qa").onclick=async()=>{
- if(mode==="work"){
+ if(isW()){
   const r=await ask(`加到工作清單 ${curSlot}`,"沒有 item 的商品請留空，下一步輸入品名","下一步",{fields:[{id:"item",ph:"item",num:true}]});if(!r)return;
   const item=r.f.item.replace(/\D/g,"");let name=item?nameFor(item)||layName(item):"";
   if(!name){const p=await ask(item?`MVM 分頁找不到 item ${item}，請輸入品名`:"請輸入品名","","加入",{fields:[{id:"name",ph:"品名"}]});if(!p||!p.f.name)return;name=p.f.name}
@@ -704,13 +705,19 @@ function add(slot,item,name){commit({op:"add",slot,item,name},()=>layRows.push([
 // ---------- 工作清單: a blank copy of the floor (no 自由區域 / 暫放區) to plan a day's work ----------
 // Products are dragged in from 排面 (or added in the bay's window); the left side holds 補貨 (free text, one product
 // a line; an item number alone gets its 品名) and the date is at the top left. Kept on this device only.
-const WORK_HIDE=new Set(["Z"]),LS_WORK="worklist-v1";
+const WORK_HIDE=new Set(["Z"]),LISTS={work:"worklist-v1",work2:"worklist2-v1"};
 const STW=()=>1500;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
 function fmtDate(s){const m=/^(\d+)-(\d+)-(\d+)$/.exec(s||"");if(!m)return s||"";const d=mkDate(+m[1],+m[2],+m[3]);return `${+m[2]}/${+m[3]}（${"日一二三四五六"[d.getDay()]}）`}
-let work={date:today(),rows:[],note:"",align:{},free:[RB0()]};
-try{const w=JSON.parse(localStorage.getItem(LS_WORK)||"null");if(w&&Array.isArray(w.rows))work={date:w.date||today(),rows:w.rows,note:String(w.note||""),align:w.align&&typeof w.align==="object"?w.align:{},free:Array.isArray(w.free)&&w.free.some(b=>b&&b.rb)?w.free:[RB0()]}}catch(e){}
-const saveWork=()=>{try{localStorage.setItem(LS_WORK,JSON.stringify(work))}catch(e){}};
+// Two work lists (工作清單, 工作清單2): same layout and tools, each kept separately on this phone. 「work」is the one in use.
+function loadList(k){let v={date:today(),rows:[],note:"",align:{},free:[RB0()]};
+ try{const w=JSON.parse(localStorage.getItem(LISTS[k])||"null");if(w&&Array.isArray(w.rows))v={date:w.date||today(),rows:w.rows,note:String(w.note||""),align:w.align&&typeof w.align==="object"?w.align:{},free:Array.isArray(w.free)&&w.free.some(b=>b&&b.rb)?w.free:[RB0()]}}catch(e){}
+ return v}
+const lists={work:loadList("work"),work2:loadList("work2")};
+let wk="work",work=lists.work;
+const useList=k=>{if(LISTS[k]){wk=k;work=lists[k]}};
+const wName=()=>wk==="work2"?"工作清單2":"工作清單";
+const saveWork=()=>{lists[wk]=work;try{localStorage.setItem(LISTS[wk],JSON.stringify(work))}catch(e){}};
 const wItems=slot=>work.rows.filter(r=>r.slot===slot).map(r=>({item:r.item,stored:r.name}));
 const layName=item=>{const r=layRows.find(r=>String(r[1]||"").trim()===item&&String(r[2]||"").trim());return r?String(r[2]).trim():""};
 const lineOf=x=>(x.item?x.item+"  ":"")+nameOf(x);
@@ -727,9 +734,9 @@ function noteAdd(list){
 // Copy a bay's products from 排面 to the same bay of the list (bays the list doesn't have: into 補貨).
 function toWork(slot,list){
  if(!list.length){status(`${slot} 沒有商品`);return}
- if(/^[CZ]\d/.test(slot)){noteAdd(list);status(`已加到工作清單的補貨`)}
- else{wAdd(slot,list);status(`已加到工作清單 ${slot}`)}
- if(mode==="work")draw();
+ if(/^[CZ]\d/.test(slot)){noteAdd(list);status(`已加到${wName()}的補貨`)}
+ else{wAdd(slot,list);status(`已加到${wName()} ${slot}`)}
+ if(isW())draw();
 }
 function swapWork(a,b){work.rows.forEach(r=>{if(r.slot===a)r.slot=b;else if(r.slot===b)r.slot=a});saveWork();draw()}
 function drawWork(){
@@ -747,12 +754,12 @@ function setMode(m,keepCam,anim){
  saveView(true);
  if(anim){vp.classList.remove("inL","inR");void vp.offsetWidth;vp.classList.add(anim);setTimeout(()=>vp.classList.remove(anim),300)}
  if(fenceEdit)setFenceEdit(false);
- mode=m;document.body.classList.toggle("work",m==="work");
+ mode=m;useList(m);document.body.classList.toggle("work",m!=="main");
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
  $("fe").textContent="規劃自由區域";
  if(quad.open)quad.close();
  // while dragging a bay over (keepCam) the same part of the floor stays on screen, so it can be dropped right there
- draw(true);if(!keepCam)restoreView();else if(zoomed&&m==="work"&&WORK_HIDE.has(zoomed))fitAll(false);else apply();
+ draw(true);if(!keepCam)restoreView();else if(zoomed&&m!=="main"&&WORK_HIDE.has(zoomed))fitAll(false);else apply();
 }
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b)setMode(b.dataset.m)});
 async function editDate(){
@@ -764,7 +771,7 @@ const rbd=$("rbd"),rbt=$("rbt");
 const expandLine=l=>{const t=l.trim();if(/^\d{4,7}$/.test(t)){const n=nameFor(t)||layName(t);if(n)return t+"  "+n}return l};
 function editNote(){rbt.value=work.note?work.note+"\n":"";rbd.showModal();rbt.focus();rbt.selectionStart=rbt.selectionEnd=rbt.value.length;rbt.scrollTop=rbt.scrollHeight}
 function closeNote(){
- work.note=rbt.value.split("\n").map(expandLine).join("\n").replace(/\s+$/,"");saveWork();rbd.close();if(mode==="work")draw();
+ work.note=rbt.value.split("\n").map(expandLine).join("\n").replace(/\s+$/,"");saveWork();rbd.close();if(isW())draw();
 }
 $("rbc").onclick=closeNote;
 rbd.addEventListener("cancel",e=>{e.preventDefault();closeNote()});
@@ -795,9 +802,9 @@ let exporting=false;
 $("ex").onclick=async()=>{
  if(exporting)return;exporting=true;setTimeout(()=>exporting=false,20000);
  if(fenceEdit)setFenceEdit(false);
- const W=mode==="work",d=W?work.date:today();
+ const W=isW(),d=W?work.date:today();
  status("匯出中…");
- try{download(await makePdf(),`藥局${W?"工作清單":"排面"}_${d}.pdf`);status("已匯出 PDF")}
+ try{download(await makePdf(),`藥局${W?wName():"排面"}_${d}.pdf`);status("已匯出 PDF")}
  catch(e){status("");await ask("匯出失敗："+(e&&e.message||e))}
  exporting=false;
 };
@@ -852,7 +859,7 @@ if(liveOk){
  try{const c=JSON.parse(localStorage.getItem(LS_MVM)||"null");if(c&&c.sheets)buildMvm(c.sheets)}catch(e){}
  try{const c=JSON.parse(localStorage.getItem(LS_LAY)||"null");if(Array.isArray(c))layRows=c}catch(e){}
 }
-if(views.mode==="work")setMode("work");else draw();
+if(LISTS[views.mode])setMode(views.mode);else draw();
 viewReady=true;restoreView();
 status(liveOk?"讀取中…":"備份資料（只能看）");
 if(liveOk){loadLayout();loadMvm()}
