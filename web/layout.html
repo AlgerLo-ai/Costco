@@ -171,7 +171,9 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <script id="lay" type="application/json">__LAYOUT__</script>
 <script id="endcap" type="application/json">__ENDCAP__</script>
 <script>
-{
+// One function, not a bare { } block: Safari before 16 lets a function declared in a block lose sight of the
+// block's const/let ("Can't find variable: RACKS" on iPadOS 15).
+(function(){
 // Apps Script web app (apps-script/Code.gs): live MVM data + the「排面」tab.
 const LIVE_URL="__LIVE_URL__";
 const liveOk=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(LIVE_URL)&&!/claude|anthropic/.test(location.hostname);
@@ -1025,7 +1027,7 @@ if(LISTS[views.mode])setMode(views.mode);else draw();
 viewReady=true;restoreView();
 status(liveOk?"讀取中…":"備份資料（只能看）");
 if(liveOk){loadLayout();loadMvm()}
-}
+})();
 </script>
 </body>
 </html>
