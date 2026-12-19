@@ -116,6 +116,18 @@ def parse_mvm(rows, fy):
     return promos, periods
 
 
+def ios15_page(page):
+    """The page plus the dialog polyfill (docs/dialog-polyfill.js, BSD licence): Safari 15.0-15.3 has no <dialog>."""
+    poly_css = (ROOT / "web" / "dialog-polyfill.css").read_text(encoding="utf-8")
+    out = (page.replace("</style>", poly_css + "\n</style>", 1)
+           .replace('<script id="snap"',
+                    '<script src="dialog-polyfill.js"></script>\n<script>if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal)'
+                    'document.querySelectorAll("dialog").forEach(function(d){dialogPolyfill.registerDialog(d)})</script>\n'
+                    '<script id="snap"', 1))
+    assert out.count("dialog-polyfill.js") == 1
+    return out
+
+
 def main():
     CSV_DIR.mkdir(parents=True, exist_ok=True)
     all_promos, all_notes = [], []
@@ -167,6 +179,7 @@ def main():
     docs = ROOT / "docs"
     docs.mkdir(exist_ok=True)
     (docs / "index.html").write_text(page, encoding="utf-8")
+    (docs / "index-ios15.html").write_text(ios15_page(page), encoding="utf-8")
     (docs / ".nojekyll").touch()
 
     # 藥局排面 (docs/index2.html): floor plan + the「排面」tab, names from the MVM sheets.
@@ -185,14 +198,7 @@ def main():
     (docs / "index2.html").write_text(page2, encoding="utf-8")
     # iOS 15 (Safari 15.0–15.3 has no <dialog>): the same page plus the dialog polyfill (docs/dialog-polyfill.js,
     # BSD licence, docs/dialog-polyfill.LICENSE). Built from the same template, so it never falls behind.
-    poly_css = (ROOT / "web" / "dialog-polyfill.css").read_text(encoding="utf-8")
-    ios15 = (page2.replace("</style>", poly_css + "\n</style>", 1)
-             .replace('<script id="snap"',
-                      '<script src="dialog-polyfill.js"></script>\n<script>if(!window.HTMLDialogElement||!HTMLDialogElement.prototype.showModal)'
-                      'document.querySelectorAll("dialog").forEach(function(d){dialogPolyfill.registerDialog(d)})</script>\n'
-                      '<script id="snap"', 1))
-    assert ios15.count("dialog-polyfill.js") == 1
-    (docs / "index2-ios15.html").write_text(ios15, encoding="utf-8")
+    (docs / "index2-ios15.html").write_text(ios15_page(page2), encoding="utf-8")
     print(f"{len(all_promos)} promotions, {len(all_notes)} period/notes rows")
 
 

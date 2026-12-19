@@ -92,6 +92,17 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
 #exp td.nm{white-space:nowrap}#exp td.d{letter-spacing:-.02em}
 @media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}.qw{max-width:none;flex-basis:100%}table{font-size:12.5px}td,th{padding:5px .22em}td.nm{white-space:nowrap}td.d{letter-spacing:-.02em}th{width:1%}th:nth-child(3){width:auto}}
 </style>
+<script>
+// If the page's code stops with an error (an older iPad/iPhone that lacks something it uses), show the error on the
+// page in red, with the iOS and Safari version, so a photo of the screen says what to fix. Plain old JavaScript on
+// purpose, so this part runs on any Safari.
+(function(){function show(m){function put(){var d=document.getElementById("jserr");if(!d){d=document.createElement("div");d.id="jserr";
+ d.style.cssText="position:fixed;left:8px;right:8px;top:60px;z-index:999;background:#c00;color:#fff;font:15px/1.45 sans-serif;padding:10px 12px;border-radius:6px;white-space:pre-wrap;word-break:break-all";
+ d.textContent="程式錯誤（請拍照給 Claude）\n"+((navigator.userAgent.match(/OS [\d_]+|Version\/[\d.]+/g)||[navigator.userAgent]).join("  "))+"\n";document.body.appendChild(d)}
+ d.textContent+=m+"\n"}if(document.body)put();else document.addEventListener("DOMContentLoaded",put)}
+ window.addEventListener("error",function(e){if(e.target&&e.target!==window&&!e.message)return;show((e.message||"錯誤")+"  第 "+(e.lineno||"?")+" 行 "+(e.colno||"?"))});
+ window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("Promise: "+(r&&r.message||r))})})();
+</script>
 </head>
 <body>
 <header>
@@ -125,7 +136,9 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
 <dialog id="dlg"><p id="dm"></p><div class="pv" id="dp"></div><div id="df"></div><input type="text" id="dw" name="mvm-pin" inputmode="numeric" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="密碼" aria-label="密碼" hidden><div class="bt"><button type="button" class="del" id="dd" hidden>刪除</button><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
 <script id="snap" type="application/json">__SNAPSHOT__</script>
 <script>
-{
+// One function, not a bare { } block: Safari before 16 lets a function declared in a block lose sight of the
+// block's const/let (the page stays empty on iPadOS 15).
+(function(){
 const SHEET_ID="1M1adVJZExX8osVRezQl04FYbf-0BVYDcKqb20V9oseE";
 const SERVER="Google Sheets";
 // Apps Script web app (apps-script/Code.gs). Empty = use the embedded snapshot only.
@@ -796,7 +809,7 @@ if(liveOk){
   refresh();
  },{refetchInterval:300000});
 })();
-}
+})();
 </script>
 </body>
 </html>
