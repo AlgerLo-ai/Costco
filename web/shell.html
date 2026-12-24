@@ -36,7 +36,6 @@ body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang
 #tr button{font:inherit;height:34px;padding:0 16px;border:0;background:#fff;color:#005DAB;cursor:pointer}
 #tr{display:flex;gap:6px;flex:none}
 #tr button{border-radius:17px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-#tr #all{background:#005DAB;color:#fff}
 #tr button[hidden]{display:none}
 #tr #key{width:34px;padding:0;display:flex;align-items:center;justify-content:center}
 #key svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -69,7 +68,7 @@ body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang
 .l{width:60px;flex:0 1 auto}
 @media (max-width:980px){.l{display:none}#tabs{margin:0 auto 0 0}#tabs button{padding:0 11px}}
 @media (max-width:767px){#tabs button,#tr button{padding:0 8px;font-size:13px}#bar{gap:5px}}
-/* phones: one row that slides sideways under the finger; 匯出 and 全貌 stay at the right */
+/* phones: one row that slides sideways under the finger; 匯出 stays at the right */
 @media (max-width:640px){#tabs{margin-left:-5px}#tabs button{padding:0 13px;font-size:14px}#tr button{padding:0 10px;font-size:14px}
 #bar{padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right))}}
 /* The page not shown is moved off the screen (same size, so it keeps its place and zoom). visibility:hidden alone is
@@ -82,7 +81,7 @@ iframe.on{visibility:visible;z-index:1;transform:none}
 <body>
 <div id="bar"><div class="l"></div>
  <div id="tabs"><button type="button" data-t="mvm">MVM</button><button type="button" data-t="key">密碼</button></div>
- <div id="tr"><button type="button" id="ex">匯出</button><button type="button" id="all" hidden>全貌</button><button type="button" id="key" aria-label="密碼" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.7-1.5"/></svg></button></div>
+ <div id="tr"><button type="button" id="ex">匯出</button><button type="button" id="key" aria-label="密碼" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.7-1.5"/></svg></button></div>
 </div>
 <iframe id="mvm" src="__MVM__" title="MVM" allow="web-share; clipboard-write"></iframe>
 <iframe id="lay" data-src="__LAY__" title="排面" allow="web-share; clipboard-write"></iframe>
@@ -150,7 +149,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){see
 var marked=false;
 function load(f){if(LOCK.open()&&!f.getAttribute("src"))f.src=f.getAttribute("data-src")}
 function mark(){tabs();var cur=now(),bs=document.querySelectorAll("#tabs button");for(var i=0;i<bs.length;i++)bs[i].classList.toggle("on",bs[i].getAttribute("data-t")===cur);
- var open=LOCK.open();$("key").hidden=!open;$("ex").hidden=cur==="key";$("all").hidden=!plan();mvm.classList.toggle("on",tab==="mvm");rack.classList.toggle("on",tab==="rack"&&open);lay.classList.toggle("on",plan());
+ var open=LOCK.open();$("key").hidden=!open;$("ex").hidden=cur==="key";mvm.classList.toggle("on",tab==="mvm");rack.classList.toggle("on",tab==="rack"&&open);lay.classList.toggle("on",plan());
  var use=tab==="pure"||tab==="work"||tab==="work2";rack.classList.toggle("use",use);   // these show what 貨架 knows: the 下貨單, what stands in 收發
  load(lay);if(tab==="rack"||use)load(rack);
  card();
@@ -162,7 +161,6 @@ function show(t){asked=false;
  if(plan()&&layReady&&layMode!==t)send(lay,{cmd:"mode",m:t});mark();if((t==="rack"||t==="pure"||t==="work"||t==="work2")&&rackReady)send(rack,{cmd:"shown"})}
 $("tabs").addEventListener("click",function(e){var b=e.target.closest("button[data-t]");if(b&&Date.now()>noClick)show(b.getAttribute("data-t"))});
 $("ex").onclick=function(){send(tab==="mvm"?mvm:tab==="rack"?rack:lay,{cmd:"export"})};
-$("all").onclick=function(){send(lay,{cmd:"all"})};
 // the floor plan says which page it is on (at start, and when a drag over its edge strip turns the page)
 // 貨架 ↔ 工作清單: the marked products go into the list's 補貨 (the floor plan frame keeps the lists)
 addEventListener("message",function(e){var d=e.data;if(!d||e.source!==rack.contentWindow||d.from!=="rack")return;

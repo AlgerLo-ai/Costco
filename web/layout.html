@@ -244,7 +244,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </head>
 <body>
 <div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="pure">純補貨</button><button type="button" data-m="work">工作清單1</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button><button type="button" data-m="boss">Layout老闆</button></div>
-<div id="tr"><button type="button" id="ex">匯出</button><button type="button" id="all">全貌</button></div>
+<div id="tr"><button type="button" id="ex">匯出</button></div>
 <button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fk">複製到工作清單</button>
 <div id="st"></div>
 <div id="flip" class="r" hidden></div><div id="flip2" class="l" hidden></div>
@@ -579,8 +579,9 @@ function view(x,y,w,h,padPx){const W=vp.clientWidth,H=vp.clientHeight,p=padPx??1
  const s=Math.min((W-2*p)/w,(H-2*p)/h);cam={s,x:W/2-(x+w/2)*s,y:H/2-(y+h/2)*s}}
 // 全貌: landscape shows the whole map; portrait fills the height (排面 from its right side, 工作清單 from its left,
 // where 補貨 is) and is slid sideways with one finger.
+const wholeScale=()=>portrait()&&!isPure()?(vp.clientHeight-topBand()-8)/900:fitScale();
 function fitAll(anim){zoomed=null;
- if(portrait()&&!isPure()){const W=vp.clientWidth,H=vp.clientHeight,T=topBand(),s=(H-T-8)/900;cam={s,x:isW()?0:W-1500*s,y:T}}
+ if(portrait()&&!isPure()){const s=wholeScale();cam={s,x:isW()?0:vp.clientWidth-1500*s,y:topBand()}}
  else view(0,0,STW(),STH(),6);
  apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
 function zoomTo(id,anim=true){
@@ -591,10 +592,10 @@ function zoomTo(id,anim=true){
  document.querySelectorAll(".rack").forEach(k=>k.classList.toggle("dim",k.dataset.rack!==id));
 }
 window.addEventListener("resize",()=>viewReady?restoreView():fitAll(false));
-$("all").onclick=()=>fitAll(true);
 
 // One finger: drag to pan; tap a rack to zoom in; double-tap a bay to open it; long-press a bay to pick it up
-// and drop it on another bay (the two swap, like moving app icons). Two fingers: zoom. Tap the floor: 全貌.
+// and drop it on another bay (the two swap, like moving app icons). Two fingers: zoom. Tap the floor: 全貌
+// (the only way back besides two fingers, so also after zooming with two fingers; no button, 2026-12-25).
 const pts=new Map();let moved=false,start=null,hold=null,pick=null,lastTap=null,downAt=null;
 const bayAt=(x,y)=>{const el=document.elementFromPoint(x,y);const s=el&&el.closest&&el.closest(".s");return s&&vp.contains(s)?s:null};
 const snapStart=()=>({cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))});
@@ -665,7 +666,7 @@ function tap(x,y){
  lastTap=slot?{slot,t:now,x,y}:null;
  const id=slot?SLOT[slot].rack.id:rk?rk.dataset.rack:null;
  if(fenceEdit&&!slot&&id==="C"){fenceAdd(x,y);return}
- if(!id){if(zoomed&&!fenceEdit)fitAll(true);return}
+ if(!id){if(!fenceEdit&&(zoomed||cam.s>wholeScale()*1.01))fitAll(true);return}
  if(zoomed!==id)zoomTo(id);
 }
 // ---- long-press: move / swap bays ----
@@ -1302,7 +1303,7 @@ function setMode(m,keepCam,anim){
  tellTop();oldServer();
 }
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b)setMode(b.dataset.m)});
-// Inside the 藥局專用 page (index.html, ?embed): its top bar has the tabs and 匯出／全貌, so this page hides its own
+// Inside the 藥局專用 page (index.html, ?embed): its top bar has the tabs and 匯出, so this page hides its own
 // and takes the commands from there; it says which tab it is on when a drag turns the page.
 const EMBED=window.parent!==window&&/[?&]embed\b/.test(location.search);
 const tellTop=()=>{if(EMBED)parent.postMessage({from:"layout",mode},"*")};
@@ -1310,7 +1311,7 @@ if(EMBED){document.documentElement.classList.add("embed");
  addEventListener("message",e=>{if(e.source!==parent||!e.data)return;const c=e.data.cmd;
   if(c==="order"&&Array.isArray(e.data.o)){const o=e.data.o.filter(m=>ORDER.includes(m));if(o.length===ORDER.length&&new Set(o).size===o.length){ORDER=o;if(pick)showFlip()}}
   else if(c==="mode"&&(isBoard(e.data.m)||LISTS[e.data.m]||e.data.m==="pure"))setMode(e.data.m);
-  else if(c==="export")$("ex").click();else if(c==="all")$("all").click();
+  else if(c==="export")$("ex").click();
   else if(c==="rack-slip"){slip=(Array.isArray(e.data.rows)?e.data.rows:[]).filter(Array.isArray);for(const k in LISTS)fresh[k]=((e.data.fresh||{})[k]||[]).filter(Array.isArray);if(isW())draw()}
   else if(/^rack-(lines|names)$/.test(c)&&!LOCK.open())return;   // 貨架 sends them again
   else if(c==="rack-hello")firstPull.then(()=>{rackOn=true;tellRack()});else if(c==="rack-lines")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackLines(e.data)).catch(()=>{});else if(c==="rack-names")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackNames(e.data)).catch(()=>{})})}
