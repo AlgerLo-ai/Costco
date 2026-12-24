@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "description": "Only for building docs/ and for the tests; the pages themselves use no packages.",
+  "scripts": {
+    "build": "python3 scripts/build_data.py",
+    "test": "node --test tests/server.test.js tests/page.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

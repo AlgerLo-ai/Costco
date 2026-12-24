@@ -1,0 +1,114 @@
+// node --test tests/page.test.js   — the built pages in docs/ in a phone-size Chromium with touch, against the real Code.gs
+// on a pretend spreadsheet (gs-mock.js). Nothing goes to Google. SHOTS=folder keeps screenshots, PHONE=iPhone or Android runs one of them.
+process.env.TZ="Asia/Taipei";
+const test=require("node:test"),A=require("node:assert/strict"),fs=require("fs"),path=require("path"),{chromium,devices}=require("playwright"),{make,sampleMvm}=require("./gs-mock.js");
+const DOCS=path.join(__dirname,"..","docs"),SITE="https://algerlo-ai.github.io/Costco/",HOUR=36e5,PW="abcd1234";
+const PHONES={iPhone:devices["iPhone 15"],Android:devices["Pixel 7"]};
+const TYPES={".html":"text/html",".js":"text/javascript"};
+const tabs=()=>({"FY27 MVM":sampleMvm(27,{fyStart:new Date(2026,7,31)}),"FY26 MVM":sampleMvm(26,{fyStart:new Date(2025,8,1)}),
+ item:{values:[["位置","item","品名","標示","範圍"],["E9","555001","機密甲","",""],["D1","555002","機密乙","",""],["E1","","","MVM",""],["","555003","機密丙","",""]]},"預計排面":{values:[["x"]]}});
+let browser;test.before(async()=>{browser=await chromium.launch()});test.after(()=>browser.close());
+function server(){const g=make(tabs());g.down=false;g.log=[];return g}
+async function device(g,phone){
+ const c=await browser.newContext({...PHONES[phone||"iPhone"],defaultBrowserType:undefined,deviceScaleFactor:1});await c.clock.install({time:g.now()});
+ const errors=[];
+ await c.route("**/*",async r=>{const u=new URL(r.request().url());
+  if(u.href.startsWith(SITE)){const f=path.join(DOCS,u.pathname.slice(8)||"index.html");return fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||"text/plain"}):r.fulfill({status:404})}
+  if(u.host==="script.google.com"){if(g.down)return r.abort();const q=r.request();g.log.push({m:q.method(),u:u.href,b:q.postData()});if(g.slow)await new Promise(x=>setTimeout(x,g.slow));
+   if(q.method()==="POST")return r.fulfill({contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify(g.post(JSON.parse(q.postData())))});
+   return r.fulfill({contentType:"text/javascript",body:g.get(Object.fromEntries(u.searchParams))})}
+  return r.abort()});
+ const p=await c.newPage();p.on("pageerror",e=>errors.push(String(e)));p.errors=errors;
+ p.f=n=>p.frames().find(f=>f.url().includes(n));p.tabs=()=>p.$$eval("#tabs button",b=>b.map(x=>x.textContent));
+ p.tab=async t=>p.tap(`#tabs button:text-is("${t}")`);
+ p.until=async(f,what)=>{for(let i=0;i<120;i++){try{if(await f())return}catch(e){}await new Promise(r=>setTimeout(r,50))}throw Error("not in time: "+what)};
+ p.go=async()=>{await p.goto(SITE);await p.waitForSelector("#tabs")};
+ p.pass=async ms=>{g.env.shift+=ms;await c.clock.fastForward(ms)};
+ p.all=()=>Promise.all(p.frames().map(f=>f.evaluate(()=>document.documentElement.outerHTML)));
+ p.shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,`${phone||"iPhone"}-${n}.png`)})};
+ return p}
+function code(g){g.env.alerts.length=0;g.gs.adminCode();return /：([A-Za-z]{5})\n/.exec(g.env.alerts[0])[1]}
+const ALL=["MVM","預計排面","純補貨","工作清單1","待動排面","貨架","Layout","Layout老闆"],TWO=["MVM","密碼"];
+async function join(p,c,pw,pw2){await p.fill("#cd",c);await p.fill("#p1",pw);await p.fill("#p2",pw2||pw);await p.tap("#card .go")}
+async function unlock(p,pw){await p.tab("密碼");await p.fill("#p1",pw||PW);await p.tap("#card .go");await p.until(async()=>(await p.tabs()).length===8,"unlock")}
+// a server that is locked already, with the admin's password PW (set by a device of its own)
+function locked(){const g=server();const r=g.post({action:"lock",op:"join",code:code(g),pw:PW,dev:"f".repeat(32)});A.ok(r.ok);g.tok=r.token;return g}
+const mvmText=p=>p.f("mvm.html").evaluate(()=>document.body.innerText);
+const pick=(p,fy,v)=>p.f("mvm.html").evaluate(([fy,v])=>{const f=document.getElementById("fy"),k=document.getElementById("pick");f.value=fy;f.dispatchEvent(new Event("change",{bubbles:true}));k.value=[...k.options].find(o=>o.textContent.trim()===v||o.value===v).value;k.dispatchEvent(new Event("change",{bubbles:true}))},[fy,v]);
+
+for(const phone of Object.keys(PHONES).filter(n=>!process.env.PHONE||n===process.env.PHONE)){
+test(phone+": first start with the lock off, set the first password, change, invite, lock",async()=>{
+ const g=server(),p=await device(g,phone);await p.go();await p.until(async()=>(await p.tabs()).length===8,"open while off");A.deepEqual(await p.tabs(),ALL);await p.shot("off");
+ await p.tap("#key");await p.waitForSelector("#cd");
+ await join(p,"ABCDE","abc1","abc1");A.equal(await p.textContent(".er"),"要 8–12 位");await join(p,"ABCDE","abcdefgh");A.equal(await p.textContent(".er"),"還少數字");await join(p,"ABCDE","12345678");A.equal(await p.textContent(".er"),"還少英文字母");
+ await join(p,"ABCDE","密碼abcd12");A.equal(await p.textContent(".er"),"只能用半形英數字和符號");await join(p,"ABCDE",PW,"abcd1235");A.equal(await p.textContent(".er"),"兩次不一樣");await p.shot("rules");
+ await join(p,"ABCDE",PW);await p.until(async()=>/邀請碼錯誤/.test(await p.textContent(".er")),"wrong code");
+ await join(p,code(g),PW);await p.until(async()=>await p.isHidden("#lk"),"joined");A.deepEqual(await p.tabs(),ALL);
+ await p.tap("#key");await p.waitForSelector("#sls .sl");A.equal((await p.$$("#sls .sl")).length,3);await p.shot("admin");
+ await p.tap('[data-add="1"]');await p.fill("#nm","小明");await p.tap("#card .go");await p.waitForSelector(".big");const inv=await p.textContent(".big");A.match(inv,/^[A-Za-z]{5}$/);await p.shot("invite");
+ // the colleague, on a phone of their own
+ const q=await device(g,phone);await q.go();await q.until(async()=>/27050/.test(await mvmText(q)),"public MVM");A.deepEqual(await q.tabs(),TWO);await q.tab("密碼");await q.shot("locked");await q.tap('[data-v="join"]');await join(q,inv,"mingming1");
+ await q.until(async()=>(await q.tabs()).length===8,"colleague in");await q.tap("#key");await q.waitForSelector('#card h2:text-is("小明")');A.equal((await q.$$("#sls .sl")).length,0);
+ await q.tap('[data-v="change"]');await q.fill("#p0","nope1234");await q.fill("#p1","newming22");await q.fill("#p2","newming22");await q.tap("#card .go");await q.until(async()=>/舊密碼錯誤/.test(await q.textContent(".er")),"old wrong");
+ await q.fill("#p0","mingming1");await q.tap("#card .go");await q.until(async()=>/已更改/.test(await q.textContent("#card")),"changed");await q.tap(".x");A.ok(await q.isHidden("#lk"));
+ await q.tab("預計排面");await q.until(async()=>/機密甲/.test(await q.f("layout.html").evaluate(()=>document.body.innerText)),"colleague sees 排面");await q.shot("board");
+ // removed by the admin: locked with the next request
+ await p.tap('[data-v="me"]');await p.waitForSelector('[data-del="1"]');await p.tap('[data-del="1"]');await p.tap('[data-del="1"]');await p.waitForSelector('[data-add="1"]');
+ await q.pass(31000);await q.until(async()=>(await q.tabs()).length===2,"removed colleague is out");A.equal(await q.isVisible("#card #p1"),true);
+ await p.tap('[data-do="shut"]');await p.until(async()=>(await p.tabs()).length===2,"locked by hand");
+ A.deepEqual(p.errors.concat(q.errors),[]);await p.context().close();await q.context().close()});
+
+test(phone+": locked, nothing locked is in the page, the storage or the requests",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await p.until(async()=>/P5W1W2/.test(await mvmText(p)),"MVM");await p.pass(5000);
+ A.deepEqual(await p.tabs(),TWO);A.ok(!await p.isVisible("#key"));A.ok(!await p.isVisible("#all"));await p.shot("mvm-locked");
+ const has=async()=>{const s=(await p.all()).join("")+JSON.stringify(await p.evaluate(()=>({...localStorage,...sessionStorage})));A.doesNotMatch(s,/機密|55500/);A.doesNotMatch(s,/27070|27080|27130|品2707/);A.match(s,/27060/)};
+ await has();A.equal(p.frames().filter(f=>/layout|rack/.test(f.url())).length,0);
+ for(const [v,ok] of [["P4",1],["P5",1],["P6",1],["P7",0],["P13",0]]){await pick(p,"27",v);const t=await mvmText(p);A.equal(/🔒/.test(t),!ok,v);A.equal(new RegExp("270"+v.slice(1)+"0").test(t),!!ok&&v.length===2,v)}
+ await pick(p,"26","P13");A.match(await mvmText(p),/261301/);
+ A.ok(!await p.f("mvm.html").evaluate(()=>document.body.classList.contains("edit")));
+ await pick(p,"27","P7");await p.shot("p7");await p.f("mvm.html").tap('tr[data-lock] td');await p.waitForSelector("#p1");
+ // forging what the page stores gives an empty shell only
+ await p.evaluate(()=>localStorage.setItem("lock-v1",JSON.stringify({token:"a".repeat(64),until:Date.now()+80000000,name:"x",admin:1})));await p.reload();await p.until(async()=>(await p.tabs()).length===2,"forged token is found out");await has();
+ await p.evaluate(()=>localStorage.setItem("lock-v1",JSON.stringify({on:0})));await p.reload();await p.until(async()=>(await p.tabs()).length===2,"forged off is found out");await has();
+ for(const f of ["layout.html","rack.html"]){await p.goto(SITE+f);await p.until(()=>p.url()===SITE||p.url().endsWith("index.html"),"back to the start")}
+ A.ok(g.log.every(x=>x.m==="POST"&&!/[?]/.test(x.u)),"no request has anything in its address");A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": wrong passwords, the wait, offline",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await p.tab("密碼");const tryIt=async pw=>{await p.fill("#p1",pw);await p.tap("#card .go");await p.until(async()=>await p.textContent(".er")!==""&&!await p.evaluate(()=>false),"answer")};
+ g.down=true;await tryIt(PW);A.equal(await p.textContent(".er"),"連不上，請稍後再試");g.down=false;
+ for(let i=0;i<2;i++){await p.fill("#p1","wrong"+i);await p.tap("#card .go");await p.until(async()=>/密碼錯誤/.test(await p.textContent(".er"))&&await p.isEnabled("#card .go"),"wrong")}
+ await p.fill("#p1","wrong9");await p.tap("#card .go");await p.until(async()=>/10 分鐘/.test(await p.textContent(".er")),"third");A.ok(await p.isDisabled("#card .go"));await p.shot("wait");
+ await p.pass(301000);await p.until(async()=>/請 5 分鐘/.test(await p.textContent(".er")),"counts down");await p.reload();await p.tab("密碼");await p.fill("#p1",PW);await p.tap("#card .go");await p.until(async()=>/分鐘後再試/.test(await p.textContent(".er")),"a reload does not help");
+ await p.pass(301000);await p.until(()=>p.isEnabled("#card .go"),"over");await p.tap("#card .go");await p.until(async()=>(await p.tabs()).length===8,"in");A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": editing after one unlock, tab order, the end of the day with changes still on their way",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await p.evaluate(()=>localStorage.setItem("shell-order-v1",JSON.stringify(["rack","mvm","work","main","pure","work2","lay","boss"])));await unlock(p);
+ A.deepEqual(await p.tabs(),["貨架","MVM","工作清單1","預計排面","純補貨","待動排面","Layout","Layout老闆"]);A.ok(!(await p.tabs()).includes("密碼"));
+ // MVM: a cell is saved without any password
+ const M=p.f("mvm.html");await M.waitForSelector("body.edit");await pick(p,"27","P7");await M.waitForSelector('text=品2707A');A.doesNotMatch(await mvmText(p),/🔒/);await pick(p,"27","P5");
+ const reg=await M.evaluate(()=>[...document.querySelectorAll("#tb tr[data-pi]")].findIndex(t=>t.textContent.includes("270501")));const cell=(await (await M.$$("#tb tr[data-pi]"))[reg].$$("td"))[4];await cell.tap();await cell.tap();
+ await M.waitForSelector("#ce input");await M.fill("#ce input","950");await p.keyboard.press("Enter");await p.until(()=>g.ss.getSheetByName("FY27 MVM").getDataRange().getDisplayValues().flat().includes("950"),"saved in the sheet");await p.shot("mvm-edit");
+ // 排面: seen and changed
+ await p.tab("預計排面");const Y=p.f("layout.html");await p.until(async()=>/機密甲/.test(await Y.evaluate(()=>document.body.innerText)),"排面");
+ // 貨架: write to rack-v1 the way the page does, then the server has it
+ await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack frame");const R=p.f("rack.html");await R.waitForSelector(".c");
+ await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A1"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});
+ if(!await R.isVisible("#fi")){const c=await R.$('.c[data-pos="311:A1"]');await c.tap();await c.tap()}
+ await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","555001");await R.fill("#fe","2805");await R.fill("#fq","12");await R.press("#fq","Enter");
+ await p.until(()=>/555001/.test(JSON.stringify(g.post({action:"rack",op:"get",token:g.tok}))),"pallet on the server");await p.shot("rack");
+ // offline, one more pallet, and the day ends
+ g.down=true;await R.fill("#fi","555002");await R.fill("#fe","2806");await R.fill("#fq","7");await R.press("#fq","Enter");await p.until(async()=>/555002/.test(await p.evaluate(()=>localStorage.getItem("rack-v1"))),"kept here");
+ await p.pass(24*HOUR);await p.until(async()=>(await p.tabs()).length===2,"locked after a day");await p.shot("ended");
+ A.equal(await p.evaluate(()=>getComputedStyle(document.getElementById("rack")).visibility),"hidden");A.equal(await R.evaluate(()=>document.documentElement.style.visibility),"hidden");
+ const left=await p.evaluate(()=>Object.keys(localStorage));for(const k of ["mvm-live-v1","layout-live-v1","layout-boards-v1","layout-names-v1","rack-promos"])A.ok(!left.includes(k),k);A.ok(left.includes("rack-v1"));
+ g.down=false;await p.pass(60000);A.doesNotMatch(JSON.stringify(g.gs.lockedRack_(g.SP)),/555002/);
+ await p.fill("#p1",PW);await p.tap("#card .go");await p.until(async()=>(await p.tabs()).length===8,"in again");A.equal(await p.textContent("#tabs .on"),"貨架","back where it was");
+ await p.until(()=>/555002/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"the pallet typed offline arrives after unlocking");A.match(JSON.stringify(g.gs.lockedRack_(g.SP)),/555001/);
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": rack data typed offline survives closing the page and a day locked",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1"))||{v:1,kv:{}};o.kv["c:205:B2"]={t,v:[["555003","2809","5"]]};o.rev=t;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t))},g.now());
+ await p.goto("about:blank");await p.pass(26*HOUR);await p.go();await p.until(async()=>(await p.tabs()).length===2,"locked");A.match(await p.evaluate(()=>localStorage.getItem("rack-v1")),/555003/);A.doesNotMatch((await p.all()).join(""),/機密|55500/);
+ await unlock(p);await p.tab("貨架");await p.pass(3000);await p.until(()=>/555003/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"sent");A.deepEqual(p.errors,[]);await p.context().close()});
+}

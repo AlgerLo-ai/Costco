@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>藥局專用</title>
+__ERRBANNER__
+<style>
+/* 密碼鎖: only MVM is there for everybody (its public part). The other pages are loaded once this device is unlocked; until
+   then the bar has only MVM and 密碼 (the card #lk), and no trace of the others. Unlocked, 密碼 goes and a lock button comes. What is locked is decided by the Apps Script, see web/lock.js. */
+/* 藥局專用 with tabs: MVM | 預計排面 | 純補貨 | 工作清單1 | 待動排面 | 貨架 | Layout | Layout老闆. Each page is its own file, shown here in a frame:
+   MVM = mvm.html (web/template.html), 貨架 = rack.html (web/rack.html, loaded the first time it is opened),
+   the others = layout.html (web/layout.html) in embed mode.
+   One 匯出 in the top bar: on MVM it makes the MVM export (half A4), on 貨架 the backup, on the others the floor plan (A4 landscape). */
+html,body{height:100%;margin:0}
+body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;--top:calc(50px + env(safe-area-inset-top))}
+#bar{position:fixed;left:0;right:0;top:0;height:var(--top);box-sizing:border-box;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;z-index:2}
+/* tabs like a browser's: one shape each, the one chosen grows into the line on top of its page */
+#bar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#005DAB}
+#tabs{align-self:flex-end;display:flex;align-items:flex-end;gap:3px;height:44px;box-sizing:border-box;padding:0 8px 3px;margin:0 auto;flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#tabs::-webkit-scrollbar{display:none}
+/* more tabs that way: they fade out at that end */
+#tabs.ml{-webkit-mask-image:linear-gradient(to right,transparent,#000 30px);mask-image:linear-gradient(to right,transparent,#000 30px)}
+#tabs.mr{-webkit-mask-image:linear-gradient(to left,transparent,#000 30px);mask-image:linear-gradient(to left,transparent,#000 30px)}
+#tabs.ml.mr{-webkit-mask-image:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
+#tabs button{position:relative;flex:none;white-space:nowrap;font:inherit;height:36px;padding:0 15px;border:0;margin:0;border-radius:10px 10px 0 0;background:#dfe4ea;color:#005DAB;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#tabs button.on{background:#005DAB;color:#fff;height:39px;z-index:1}
+/* its feet curve outwards into the line */
+#tabs button.on::before,#tabs button.on::after{content:"";position:absolute;bottom:0;width:8px;height:8px;pointer-events:none}
+#tabs button.on::before{left:-8px;background:radial-gradient(circle at 0 0,transparent 7.5px,#005DAB 8px)}
+#tabs button.on::after{right:-8px;background:radial-gradient(circle at 100% 0,transparent 7.5px,#005DAB 8px)}
+/* held: it follows the finger, the others make room */
+#tabs button.held{z-index:3;border-radius:10px;height:39px;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#tabs button.held::before,#tabs button.held::after{display:none}
+.moving iframe{pointer-events:none}
+#tr button{font:inherit;height:34px;padding:0 16px;border:0;background:#fff;color:#005DAB;cursor:pointer}
+#tr{display:flex;gap:6px;flex:none}
+#tr button{border-radius:17px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#tr #all{background:#005DAB;color:#fff}
+#tr button[hidden]{display:none}
+#tr #key{width:34px;padding:0;display:flex;align-items:center;justify-content:center}
+#key svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#tr #key[hidden]{display:none}
+/* the card: the page of the tab 密碼 (full), or opened with the lock button over the page shown */
+#lk{position:fixed;left:0;right:0;bottom:0;top:var(--top);z-index:4;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start;justify-content:center;padding:7vh 16px 24px;box-sizing:border-box;background:rgba(20,24,30,.55);font-weight:500}
+#lk[hidden]{display:none}
+#lk.full{background:#e9edf2}
+#card{position:relative;background:#fff;color:#1c2430;border-top:5px solid #005DAB;border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:20px 18px 18px;width:100%;max-width:340px;box-sizing:border-box;font-size:16px;line-height:1.4}
+#card h2{margin:0 0 14px;font-size:19px;padding-right:36px}
+#card input{display:block;width:100%;box-sizing:border-box;height:46px;margin:0 0 10px;padding:0 12px;font-weight:500;font-size:17px;line-height:1;font-family:inherit;border:1px solid #b9c1cc;border-radius:7px;background:#fff;color:#111;-webkit-appearance:none;appearance:none}
+#card input:focus{outline:0;border-color:#005DAB;box-shadow:0 0 0 2px rgba(0,93,171,.25)}
+#card .pw{position:relative}#card .pw input{padding-right:62px}
+#card .eye{position:absolute;right:4px;top:4px;height:38px;padding:0 10px;border:0;background:none;color:#005DAB;font-weight:700;font-size:14px;line-height:1;font-family:inherit;cursor:pointer}
+#card .code{font-size:22px;letter-spacing:.25em}
+#card .code::placeholder{font-size:17px;letter-spacing:0}
+#card .go{width:100%;height:46px;border:0;border-radius:7px;background:#005DAB;color:#fff;font-weight:700;font-size:17px;line-height:1;font-family:inherit;cursor:pointer}
+#card .go:disabled{background:#9fb3c6}
+#card .lt{border:1px solid #b9c1cc;background:#fff;color:#005DAB;border-radius:7px;height:42px;padding:0 14px;font-weight:700;font-size:15px;line-height:1;font-family:inherit;cursor:pointer}
+#card .lt.red{color:#c21a2c;border-color:#c21a2c}
+#card .ln{border:0;background:none;color:#005DAB;font-weight:700;font-size:15px;line-height:1;font-family:inherit;padding:14px 0 2px;cursor:pointer;display:block;margin:0 auto}
+#card .x{position:absolute;right:6px;top:8px;width:42px;height:42px;border:0;background:none;color:#5b6675;font-size:24px;line-height:1;cursor:pointer}
+#card .r{color:#5b6675;font-size:14px;margin:0 0 12px}
+#card .er{color:#c21a2c;font-weight:700;font-size:15px;margin:0 0 12px}#card .er:empty{display:none}
+#card .two{display:flex;gap:8px}#card .two button{flex:1}
+#card .sl{display:flex;align-items:center;gap:8px;min-height:50px;border-top:1px solid #dde2e8}
+#card .sl:first-child{margin-top:16px}#card .sl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#card .sl i{font-style:normal;color:#5b6675;font-size:14px}
+#card .big{font:700 36px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;text-align:center;margin:6px 0 8px;-webkit-user-select:all;user-select:all}
+.l{width:60px;flex:0 1 auto}
+@media (max-width:980px){.l{display:none}#tabs{margin:0 auto 0 0}#tabs button{padding:0 11px}}
+@media (max-width:767px){#tabs button,#tr button{padding:0 8px;font-size:13px}#bar{gap:5px}}
+/* phones: one row that slides sideways under the finger; 匯出 and 全貌 stay at the right */
+@media (max-width:640px){#tabs{margin-left:-5px}#tabs button{padding:0 13px;font-size:14px}#tr button{padding:0 10px;font-size:14px}
+#bar{padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right))}}
+/* The page not shown is moved off the screen (same size, so it keeps its place and zoom). visibility:hidden alone is
+   not enough: Safari on iPadOS 15 still draws a hidden frame's content, so 排面 covered MVM and the MVM tab seemed dead. */
+iframe{position:fixed;left:0;bottom:0;top:var(--top);width:100%;height:calc(100% - var(--top));border:0;background:#fff;visibility:hidden;z-index:0;transform:translateX(-300%)}
+iframe.on{visibility:visible;z-index:1;transform:none}
+#lay{background:#2b2f36}
+</style>
+</head>
+<body>
+<div id="bar"><div class="l"></div>
+ <div id="tabs"><button type="button" data-t="mvm">MVM</button><button type="button" data-t="key">密碼</button></div>
+ <div id="tr"><button type="button" id="ex">匯出</button><button type="button" id="all" hidden>全貌</button><button type="button" id="key" aria-label="密碼" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.7-1.5"/></svg></button></div>
+</div>
+<iframe id="mvm" src="__MVM__" title="MVM" allow="web-share; clipboard-write"></iframe>
+<iframe id="lay" data-src="__LAY__" title="排面" allow="web-share; clipboard-write"></iframe>
+<iframe id="rack" data-src="__RACK__" title="貨架" allow="web-share; clipboard-write"></iframe>
+<div id="lk" hidden><form id="card" autocomplete="on" novalidate></form></div>
+<script>
+__LOCK__</script>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)},mvm=$("mvm"),lay=$("lay"),rack=$("rack"),KEY="shell-tab-v1";
+var asked=false,tab=null,layMode="main",layReady=false,rackReady=false;
+try{tab=sessionStorage.getItem(KEY)}catch(e){}
+var NAMES={mvm:"MVM",main:"預計排面",pure:"純補貨",work:"工作清單1",work2:"待動排面",rack:"貨架",lay:"Layout",boss:"Layout老闆"};
+if(!NAMES[tab])tab="mvm";
+// tab = the page wanted. Locked, any page but MVM is the 密碼 page, and unlocking goes back to it.
+function now(){return LOCK.open()?tab:tab==="mvm"?"mvm":"key"}
+function plan(){return LOCK.open()&&tab!=="mvm"&&tab!=="rack"}   // one of the floor plan's tabs
+// the tab bar slides sideways where it is wider than the screen; the tab chosen comes to its middle
+var T=$("tabs");
+function ends(){var m=T.scrollWidth-T.clientWidth;T.classList.toggle("ml",T.scrollLeft>2);T.classList.toggle("mr",T.scrollLeft<m-2)}
+function seek(smooth){var b=T.querySelector(".on");if(!b)return;
+ var x=Math.max(0,Math.min(T.scrollWidth-T.clientWidth,b.offsetLeft-T.offsetLeft-(T.clientWidth-b.offsetWidth)/2));
+ if(smooth&&"scrollBehavior" in document.documentElement.style)T.scrollTo({left:x,behavior:"smooth"});else T.scrollLeft=x;ends()}
+// ---- the order of the tabs: hold one and drag it. Kept on this device; the floor plan turns its pages in it (order).
+// A tab this device's order does not know yet stands behind the one it follows in the page itself.
+var ORD="shell-order-v1",held=null,noClick=0;
+function order(){return Array.prototype.map.call(T.children,function(b){return b.getAttribute("data-t")})}
+function tellOrder(){if(LOCK.open())send(lay,{cmd:"order",o:order()})}
+var B={};Array.prototype.forEach.call(T.children,function(b){B[b.getAttribute("data-t")]=b});
+function tabs(){var out=["mvm","key"];
+ if(LOCK.open()){var all=Object.keys(NAMES),got=null;out=all;try{got=JSON.parse(localStorage.getItem(ORD)||"null")}catch(e){}
+  if(Array.isArray(got)){out=got.filter(function(t,i){return all.indexOf(t)>=0&&got.indexOf(t)===i});
+   all.forEach(function(t,i){if(out.indexOf(t)>=0)return;var at=0;for(var j=i-1;j>=0;j--){var k=out.indexOf(all[j]);if(k>=0){at=k+1;break}}out.splice(at,0,t)})}}
+ if(out.join()===order().join())return;
+ letGo();T.textContent="";out.forEach(function(t){if(!B[t]){B[t]=document.createElement("button");B[t].type="button";B[t].setAttribute("data-t",t);B[t].textContent=NAMES[t]}T.appendChild(B[t])});marked=false}
+function hold(x,y,b){letGo();if(!b||!LOCK.open())return;held={b:b,x0:x,y0:y,x:x,on:false,tm:setTimeout(function(){var h=held;if(!h)return;h.on=true;h.was=order().join();
+  h.grab=x-b.getBoundingClientRect().left;h.max=T.scrollWidth-b.offsetWidth;b.classList.add("held");document.body.classList.add("moving");
+  if(navigator.vibrate)navigator.vibrate(15);step()},400)}}
+function step(){var h=held;if(!h||!h.on)return;var r=T.getBoundingClientRect(),d=h.x<r.left+40?-7:h.x>r.right-40?7:0;if(d)T.scrollLeft+=d;place();h.raf=requestAnimationFrame(step)}
+// Only the others are moved in the page, never the one under the finger: iOS would lose the finger with it
+function place(){var h=held,b=h.b,x=Math.max(0,Math.min(h.max,h.x-T.getBoundingClientRect().left+T.scrollLeft-h.grab)),n;
+ var left=function(e){return e.offsetLeft-T.offsetLeft},mid=function(e){return left(e)+e.offsetWidth/2};
+ while((n=b.nextElementSibling)&&x+b.offsetWidth>mid(n))T.insertBefore(n,b);
+ while((n=b.previousElementSibling)&&x<mid(n))T.insertBefore(n,b.nextElementSibling);
+ b.style.transform="translateX("+(x-left(b))+"px)"}
+function letGo(){var h=held;held=null;if(!h)return false;clearTimeout(h.tm);cancelAnimationFrame(h.raf);if(!h.on)return false;
+ h.b.style.transform="";h.b.classList.remove("held");document.body.classList.remove("moving");noClick=Date.now()+400;ends();
+ if(order().join()!==h.was){try{localStorage.setItem(ORD,JSON.stringify(order()))}catch(e){}tellOrder()}
+ return true}
+// a finger that moves before the hold is up slides the bar, as before
+function drag(x,y){if(!held)return false;if(!held.on){if(Math.abs(x-held.x0)>8||Math.abs(y-held.y0)>8)letGo();return false}held.x=x;return true}
+var touched=0;
+T.addEventListener("touchstart",function(e){touched=Date.now();if(e.touches.length>1){letGo();return}var t=e.touches[0];hold(t.clientX,t.clientY,e.target.closest("button"))},{passive:true});
+T.addEventListener("touchmove",function(e){var t=e.touches[0];if(drag(t.clientX,t.clientY)&&e.cancelable)e.preventDefault()},{passive:false});
+T.addEventListener("touchend",function(e){touched=Date.now();if(letGo()&&e.cancelable)e.preventDefault()},{passive:false});
+T.addEventListener("touchcancel",letGo);
+T.addEventListener("mousedown",function(e){if(e.button===0&&Date.now()-touched>800)hold(e.clientX,e.clientY,e.target.closest("button"))});
+addEventListener("mousemove",function(e){if(Date.now()-touched>800)drag(e.clientX,e.clientY)});
+addEventListener("mouseup",function(){if(Date.now()-touched>800)letGo()});
+addEventListener("blur",letGo);T.addEventListener("contextmenu",function(e){e.preventDefault()});
+T.addEventListener("scroll",ends);
+T.addEventListener("wheel",function(e){if(!e.deltaX&&T.scrollWidth>T.clientWidth){T.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+addEventListener("resize",function(){seek()});addEventListener("load",function(){seek()});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){seek()});
+var marked=false;
+function load(f){if(LOCK.open()&&!f.getAttribute("src"))f.src=f.getAttribute("data-src")}
+function mark(){tabs();var cur=now(),bs=document.querySelectorAll("#tabs button");for(var i=0;i<bs.length;i++)bs[i].classList.toggle("on",bs[i].getAttribute("data-t")===cur);
+ var open=LOCK.open();$("key").hidden=!open;$("ex").hidden=cur==="key";$("all").hidden=!plan();mvm.classList.toggle("on",tab==="mvm");rack.classList.toggle("on",tab==="rack"&&open);lay.classList.toggle("on",plan());
+ var use=tab==="pure"||tab==="work"||tab==="work2";rack.classList.toggle("use",use);   // these show what 貨架 knows: the 下貨單, what stands in 收發
+ load(lay);if(tab==="rack"||use)load(rack);
+ card();
+ seek(marked);marked=true}
+function send(f,m){try{f.contentWindow.postMessage(m,"*")}catch(e){}}
+function show(t){asked=false;
+ if(t==="key"){tab=t;return mark()}
+ tab=t;try{sessionStorage.setItem(KEY,t)}catch(e){}
+ if(plan()&&layReady&&layMode!==t)send(lay,{cmd:"mode",m:t});mark();if((t==="rack"||t==="pure"||t==="work"||t==="work2")&&rackReady)send(rack,{cmd:"shown"})}
+$("tabs").addEventListener("click",function(e){var b=e.target.closest("button[data-t]");if(b&&Date.now()>noClick)show(b.getAttribute("data-t"))});
+$("ex").onclick=function(){send(tab==="mvm"?mvm:tab==="rack"?rack:lay,{cmd:"export"})};
+$("all").onclick=function(){send(lay,{cmd:"all"})};
+// the floor plan says which page it is on (at start, and when a drag over its edge strip turns the page)
+// 貨架 ↔ 工作清單: the marked products go into the list's 補貨 (the floor plan frame keeps the lists)
+addEventListener("message",function(e){var d=e.data;if(!d||e.source!==rack.contentWindow||d.from!=="rack")return;
+ if(d.cmd==="hello"){rackReady=true;if(layReady)send(lay,{cmd:"rack-hello"})}
+ else if(d.cmd==="lines")send(lay,{cmd:"rack-lines",k:d.k,dev:d.dev,old:d.old,want:d.want})
+ else if(d.cmd==="slip")send(lay,{cmd:"rack-slip",rows:d.rows,fresh:d.fresh});
+ else if(d.cmd==="names")send(lay,{cmd:"rack-names",ren:d.ren})});
+addEventListener("message",function(e){if(e.source!==lay.contentWindow||!e.data||e.data.from!=="layout")return;
+ if(e.data.wake){load(rack);return}   // 清空清單: 貨架 has to take part
+ if(e.data.rack){send(rack,e.data.rack);return}
+ layMode=e.data.mode;
+ if(!layReady){layReady=true;tellOrder();if(rackReady)send(lay,{cmd:"rack-hello"});if(plan()&&layMode!==tab)send(lay,{cmd:"mode",m:tab});return}
+ if(plan()&&layMode!==tab){tab=layMode;try{sessionStorage.setItem(KEY,tab)}catch(e2){}mark()}});
+// ---- 密碼鎖: the card. view = open (password) | join (邀請碼) | me | change | invite | code; asked = opened with the lock button
+var L=$("lk"),C=$("card"),view="",shown="",busy=false,waitTo=0,waitTm=0,data={};
+var RULE="8–12 位，英文和數字都要",OFFLINE="連不上，請稍後再試";
+function off(){return LOCK.info().on===0}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
+function pwBox(id,ph,neu){return '<div class="pw"><input type="password" id="'+id+'" placeholder="'+ph+'" aria-label="'+ph+'" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="'+(neu?'new-password" passwordrules="minlength: 8; maxlength: 12; required: lower; required: digit;':'current-password')+'"><button type="button" class="eye" data-eye="'+id+'">顯示</button></div>'}
+var VIEWS={
+ open:function(){return '<h2>解鎖</h2>'+pwBox("p1","密碼")+'<p class="er"></p><button class="go">解鎖</button><button type="button" class="ln" data-v="join">邀請碼</button>'},
+ join:function(){return '<h2>設定密碼</h2><input class="code" id="cd" placeholder="邀請碼" aria-label="邀請碼" maxlength="5" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off">'+pwBox("p1","新密碼",1)+pwBox("p2","再輸入一次",1)+'<p class="r">'+RULE+'</p><p class="er"></p><button class="go">確定</button>'+(off()?"":'<button type="button" class="ln" data-v="open">輸入密碼</button>')},
+ change:function(){return '<h2>更改密碼</h2>'+pwBox("p0","舊密碼")+pwBox("p1","新密碼",1)+pwBox("p2","再輸入一次",1)+'<p class="r">'+RULE+'</p><p class="er"></p><button class="go">確定</button><button type="button" class="ln" data-v="me">返回</button>'},
+ me:function(){var me=LOCK.info();return '<h2>'+esc(me.name||"")+'</h2><div class="two"><button type="button" class="lt" data-v="change">更改密碼</button><button type="button" class="lt" data-do="shut">鎖定</button></div><p class="er"></p><div id="sls"></div>'},
+ invite:function(){return '<h2>新增同事</h2><input id="nm" placeholder="名字" aria-label="名字" maxlength="12" autocomplete="off"><p class="er"></p><button class="go">產生邀請碼</button><button type="button" class="ln" data-v="me">返回</button>'},
+ code:function(){return '<h2>'+esc(data.name)+' 的邀請碼</h2><div class="big">'+esc(data.code)+'</div><p class="r" style="text-align:center">一天內有效，只能用一次</p><button type="button" class="go" data-do="copy">複製</button><button type="button" class="ln" data-v="me">返回</button>'}};
+function card(){
+ var open=LOCK.open(),full=now()==="key",want=full||asked;
+ if(!want){if(view){view="";C.innerHTML=""}L.hidden=true;return}
+ if(open&&!off()?view==="open"||view==="join"||!view:view!=="open"&&view!=="join")go(open&&!off()?"me":off()?"join":"open");
+ L.className=full?"full":"";L.hidden=false;
+ var x=C.querySelector(".x");if(full&&x)x.remove();else if(!full&&!x)C.insertAdjacentHTML("afterbegin",'<button type="button" class="x" aria-label="關閉">×</button>')}
+function go(v){view=v;C.innerHTML=(asked?'<button type="button" class="x" aria-label="關閉">×</button>':"")+VIEWS[v]();waiting();if(v==="me"&&LOCK.info().admin)slots()}
+function err(t){var e=C.querySelector(".er");if(e)e.textContent=t||""}
+// too many wrong tries: the button waits as long as the Apps Script does, and the minutes count down
+function waiting(){clearTimeout(waitTm);var b=C.querySelector(".go"),ms=waitTo-Date.now(),pw=view==="open"||view==="join"||view==="change";if(!b||!pw)return;
+ b.disabled=busy||ms>0;if(ms>0){err("試太多次，請 "+Math.ceil(ms/60000)+" 分鐘後再試");waitTm=setTimeout(waiting,Math.min(ms,5000))}else if(waitTo){waitTo=0;err("")}}
+function bad(p,q){return /[^\x21-\x7e]/.test(p)?"只能用半形英數字和符號":p.length<8||p.length>12?"要 8–12 位":!/[A-Za-z]/.test(p)?"還少英文字母":!/\d/.test(p)?"還少數字":p!==q?"兩次不一樣":""}
+function ask(p,done){if(busy)return;busy=true;var b=C.querySelector(".go"),v=view;if(b)b.disabled=true;err("");p.action="lock";p.dev=LOCK.dev();
+ LOCK.api(p,30000).then(function(r){busy=false;if(b)b.disabled=false;
+  if(r&&r.ok)return done(r);
+  if(view!==v)return;
+  if(r&&r.wait)waitTo=Date.now()+r.wait;
+  err(r?r.error:OFFLINE);if(r&&r.wait){b.disabled=true;clearTimeout(waitTm);waitTm=setTimeout(waiting,5000)}})}
+function val(id){return $(id).value}
+function entered(r){asked=false;C.innerHTML="";view="";LOCK.start(r);mark()}
+C.addEventListener("submit",function(e){e.preventDefault();var b=C.querySelector(".go"),m;if(busy||!b||b.disabled)return;
+ if(view==="open"){if(val("p1"))ask({op:"open",pw:val("p1")},entered)}
+ else if(view==="join"){if(!/^[A-Za-z]{5}$/.test(val("cd").trim()))return err("邀請碼是 5 個英文字母");
+  if((m=bad(val("p1"),val("p2"))))return err(m);ask({op:"join",code:val("cd").trim(),pw:val("p1")},entered)}
+ else if(view==="change"){if(!val("p0"))return err("請輸入舊密碼");if((m=bad(val("p1"),val("p2"))))return err(m);
+  ask({op:"change",old:val("p0"),pw:val("p1")},function(r){LOCK.start(r);go("me");err("");C.querySelector("h2").insertAdjacentText("beforeend","　密碼已更改")})}
+ else if(view==="invite"){var n=val("nm").trim();if(!n)return err("請輸入名字");ask({op:"invite",at:data.at,name:n},function(r){data={name:n,code:r.code};go("code")})}});
+// 管理者: the three places for colleagues
+function slots(r){if(!r){$("sls").textContent="";return ask({op:"list"},function(r){if(view==="me")slots(r)})}
+ $("sls").innerHTML=[1,2,3].map(function(i){var o=r.slots[i],free=!o||!o.on&&!o.wait;
+  return '<div class="sl"><span>'+(free?"<i>空位</i>":esc(o.n)+(o.on?"":" <i>還沒設定密碼</i>"))+'</span>'+(free?'<button type="button" class="lt" data-add="'+i+'">邀請</button>':'<button type="button" class="lt" data-del="'+i+'">刪除</button>')+"</div>"}).join("")}
+L.addEventListener("click",function(e){var b=e.target.closest("button"),d=b&&b.dataset;
+ if(!b){if(e.target===L&&asked){asked=false;card()}return}
+ if(b.className==="x"){asked=false;card()}
+ else if(d.eye){var i=$(d.eye),on=i.type==="password";i.type=on?"text":"password";b.textContent=on?"隱藏":"顯示"}
+ else if(busy)return;
+ else if(d.v)go(d.v);
+ else if(d.add){data={at:+d.add};go("invite");$("nm").focus()}
+ else if(d.del){if(!b.classList.contains("red")){b.classList.add("red");b.textContent="確定刪除";return}ask({op:"remove",at:+d.del},slots)}
+ else if(d.do==="shut"){LOCK.api({action:"lock",op:"close",dev:LOCK.dev()});asked=false;LOCK.shut()}
+ else if(d.do==="copy"){var t=data.code;if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){b.textContent="已複製"},function(){})}});
+$("key").onclick=function(){asked=!asked;card()};
+addEventListener("message",function(e){if(e.source===mvm.contentWindow&&e.data&&e.data.from==="mvm"&&e.data.cmd==="unlock"&&!LOCK.open())show("key")});
+LOCK.watch(function(open){asked=false;view="";if(open&&tab==="key")tab="mvm";[mvm,lay,rack].forEach(function(f){send(f,{cmd:"lock"})});mark()});
+// Is 密碼鎖 on at all? Asked as long as this device has no token of its own.
+function state(again){if(!LOCK.token())LOCK.api({action:"lock",op:"state"}).then(function(r){if(LOCK.token())return;if(!r||!r.ok){if(again>0)setTimeout(function(){state(again-1)},4000);return}
+ if(r.on){if(off())LOCK.put({})}else if(!off())LOCK.put({on:0})})}
+state(3);document.addEventListener("visibilitychange",function(){if(!document.hidden)state(1)});
+mark();
+})();
+</script>
+</body>
+</html>
