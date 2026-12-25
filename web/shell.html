@@ -166,7 +166,7 @@ $("ex").onclick=function(){send(tab==="mvm"?mvm:tab==="rack"?rack:lay,{cmd:"expo
 addEventListener("message",function(e){var d=e.data;if(!d||e.source!==rack.contentWindow||d.from!=="rack")return;
  if(d.cmd==="hello"){rackReady=true;if(layReady)send(lay,{cmd:"rack-hello"})}
  else if(d.cmd==="lines")send(lay,{cmd:"rack-lines",k:d.k,dev:d.dev,old:d.old,want:d.want})
- else if(d.cmd==="slip")send(lay,{cmd:"rack-slip",rows:d.rows,fresh:d.fresh});
+ else if(d.cmd==="slip")send(lay,{cmd:"rack-slip",rows:d.rows,fresh:d.fresh,pals:d.pals});
  else if(d.cmd==="names")send(lay,{cmd:"rack-names",ren:d.ren})});
 addEventListener("message",function(e){if(e.source!==lay.contentWindow||!e.data||e.data.from!=="layout")return;
  if(e.data.wake){load(rack);return}   // 清空清單: 貨架 has to take part
