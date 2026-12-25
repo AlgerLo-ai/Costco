@@ -428,7 +428,7 @@ function sweep(){
  for(const k of LK){const D=due(k),t=CL[k]+1;if(!D.length)continue;
   const mineIs=!sync.on||here[k]===CL[k],wait=CL[k]+60000-Date.now();
   if(!mineIs&&wait>0){clearTimeout(sweep.tm);sweep.tm=setTimeout(syncNow,wait+500);continue}
-  upto=CL[k];const slip=CL[k]>SINCE?downs(k,plan(k)):[];upto=0;
+  upto=CL[k];const P=plan(k),slip=CL[k]>SINCE?downs(k,P):[],stay=waiting(k,P).map(x=>x[0]);upto=0;
   for(const p of slip){const L=pal(p),c="c:"+p;
    if(inRecv(p)){const l=`p:${k}:${p}`;   // 收發: restocked, so the place is empty again (not what is there for the other list)
     if(val(l)&&kv[c].t<=CL[k]){put(c,null,t,mineIs);put(l,null,t,mineIs);if(val(fk(p)))put(fk(p),null,t,mineIs)}
@@ -437,7 +437,8 @@ function sweep(){
    if(L.length&&!val(fk(p)))put(fk(p),"1",t,mineIs)}
   for(const x of D){const pos=x.slice(k.length+3);
    if(x[0]==="p"&&inRecv(pos)&&pal(pos).length){put(x,val(x),t);sent[k]="?";mine[k]=true}   // put in 收發 after the clearing
-   else{put(x,null,t,isFl(x)&&mineIs);for(const h of hist)delete h[x]}}}
+   else{let v=null;if(isFl(x))for(const i of stay)if(val(x)[i])(v=v||{})[i]=val(x)[i];   // 順便補 was not restocked: its 現場效期 stays
+    put(x,v,t,isFl(x)&&mineIs);for(const h of hist)delete h[x]}}}
  if(!n)return;
  jset("rack-sent",sent);jset("rack-mine",mine);hist=hist.filter(h=>Object.keys(h).length);
  if(Object.keys(old).length){loose=old;hist.push(old);jset("rack-undo",{at:Date.now(),o:old})}   // 復原 brings 數量 and frames back
@@ -543,16 +544,18 @@ function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-
 function drawList(P){
  document.querySelectorAll("#zone [data-k]").forEach(b=>b.classList.toggle("on",b.dataset.k===list));
  const L=$("list"),A=linesIn(list,P),W=waiting(list,P),D=downs(list,P),all=A.concat(W);
+ // 順便補 has the same 現場效期 as 補貨 (one record per list and item), so it goes along when the item moves up or back;
+ // （翻） is only written once its pallet comes down.
  // the same lines as before are only filled in anew: a 現場效期 being typed stays under the finger
  const now=JSON.stringify([list,A.map(x=>x[0]),W.map(x=>x[0])]);
  if(drawList.is!==now){drawList.is=now;L.textContent="";
-  const line=(i,f)=>{const l=el(L,"l"+(f?"":" w"));l.dataset.key=i;el(l,"n",i);el(l,"nm");if(f)l.appendChild(floorField(list,i));el(l,"v e");el(l,"v q")};
-  A.forEach(x=>line(x[0],true));if(W.length){el(L,"by","順便補");W.forEach(x=>line(x[0],false))}}
+  const line=i=>{const l=el(L,"l");l.dataset.key=i;el(l,"n",i);el(l,"nm");l.appendChild(floorField(list,i));el(l,"v e");el(l,"v q")};
+  A.forEach(x=>line(x[0]));if(W.length){el(L,"by","順便補");W.forEach(x=>line(x[0]))}}
  const E=L.querySelectorAll(".l");
- all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector("input"),m=l.querySelector(".nm"),t=f?turn(list,i,D):"",name=nameOf(i);
+ all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector("input"),m=l.querySelector(".nm"),t=n<A.length?turn(list,i,D):"",name=nameOf(i);
   l.dataset.label=name;l.dataset.at=p?show(p):"—";if(m.textContent!==name+t){m.textContent=name;if(t)el(m,"tn",t)}
   l.querySelector(".e").textContent=p?x?expOf(x):"":"—";l.querySelector(".q").textContent=x?x[2]:"";
-  if(f){if(document.activeElement!==f)f.show();l.classList.toggle("many",floor(list,i).length>2)}})}
+  if(document.activeElement!==f)f.show();l.classList.toggle("many",floor(list,i).length>2)})}
 // The digits typed, cut into 效期: a month alone is 01–12, everything else has four. ok = nothing half typed
 function cutExp(s){const T=[];let ok=true;
  for(const g of s.split(/\D+/))for(let r=g;r;){const n=isMonth(r.slice(0,2))?2:4,t=r.slice(0,n);r=r.slice(n);T.push(t);if(!okExp(t))ok=false}
