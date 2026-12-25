@@ -28,7 +28,7 @@ async function device(g,phone){
  p.shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,`${phone||"iPhone"}-${n}.png`)})};
  return p}
 function code(g){g.env.alerts.length=0;g.gs.adminCode();return /：([A-Za-z]{5})\n/.exec(g.env.alerts[0])[1]}
-const ALL=["MVM","預計排面","純補貨","工作清單1","待動排面","貨架","Layout","Layout老闆"],TWO=["MVM","密碼"];
+const ALL=["MVM","預計排面","純補貨","工作清單","待動排面","貨架","Layout","Layout老闆"],TWO=["MVM","密碼"];
 async function join(p,c,pw,pw2){await p.fill("#cd",c);await p.fill("#p1",pw);await p.fill("#p2",pw2||pw);await p.tap("#card .go")}
 async function unlock(p,pw){await p.tab("密碼");await p.fill("#p1",pw||PW);await p.tap("#card .go");await p.until(async()=>(await p.tabs()).length===8,"unlock")}
 // a server that is locked already, with the admin's password PW (set by a device of its own)
@@ -83,7 +83,7 @@ test(phone+": wrong passwords, the wait, offline",async()=>{
 
 test(phone+": editing after one unlock, tab order, the end of the day with changes still on their way",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await p.evaluate(()=>localStorage.setItem("shell-order-v1",JSON.stringify(["rack","mvm","work","main","pure","work2","lay","boss"])));await unlock(p);
- A.deepEqual(await p.tabs(),["貨架","MVM","工作清單1","預計排面","純補貨","待動排面","Layout","Layout老闆"]);A.ok(!(await p.tabs()).includes("密碼"));
+ A.deepEqual(await p.tabs(),["貨架","MVM","工作清單","預計排面","純補貨","待動排面","Layout","Layout老闆"]);A.ok(!(await p.tabs()).includes("密碼"));
  // MVM: a cell is saved without any password
  const M=p.f("mvm.html");await M.waitForSelector("body.edit");await pick(p,"27","P7");await M.waitForSelector('text=品2707A');A.doesNotMatch(await mvmText(p),/🔒/);await pick(p,"27","P5");
  const reg=await M.evaluate(()=>[...document.querySelectorAll("#tb tr[data-pi]")].findIndex(t=>t.textContent.includes("270501")));const cell=(await (await M.$$("#tb tr[data-pi]"))[reg].$$("td"))[4];await cell.tap();await cell.tap();
@@ -112,6 +112,20 @@ test(phone+": rack data typed offline survives closing the page and a day locked
  await p.goto("about:blank");await p.pass(26*HOUR);await p.go();await p.until(async()=>(await p.tabs()).length===2,"locked");A.match(await p.evaluate(()=>localStorage.getItem("rack-v1")),/555003/);A.doesNotMatch((await p.all()).join(""),/機密|55500/);
  await unlock(p);await p.tab("貨架");await p.pass(3000);await p.until(()=>/555003/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"sent");A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the list, 純補貨 and 貨架; 待動排面 is on its own",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html");await R.waitForSelector(".c");await p.pass(2000);
+ for(const i of ["555001","555002"]){await R.fill("#need",i);await R.press("#need","Enter")}
+ await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A1"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});
+ await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","555001");await R.fill("#fe","2805");await R.fill("#fq","12");await R.press("#fq","Enter");await R.evaluate(()=>document.getElementById("dim").click());
+ const rows=()=>R.$$eval("#list .nm",a=>a.map(x=>x.textContent));await p.until(async()=>(await rows()).join()==="機密甲,機密乙（缺貨）","rows");
+ const note=k=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)||"{}").note||"",k),Y=p.f("layout.html"),is=(v,what)=>p.until(async()=>{await p.pass(1000);return await note("worklist-v1")===v},what);
+ await is("機密甲\n機密乙","both in the list");
+ const empty=async t=>{await p.tab(t);await p.pass(500);await Y.waitForSelector("#fc",{state:"visible"});await Y.tap("#fc");const b=Y.locator('dialog[open] button:text-is("清空")');await b.waitFor();await p.shot("clear-"+t);await b.tap()};
+ await empty("待動排面");await p.pass(3000);A.equal(await note("worklist-v1"),"機密甲\n機密乙");A.equal((await rows()).length,2);
+ await empty("工作清單");await is("機密乙","only the one out of stock is left");A.deepEqual(await rows(),["機密乙（缺貨）"]);
+ await p.pass(90000);await is("機密乙","and stays");await p.tab("純補貨");await p.until(async()=>{const t=await Y.evaluate(()=>document.getElementById("stage").innerText);return /機密乙/.test(t)&&!/機密甲/.test(t)},"純補貨 too");await p.shot("pure-cleared");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": no 全貌 button; a tap on the empty floor shows everything again, also after zooming with two fingers",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("預計排面");const Y=p.f("layout.html");await p.until(async()=>/機密甲/.test(await Y.evaluate(()=>document.body.innerText)),"排面");
  A.equal(await p.evaluate(()=>[...document.querySelectorAll("#tr button")].filter(b=>b.offsetWidth).length),2);A.doesNotMatch((await p.all()).join(""),/>全貌</);await p.pass(1000);await p.shot("no-all");
@@ -119,8 +133,8 @@ test(phone+": no 全貌 button; a tap on the empty floor shows everything again,
  const s=()=>Y.evaluate(()=>document.getElementById("stage").getBoundingClientRect().width/document.getElementById("stage").offsetWidth);
  const floor=async()=>{const at=await Y.evaluate(()=>{for(let y=innerHeight-20;y>70;y-=9)for(let x=12;x<innerWidth-12;x+=9){const e=document.elementFromPoint(x,y);if(e&&/^(stage|vp)$/.test(e.id))return {x,y}}return null});
   if(at)await p.touchscreen.tap(at.x,at.y+await p.evaluate(()=>document.getElementById("lay").getBoundingClientRect().top));return !!at};
- for(const t of ["預計排面","工作清單1","純補貨","Layout"]){await p.tab(t);await p.until(()=>Y.evaluate(w=>document.getElementById("stage").offsetWidth===w,t==="純補貨"?1000:1500),t+" drawn");await new Promise(r=>setTimeout(r,300));const whole=await s();
+ for(const t of ["預計排面","工作清單","純補貨","Layout"]){await p.tab(t);await p.until(()=>Y.evaluate(w=>document.getElementById("stage").offsetWidth===w,t==="純補貨"?1000:1500),t+" drawn");await new Promise(r=>setTimeout(r,300));const whole=await s();
   await Y.evaluate(()=>{const ev=(t,id,x)=>document.getElementById("vp").dispatchEvent(new PointerEvent(t,{pointerId:id,isPrimary:id===1,pointerType:"touch",clientX:x,clientY:300,bubbles:true}));ev("pointerdown",1,180);ev("pointerdown",2,220);ev("pointermove",1,165);ev("pointermove",2,235);ev("pointerup",1,165);ev("pointerup",2,235)});
-  A.ok(await s()>whole*1.4,t+" zoomed in");A.ok(await floor(),t+" has floor to tap");await p.until(async()=>{await p.pass(100);return Math.abs(await s()-whole)<1e-3},t+" whole again");if(t==="工作清單1")await p.shot("list")}
+  A.ok(await s()>whole*1.4,t+" zoomed in");A.ok(await floor(),t+" has floor to tap");await p.until(async()=>{await p.pass(100);return Math.abs(await s()-whole)<1e-3},t+" whole again");if(t==="工作清單")await p.shot("list")}
  A.deepEqual(p.errors,[]);await p.context().close()});
 }

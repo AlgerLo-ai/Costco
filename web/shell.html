@@ -8,7 +8,7 @@ __ERRBANNER__
 <style>
 /* 密碼鎖: only MVM is there for everybody (its public part). The other pages are loaded once this device is unlocked; until
    then the bar has only MVM and 密碼 (the card #lk), and no trace of the others. Unlocked, 密碼 goes and a lock button comes. What is locked is decided by the Apps Script, see web/lock.js. */
-/* 藥局專用 with tabs: MVM | 預計排面 | 純補貨 | 工作清單1 | 待動排面 | 貨架 | Layout | Layout老闆. Each page is its own file, shown here in a frame:
+/* 藥局專用 with tabs: MVM | 預計排面 | 純補貨 | 工作清單 | 待動排面 | 貨架 | Layout | Layout老闆. Each page is its own file, shown here in a frame:
    MVM = mvm.html (web/template.html), 貨架 = rack.html (web/rack.html, loaded the first time it is opened),
    the others = layout.html (web/layout.html) in embed mode.
    One 匯出 in the top bar: on MVM it makes the MVM export (half A4), on 貨架 the backup, on the others the floor plan (A4 landscape). */
@@ -94,7 +94,7 @@ __LOCK__</script>
 var $=function(id){return document.getElementById(id)},mvm=$("mvm"),lay=$("lay"),rack=$("rack"),KEY="shell-tab-v1";
 var asked=false,tab=null,layMode="main",layReady=false,rackReady=false;
 try{tab=sessionStorage.getItem(KEY)}catch(e){}
-var NAMES={mvm:"MVM",main:"預計排面",pure:"純補貨",work:"工作清單1",work2:"待動排面",rack:"貨架",lay:"Layout",boss:"Layout老闆"};
+var NAMES={mvm:"MVM",main:"預計排面",pure:"純補貨",work:"工作清單",work2:"待動排面",rack:"貨架",lay:"Layout",boss:"Layout老闆"};
 if(!NAMES[tab])tab="mvm";
 // tab = the page wanted. Locked, any page but MVM is the 密碼 page, and unlocking goes back to it.
 function now(){return LOCK.open()?tab:tab==="mvm"?"mvm":"key"}
@@ -150,7 +150,7 @@ var marked=false;
 function load(f){if(LOCK.open()&&!f.getAttribute("src"))f.src=f.getAttribute("data-src")}
 function mark(){tabs();var cur=now(),bs=document.querySelectorAll("#tabs button");for(var i=0;i<bs.length;i++)bs[i].classList.toggle("on",bs[i].getAttribute("data-t")===cur);
  var open=LOCK.open();$("key").hidden=!open;$("ex").hidden=cur==="key";mvm.classList.toggle("on",tab==="mvm");rack.classList.toggle("on",tab==="rack"&&open);lay.classList.toggle("on",plan());
- var use=tab==="pure"||tab==="work"||tab==="work2";rack.classList.toggle("use",use);   // these show what 貨架 knows: the 下貨單, what stands in 收發
+ var use=tab==="pure"||tab==="work";rack.classList.toggle("use",use);   // these show what 貨架 knows: the 下貨單, what stands in 收發
  load(lay);if(tab==="rack"||use)load(rack);
  card();
  seek(marked);marked=true}
@@ -158,7 +158,7 @@ function send(f,m){try{f.contentWindow.postMessage(m,"*")}catch(e){}}
 function show(t){asked=false;
  if(t==="key"){tab=t;return mark()}
  tab=t;try{sessionStorage.setItem(KEY,t)}catch(e){}
- if(plan()&&layReady&&layMode!==t)send(lay,{cmd:"mode",m:t});mark();if((t==="rack"||t==="pure"||t==="work"||t==="work2")&&rackReady)send(rack,{cmd:"shown"})}
+ if(plan()&&layReady&&layMode!==t)send(lay,{cmd:"mode",m:t});mark();if((t==="rack"||t==="pure"||t==="work")&&rackReady)send(rack,{cmd:"shown"})}
 $("tabs").addEventListener("click",function(e){var b=e.target.closest("button[data-t]");if(b&&Date.now()>noClick)show(b.getAttribute("data-t"))});
 $("ex").onclick=function(){send(tab==="mvm"?mvm:tab==="rack"?rack:lay,{cmd:"export"})};
 // the floor plan says which page it is on (at start, and when a drag over its edge strip turns the page)
