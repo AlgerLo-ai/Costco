@@ -60,22 +60,25 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #zone .lb{font-weight:700;font-size:16px;padding:0 2px}
 #nc{border:0;background:none;padding:0 5px;margin:0 -5px 0 -2px;display:flex;align-items:center}
 #nc .d{display:block}
-/* a product: 品名 with the 效期 on the pallet right behind it, item and 數量 below, 現場效期 at the end (only once typed, or
-   after a tap on the line), OD on a line of its own. 補貨 one a row, 同版其他 and 順便補 two */
+/* a product: 品名, the 效期 on the pallet, （翻）, and at the end 現場效期 (only once typed, or after a tap on the line) or, when
+   it is out of stock, OD instead; item and 數量 below. Every column starts at the same place on every line and in all three
+   parts. 補貨 one a row, 同版其他 and 順便補 two */
 #list{margin-top:2px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
-#list .l{grid-column:1/-1;grid-template-columns:fit-content(calc(100% - 150px)) auto minmax(0,1fr);gap:0 9px;align-content:center;align-items:baseline;min-height:50px;padding:5px 0;box-sizing:border-box}
-#list .l.h2{grid-column:auto;align-content:start;grid-template-columns:fit-content(calc(100% - 46px)) minmax(0,1fr)}
+#list .l{grid-column:1/-1;grid-template-columns:97px 39px 48px minmax(0,1fr);gap:0 8px;align-content:center;align-items:baseline;min-height:50px;padding:5px 0;box-sizing:border-box}
+#list .l.h2{grid-column:auto;align-content:start;grid-template-columns:97px minmax(0,1fr)}
 #list .nm{grid-area:1/1;white-space:normal;line-height:1.3;overflow-wrap:anywhere;font-size:16px;font-weight:500}
 #list .e{grid-area:1/2;text-align:left;font-size:16px;line-height:1.3}
 #list .n{grid-area:2/1;font-size:13px;line-height:1.4}#list .q{grid-area:2/2;text-align:left;font-size:14px;line-height:1.4;color:var(--mu)}
-#list .tn{display:inline-block;white-space:nowrap;font-weight:700;margin-right:-.5em}
-#list .fw{display:none;grid-area:1/3/3/4;align-self:center;justify-self:end;align-items:center;gap:5px;font-size:13px;color:var(--mu);white-space:nowrap}
+#list .tn{grid-area:1/3;white-space:nowrap;font-weight:700;font-size:14px;margin:0 -9px 0 -7px}#list .no .tn{grid-area:1/2/2/4}#list .h2.no .tn{grid-area:1/2}
+#list .fw{display:none;grid-area:1/4/3/5;align-self:center;align-items:center;gap:5px;font-size:13px;color:var(--mu);white-space:nowrap}
 #list .has .fw,#list .open .fw{display:flex}
 #list .fl{width:var(--w,58px);height:32px;padding:0 1px;font-size:14px;text-align:center;color:#111}
 #list .fl::placeholder,#list .od input::placeholder{color:#8d94a0;font-size:13px}
-#list .h2 .fw,#list .many .fw{grid-area:4/1/5/-1;justify-self:start;margin-top:3px}
+#list .h2 .fw,#list .many .fw,#list .h2 .od,#list .many .od{grid-area:3/1/4/-1;justify-self:start;margin-top:3px}
+/* two a row: the box stands under the 效期 it is compared with, as long as it holds one */
+#list .h2 .fw .k{width:100px}#list .h2.two .fw .k{width:auto}
 /* （缺貨）: on no pallet, so OD「dates」 */
-#list .od{grid-area:3/1/4/-1;display:flex;align-items:center;font-size:14px;white-space:nowrap;margin-top:2px}
+#list .od{grid-area:1/4/3/5;align-self:center;display:flex;align-items:center;font-size:14px;white-space:nowrap}
 #list .od i{font-style:normal}#list .od i:first-of-type{margin-left:-6px}#list .od i:last-of-type{margin-right:-7px}
 #list .od input{width:var(--w,46px);max-width:calc(100% - 38px);height:28px;padding:0;font-size:14px;text-align:center;border:0;border-radius:4px;background:#eceef1}
 #list .od input:focus{box-shadow:0 0 0 1px var(--bl)}#list .od input.bad{box-shadow:0 0 0 1px #d0021b}
@@ -661,14 +664,16 @@ function drawList(P){
  // the same lines as before are only filled in anew: a 現場效期 being typed stays under the finger
  const now=JSON.stringify([list,A.map(x=>x[0]),O.map(x=>x[0]),W.map(x=>x[0]),all.filter(out).map(x=>x[0])]);
  if(drawList.is!==now){drawList.is=now;L.textContent="";
-  const line=x=>{const i=x[0],l=el(L,"l");l.dataset.key=i;el(l,"n",i);el(l,"nm");{const w=document.createElement("label");w.className="fw";w.append("現場",floorField(list,i));l.appendChild(w)}if(out(x))l.appendChild(odField(i));else{el(l,"v e");el(l,"v q")}};
+  const line=x=>{const i=x[0],l=el(L,"l");l.dataset.key=i;el(l,"n",i);el(l,"nm");el(l,"tn");
+   if(out(x)){l.classList.add("no");l.appendChild(odField(i))}else{const w=document.createElement("label");w.className="fw";el(w,"k","現場");w.appendChild(floorField(list,i));l.appendChild(w);el(l,"v e");el(l,"v q")}};
   A.forEach(line);if(O.length){el(L,"by o","同版其他").dataset.s="o";O.forEach(x=>{line(x);L.lastChild.classList.add("o","h2")})}if(W.length){el(L,"by","順便補").dataset.s="w";W.forEach(x=>{line(x);L.lastChild.classList.add("h2")})}}
  const E=L.querySelectorAll(".l");
  all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector(".fl"),od=l.querySelector(".od input"),m=l.querySelector(".nm"),t=od?"（缺貨）":n<A.length?turn(list,i,D):"",name=nameOf(i);
-  l.dataset.label=name;l.dataset.at=p?show(p):"—";if(m.textContent!==name+t){m.textContent=name;if(t)el(m,"tn",t)}
+  l.dataset.label=name;l.dataset.at=p?show(p):"—";if(m.textContent!==name)m.textContent=name;l.querySelector(".tn").textContent=t;
   if(od){if(document.activeElement!==od)od.show()}
   else{l.querySelector(".e").textContent=p?x?expOf(x):"":"—";l.querySelector(".q").textContent=x?x[2]:""}
-  if(document.activeElement!==f)f.show();{const c=floor(list,i).length;l.classList.toggle("has",c>0);l.querySelector(".fw").firstChild.data=c&&isLast(list,i)?"上次":"現場";l.classList.toggle("many",c>2)}})}
+  if(f&&document.activeElement!==f)f.show();
+  const c=od?odOf(i).length:floor(list,i).length;l.classList.toggle("has",c>0);l.classList.toggle("two",c===2);l.classList.toggle("many",c>2);if(f)l.querySelector(".k").textContent=c&&isLast(list,i)?"上次":"現場"})}
 // The digits typed, cut into 效期: a month alone is 01–12, everything else has four. ok = nothing half typed
 function cutExp(s){const T=[];let ok=true;
  for(const g of s.split(/\D+/))for(let r=g;r;){const n=isMonth(r.slice(0,2))?2:4,t=r.slice(0,n);r=r.slice(n);T.push(t);if(!okExp(t))ok=false}
@@ -799,7 +804,7 @@ $("fx").addEventListener("mousedown",e=>e.preventDefault());
 $("fx").onclick=()=>{$("find").value="";find()};
 // ---------- 補貨 row ----------
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");
- if(l&&!e.target.closest("label")){l.classList.add("open");l.querySelector(".fl").focus()}});   // a tap: its 現場效期
+ if(l&&!e.target.closest("label")){l.classList.add("open");l.querySelector(".fl,.od input").focus()}});   // a tap: its 現場效期, or OD
 let need="u";   // the colour of what is typed in 補貨: red, or yellow after a tap on the circle
 $("nc").onclick=()=>{need=need==="u"?"s":"u";$("nc").firstChild.className="d "+need};
 function addNeed(any){const i=$("need"),v=digits(i,7);if(v.length<5||(!any&&(!known(v)||longer(v))))return;i.value="";setMark(v,need)}
