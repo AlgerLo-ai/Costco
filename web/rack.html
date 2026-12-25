@@ -60,6 +60,13 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #list .fl{width:100%;height:32px;padding:0 3px;font-size:14px;text-align:center}
 #list .fl::placeholder{color:#a3a9b3;font-size:13px}
 #list .e{grid-column:4}#list .q{grid-column:5}
+/* （缺貨）: on no pallet, so OD「date」 stands where 效期 and 數量 would be */
+#list .od{grid-column:4/-1;display:flex;align-items:center;justify-content:flex-end;font-size:14px;white-space:nowrap}
+#list .od i{font-style:normal}#list .od i:first-of-type{margin-left:-6px}#list .od i:last-of-type{margin-right:-7px}
+#list .od input{width:38px;height:28px;padding:0;font-size:14px;text-align:center;border:0;border-radius:4px;background:#eceef1}
+#list .od input::placeholder{color:#8d94a0;font-size:13px}
+#list .od input:focus{box-shadow:0 0 0 1px var(--bl)}#list .od input.bad{box-shadow:0 0 0 1px #d0021b}
+#list .od input.set{background:none;font-weight:700}
 /* three or more 現場效期: a line of their own */
 #list .many .fl{grid-column:2/-1;grid-row:2;margin-bottom:5px}
 #list .by{margin-top:14px;padding:4px 0 3px;border-bottom:2px solid hsl(45,92%,45%);font-size:14px;font-weight:700;color:hsl(45,92%,34%)}
@@ -160,6 +167,7 @@ const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}cat
 //   p:work:311:B3   a pallet to bring down for a list: 1 = all its products are in 補貨, or the items taken out of 補貨 by hand
 //   p:work:133:A0   現場效期 of a list (place 0 = no pallet): {item: ["2801", "2805m"]}, m = only the month was typed. An item
 //                   has no key of its own the deployed Apps Script would take, so a few may share one (see flKey)
+//   c:213:A0        OD, the day an order is expected (place 0 = no pallet): [[item, "MMDD", ""], …], a few items share one (see odKey)
 //   n:145212        品名 typed here for an item the「item」tab doesn't have
 //   n:0311203       待對 (dashed frame) of a pallet: 0, rack, level 1–3, place (no item starts with 0; see fk)
 const KEY="rack-v1",KRE=/^(c:\d{3}:[ABC]\d{1,2}|r:\d{3}|m:work2?:\d{5,7}|p:work2?:\d{3}:[ABC]\d{1,2}|n:\d{5,7})$/;
@@ -167,6 +175,7 @@ const KEY="rack-v1",KRE=/^(c:\d{3}:[ABC]\d{1,2}|r:\d{3}|m:work2?:\d{5,7}|p:work2
 const RECV="000",FIXED=["311","205",RECV],LK=["work","work2"],sizeOf=r=>r==="311"?9:r===RECV?10:18,lvOf=r=>r===RECV?["A"]:["A","B","C"],rackName=r=>r===RECV?"收發":r;
 let kv={},rev=0,last=0,hist=[];
 const isFl=k=>/:[ABC]0{1,2}$/.test(k)&&k[0]==="p";
+const isOd=k=>/^c:\d{3}:[ABC]0{1,2}$/.test(k);
 const okVal=(k,v)=>v===null||(isFl(k)?!!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length>0&&Object.keys(v).every(i=>/^\d{5,7}$/.test(i)&&Array.isArray(v[i])&&v[i].length>0&&v[i].every(e=>/^\d{4}m?$/.test(e))):k[0]==="c"?Array.isArray(v)&&v.length>0&&v.every(x=>Array.isArray(x)&&/^\d{5,7}$/.test(x[0])&&/^(\d{4})?$/.test(x[1])&&/^\d{0,4}$/.test(x[2])&&(x[3]===undefined||x[3]===1)):k[0]==="m"?v==="u"||v==="s"||v==="n":k[0]==="n"?typeof v==="string"&&!!v:v===1||k[0]==="p"&&Array.isArray(v)&&v.length>0&&v.every(i=>/^\d{5,7}$/.test(i)));
 const fk=p=>`n:0${p.slice(0,3)}${"ABC".indexOf(p[4])+1}${pad(p.slice(5))}`;   // the key of a pallet's 待對
 const val=k=>{const x=kv[k];return x?x.v:null};
@@ -226,7 +235,7 @@ function take(pos,on){const ch={},k=`p:${list}:${pos}`;
 // One step of the user = one commit = one 復原 (loose: the one of 清空清單, see undo)
 let loose=null;
 function commit(ch,noUndo){
- readDisk();if(!noUndo){recvRules(ch);for(const k of Object.keys(ch)){const f=k[0]==="c"&&!ch[k]?fk(k.slice(2)):"";if(f&&!(f in ch)&&val(f))ch[f]=null}}
+ readDisk();if(!noUndo){recvRules(ch);arrived(ch);for(const k of Object.keys(ch)){const f=k[0]==="c"&&!ch[k]?fk(k.slice(2)):"";if(f&&!(f in ch)&&val(f))ch[f]=null}}
  const old={},t=stamp();let n=0;
  for(const k in ch){const b=val(k);if(JSON.stringify(b)===JSON.stringify(ch[k]))continue;old[k]=[b,ch[k]];kv[k]={t,v:ch[k]};n++}
  if(!n)return;
@@ -389,6 +398,26 @@ const floor=(k,i)=>(val(flKey(k,i))||{})[i]||[];
 function setFloor(k,i,T){   // T: as typed, YYMM or a month
  const had=floor(k,i),v=Array.from(new Set(T.map(t=>t.length===4?t:had.find(e=>e.slice(2)===t+"m")||yearOf(i)+t+"m"))).sort(),key=flKey(k,i),m=Object.assign({},val(key));
  if(JSON.stringify(v)===JSON.stringify(had))return;if(v.length)m[i]=v;else delete m[i];commit({[key]:Object.keys(m).length?m:null})}
+// ---- （缺貨）: an item of the list that is on no pallet, 收發 too. OD「12/28」 = the day the order is expected, one for the
+// item in both lists. It goes when the item is put on a pallet; 清空清單 leaves it.
+const stocked=()=>{const S=new Set();for(const p of allCells())for(const x of pal(p))S.add(x[0]);return S};
+const odKey=i=>{const b=i%5994;return `c:${pad(b%999+1).padStart(3,"0")}:${"ABC"[Math.floor(b/999)%3]}${b<2997?"0":"00"}`};   // never rack 000 = 收發
+const odOf=i=>((val(odKey(i))||[]).find(x=>x[0]===i)||["",""])[1];
+const odWith=(v,i,d)=>{const L=(v||[]).filter(x=>x[0]!==i);if(d)L.push([i,d,""]);return L.length?L:null};
+function arrived(ch){for(const c of Object.keys(ch))if(c[0]==="c"&&!isOd(c)&&ch[c])for(const x of ch[c])if(odOf(x[0])){const k=odKey(x[0]);ch[k]=odWith(k in ch?ch[k]:val(k),x[0],"")}}
+// As typed: 1228, 105 = 1/5, or with anything between; null = no such day (yet)
+function readDay(s){const g=s.split(/\D+/).filter(Boolean),t=g.join("");if(!t)return "";
+ const m=g.length===2?+g[0]:+t.slice(0,-2),d=g.length===2?+g[1]:+t.slice(-2);
+ return g.length<3&&(g.length===2||t.length>2)&&m>=1&&m<=12&&d>=1&&d<=new Date(2028,m,0).getDate()?pad(m)+pad(d):null}
+function odField(i){
+ const o=document.createElement("label"),f=document.createElement("input"),b=t=>{const e=document.createElement("i");e.textContent=t;return e};o.className="od";
+ f.setAttribute("inputmode","numeric");f.autocomplete="off";f.maxLength=5;f.placeholder="日期";f.setAttribute("aria-label","OD 預計到貨日期");
+ f.show=()=>{const v=odOf(i),t=v?+v.slice(0,2)+"/"+ +v.slice(2):"";if(f.value!==t)f.value=t;f.classList.toggle("set",!!t);f.classList.remove("bad")};
+ const keep=()=>{const v=readDay(f.value);if(v!==null&&v!==odOf(i)){const k=odKey(i);commit({[k]:odWith(val(k),i,v)})}};
+ f.oninput=()=>{const full=/^\d{4}$/.test(f.value);f.classList.remove("set");f.classList.toggle("bad",full&&!readDay(f.value));if(full&&readDay(f.value))f.blur()};
+ f.onfocus=()=>setTimeout(()=>{try{f.select()}catch(e){}},0);
+ f.onblur=()=>{keep();f.show()};enter(f,()=>f.blur());
+ o.append("OD",b("「"),f,b("」"));return o}
 // Behind the 品名: （大翻） = all that comes down is newer than all on the floor; （翻） = otherwise more than one 效期
 // together; nothing when there is only one, one side is not known, or what comes down is all older
 function turn(k,i,D){
@@ -543,18 +572,19 @@ function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r))}
 function drawList(P){
  document.querySelectorAll("#zone [data-k]").forEach(b=>b.classList.toggle("on",b.dataset.k===list));
- const L=$("list"),A=linesIn(list,P),W=waiting(list,P),D=downs(list,P),all=A.concat(W);
+ const L=$("list"),A=linesIn(list,P),W=waiting(list,P),D=downs(list,P),all=A.concat(W),S=stocked(),out=x=>!S.has(x[0]);
  // 順便補 has the same 現場效期 as 補貨 (one record per list and item), so it goes along when the item moves up or back;
  // （翻） is only written once its pallet comes down.
  // the same lines as before are only filled in anew: a 現場效期 being typed stays under the finger
- const now=JSON.stringify([list,A.map(x=>x[0]),W.map(x=>x[0])]);
+ const now=JSON.stringify([list,A.map(x=>x[0]),W.map(x=>x[0]),all.filter(out).map(x=>x[0])]);
  if(drawList.is!==now){drawList.is=now;L.textContent="";
-  const line=i=>{const l=el(L,"l");l.dataset.key=i;el(l,"n",i);el(l,"nm");l.appendChild(floorField(list,i));el(l,"v e");el(l,"v q")};
-  A.forEach(x=>line(x[0]));if(W.length){el(L,"by","順便補");W.forEach(x=>line(x[0]))}}
+  const line=x=>{const i=x[0],l=el(L,"l");l.dataset.key=i;el(l,"n",i);el(l,"nm");l.appendChild(floorField(list,i));if(out(x))l.appendChild(odField(i));else{el(l,"v e");el(l,"v q")}};
+  A.forEach(line);if(W.length){el(L,"by","順便補");W.forEach(line)}}
  const E=L.querySelectorAll(".l");
- all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector("input"),m=l.querySelector(".nm"),t=n<A.length?turn(list,i,D):"",name=nameOf(i);
+ all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector(".fl"),od=l.querySelector(".od input"),m=l.querySelector(".nm"),t=od?"（缺貨）":n<A.length?turn(list,i,D):"",name=nameOf(i);
   l.dataset.label=name;l.dataset.at=p?show(p):"—";if(m.textContent!==name+t){m.textContent=name;if(t)el(m,"tn",t)}
-  l.querySelector(".e").textContent=p?x?expOf(x):"":"—";l.querySelector(".q").textContent=x?x[2]:"";
+  if(od){if(document.activeElement!==od)od.show()}
+  else{l.querySelector(".e").textContent=p?x?expOf(x):"":"—";l.querySelector(".q").textContent=x?x[2]:""}
   if(document.activeElement!==f)f.show();l.classList.toggle("many",floor(list,i).length>2)})}
 // The digits typed, cut into 效期: a month alone is 01–12, everything else has four. ok = nothing half typed
 function cutExp(s){const T=[];let ok=true;
@@ -858,7 +888,7 @@ function menu(title,text,btns){$("mt").textContent=title;$("mt").parentNode.hidd
  for(const [t,f] of btns){const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{$("mdim").hidden=true;f()};$("mn").appendChild(b)}
  $("mdim").hidden=false;fit()}
 $("mdim").addEventListener("click",e=>{if(e.target===$("mdim"))$("mdim").hidden=true});
-const countOf=o=>{const n={};for(const k in o)if(k[0]==="c"&&o[k].v)n[k.slice(2,5)]=(n[k.slice(2,5)]||0)+1;return Object.keys(n).map(r=>`${rackName(r)}：${n[r]} 版`).join("、")||"沒有商品"};
+const countOf=o=>{const n={};for(const k in o)if(k[0]==="c"&&!isOd(k)&&o[k].v)n[k.slice(2,5)]=(n[k.slice(2,5)]||0)+1;return Object.keys(n).map(r=>`${rackName(r)}：${n[r]} 版`).join("、")||"沒有商品"};
 function openMenu(){if(box)return;readDisk();menu("貨架備份",countOf(kv),[["備份",backup],["還原",()=>{$("file").value="";$("file").click()}]])}
 async function backup(){
  const d=new Date(),name=`貨架備份_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
@@ -872,7 +902,7 @@ $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new File
  const got={};for(const k in o.kv){const x=o.kv[k];if(KRE.test(k)&&x&&x.t>0&&okVal(k,x.v))got[k]=x}
  const all=()=>{const ch={};for(const k in kv)if(kv[k].v!==null&&!(got[k]&&got[k].v!==null))ch[k]=null;for(const k in got)if(got[k].v!==null)ch[k]=got[k].v;commit(ch)};
  const both=()=>{const ch={};for(const k in got)if(!kv[k]||got[k].t>kv[k].t)ch[k]=got[k].v;commit(ch)};
- if(!keys("c:").length)all();
+ if(!keys("c:").some(k=>!isOd(k)))all();
  else menu("還原備份",`備份檔　${countOf(got)}\n這台　　${countOf(kv)}`,[["合併",both],["全部換成備份",all]])};
  r.readAsText(f)};
 
