@@ -343,6 +343,8 @@ function promosOf(sheets){
  return out}
 let PROMOS=liveOk?jget("rack-promos",[]):[],onNow={};
 function today(){onNow={};const t=Date.now();for(const [i,k,s,e] of PROMOS)if(t>=s&&t<e&&onNow[i]!=="m")onNow[i]=k}
+// In every part of the list, and so in 工作清單 and 純補貨 too: what is in MVM now first, then IRC, then the rest, each as before
+const byPromo=L=>["m","i",undefined].reduce((a,k)=>a.concat(L.filter(x=>onNow[x[0]]===k)),[]);
 let readAt=0;
 async function readLive(){
  if(!liveOk||Date.now()-readAt<600000)return;readAt=Date.now();
@@ -436,7 +438,7 @@ function linesIn(k,P){
  for(const p of picks(k))for(const i of carried(k,p)){if(M.indexOf(i)>=0||(R.has(i)&&!inRecv(p)))continue;
   if(!at[i]){at[i]=p;ids.push(i)}else if((firstExp(p,i)[1]||"9999")<(firstExp(at[i],i)[1]||"9999"))at[i]=p}
  const red=i=>R.has(i)||isRed(k,i),m=i=>[i,P[i]],d=i=>[i,at[i]];
- return M.filter(red).map(m).concat(ids.filter(red).map(d),M.filter(i=>!red(i)&&P[i]).map(m),ids.filter(i=>!red(i)).map(d))}
+ return byPromo(M.filter(red).map(m).concat(ids.filter(red).map(d),M.filter(i=>!red(i)&&P[i]).map(m),ids.filter(i=>!red(i)).map(d)))}
 // 同版其他: what else is on the pallets that come down, [item, pallet]; not in the list, so not in 工作清單 either
 function othersIn(k,D,shown){const S=new Set(shown.map(x=>x[0])),at={},ids=[];
  for(const p of D)if(!inRecv(p))for(const x of pal(p)){const i=x[0];if(S.has(i))continue;
@@ -519,7 +521,7 @@ const tell=m=>{if(EMBED)parent.postMessage(Object.assign({from:"rack"},m),"*")};
 // The lines written before the last change of their form (places and items behind the names) are written anew, once
 function upgrade(){
  if(!jget("rack-names-v",0)&&(!liveOk||localStorage.getItem("rack-names"))){jset("rack-names-v",1);for(const k of nameKeys()){const i=k.slice(2);if(NAMES[i]&&NAMES[i]!==val(k)&&given(i))renamed(i,[NAMES[i]],val(k))}}
- if(jget("rack-lines-v",1)>3)return;jset("rack-lines-v",4);for(const k of LK)if((picks(k).length||marks(k).length)&&sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
+ if(jget("rack-lines-v",1)>4)return;jset("rack-lines-v",5);today();for(const k of LK)if((picks(k).length||marks(k).length)&&sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
 function sendLines(){if(!linked||liveOk&&!Object.keys(NAMES).length)return;if(Object.keys(REN).length)tell({cmd:"names",ren:REN});for(const k of LK){if(!mine[k]||due(k).length)continue;const w=linesOf(k);if(sent[k]===JSON.stringify(w)){delete mine[k];jset("rack-mine",mine)}else tell({cmd:"lines",k,dev:sync.on?"sync":DEV,old:DEV,want:w})}}
 // 清空清單 (cl = when that list was last emptied): only what was restocked goes: the added pallets and the marks, red or
 // yellow, of what came down or stood in 收發. What nothing brought (（缺貨）, its pallet cancelled, 順便補) stays with its
@@ -662,7 +664,7 @@ function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-
  if(dir&&panes[r])panes[r].classList.add(dir);
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true)}
 function drawList(P){
- const L=$("list"),A=linesIn(list,P),W=waiting(list,P),D=downs(list,P),O=othersIn(list,D,A.concat(W)),all=A.concat(O,W),S=stocked(),out=x=>!S.has(x[0]);
+ const L=$("list"),A=linesIn(list,P),W=byPromo(waiting(list,P)),D=downs(list,P),O=byPromo(othersIn(list,D,A.concat(W))),all=A.concat(O,W),S=stocked(),out=x=>!S.has(x[0]);
  // 順便補 has the same 現場效期 as 補貨 (one record per list and item), so it goes along when the item moves up or back;
  // （翻） is only written once its pallet comes down.
  // the same lines as before are only filled in anew: a 現場效期 being typed stays under the finger
@@ -1018,7 +1020,7 @@ $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new File
  r.readAsText(f)};
 
 // ---------- start ----------
-readDisk();settle();
+readDisk();settle();today();
 {const u=jget("rack-undo",null);if(u&&Date.now()-u.at<7200000)hist.push(loose=u.o)}   // 清空清單 can be taken back after a reload too
 if(!localStorage.getItem("rack-mine")){for(const k of LK)if(sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
 if(!sync.on){ensureRecv();upgrade()}
