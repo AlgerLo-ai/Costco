@@ -119,11 +119,13 @@ test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the
  await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","555001");await R.fill("#fe","2805");await R.fill("#fq","12");await R.press("#fq","Enter");await R.evaluate(()=>document.getElementById("dim").click());
  const rows=()=>R.$$eval("#list .l",a=>a.map(x=>x.querySelector(".nm").textContent+x.querySelector(".tn").textContent));await p.until(async()=>(await rows()).join()==="機密甲,機密乙（缺貨）","rows");
  const note=k=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)||"{}").note||"",k),Y=p.f("layout.html"),is=(v,what)=>p.until(async()=>{await p.pass(1000);return await note("worklist-v1")===v},what);
- await is("機密甲\n機密乙","both in the list");
+ await is("機密甲","the one out of stock is not in the list");
  const empty=async t=>{await p.tab(t);await p.pass(500);await Y.waitForSelector("#fc",{state:"visible"});await Y.tap("#fc");const b=Y.locator('dialog[open] button:text-is("清空")');await b.waitFor();await p.shot("clear-"+t);await b.tap()};
- await empty("待動排面");await p.pass(3000);A.equal(await note("worklist-v1"),"機密甲\n機密乙");A.equal((await rows()).length,2);
- await empty("工作清單");await is("機密乙","only the one out of stock is left");A.deepEqual(await rows(),["機密乙（缺貨）"]);
- await p.pass(90000);await is("機密乙","and stays");await p.tab("純補貨");await p.until(async()=>{const t=await Y.evaluate(()=>document.getElementById("stage").innerText);return /機密乙/.test(t)&&!/機密甲/.test(t)},"純補貨 too");await p.shot("pure-cleared");
+ await empty("待動排面");await p.pass(3000);A.equal(await note("worklist-v1"),"機密甲");A.equal((await rows()).length,2);
+ await empty("工作清單");await is("","emptied");await p.until(async()=>(await rows()).join()==="機密乙（缺貨）","only the one out of stock is left on 貨架");
+ await p.pass(90000);A.deepEqual(await rows(),["機密乙（缺貨）"]);await p.tab("貨架");await p.pass(1000);
+ await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A2"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});
+ await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","555002");await R.fill("#fe","2806");await R.fill("#fq","5");await R.press("#fq","Enter");await R.evaluate(()=>document.getElementById("dim").click());await is("機密乙","written once it is there");await p.tab("純補貨");await p.until(async()=>{const t=await Y.evaluate(()=>document.getElementById("stage").innerText);return /機密乙/.test(t)&&!/機密甲/.test(t)},"純補貨 too");await p.shot("pure-cleared");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": no 全貌 button; a tap on the empty floor shows everything again, also after zooming with two fingers",async()=>{
