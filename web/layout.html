@@ -900,7 +900,7 @@ function openFs(){fsTmp=fsOf();$("fsn").textContent=wName();fsDraw();$("fsd").sh
 $("fsr").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const k=b.dataset.k;fsTmp[k]=Math.max(10,Math.min(30,fsTmp[k]+ +b.dataset.d));fsDraw()});
 $("fs0").onclick=()=>{fsTmp={...FS0};fsDraw()};
 $("fsx").onclick=()=>$("fsd").close();
-$("fsy").onclick=()=>{$("fsd").close();if(!isW())return;const o={};for(const k in FS0)if(fsTmp[k]!==FS0[k])o[k]=fsTmp[k];for(const k of ["pi","pb","ps","pw"])if(work.fs&&work.fs[k])o[k]=work.fs[k];work.fs=o;saveWork();draw()};
+$("fsy").onclick=()=>{$("fsd").close();if(!isW())return;const o={};for(const k in FS0)if(fsTmp[k]!==FS0[k])o[k]=fsTmp[k];for(const k of ["pi","pz","ps","pw"])if(work.fs&&work.fs[k])o[k]=work.fs[k];work.fs=o;saveWork();draw()};
 // 排面's whole free area (格子, 文字標籤 and the products in them) copied into 工作清單 or 2, in place of that list's
 // free area (after a yes when it has anything). The 補貨 box stays where it is if it still fits, else it goes to the right.
 $("fk").onclick=async()=>{
@@ -1315,20 +1315,22 @@ function drawRB(S){
 // pallets 貨架 brings down for 工作清單. Nothing is kept for this page: it is drawn from the list, and from what
 // rack.html sends (slip: a row per pallet, [item, 品名．品名, rack, place]).
 let slip=[];
-// 字體大小 and 標註 of 純補貨, both kept with the list (fs.pb 補貨, fs.ps 下貨單, none = as large as fits; mk: item, or "=" and
+// 字體大小 and 標註 of 純補貨, both kept with the list (fs.pz 補貨, none = PB0 or, when that does not fit, as
+// large as fits; fs.ps 下貨單; fs.pb = 補貨 as set before PB0 came, no longer read; mk: item, or "=" and
 // the text of a line without one → letters, see .mk). 清空清單 takes the 標註 off, the sizes stay.
-let pureF={pi:0,pb:0,ps:0,pw:0},wdrag=null,tool="",pen="b";
+const PB0=26;
+let pureF={pi:0,pz:0,ps:0,pw:0},wdrag=null,tool="",pen="b";
 const PENS=[["b","粗體"],["u","底線"],["y","黃底"],["r","紅字"],["s","★"]];
 function setTool(t){tool=t;document.body.classList.toggle("tool",!!t);drawTool()}
 function drawTool(msg){const F=work.fs||{};
- $("pt").innerHTML=tool==="fs"?[["pi","指示"],["pb","補貨"],["ps","下貨單"],["pw","寬度"]].filter(x=>x[0]!=="pi"||work.ins).map(([k,t],i)=>`<div class="rw"><b>${t}</b><button type="button" data-f="${k}" data-d="-2" aria-label="${t}縮小">－</button><span class="n">${k==="pw"?Math.round(pureF.pw/10)+"%":pureF[k]}</span><button type="button" data-f="${k}" data-d="2" aria-label="${t}放大">＋</button><button type="button" data-f="${k}" data-d="0" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")+(msg?`<div class="hintx">${msg}</div>`:"")
+ $("pt").innerHTML=tool==="fs"?[["pi","指示"],["pz","補貨"],["ps","下貨單"],["pw","寬度"]].filter(x=>x[0]!=="pi"||work.ins).map(([k,t],i)=>`<div class="rw"><b>${t}</b><button type="button" data-f="${k}" data-d="-2" aria-label="${t}縮小">－</button><span class="n">${k==="pw"?Math.round(pureF.pw/10)+"%":pureF[k]}</span><button type="button" data-f="${k}" data-d="2" aria-label="${t}放大">＋</button><button type="button" data-f="${k}" data-d="0" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")+(msg?`<div class="hintx">${msg}</div>`:"")
  :tool==="mk"?`<div class="rw">${PENS.map(([k,t])=>`<button type="button" data-p="${k}" class="${pen===k?"on":""}">${t}</button>`).join("")}</div><div class="rw"><span class="hintx">選好樣式，再點商品；再點一次取消</span><button type="button" class="sp" data-p="x">全部清除</button><button type="button" data-x="1">完成</button></div>`:""}
 $("pbf").onclick=()=>setTool("fs");$("pbm").onclick=()=>setTool("mk");
 $("pt").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!isPure())return;
  if(b.dataset.x){setTool("");return}
  if(b.dataset.p==="x"){if(work.mk&&await ask("清除全部標註？","","清除")&&isPure()){delete work.mk;saveWork();draw()}return}
  if(b.dataset.p){pen=b.dataset.p;drawTool();return}
- let msg="",d=+b.dataset.d;const k=b.dataset.f,was=pureF[k],o={...(work.fs||{})};if(d)o[k]=k==="pw"?pwOf(was+d*25):Math.max(12,was+d);else delete o[k];
+ let msg="",d=+b.dataset.d;const k=b.dataset.f,was=pureF[k],o={...(work.fs||{})};delete o.pb;if(d)o[k]=k==="pw"?pwOf(was+d*25):Math.max(12,was+d);else delete o[k];
  work.fs=o;draw(true);if(d>0&&pureF[k]<=was){o[k]=was;work.fs=o;draw(true);d=0;msg="已經是放得下的最大"}saveWork();drawTool(msg)});
 // 排面指示: what is to be done with the displays, typed by hand (ins, one text, kept with the list and gone with 清空清單). How a
 // line starts says what it is: *title*, ▲ a point, ①…⑳ a sub-point; anything else belongs to the point above it.
@@ -1366,17 +1368,17 @@ function drawPure(){
  // columns close together (one, when there are only a few products; another number only when that makes it clearly larger).
  // Every product is on one line; what was typed by hand may wrap.
  const F=work.fs||{},one=(W,min)=>{
-  let y0=64;const made=[],add=(...a)=>{const e=box(...a);made.push(e);return e};pureF={pi:0,pb:0,ps:0,pw:W};
+  let y0=64;const made=[],add=(...a)=>{const e=box(...a);made.push(e);return e};pureF={pi:0,pz:0,ps:0,pw:W};
   if(work.ins||!printing){const q=add("pins",6,y0,W-12,40,work.ins?insHTML():`<div class="iph">＋ 排面指示</div>`);q.style.height="auto";
    if(work.ins)for(let f=+F.pi||34;f>=12;f--){q.style.fontSize=f+"px";pureF.pi=f;if(q.offsetHeight<=330)break}
    y0+=q.offsetHeight+10;q.style.height=q.offsetHeight+"px"}
   const d=add("s wrb",0,y0,W,708-y0,`<h3>補貨</h3><div class="ls nw">${work.note.trim()?noteHTML():""}</div>`),ls=d.querySelector(".ls"),gap=palGap(ls,20),L=[...ls.querySelectorAll(".ln")],G=[...ls.querySelectorAll(".grp")],in1=l=>l.scrollWidth<=l.clientWidth+1;
   const set=(f,c)=>{ls.style.columnCount=c;ls.style.columnGap=gap;ls.style.fontSize=f+"px"},fits=(f,c)=>{set(f,c);return d.scrollHeight<=d.clientHeight+1&&in1(ls)&&L.every(in1)&&G.every(in1)};
-  const best=c=>{for(let f=+F.pb||52;f>=9;f--)if(fits(f,c))return f;return 0};
+  const best=c=>{for(let f=+F.pz||PB0;f>=9;f--)if(fits(f,c))return f;return 0};
   let c=L.length>8?2:1,f=best(c);for(const k of L.length>8?[1,3,4]:[2])if(W>=k*200){const g=best(k);if(g>f*1.15){f=g;c=k}}
-  f=f||9;set(f,c);pureF.pb=f;
+  f=f||9;set(f,c);pureF.pz=f;
   if(f<min){made.forEach(e=>e.remove());return false}return true};
- if(F.pw)one(pwOf(F.pw),0);else if(!one(PW0,F.pb?Math.min(+F.pb,52):18))one(1000,0);
+ if(F.pw)one(pwOf(F.pw),0);else if(!one(PW0,F.pz?Math.min(+F.pz,52):18))one(1000,0);
  if(!printing){const g=box("pgr"+(pureF.pw>960?" edge":"")+(wdrag&&wdrag.on?" on":""),pureF.pw-36,0,72,704,"<i>↔</i>");g.setAttribute("aria-label","拖曳調整寬度")}
  const n=Math.max(SLIP0,slip.length),top=784,h=Math.floor(650/n),X=[0,64,240,746,872,1000];
  box("wdate sd",6,722,200,56,`<b>${esc(mdOf(work.date))}</b>`);
