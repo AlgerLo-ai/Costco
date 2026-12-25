@@ -532,7 +532,10 @@ function sweep(){
  for(const k of LK){const D=due(k),t=CL[k]+1;if(!D.length)continue;
   const mineIs=!sync.on||here[k]===CL[k],wait=CL[k]+60000-Date.now();
   if(!mineIs&&wait>0){clearTimeout(sweep.tm);sweep.tm=setTimeout(syncNow,wait+500);continue}
-  upto=CL[k];const P=plan(k),slip=CL[k]>SINCE?downs(k,P):[],R=recvReds(k),M=marks(k),stay=M.filter(i=>!R.has(i)&&!P[i]),came=M.filter(i=>val(`m:${k}:${i}`)==="s"&&stay.indexOf(i)<0).map(i=>`m:${k}:${i}`);upto=0;
+  upto=CL[k];const P=plan(k),slip=CL[k]>SINCE?downs(k,P):[],R=recvReds(k),M=marks(k),stay=M.filter(i=>!R.has(i)&&!P[i]),came=M.filter(i=>val(`m:${k}:${i}`)==="s"&&stay.indexOf(i)<0).map(i=>`m:${k}:${i}`),down=downs(k,P),fl={};
+  // what is restocked now stands on the sales floor too: its 效期 joins the ones remembered
+  for(const [i,q] of linesIn(k,P)){if(!q)continue;const E=[];for(const p of down)for(const x of pal(p))if(x[0]===i&&x[1])E.push(x[1]+(x[3]?"m":""));if(E.length)(fl[flKey(k,i)]=fl[flKey(k,i)]||{})[i]=E}
+  upto=0;
   stay.filter(i=>isRed(k,i)).forEach((i,j)=>{const x=`m:${k}:${i}`;put(x,val(x),t+1+j);sent[k]="?";mine[k]=true});   // in the same order
   for(const p of slip){const L=pal(p),c="c:"+p;
    if(inRecv(p)){const l=`p:${k}:${p}`;   // 收發: restocked, so the place is empty again (not what is there for the other list)
@@ -540,9 +543,9 @@ function sweep(){
     continue}
    if(L.some(x=>x[2])&&kv[c].t<=CL[k])put(c,L.map(x=>{const y=x.slice();y[2]="";return y}),t,mineIs);
    if(L.length&&!val(fk(p)))put(fk(p),"1",t,mineIs)}
-  for(const x of D.concat(came)){if(kv[x].t>=t)continue;const pos=x.slice(k.length+3);
+  for(const x of Array.from(new Set(D.concat(came,Object.keys(fl))))){if(kv[x]&&kv[x].t>=t)continue;const pos=x.slice(k.length+3);
    if(x[0]==="p"&&inRecv(pos)&&pal(pos).length){put(x,val(x),t);sent[k]="?";mine[k]=true}   // put in 收發 after the clearing
-   else{let v=null;if(isFl(x))for(const i in val(x)){const e=floor(k,i);if(e.length)(v=v||{})[i]=isLast(k,i)||stay.indexOf(i)<0?[LAST].concat(e):e}   // remembered for the next time
+   else{let v=null;if(isFl(x)){const add=fl[x]||{};for(const i in Object.assign({},val(x),add)){const e=floor(k,i),n=e.concat((add[i]||[]).filter((d,j,a)=>a.findIndex(o=>o.slice(0,4)===d.slice(0,4))===j&&!e.some(o=>o.slice(0,4)===d.slice(0,4)))).sort();if(n.length)(v=v||{})[i]=isLast(k,i)||stay.indexOf(i)<0?[LAST].concat(n):n}}   // remembered for the next time
     put(x,v,t,isFl(x)&&mineIs);for(const h of hist)delete h[x]}}}
  if(!n)return;
  jset("rack-sent",sent);jset("rack-mine",mine);hist=hist.filter(h=>Object.keys(h).length);
