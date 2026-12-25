@@ -78,15 +78,15 @@ input.bad{border-color:#d0021b;color:#d0021b}
 /* three or more (OD days too) are wider than half the screen: plain text that wraps, the field itself only while it is typed in */
 #list .ft{display:none}#list .many:not(.open) .ft{display:inline}
 #list .many:not(.open) .fw,#list .many:not(.open) .od{display:block;position:relative;white-space:normal}
-#list .many:not(.open) .fw .k{display:inline;margin-right:5px}#list .many:not(.open) .fw .ft{color:#111}#list .many:not(.open) .od .ft{font-weight:700}
+#list .many:not(.open) .fw .k{display:inline;margin-right:5px}#list .many:not(.open) .od .ft{font-weight:700}
 #list .many:not(.open) .fw input,#list .many:not(.open) .od input{position:absolute;left:0;top:0;width:1px;opacity:0;pointer-events:none}
-/* plain text like the 效期 it is compared with; a frame only while it is typed in (outside the text, so nothing moves). Until
+/* plain grey text (the user's choice, OD too); a frame only while it is typed in (outside the text, so nothing moves). Until
    then a finger on it is a finger on the line: a tap opens it, a long press picks the line up */
-#list .fl{width:var(--w,44px);max-width:calc(100% - 41px);height:24px;padding:0;font-size:inherit;color:#111;border:0;border-radius:3px;background:none;pointer-events:none}
+#list .fl{width:var(--w,44px);max-width:calc(100% - 41px);height:24px;padding:0;font-size:inherit;border:0;border-radius:3px;background:none;pointer-events:none}
 #list .open .fl{pointer-events:auto;box-shadow:0 0 0 3px #fff,0 0 0 4px var(--bl)}#list .open .fl.bad{color:#d0021b;box-shadow:0 0 0 3px #fff,0 0 0 4px #d0021b}
 #list .fl::placeholder,#list .od input::placeholder{color:#8d94a0}
 /* （缺貨）: on no pallet, so OD「dates」 */
-#list .od i{font-style:normal}#list .od i:first-of-type{margin-left:-6px}#list .od i:last-of-type{margin-right:-7px}
+#list .od{color:var(--mu)}#list .od i{font-style:normal}#list .od i:first-of-type{margin-left:-6px}#list .od i:last-of-type{margin-right:-7px}
 #list .od input{width:var(--w,46px);max-width:calc(100% - 46px);height:28px;padding:0;font-size:inherit;text-align:center;border:0;border-radius:4px;background:#eceef1}
 #list .od input:focus{box-shadow:0 0 0 1px var(--bl)}#list .od input.bad{box-shadow:0 0 0 1px #d0021b}
 #list .od input.set{background:none;font-weight:700}
