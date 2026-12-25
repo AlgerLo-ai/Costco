@@ -443,7 +443,7 @@ function upgrade(){
  if(!jget("rack-names-v",0)&&(!liveOk||localStorage.getItem("rack-names"))){jset("rack-names-v",1);for(const k of nameKeys()){const i=k.slice(2);if(NAMES[i]&&NAMES[i]!==val(k)&&given(i))renamed(i,[NAMES[i]],val(k))}}
  if(jget("rack-lines-v",1)>3)return;jset("rack-lines-v",4);for(const k of LK)if((picks(k).length||marks(k).length)&&sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
 function sendLines(){if(!linked||liveOk&&!Object.keys(NAMES).length)return;if(Object.keys(REN).length)tell({cmd:"names",ren:REN});for(const k of LK){if(!mine[k]||due(k).length)continue;const w=linesOf(k);if(sent[k]===JSON.stringify(w)){delete mine[k];jset("rack-mine",mine)}else tell({cmd:"lines",k,dev:sync.on?"sync":DEV,old:DEV,want:w})}}
-// 清空清單 (cl = when that list was last emptied): its red marks and added pallets go too; yellow ones wait on. What was on
+// 清空清單 (cl = when that list was last emptied): its red marks and added pallets go too, and the yellow ones that came along; yellow that was not restocked waits on. What was on
 // its 下貨單 is 待對 then: other people took goods off and nobody knows how many, so the 數量 there are blanked (item,
 // 效期 and order stay); what stood in 收發 for that list is taken off. Done once for all devices: only on a table that is up to date (after an exchange), as long as
 // something marked before cl is left, and with the time cl+1, so two devices write the same and whatever was typed after
@@ -459,14 +459,14 @@ function sweep(){
  for(const k of LK){const D=due(k),t=CL[k]+1;if(!D.length)continue;
   const mineIs=!sync.on||here[k]===CL[k],wait=CL[k]+60000-Date.now();
   if(!mineIs&&wait>0){clearTimeout(sweep.tm);sweep.tm=setTimeout(syncNow,wait+500);continue}
-  upto=CL[k];const P=plan(k),slip=CL[k]>SINCE?downs(k,P):[],stay=waiting(k,P).map(x=>x[0]);upto=0;
+  upto=CL[k];const P=plan(k),slip=CL[k]>SINCE?downs(k,P):[],stay=waiting(k,P).map(x=>x[0]),came=marks(k).filter(i=>val(`m:${k}:${i}`)==="s"&&stay.indexOf(i)<0).map(i=>`m:${k}:${i}`);upto=0;
   for(const p of slip){const L=pal(p),c="c:"+p;
    if(inRecv(p)){const l=`p:${k}:${p}`;   // 收發: restocked, so the place is empty again (not what is there for the other list)
     if(val(l)&&kv[c].t<=CL[k]){put(c,null,t,mineIs);put(l,null,t,mineIs);if(val(fk(p)))put(fk(p),null,t,mineIs)}
     continue}
    if(L.some(x=>x[2])&&kv[c].t<=CL[k])put(c,L.map(x=>{const y=x.slice();y[2]="";return y}),t,mineIs);
    if(L.length&&!val(fk(p)))put(fk(p),"1",t,mineIs)}
-  for(const x of D){const pos=x.slice(k.length+3);
+  for(const x of D.concat(came)){const pos=x.slice(k.length+3);
    if(x[0]==="p"&&inRecv(pos)&&pal(pos).length){put(x,val(x),t);sent[k]="?";mine[k]=true}   // put in 收發 after the clearing
    else{let v=null;if(isFl(x))for(const i of stay)if(val(x)[i])(v=v||{})[i]=val(x)[i];   // 順便補 was not restocked: its 現場效期 stays
     put(x,v,t,isFl(x)&&mineIs);for(const h of hist)delete h[x]}}}
