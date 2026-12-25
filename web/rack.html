@@ -60,29 +60,34 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #zone .lb{font-weight:700;font-size:16px;padding:0 2px}
 #nc{border:0;background:none;padding:0 5px;margin:0 -5px 0 -2px;display:flex;align-items:center}
 #nc .d{display:block}
-/* a product, two a row in all three parts: 品名 and the 效期 on the pallet, item and 數量 below, then 現場效期 (only once typed,
+/* One size for all of a product, told apart only by weight and grey (the user's choice).
+   A product, two a row in all three parts: 品名 and the 效期 on the pallet, item and 數量 below, then 現場效期 (only once typed,
    or after a tap on the line) right under the 效期 it is compared with and （翻） before it; out of stock: OD instead */
 #list{margin-top:2px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
-#list .l{grid-template-columns:97px minmax(0,1fr);gap:0 8px;align-content:start;align-items:baseline;min-height:50px;padding:5px 0;box-sizing:border-box}
-#list .nm{grid-area:1/1;white-space:normal;line-height:1.3;overflow-wrap:anywhere;font-size:16px;font-weight:500}
-#list .e{grid-area:1/2;text-align:left;font-size:16px;line-height:1.3}
-#list .n{grid-area:2/1;font-size:13px;line-height:1.4}#list .q{grid-area:2/2;text-align:left;font-size:14px;line-height:1.4;color:var(--mu)}
+#list .l{grid-template-columns:97px minmax(0,1fr);gap:0 8px;align-content:start;align-items:baseline;min-height:50px;padding:5px 0;box-sizing:border-box;font-size:16px;line-height:1.3}
+#list .nm{grid-area:1/1;white-space:normal;overflow-wrap:anywhere;font-weight:600}
+#list .e{grid-area:1/2;text-align:left}
+#list .n{grid-area:2/1;font-size:inherit}#list .q{grid-area:2/2;text-align:left;color:var(--mu)}
 #list .fw,#list .od{grid-area:3/1/4/-1;display:flex;align-items:center;margin-top:3px;white-space:nowrap}
-#list .fw{display:none;gap:5px;font-size:13px;color:var(--mu)}#list .has .fw,#list .open .fw{display:flex}
-#list .fw .k{width:100px}#list .two .k,#list .many .k{width:auto}
-#list .tn{grid-area:3/1;justify-self:end;align-self:center;margin:3px -5px 0 0;white-space:nowrap;font-weight:700;font-size:14px}
+#list .fw{display:none;gap:5px;color:var(--mu)}#list .has .fw,#list .open .fw{display:flex}
+#list .fw .k{width:100px;font-size:inherit}#list .two .k,#list .many .k{width:auto}
+#list .tn{grid-area:3/1;justify-self:end;align-self:center;margin:3px -5px 0 0;white-space:nowrap;font-weight:700}
 #list .no .tn{grid-area:1/2;justify-self:start;margin:0 0 0 -7px}
-/* two 現場效期 stand right behind 「現場」, the note behind them; with more it goes below */
-#list .two .tn{grid-area:3/1/4/-1;font-size:13px}#list .many .tn{grid-area:4/1;justify-self:start;margin:0 0 0 -7px}#list .no.two .tn,#list .no.many .tn{grid-area:1/2;font-size:14px;justify-self:start;margin:0 0 0 -7px}
+/* two 現場效期 or more stand right behind 「現場」, the note goes below */
+#list .two .tn,#list .many .tn{grid-area:4/1;justify-self:start;margin:0 0 0 -7px}#list .no.two .tn,#list .no.many .tn{grid-area:1/2}
+/* three or more (OD days too) are wider than half the screen: plain text that wraps, the field itself only while it is typed in */
+#list .ft{display:none}#list .many:not(.open) .ft{display:inline}
+#list .many:not(.open) .fw,#list .many:not(.open) .od{display:block;position:relative;white-space:normal}
+#list .many:not(.open) .fw .k{display:inline;margin-right:5px}#list .many:not(.open) .fw .ft{color:#111}#list .many:not(.open) .od .ft{font-weight:700}
+#list .many:not(.open) .fw input,#list .many:not(.open) .od input{position:absolute;left:0;top:0;width:1px;opacity:0;pointer-events:none}
 /* plain text like the 效期 it is compared with; a frame only while it is typed in (outside the text, so nothing moves). Until
    then a finger on it is a finger on the line: a tap opens it, a long press picks the line up */
-#list .fl{width:var(--w,44px);height:24px;padding:0;font-size:15px;color:#111;border:0;border-radius:3px;background:none;pointer-events:none}
+#list .fl{width:var(--w,44px);max-width:calc(100% - 41px);height:24px;padding:0;font-size:inherit;color:#111;border:0;border-radius:3px;background:none;pointer-events:none}
 #list .open .fl{pointer-events:auto;box-shadow:0 0 0 3px #fff,0 0 0 4px var(--bl)}#list .open .fl.bad{color:#d0021b;box-shadow:0 0 0 3px #fff,0 0 0 4px #d0021b}
-#list .fl::placeholder,#list .od input::placeholder{color:#8d94a0;font-size:13px}
+#list .fl::placeholder,#list .od input::placeholder{color:#8d94a0}
 /* （缺貨）: on no pallet, so OD「dates」 */
-#list .od{font-size:14px}
 #list .od i{font-style:normal}#list .od i:first-of-type{margin-left:-6px}#list .od i:last-of-type{margin-right:-7px}
-#list .od input{width:var(--w,46px);max-width:calc(100% - 38px);height:28px;padding:0;font-size:14px;text-align:center;border:0;border-radius:4px;background:#eceef1}
+#list .od input{width:var(--w,46px);max-width:calc(100% - 46px);height:28px;padding:0;font-size:inherit;text-align:center;border:0;border-radius:4px;background:#eceef1}
 #list .od input:focus{box-shadow:0 0 0 1px var(--bl)}#list .od input.bad{box-shadow:0 0 0 1px #d0021b}
 #list .od input.set{background:none;font-weight:700}
 #list .by{grid-column:1/-1;margin-top:14px;padding:4px 0 3px;border-bottom:2px solid hsl(45,92%,45%);font-size:14px;font-weight:700;color:hsl(45,92%,34%)}
@@ -489,17 +494,17 @@ function cutDays(s){const T=[];
  for(const g of s.split(/[^\d/]+/).filter(Boolean)){const m=/^(\d{1,2})\/(\d{1,2})$/.exec(g);if(m)T.push(pad(m[1])+pad(m[2]));else for(let r=g.replace(/\D/g,"");r;r=r.slice(4))T.push(r.slice(0,4))}
  return T}
 function odField(i){
- const o=document.createElement("label"),f=document.createElement("input"),b=t=>{const e=document.createElement("i");e.textContent=t;return e};o.className="od";
+ const o=document.createElement("label"),f=document.createElement("input"),b=t=>{const e=document.createElement("i");e.textContent=t;return e},ft=document.createElement("span"),open=on=>{const l=f.closest(".l");if(l)l.classList.toggle("open",on)};o.className="od";ft.className="ft";
  f.setAttribute("inputmode","numeric");f.autocomplete="off";f.placeholder="日期";f.setAttribute("aria-label","OD 預計到貨日期");
- const put=t=>{if(f.value!==t)f.value=t;f.style.setProperty("--w",Math.max(46,t.length*8.5+14)+"px");f.classList.toggle("set",!!t)},keep=T=>{const D=byDay(T);if(JSON.stringify(D)!==JSON.stringify(odOf(i))){const k=odKey(i);commit({[k]:odWith(val(k),i,D)})}};
- f.show=()=>{put(odOf(i).map(v=>+v.slice(0,2)+"/"+ +v.slice(2)).join("、"));f.classList.remove("bad")};
+ const put=t=>{if(f.value!==t)f.value=t;f.style.setProperty("--w",Math.max(46,t.length*10+4)+"px");f.classList.toggle("set",!!t)},keep=T=>{const D=byDay(T);if(JSON.stringify(D)!==JSON.stringify(odOf(i))){const k=odKey(i);commit({[k]:odWith(val(k),i,D)})}};
+ f.show=()=>{put(odOf(i).map(v=>+v.slice(0,2)+"/"+ +v.slice(2)).join("、"));ft.textContent=f.value;f.classList.remove("bad")};
  f.oninput=()=>{const T=cutDays(f.value);
   if(f.selectionStart===f.value.length&&f.value.indexOf("/")<0){const v=T.join("、");if(v!==f.value)f.value=v}   // the next one just goes on
   f.classList.toggle("set",!!f.value);f.classList.toggle("bad",T.some(t=>t.length===4&&!isDay(t)));if(T.every(isDay))keep(T)};
  const end=()=>{if(document.activeElement===f)f.setSelectionRange(f.value.length,f.value.length)};f.onclick=end;
- f.onfocus=()=>{put(odOf(i).join("、"));setTimeout(end,0)};
- f.onblur=()=>{const T=cutDays(f.value).map(t=>t.length===3?"0"+t:t);if(T.every(isDay))keep(T);f.show()};enter(f,()=>f.blur());
- o.append("OD",b("「"),f,b("」"));return o}
+ f.onfocus=()=>{open(true);put(odOf(i).join("、"));setTimeout(end,0)};
+ f.onblur=()=>{const T=cutDays(f.value).map(t=>t.length===3?"0"+t:t);if(T.every(isDay))keep(T);f.show();open(false)};enter(f,()=>f.blur());
+ o.append("OD",b("「"),f,ft,b("」"));return o}
 // Behind the 品名: （大翻） = all that comes down is newer than all on the floor; （翻） = otherwise more than one 效期
 // together; nothing when there is only one, one side is not known, or what comes down is all older
 function turn(k,i,D){
@@ -672,7 +677,7 @@ function drawList(P){
  const now=JSON.stringify([list,A.map(x=>x[0]),O.map(x=>x[0]),W.map(x=>x[0]),all.filter(out).map(x=>x[0])]);
  if(drawList.is!==now){drawList.is=now;L.textContent="";
   const line=x=>{const i=x[0],l=el(L,"l");l.dataset.key=i;el(l,"n",i);el(l,"nm");el(l,"tn");
-   if(out(x)){l.classList.add("no");l.appendChild(odField(i))}else{const w=document.createElement("label");w.className="fw";el(w,"k","現場");w.appendChild(floorField(list,i));l.appendChild(w);el(l,"v e");el(l,"v q")}};
+   if(out(x)){l.classList.add("no");l.appendChild(odField(i))}else{const w=document.createElement("label");w.className="fw";el(w,"k","現場");const f=floorField(list,i);w.append(f,f.ft);l.appendChild(w);el(l,"v e");el(l,"v q")}};
   A.forEach(line);if(O.length){el(L,"by o","同版其他").dataset.s="o";O.forEach(x=>{line(x);L.lastChild.classList.add("o")})}if(W.length){el(L,"by","順便補").dataset.s="w";W.forEach(line)}}
  const E=L.querySelectorAll(".l");
  all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector(".fl"),od=l.querySelector(".od input"),m=l.querySelector(".nm"),t=od?"（缺貨）":n<A.length?turn(list,i,D):"",name=nameOf(i);
@@ -686,9 +691,9 @@ function cutExp(s){const T=[];let ok=true;
  for(const g of s.split(/\D+/))for(let r=g;r;){const n=isMonth(r.slice(0,2))?2:4,t=r.slice(0,n);r=r.slice(n);T.push(t);if(!okExp(t))ok=false}
  return {T,ok}}
 function floorField(k,i){
- const f=document.createElement("input");f.className="fl";f.setAttribute("inputmode","numeric");f.autocomplete="off";f.placeholder="效期";f.setAttribute("aria-label","現場效期");
- f.show=()=>{const v=floor(k,i).map(e=>e[4]?e.slice(2,4):e).join("、");if(f.value!==v)f.value=v;wide();f.classList.remove("bad")};
- const wide=()=>f.style.setProperty("--w",Math.max(44,Math.min(250,f.value.length*9.2+6))+"px");
+ const f=document.createElement("input");f.className="fl";f.ft=document.createElement("span");f.ft.className="ft";f.setAttribute("inputmode","numeric");f.autocomplete="off";f.placeholder="效期";f.setAttribute("aria-label","現場效期");
+ f.show=()=>{const v=floor(k,i).map(e=>e[4]?e.slice(2,4):e).join("、");if(f.value!==v)f.value=v;f.ft.textContent=v;wide();f.classList.remove("bad")};
+ const wide=()=>f.style.setProperty("--w",Math.max(44,Math.min(250,f.value.length*10+f.value.split("、").length*6))+"px");
  f.oninput=()=>{const c=cutExp(f.value);
   if(f.selectionStart===f.value.length){const v=c.T.join("、");if(v!==f.value)f.value=v}   // the next one just goes on; not while an earlier one is corrected
   wide();f.classList.toggle("bad",c.T.some(t=>t.length===4&&!okExp(t)));if(c.ok)setFloor(k,i,c.T)};
