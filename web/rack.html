@@ -380,7 +380,7 @@ const carried=(k,p)=>carriedAll(k,p).filter(i=>!held(k,i));
 // Dragged from 補貨 down to 順便補 while its pallet comes down all the same: yellow, and held there. Kept as "0000" among
 // its 現場效期 (no such month), so it needs no key of its own. It ends when the item is marked, dragged up or put in 收發
 // anew, when its whole pallet is added (補), and with 清空清單.
-const HOLD="0000",held=(k,i)=>val(`m:${k}:${i}`)==="s"&&((val(flKey(k,i))||{})[i]||[]).indexOf(HOLD)>=0;
+const HOLD="0000",LAST="0001",held=(k,i)=>val(`m:${k}:${i}`)==="s"&&((val(flKey(k,i))||{})[i]||[]).indexOf(HOLD)>=0;
 function hold(ch,k,i,on){const key=flKey(k,i),m=Object.assign({},key in ch?ch[key]:val(key)),had=m[i]||[],v=had.filter(e=>e!==HOLD);
  if(!on&&v.length===had.length)return;if(on)v.unshift(HOLD);if(v.length)m[i]=v;else delete m[i];ch[key]=Object.keys(m).length?m:null}
 const marks=k=>{const a=keys(`m:${k}:`).filter(inTime).sort(byT);return a.filter(x=>val(x)!=="s").concat(a.filter(x=>val(x)==="s")).map(x=>x.slice(k.length+3))};
@@ -454,7 +454,9 @@ function moveLine(i,up){
  if(still)hold(ch,list,i,true);commit(ch)}
 // ---- 現場效期: what of the product still stands on the sales floor, typed in 補貨 (none, one or several)
 const flKey=(k,i)=>{const b=i%6000;return `p:${k}:${String(b%1000).padStart(3,"0")}:${"ABC"[Math.floor(b/1000)%3]}${b<3000?"0":"00"}`};
-const floor=(k,i)=>((val(flKey(k,i))||{})[i]||[]).filter(e=>e!==HOLD);
+// Kept when the list is emptied, for the next time the item is restocked; LAST beside them = from the last time, not counted
+// anew: 「上次」 instead of 「現場」 until something else is typed. （翻） goes by them all the same.
+const floor=(k,i)=>((val(flKey(k,i))||{})[i]||[]).filter(e=>e!==HOLD&&e!==LAST),isLast=(k,i)=>((val(flKey(k,i))||{})[i]||[]).indexOf(LAST)>=0;
 function setFloor(k,i,T){   // T: as typed, YYMM or a month
  const had=floor(k,i),v=Array.from(new Set(T.map(t=>t.length===4?t:had.find(e=>e.slice(2)===t+"m")||yearOf(i)+t+"m"))).sort(),key=flKey(k,i),m=Object.assign({},val(key));
  if(JSON.stringify(v)===JSON.stringify(had))return;if(((m[i])||[]).indexOf(HOLD)>=0)v.unshift(HOLD);if(v.length)m[i]=v;else delete m[i];commit({[key]:Object.keys(m).length?m:null})}
@@ -540,7 +542,7 @@ function sweep(){
    if(L.length&&!val(fk(p)))put(fk(p),"1",t,mineIs)}
   for(const x of D.concat(came)){if(kv[x].t>=t)continue;const pos=x.slice(k.length+3);
    if(x[0]==="p"&&inRecv(pos)&&pal(pos).length){put(x,val(x),t);sent[k]="?";mine[k]=true}   // put in 收發 after the clearing
-   else{let v=null;if(isFl(x))for(const i of stay){const e=(val(x)[i]||[]).filter(e=>e!==HOLD);if(e.length)(v=v||{})[i]=e}   // not restocked: its 現場效期 stays
+   else{let v=null;if(isFl(x))for(const i in val(x)){const e=floor(k,i);if(e.length)(v=v||{})[i]=isLast(k,i)||stay.indexOf(i)<0?[LAST].concat(e):e}   // remembered for the next time
     put(x,v,t,isFl(x)&&mineIs);for(const h of hist)delete h[x]}}}
  if(!n)return;
  jset("rack-sent",sent);jset("rack-mine",mine);hist=hist.filter(h=>Object.keys(h).length);
@@ -663,7 +665,7 @@ function drawList(P){
   l.dataset.label=name;l.dataset.at=p?show(p):"—";if(m.textContent!==name+t){m.textContent=name;if(t)el(m,"tn",t)}
   if(od){if(document.activeElement!==od)od.show()}
   else{l.querySelector(".e").textContent=p?x?expOf(x):"":"—";l.querySelector(".q").textContent=x?x[2]:""}
-  if(document.activeElement!==f)f.show();{const c=floor(list,i).length;l.classList.toggle("has",c>0);l.classList.toggle("many",c>2)}})}
+  if(document.activeElement!==f)f.show();{const c=floor(list,i).length;l.classList.toggle("has",c>0);l.querySelector(".fw").firstChild.data=c&&isLast(list,i)?"上次":"現場";l.classList.toggle("many",c>2)}})}
 // The digits typed, cut into 效期: a month alone is 01–12, everything else has four. ok = nothing half typed
 function cutExp(s){const T=[];let ok=true;
  for(const g of s.split(/\D+/))for(let r=g;r;){const n=isMonth(r.slice(0,2))?2:4,t=r.slice(0,n);r=r.slice(n);T.push(t);if(!okExp(t))ok=false}
