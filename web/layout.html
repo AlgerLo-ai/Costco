@@ -94,6 +94,12 @@ body.pure #fe,body.pure #fc{display:none!important}
 .pins .ix{padding-left:1.25em}
 .pins .iph{color:#98a1ad;font-size:28px;border:2px dashed #c3c9d2;border-radius:8px;padding:2px 14px;width:max-content}
 .pure .wrb .ls.nw .ln{white-space:nowrap}.pure .wrb .ls.nw .ln.fr{white-space:normal}
+/* the line that says how wide 排面指示 and 補貨 are: dragged, never printed */
+.pgr{position:absolute;touch-action:none;cursor:ew-resize;z-index:3}
+.pgr::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:4px dashed #e06a75;margin-left:-2px}
+.pgr i{position:absolute;left:50%;top:50%;width:64px;height:92px;margin:-46px 0 0 -32px;border-radius:32px;background:#fff;border:4px solid #e06a75;color:#c93545;font:700 34px/84px sans-serif;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.pgr.edge i{margin-left:-58px}.pgr.on::before{border-left-style:solid;border-color:#d0021b}.pgr.on i{background:#d0021b;color:#fff;border-color:#d0021b}
+#stage.print .pgr{display:none}
 #insd{width:min(96vw,640px)}#insd h2{margin:0 0 8px;font-size:20px;color:var(--blue)}
 #inst{display:block;width:100%;height:min(44vh,360px);font:inherit;font-size:18px;line-height:1.5;padding:8px 10px;border:1px solid #c5ccd6;border-radius:4px;resize:vertical;touch-action:pan-y;-webkit-user-select:text;user-select:text}
 #insk{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}#insk button{font-size:15px;padding:6px 11px;background:#eceff3;color:var(--blue);font-weight:700}
@@ -629,7 +635,7 @@ const snapStart=()=>({cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}])
 vp.addEventListener("contextmenu",e=>e.preventDefault());
 // A finger whose touch-end never arrived (iOS can drop it when a window opens or closes mid-touch) would stay in
 // pts and turn the next one-finger touch into a pinch: a new first finger, or a dialog opening, clears them.
-function resetTouch(){pts.clear();clearTimeout(hold);hold=null;moved=false;fdrag=null;if(pick)drop(-1,-1);dropLine(false);if(drawLater)draw()}
+function resetTouch(){pts.clear();clearTimeout(hold);hold=null;moved=false;fdrag=null;if(pick)drop(-1,-1);dropLine(false);dropWidth(false);if(drawLater)draw()}
 // Whatever goes wrong, the page must keep answering: an error or coming back to the page clears any half-done touch.
 window.addEventListener("error",()=>{try{resetTouch()}catch(e){}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)resetTouch()});
@@ -637,7 +643,9 @@ vp.addEventListener("pointerdown",e=>{
  if(e.isPrimary||e.pointerType==="mouse")for(const k of [...pts.keys()])if(k!==e.pointerId)pts.delete(k);
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;start=snapStart();stage.classList.remove("anim");
  clearTimeout(hold);hold=null;fdrag=null;
- tdrag=null;
+ tdrag=null;if(wdrag)dropWidth(false);
+ if(isPure()&&pts.size===1&&e.target.closest&&e.target.closest(".pgr")){downAt=null;try{vp.setPointerCapture(e.pointerId)}catch(x){}   // the line under the finger is drawn anew all the time
+  wdrag={x:e.clientX,w:pureF.pw,fs:work.fs,on:false,raf:0};return}
  const tb=isW()&&pts.size===1&&e.target.closest&&e.target.closest(".tbox");
  if(tb){const b=(work.boxes||[]).find(b=>b.id===tb.dataset.box);downAt={x:e.clientX,y:e.clientY,t:Date.now(),bay:null};if(b){tdrag={b,el:tb,x:b.x,y:b.y};return}}
  if(pts.size===1){downAt={x:e.clientX,y:e.clientY,t:Date.now(),bay:bayAt(e.clientX,e.clientY)};
@@ -651,6 +659,7 @@ window.addEventListener("pointermove",e=>{
  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pick){dragTo(e.clientX,e.clientY);return}
  if(ldrag){moveLine(e.clientX,e.clientY);return}
+ if(wdrag){if(wdrag.on||Math.abs(e.clientX-wdrag.x)>4)dragWidth(e.clientX);return}
  if(tdrag&&pts.size===1){const dx=e.clientX-downAt.x,dy=e.clientY-downAt.y;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;
   if(moved){const t=tdrag,el=t.el;t.b.x=Math.round(Math.max(0,Math.min(STW()-el.offsetWidth,t.x+dx/cam.s)));t.b.y=Math.round(Math.max(0,Math.min(900-el.offsetHeight,t.y+dy/cam.s)));el.style.left=t.b.x+"px";el.style.top=t.b.y+"px";drawArrows()}return}
  if(tdrag&&pts.size>1){tdrag.b.x=tdrag.x;tdrag.b.y=tdrag.y;tdrag=null}
@@ -670,6 +679,7 @@ const up=e=>{
  if(drawLater&&!pts.size)setTimeout(()=>draw(),0);
  if(pick){drop(e.clientX,e.clientY);start=snapStart();return}
  if(ldrag){dropLine(e.type==="pointerup");start=snapStart();return}
+ if(wdrag){dropWidth(e.type==="pointerup");start=snapStart();return}
  if(fdrag&&moved){fenceDrop();start=snapStart();return}
  if(tdrag){const t=tdrag;tdrag=null;if(moved){saveWork();draw(true);start=snapStart();return}
   // a double tap on a text box changes it
@@ -890,7 +900,7 @@ function openFs(){fsTmp=fsOf();$("fsn").textContent=wName();fsDraw();$("fsd").sh
 $("fsr").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const k=b.dataset.k;fsTmp[k]=Math.max(10,Math.min(30,fsTmp[k]+ +b.dataset.d));fsDraw()});
 $("fs0").onclick=()=>{fsTmp={...FS0};fsDraw()};
 $("fsx").onclick=()=>$("fsd").close();
-$("fsy").onclick=()=>{$("fsd").close();if(!isW())return;const o={};for(const k in FS0)if(fsTmp[k]!==FS0[k])o[k]=fsTmp[k];for(const k of ["pi","pb","ps"])if(work.fs&&work.fs[k])o[k]=work.fs[k];work.fs=o;saveWork();draw()};
+$("fsy").onclick=()=>{$("fsd").close();if(!isW())return;const o={};for(const k in FS0)if(fsTmp[k]!==FS0[k])o[k]=fsTmp[k];for(const k of ["pi","pb","ps","pw"])if(work.fs&&work.fs[k])o[k]=work.fs[k];work.fs=o;saveWork();draw()};
 // 排面's whole free area (格子, 文字標籤 and the products in them) copied into 工作清單 or 2, in place of that list's
 // free area (after a yes when it has anything). The 補貨 box stays where it is if it still fits, else it goes to the right.
 $("fk").onclick=async()=>{
@@ -1306,18 +1316,18 @@ function drawRB(S){
 let slip=[];
 // 字體大小 and 標註 of 純補貨, both kept with the list (fs.pb 補貨, fs.ps 下貨單, none = as large as fits; mk: item, or "=" and
 // the text of a line without one → letters, see .mk). 清空清單 takes the 標註 off, the sizes stay.
-let pureF={pi:0,pb:0,ps:0},tool="",pen="b";
+let pureF={pi:0,pb:0,ps:0,pw:0},wdrag=null,tool="",pen="b";
 const PENS=[["b","粗體"],["u","底線"],["y","黃底"],["r","紅字"],["s","★"]];
 function setTool(t){tool=t;document.body.classList.toggle("tool",!!t);drawTool()}
 function drawTool(msg){const F=work.fs||{};
- $("pt").innerHTML=tool==="fs"?[["pi","指示"],["pb","補貨"],["ps","下貨單"]].filter(x=>x[0]!=="pi"||work.ins).map(([k,t],i)=>`<div class="rw"><b>${t}</b><button type="button" data-f="${k}" data-d="-2" aria-label="${t}縮小">－</button><span class="n">${pureF[k]}</span><button type="button" data-f="${k}" data-d="2" aria-label="${t}放大">＋</button><button type="button" data-f="${k}" data-d="0" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")+(msg?`<div class="hintx">${msg}</div>`:"")
+ $("pt").innerHTML=tool==="fs"?[["pi","指示"],["pb","補貨"],["ps","下貨單"],["pw","寬度"]].filter(x=>x[0]!=="pi"||work.ins).map(([k,t],i)=>`<div class="rw"><b>${t}</b><button type="button" data-f="${k}" data-d="-2" aria-label="${t}縮小">－</button><span class="n">${k==="pw"?Math.round(pureF.pw/10)+"%":pureF[k]}</span><button type="button" data-f="${k}" data-d="2" aria-label="${t}放大">＋</button><button type="button" data-f="${k}" data-d="0" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")+(msg?`<div class="hintx">${msg}</div>`:"")
  :tool==="mk"?`<div class="rw">${PENS.map(([k,t])=>`<button type="button" data-p="${k}" class="${pen===k?"on":""}">${t}</button>`).join("")}</div><div class="rw"><span class="hintx">選好樣式，再點商品；再點一次取消</span><button type="button" class="sp" data-p="x">全部清除</button><button type="button" data-x="1">完成</button></div>`:""}
 $("pbf").onclick=()=>setTool("fs");$("pbm").onclick=()=>setTool("mk");
 $("pt").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!isPure())return;
  if(b.dataset.x){setTool("");return}
  if(b.dataset.p==="x"){if(work.mk&&await ask("清除全部標註？","","清除")&&isPure()){delete work.mk;saveWork();draw()}return}
  if(b.dataset.p){pen=b.dataset.p;drawTool();return}
- let msg="",d=+b.dataset.d;const k=b.dataset.f,was=pureF[k],o={...(work.fs||{})};if(d)o[k]=Math.max(12,was+d);else delete o[k];
+ let msg="",d=+b.dataset.d;const k=b.dataset.f,was=pureF[k],o={...(work.fs||{})};if(d)o[k]=k==="pw"?pwOf(was+d*25):Math.max(12,was+d);else delete o[k];
  work.fs=o;draw(true);if(d>0&&pureF[k]<=was){o[k]=was;work.fs=o;draw(true);d=0;msg="已經是放得下的最大"}saveWork();drawTool(msg)});
 // 排面指示: what is to be done with the displays, typed by hand (ins, one text, kept with the list and gone with 清空清單). How a
 // line starts says what it is: *title*, ▲ a point, ①…⑳ a sub-point; anything else belongs to the point above it.
@@ -1340,27 +1350,33 @@ $("insk").addEventListener("click",e=>{const k=e.target.dataset.k;if(!k)return;c
 inst.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing)return;const v=inst.value,p=inst.selectionStart;if(p!==inst.selectionEnd||p<v.length&&v[p]!=="\n")return;
  const a=v.lastIndexOf("\n",p-1)+1,l=v.slice(a,p).trim(),k=insKind(l);if(k!=="b"&&k!=="s")return;e.preventDefault();
  const empty=l.length===1,nx=empty?"":k==="b"?"▲ ":NUMS[Math.min(NUMS.indexOf(l[0])+1,19)]+" ",t=empty?v.slice(0,a)+v.slice(p):v.slice(0,p)+"\n"+nx+v.slice(p),c=empty?a:p+1+nx.length;inst.value=t;inst.selectionStart=inst.selectionEnd=c});
+// The width of 排面指示 and 補貨 (fs.pw, of 1000; none = as wide as PW0, or all of it when the text would get too small)
+const PW0=600,pwOf=w=>Math.max(300,Math.min(1000,Math.round(w/10)*10));
+function dragWidth(x){const w=pwOf(wdrag.w+(x-wdrag.x)/cam.s);if(w===pureF.pw&&wdrag.on)return;wdrag.on=true;wdrag.to=w;
+ if(!wdrag.raf)wdrag.raf=requestAnimationFrame(()=>{if(!wdrag)return;wdrag.raf=0;work.fs={...(work.fs||{}),pw:wdrag.to};draw(true)})}
+function dropWidth(ok){const d=wdrag;wdrag=null;if(!d)return;cancelAnimationFrame(d.raf);if(ok&&d.on){work.fs={...(work.fs||{}),pw:d.to};saveWork()}else work.fs=d.fs;draw(true)}
 function markLine(el){const l=el&&el.closest&&el.closest(".ln[data-m],.il[data-m]");if(!l)return;const k=l.dataset.m,m={...(work.mk||{})},v=m[k]||"",n=v.includes(pen)?v.replace(pen,""):v+pen;
  if(n)m[k]=n;else delete m[k];if(Object.keys(m).length)work.mk=m;else delete work.mk;saveWork();draw()}
 const SLIP0=14,mdOf=s=>{const m=/^\d+-(\d+)-(\d+)$/.exec(s||"");return m?`${+m[1]}/${+m[2]}`:s||""};   // rows on the form when there are fewer pallets
 function drawPure(){
  {const F=fsOf();stage.style.setProperty("--frr",(F.fr/F.rb).toFixed(3)+"em")}   // 字體大小 of 工作清單
  box("wdate",6,0,460,62,`<b>${esc(fmtDate(work.date))}</b><i>✎</i>`);
- // 排面指示 first, all the width; it may take up to half of the upper part
- const F=work.fs||{};pureF={pi:0,pb:9,ps:0};let y0=64;
- if(work.ins||!printing){const q=box("pins",6,y0,988,40,work.ins?insHTML():`<div class="iph">＋ 排面指示</div>`);q.style.height="auto";
-  if(work.ins)for(let f=+F.pi||34;f>=12;f--){q.style.fontSize=f+"px";pureF.pi=f;if(q.offsetHeight<=330)break}
-  y0+=q.offsetHeight+10;q.style.height=q.offsetHeight+"px"}
- const d=box("s wrb",0,y0,500,708-y0,`<h3>補貨</h3><div class="ls">${work.note.trim()?noteHTML():""}</div>`),ls=d.querySelector(".ls"),gap=palGap(ls,20);
- // Ideally a quarter of the A4: half the width, two columns close together (one, when there are only a few products). Only when
- // the text would get too small for that, or a larger size was chosen under 字體大小, it takes all the width. Every product
- // stands on one line; what was typed by hand may wrap.
- const L=ls.querySelectorAll(".ln"),two=L.length>8?[2,1]:[1,2];ls.classList.add("nw");
- const fits=(f,w,cols)=>{d.style.width=w+"px";ls.style.columnCount=cols;ls.style.columnGap=gap;ls.style.fontSize=f+"px";
-  return d.scrollHeight<=d.clientHeight+1&&ls.scrollWidth<=ls.clientWidth+1&&Array.from(L).every(l=>l.scrollWidth<=l.clientWidth+1)&&Array.from(ls.querySelectorAll(".grp")).every(l=>l.scrollWidth<=l.clientWidth+1)};
- (function(){const top=+F.pb||52,ok=(f,w,c)=>fits(f,w,c)&&(pureF.pb=f,true);
-  if(!F.pb)for(const c of two)for(let f=top;f>=24;f--)if(ok(f,500,c))return;
-  for(let f=top;f>=9;f--)for(const [w,c] of [[500,two[0]],[500,two[1]],[1000,2],[1000,3],[1000,4]])if((F.pb||w>500||f<24)&&ok(f,w,c))return})();
+ // 排面指示 first, then 補貨, both as wide as the line says (pw). 排面指示 may take up to half of the height. 補貨 stands in two
+ // columns close together (one, when there are only a few products; another number only when that makes it clearly larger).
+ // Every product is on one line; what was typed by hand may wrap.
+ const F=work.fs||{},one=(W,min)=>{
+  let y0=64;const made=[],add=(...a)=>{const e=box(...a);made.push(e);return e};pureF={pi:0,pb:0,ps:0,pw:W};
+  if(work.ins||!printing){const q=add("pins",6,y0,W-12,40,work.ins?insHTML():`<div class="iph">＋ 排面指示</div>`);q.style.height="auto";
+   if(work.ins)for(let f=+F.pi||34;f>=12;f--){q.style.fontSize=f+"px";pureF.pi=f;if(q.offsetHeight<=330)break}
+   y0+=q.offsetHeight+10;q.style.height=q.offsetHeight+"px"}
+  const d=add("s wrb",0,y0,W,708-y0,`<h3>補貨</h3><div class="ls nw">${work.note.trim()?noteHTML():""}</div>`),ls=d.querySelector(".ls"),gap=palGap(ls,20),L=[...ls.querySelectorAll(".ln")],G=[...ls.querySelectorAll(".grp")],in1=l=>l.scrollWidth<=l.clientWidth+1;
+  const set=(f,c)=>{ls.style.columnCount=c;ls.style.columnGap=gap;ls.style.fontSize=f+"px"},fits=(f,c)=>{set(f,c);return d.scrollHeight<=d.clientHeight+1&&in1(ls)&&L.every(in1)&&G.every(in1)};
+  const best=c=>{for(let f=+F.pb||52;f>=9;f--)if(fits(f,c))return f;return 0};
+  let c=L.length>8?2:1,f=best(c);for(const k of L.length>8?[1,3,4]:[2])if(W>=k*200){const g=best(k);if(g>f*1.15){f=g;c=k}}
+  f=f||9;set(f,c);pureF.pb=f;
+  if(f<min){made.forEach(e=>e.remove());return false}return true};
+ if(F.pw)one(pwOf(F.pw),0);else if(!one(PW0,F.pb?Math.min(+F.pb,52):18))one(1000,0);
+ if(!printing){const g=box("pgr"+(pureF.pw>960?" edge":"")+(wdrag&&wdrag.on?" on":""),pureF.pw-36,0,72,704,"<i>↔</i>");g.setAttribute("aria-label","拖曳調整寬度")}
  const n=Math.max(SLIP0,slip.length),top=784,h=Math.floor(650/n),X=[0,64,240,746,872,1000];
  box("wdate sd",6,722,200,56,`<b>${esc(mdOf(work.date))}</b>`);
  box("fx sh",300,716,400,64,"藥局下貨單");box("fx sh r",730,716,270,64,"辛苦了！謝謝～");

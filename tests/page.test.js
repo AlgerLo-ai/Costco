@@ -140,7 +140,7 @@ test(phone+": 純補貨 keeps the products of one pallet together, in one bracke
  A.equal(await Y.$$eval("#stage .wrb .ln",a=>a.length),12);A.equal(new Set(await Y.$$eval("#stage .wrb .ln",a=>a.map(l=>Math.round(l.getBoundingClientRect().left)))).size,2,"names line up in two columns");
  await p.shot("pure-pallets");
  // a quarter of the sheet, the columns close together
- A.equal(await Y.$eval("#stage .wrb",d=>d.style.width),"500px");A.ok(await Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize))>=24);
+ A.equal(await Y.$eval("#stage .wrb",d=>d.style.width),"600px");A.ok(await Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize))>=24);
  // 排面指示, typed with the buttons
  A.match(await Y.textContent("#stage .pins"),/＋ 排面指示/);await Y.tap("#stage .pins");await Y.waitForSelector("#insd[open]");const key=k=>Y.tap(`#insk [data-k="${k}"]`),type=t=>p.keyboard.type(t),nl=()=>p.keyboard.press("Enter");
  await key("t");await type("Code Date");await p.keyboard.press("End");await nl();await key("▲");await type("檢查 #684654 KSC");await nl();await key("n");await type("酬前那板襯裙裡的3層要檢查");await nl();await type("貨架那板有27缶");await nl();await key("0");await type("是否混到 #684655 KSC");await nl();await type("若有請挑出來、並回報，若無可直接補掉");await nl();
@@ -148,6 +148,13 @@ test(phone+": 純補貨 keeps the products of one pallet together, in one bracke
  A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")).ins),"*Code Date*\n▲ 檢查 #684654 KSC\n① 酬前那板襯裙裡的3層要檢查\n② 貨架那板有27缶\n是否混到 #684655 KSC\n若有請挑出來、並回報，若無可直接補掉\n▲ 28D 和善存菌互換\n▲ 車上OTC收掉、藥袋暫留");
  A.deepEqual(await Y.$$eval("#stage .pins .il",a=>a.map(x=>x.classList[1])),["it","ib","is","is","ix","ix","ib","ib"]);A.ok(await Y.evaluate(()=>{const a=document.querySelector("#stage .pins").getBoundingClientRect(),b=document.querySelector("#stage .wrb").getBoundingClientRect(),w=document.querySelector("#stage .wrb"),c=document.querySelector("#stage .fx.sh").getBoundingClientRect();return a.bottom<=b.top&&w.scrollHeight<=w.clientHeight+1&&b.bottom<=c.top+1}),"nothing overlaps");
  await p.shot("pure-ins");
+ // the line is dragged: both parts are as wide as it says, and it is kept; a second finger or a tap changes nothing
+ const drag=async(dx,end)=>{const b=await Y.locator(".pgr i").boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2,cd=await p.context().newCDPSession(p),t=(type,X)=>cd.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:X,y}]});
+  await t("touchStart",x);for(let k=1;k<=8;k++){await t("touchMove",x+dx*k/8);await p.pass(20)}if(end)await p.shot(end);await t("touchEnd");await p.pass(50)};
+ const wide=()=>Y.$$eval("#stage .pins,#stage .wrb",a=>a.map(e=>parseFloat(e.style.width))),whole=await Y.$eval("#stage",e=>e.getBoundingClientRect().width),fz=()=>Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize));
+ A.deepEqual(await wide(),[588,600]);const f6=await fz();await drag(whole*.2,"pure-drag");A.deepEqual(await wide(),[788,800]);A.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem("worklist-v1"))).fs.pw,800);A.ok(await fz()>=f6);
+ await drag(-whole*.4);A.deepEqual(await wide(),[388,400]);A.ok(await fz()<f6);A.ok(await Y.$eval("#stage .wrb",w=>w.scrollHeight<=w.clientHeight+1&&w.scrollWidth<=w.clientWidth+1));await p.shot("pure-narrow");await drag(-whole*.5);A.deepEqual(await wide(),[288,300]);await drag(whole);A.deepEqual(await wide(),[988,1000]);await drag(-3);A.deepEqual(await wide(),[988,1000]);A.equal(await Y.$("dialog[open]"),null);
+ await Y.tap("#pbf");await Y.tap('#pt [data-f="pw"][data-d="0"]');A.deepEqual(await wide(),[588,600]);await Y.tap("#pt [data-x]");
  // 字體大小 and 標註 of this page
  const size=()=>Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize)),line=t=>Y.locator(`#stage .wrb .ln:has-text("${t}")`),kept=k=>p.evaluate(k=>JSON.parse(localStorage.getItem("worklist-v1"))[k],k),s0=await size();
  await Y.tap("#pbf");await Y.tap('#pt [data-f="pb"][data-d="-2"]');await Y.tap('#pt [data-f="pb"][data-d="-2"]');A.equal(await size(),s0-4);A.equal((await kept("fs")).pb,s0-4);await p.shot("pure-size");
