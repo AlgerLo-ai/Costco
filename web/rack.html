@@ -18,10 +18,18 @@ input:focus{outline:0;border-color:var(--bl)}
 input.bad{border-color:#d0021b;color:#d0021b}
 [hidden]{display:none!important}
 .k{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:15px}
-#chips{flex:none;padding:8px 8px 6px}
+/* one row: only the rack numbers slide, 尋找 清除 復原 keep their places */
+#chips{flex:none;padding:5px 8px 3px 5px;flex-wrap:nowrap}#chips>*{flex:none}
+#rks{flex:1 1 0!important;min-width:0;display:flex;gap:6px;padding:3px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x}
+#rks::-webkit-scrollbar{display:none}#rks>*{flex:none}
+#rks.a{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px);mask-image:linear-gradient(90deg,transparent,#000 22px)}
+#rks.b{-webkit-mask-image:linear-gradient(270deg,transparent,#000 22px);mask-image:linear-gradient(270deg,transparent,#000 22px)}
+#rks.a.b{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
+#undo[hidden]{display:block!important;visibility:hidden}
 #chips button.has{box-shadow:0 0 0 2px var(--bl)}
-#undo,#slip{margin-left:auto}
-#find,#need{width:84px}#find::placeholder,#need::placeholder{font-size:14px}
+#slip{margin-left:auto}
+#need{width:84px}#find::placeholder,#need::placeholder{font-size:14px}
+#chips #fx{padding:0 5px;color:var(--bl);border-color:var(--bl);font-weight:700}#chips #fx:disabled{color:#b3b9c2;border-color:#e0e3e8;font-weight:400}#find{width:72px}
 #newr{width:48px}
 #st{color:#b94003;font-size:13px}
 #sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 8px 130px}
@@ -135,7 +143,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 </style>
 </head>
 <body>
-<div class="k" id="chips"><button type="button" id="plus" aria-label="新增貨架">＋</button><input id="newr" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden><input id="find" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="尋找item" aria-label="尋找 item"><span id="st" hidden>尚未同步</span><button type="button" id="undo" hidden>復原</button></div>
+<div class="k" id="chips"><div id="rks"><button type="button" id="plus" aria-label="新增貨架">＋</button><input id="newr" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><input id="find" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="尋找item" aria-label="尋找 item"><button type="button" id="fx" disabled>清除</button><span id="st" hidden>尚未同步</span><button type="button" id="undo" hidden>復原</button></div>
 <div id="sc"><div id="grid"></div>
  <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
 </div>
@@ -588,8 +596,9 @@ function draw(){
  const rs=racks();if(rs.indexOf(cur)<0)cur="311";
  buildGrid();
  for(const r of rs)if(panes[r])panes[r].classList.toggle("on",r===cur);
- document.querySelectorAll("#chips .rk").forEach(b=>b.remove());
- for(const r of rs){const b=document.createElement("button");b.type="button";b.className="rk"+(r===cur?" on":"");b.dataset.r=r;b.textContent=rackName(r);$("chips").insertBefore(b,$("plus"))}
+ const K=$("rks"),kx=K.scrollLeft;document.querySelectorAll("#chips .rk").forEach(b=>b.remove());
+ for(const r of rs){const b=document.createElement("button");b.type="button";b.className="rk"+(r===cur?" on":"");b.dataset.r=r;b.textContent=rackName(r);K.insertBefore(b,$("plus"))}
+ K.scrollLeft=kx;if(!draw.k&&K.clientWidth){draw.k=true;seek(false)}ends();
  const hit={},P=plan(list),dn=DN=new Set(downs(list,P));
  for(const p in cellEl){const L=pal(p),h=!!sel&&L.some(x=>x[0]===sel);if(h)hit[p.slice(0,3)]=1;
   const html=JSON.stringify([L.map(x=>[x[0],nameOf(x[0]),colour(x[0],p)]),h?sel:"",dn.has(p),!!val(fk(p))]);
@@ -598,14 +607,18 @@ function draw(){
   for(const x of L)el(c,(colour(x[0],p)+(h&&x[0]===sel?" sel":"")).trim(),nameOf(x[0])).dataset.i=x[0]}
  clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=D.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
  if(sel)document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("has",!!hit[b.dataset.r]));
- $("undo").hidden=$("undo2").hidden=!hist.length;
+ $("undo").hidden=$("undo2").hidden=!hist.length;$("fx").disabled=!$("find").value;
  drawList(P);if(box)drawBox();
  sendLines();
 }
+// the row of rack numbers: the open one is brought into view, an end with more numbers behind it fades
+function seek(smooth){const K=$("rks"),b=K.querySelector(".rk.on");if(!b)return;K.scrollTo({left:b.offsetLeft-K.offsetLeft-(K.clientWidth-b.offsetWidth)/2,behavior:smooth?"smooth":"auto"})}
+function ends(){const K=$("rks");K.classList.toggle("a",K.scrollLeft>4);K.classList.toggle("b",K.scrollLeft<K.scrollWidth-K.clientWidth-4)}
+$("rks").addEventListener("scroll",ends,{passive:true});
 function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-cur",r)}catch(e){}
  for(const x in panes){panes[x].classList.toggle("on",x===r);panes[x].classList.remove("l","r")}
  if(dir&&panes[r])panes[r].classList.add(dir);
- document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r))}
+ document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true)}
 function drawList(P){
  const L=$("list"),A=linesIn(list,P),W=waiting(list,P),D=downs(list,P),all=A.concat(W),S=stocked(),out=x=>!S.has(x[0]);
  // 順便補 has the same 現場效期 as 補貨 (one record per list and item), so it goes along when the item moves up or back;
@@ -734,7 +747,7 @@ $("chips").addEventListener("click",e=>{const b=e.target.closest(".rk");if(!b)re
  // an added rack with nothing on it goes away with a double tap (a wrong number); 復原 brings it back
  if(twice("rk"+r)&&was&&val("r:"+r)&&!cellsOf(r).some(p=>pal(p).length)){cur="311";commit({["r:"+r]:null});return}
  goRack(r)});
-$("plus").onclick=()=>{$("plus").hidden=true;$("newr").hidden=false;$("newr").value="";$("newr").focus()};
+$("plus").onclick=()=>{$("plus").hidden=true;$("newr").hidden=false;$("newr").value="";$("newr").focus();$("rks").scrollLeft=1e6};
 function addRack(){if($("newr").hidden)return;const v=digits($("newr"),3);$("newr").hidden=true;$("plus").hidden=false;
  if(v.length!==3)return;const isNew=racks().indexOf(v)<0;if(isNew)commit({["r:"+v]:1});goRack(v);$("sc").scrollTop=0}
 $("newr").oninput=()=>{if(digits($("newr"),3).length===3){addRack();$("newr").blur()}};
@@ -746,6 +759,8 @@ function find(){const v=digits($("find"),7),ps=v.length>=5?allCells().filter(p=>
   if(!allCells().some(p=>pal(p).some(x=>x[0]!==v&&x[0].startsWith(v))))$("find").blur()}
  else draw()}
 $("find").oninput=find;$("find").onfocus=()=>setTimeout(()=>{try{$("find").setSelectionRange(0,9)}catch(e){}},0);enter($("find"),()=>{find();$("find").blur()});
+$("fx").addEventListener("mousedown",e=>e.preventDefault());
+$("fx").onclick=()=>{$("find").value="";find()};
 // ---------- 補貨 row ----------
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");
  if(l&&e.target.tagName!=="INPUT"&&twice("l"+l.dataset.key))dropLine(l.dataset.key)});
@@ -873,7 +888,10 @@ function move(x,y){
  const to=c&&c.dataset.pos!==drag.pos?c:null;if(drag.to!==to){if(drag.to)drag.to.classList.remove("over");if(to)to.classList.add("over");drag.to=to}
  // over a rack's number for a moment: that rack opens, to drop the pallet there
  const r=k?k.dataset.r:"";if(r!==drag.r){drag.r=r;clearTimeout(drag.rt);if(r)drag.rt=setTimeout(()=>{if(drag){goRack(r);move(G.nx,G.ny)}},350)}}
-function edge(){if(!drag||drag.in||!(drag.kind==="cell"||drag.live)||overDrop(G.nx,G.ny))return;const s=$("sc"),r=s.getBoundingClientRect(),low=$("drop").hidden?r.bottom:$("drop").getBoundingClientRect().top-8,y=G.ny;
+function edge(){
+ // a pallet or product carried to an end of the rack numbers slides them
+ if(drag&&!drag.in&&(drag.kind==="cell"||drag.live&&drag.kind==="item")){const K=$("rks"),r=K.getBoundingClientRect(),v=G.ny>r.bottom?0:G.nx<r.left+26?-6:G.nx>r.right-26?6:0,a=K.scrollLeft;if(v){K.scrollLeft=a+v;if(K.scrollLeft!==a){move(G.nx,G.ny);return}}}
+ if(!drag||drag.in||!(drag.kind==="cell"||drag.live)||overDrop(G.nx,G.ny))return;const s=$("sc"),r=s.getBoundingClientRect(),low=$("drop").hidden?r.bottom:$("drop").getBoundingClientRect().top-8,y=G.ny;
  const v=y>=r.top&&y<r.top+36?-9:y>low-44&&y<=low?9:0;if(v){const a=s.scrollTop;s.scrollTop=a+v;if(s.scrollTop!==a)move(G.nx,G.ny)}}
 function drop(x,y,ok){
  const d=drag,low=overDrop(x,y),del=overDel(x,y),other=d.kind==="row"&&otherPart(d,y);drag=null;clearInterval(d.iv);clearTimeout(d.rt);$("gh").hidden=$("drop").hidden=$("del").hidden=true;$("drop").classList.remove("over","two","up","ye");$("drop").style.top="";$("del").classList.remove("over");
@@ -924,6 +942,7 @@ addEventListener("click",e=>{if(Date.now()<noClick){e.stopPropagation();e.preven
 $("grid").addEventListener("click",e=>{const c=e.target.closest(".c");if(!c)return;
  // one tap marks that item everywhere (an empty spot = no mark), at once; a second tap on the same place opens it
  if(twice("cell"+c.dataset.pos)){openBox(c.dataset.pos);return}
+ if(sel&&$("find").value===sel)return;   // what 尋找 found stays marked, to open one pallet after another, until 清除
  sel=e.target.dataset.i||"";$("find").value="";$("find").classList.remove("bad");draw()});
 
 // ---------- 匯出 (the button at the top): 備份 / 還原 ----------
