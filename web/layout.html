@@ -32,7 +32,7 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 Calibri,Carlito,"Mic
 #tabs button.on{background:var(--blue);color:#fff}
 #tabs button.drop{background:var(--red);color:#fff}
 .embed #tabs,.embed #tr{display:none!important}
-/* 純補貨: one A4 portrait sheet (5 px = 1 mm, without the 0.5 cm margins): 補貨 of 工作清單1 above, its 下貨單 below */
+/* 純補貨: one A4 portrait sheet (5 px = 1 mm, without the 0.5 cm margins): 補貨 of 工作清單 above, its 下貨單 below */
 body.pure #fe,body.pure #fc{display:none!important}
 #stage.pure{background:#fff;border-radius:0}
 .pure .wrb{padding:0 6px;border-radius:0}
@@ -243,7 +243,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 </style>
 </head>
 <body>
-<div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="pure">純補貨</button><button type="button" data-m="work">工作清單1</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button><button type="button" data-m="boss">Layout老闆</button></div>
+<div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="pure">純補貨</button><button type="button" data-m="work">工作清單</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button><button type="button" data-m="boss">Layout老闆</button></div>
 <div id="tr"><button type="button" id="ex">匯出</button></div>
 <button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fk">複製到工作清單</button>
 <div id="st"></div>
@@ -325,7 +325,7 @@ const isGeo=r=>String(r[4]||"").trim()!=="";
 // 工作清單 has its own free area (kept on this phone with the list), 8 columns wide (no 暫放區 there), whose
 // 補貨 box (id "RB") is one of its bays: moved and resized like the others, but never deleted.
 const isW=()=>!isBoard(mode);
-const isPure=()=>mode==="pure";   // 純補貨: 工作清單1 seen as one A4 portrait sheet (drawPure)
+const isPure=()=>mode==="pure";   // 純補貨: 工作清單 seen as one A4 portrait sheet (drawPure)
 const WCOLS=8,fcols=()=>isW()?WCOLS:FENCE.cols;
 const RB0=()=>({id:"RB",ux:0,uy:0,uw:WCOLS,uh:FENCE.rows,name:"",label:false,rb:true});
 function fenceBays(){
@@ -684,7 +684,7 @@ const onTab=(x,y)=>{const t=tabAt(x,y);return !!t&&t.id!=="flip"&&t.id!=="flip2"
 // the edge strip flips the page once the map can't scroll further that way
 const flipReady=t=>(t.id!=="flip"&&t.id!=="flip2")||!panX()||(t.classList.contains("r")?cam.x<=vp.clientWidth-STW()*cam.s+1:cam.x>=-1);
 function showFlip(){const R=$("flip"),L=$("flip2");R.hidden=L.hidden=true;if(!pick)return;
- const i=ORDER.indexOf(mode),nm={...BOARDS,work:"清單1",work2:"待動排面"};
+ const i=ORDER.indexOf(mode),nm={...BOARDS,work:"工作清單",work2:"待動排面"};
  const set=(el,m,t)=>{if(!m)return;el.hidden=false;el.dataset.m=m;el.innerHTML=t.split("").join("<br>")};
  const next=d=>{let j=i+d;while(ORDER[j]&&noDrop(ORDER[j]))j+=d;return ORDER[j]},a=next(1),b=next(-1);
  set(R,a,nm[a]+"›");set(L,b,"‹"+nm[b])}
@@ -862,13 +862,13 @@ $("fsr").addEventListener("click",e=>{const b=e.target.closest("button[data-k]")
 $("fs0").onclick=()=>{fsTmp={...FS0};fsDraw()};
 $("fsx").onclick=()=>$("fsd").close();
 $("fsy").onclick=()=>{$("fsd").close();if(!isW())return;const o={};for(const k in FS0)if(fsTmp[k]!==FS0[k])o[k]=fsTmp[k];work.fs=o;saveWork();draw()};
-// 排面's whole free area (格子, 文字標籤 and the products in them) copied into 工作清單1 or 2, in place of that list's
+// 排面's whole free area (格子, 文字標籤 and the products in them) copied into 工作清單 or 2, in place of that list's
 // free area (after a yes when it has anything). The 補貨 box stays where it is if it still fits, else it goes to the right.
 $("fk").onclick=async()=>{
  if(isW())return;
- const k=await ask("複製到哪一份工作清單？",`${BOARDS[board]}自由區域的格子、文字標籤和商品`,null,{choices:[["工作清單1","work"],["待動排面","work2"]]});
+ const k=await ask("複製到哪一份工作清單？",`${BOARDS[board]}自由區域的格子、文字標籤和商品`,null,{choices:[["工作清單","work"],["待動排面","work2"]]});
  if(!k||!lists[k])return;
- const L=lists[k],nm=k==="work2"?"待動排面":"工作清單1",old=L.free.filter(b=>!b.rb),oldIds=new Set(old.map(b=>b.id));
+ const L=lists[k],nm=k==="work2"?"待動排面":"工作清單",old=L.free.filter(b=>!b.rb),oldIds=new Set(old.map(b=>b.id));
  if((old.length||L.rows.some(r=>oldIds.has(r.slot)))&&!await ask(`清空${nm} 的自由區域，換成${BOARDS[board]}的？`,"",`確定`))return;
  const src=fenceBays().sort((a,b)=>a.uy-b.uy||a.ux-b.ux),free=[],rows=L.rows.filter(r=>!oldIds.has(r.slot));
  src.forEach((b,i)=>{const id="W"+(i+1);free.push({id,ux:b.ux,uy:b.uy,uw:b.uw,uh:b.uh,name:b.name||"",label:!!b.label});
@@ -883,16 +883,17 @@ $("fk").onclick=async()=>{
 $("fc").onclick=async()=>{
  if(!isW())return;
  if(fenceEdit)setFenceEdit(false);
- const k=wk,nm=wName(),other=k==="work"?"待動排面":"工作清單1";
+ const k=wk,nm=wName(),other=k==="work"?"待動排面":"工作清單";
  let nd=0,nr=0;try{const v=JSON.parse(localStorage.getItem("rack-down"))[k];if(Array.isArray(v)){nd=+v[0]||0;nr=+v[1]||0}}catch(e){}   // pallets on its 下貨單 (written by rack.html)
- if(!await ask(`清空${nm}？`,`${nd?`下貨單上的 ${nd} 版會標成待對，數量清空、效期留著。`:""}${nr?`收發的 ${nr} 版會清空。`:""}只清空${nm}：貨架上的商品、備註、陳列方式、排位、自由區域的格子和標籤、補貨都會清掉，日期改回今天；「貨架」這份清單的補貨也一起清掉，其他貨架上的商品不會拿掉。${other}不會動。`,"清空"))return;
+ const W=k==="work",cut=`${nm}上的商品、備註、陳列方式、排位、自由區域的格子和標籤、補貨都會清掉，日期改回今天。`;
+ if(!await ask(`清空${nm}？`,W?`工作清單、純補貨、貨架的補貨三張一起清。${nd?`下貨單上的 ${nd} 版會標成待對，數量清空、效期留著。`:""}${nr?`收發的 ${nr} 版會清空。`:""}${cut}貨架補貨裡缺貨、還沒補到的會留著。${other}不會動。`:`${cut}${other}、純補貨、貨架不會動。`,"清空"))return;
  if(!lists[k])return;
  // the 補貨 box keeps its place and size; everything else in the free area goes
  const L=lists[k],rb=L.free.find(b=>b.rb)||RB0();
  lists[k]={date:today(),rows:[],note:"",pos:{},fs:{...(L.fs||{})},boxes:[],free:[{...rb}],cl:Date.now()};saveList(k);
  if(wk===k)work=lists[k];draw(true);
  try{const h=JSON.parse(localStorage.getItem("rack-clear-here")||"{}");h[k]=lists[k].cl;localStorage.setItem("rack-clear-here",JSON.stringify(h))}catch(e){}   // 貨架 on this device does its part first
- parent.postMessage({from:"layout",mode,wake:true},"*");tellRack();
+ if(W){parent.postMessage({from:"layout",mode,wake:true},"*");tellRack()}
 };
 
 // ---------- 排位 (E9 …): saved like the bay's colour (排面, needs the sheet) or with the list (工作清單) ----------
@@ -1128,7 +1129,7 @@ function loadList(k){let v=null;try{v=normList(JSON.parse(localStorage.getItem(L
 const lists={work:loadList("work"),work2:loadList("work2")};
 let wk="work",work=lists.work;
 const useList=k=>{if(k==="pure")k="work";if(LISTS[k]){wk=k;work=lists[k]}};
-const wName=()=>wk==="work2"?"待動排面":"工作清單1";
+const wName=()=>wk==="work2"?"待動排面":"工作清單";
 const storeList=k=>{try{localStorage.setItem(LISTS[k],JSON.stringify(lists[k]))}catch(e){}};
 // every change: kept on this device at once, sent to the spreadsheet's server a moment later (see 工作清單 sync)
 const saveList=k=>{lists[k].ts=Date.now();storeList(k);pushSoon(k)};
@@ -1264,13 +1265,13 @@ function drawRB(S){
  const ls=d.querySelector(".ls");
  const f0=fsOf().rb;for(const cols of [1,2])for(let f=f0;f>=Math.min(11,f0);f--){ls.style.columnCount=cols;ls.style.columnGap="18px";ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
 }
-// ---- 純補貨: 工作清單1's date and 補貨 on the upper half (as large as they fit), on the lower half the 下貨單 of the
-// pallets 貨架 brings down for 工作清單1. Nothing is kept for this page: it is drawn from the list, and from what
+// ---- 純補貨: 工作清單's date and 補貨 on the upper half (as large as they fit), on the lower half the 下貨單 of the
+// pallets 貨架 brings down for 工作清單. Nothing is kept for this page: it is drawn from the list, and from what
 // rack.html sends (slip: a row per pallet, [item, 品名．品名, rack, place]).
 let slip=[];
 const SLIP0=14,mdOf=s=>{const m=/^\d+-(\d+)-(\d+)$/.exec(s||"");return m?`${+m[1]}/${+m[2]}`:s||""};   // rows on the form when there are fewer pallets
 function drawPure(){
- {const F=fsOf();stage.style.setProperty("--frr",(F.fr/F.rb).toFixed(3)+"em")}   // 字體大小 of 工作清單1
+ {const F=fsOf();stage.style.setProperty("--frr",(F.fr/F.rb).toFixed(3)+"em")}   // 字體大小 of 工作清單
  box("wdate",6,0,460,62,`<b>${esc(fmtDate(work.date))}</b><i>✎</i>`);
  const d=box("s wrb",0,64,1000,644,`<h3>補貨</h3><div class="ls">${work.note.trim()?noteHTML():""}</div>`),ls=d.querySelector(".ls");
  const fits=(f,cols,one)=>{ls.style.columnCount=cols;ls.style.columnGap="20px";ls.style.fontSize=f+"px";ls.style.whiteSpace=one?"nowrap":"";
