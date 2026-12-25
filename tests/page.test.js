@@ -126,6 +126,14 @@ test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the
  await p.pass(90000);A.deepEqual(await rows(),["機密乙（缺貨）"]);await p.tab("貨架");await p.pass(1000);
  await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A2"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});
  await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","555002");await R.fill("#fe","2806");await R.fill("#fq","5");await R.press("#fq","Enter");await R.evaluate(()=>document.getElementById("dim").click());await is("機密乙","written once it is there");await p.tab("純補貨");await p.until(async()=>{const t=await Y.evaluate(()=>document.getElementById("stage").innerText);return /機密乙/.test(t)&&!/機密甲/.test(t)},"純補貨 too");await p.shot("pure-cleared");
+ // the button on 純補貨 is the one of 工作清單: same question, same effect on all three, and 貨架 can take it back
+ const ask=async t=>{await Y.tap("#pbc");await Y.locator("dialog[open]").waitFor();A.match(await Y.locator("dialog[open]").innerText(),/清空純補貨和工作清單？/);await p.shot("pure-ask");await Y.locator(`dialog[open] button:text-is("${t}")`).tap();await p.pass(1000)},
+  qty=()=>p.evaluate(()=>{const s=JSON.parse(localStorage.getItem("rack-v1"));return (s.kv||s)["c:311:A2"]||null}),had=JSON.stringify(await qty());A.match(had,/"555002","2806","5"/);
+ await Y.waitForSelector("#pbc",{state:"visible"});await p.shot("pure-buttons");A.ok(await Y.isHidden("#fc"));A.ok(await Y.evaluate(()=>[...document.querySelectorAll("#pb button")].every((b,i,a)=>{const r=b.getBoundingClientRect(),q=i&&a[i-1].getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.height<40&&(!i||r.left>=q.right)})),"the three buttons fit in one row");
+ await ask("取消");await p.pass(3000);A.equal(await note("worklist-v1"),"機密乙");A.equal(JSON.stringify(await qty()),had);
+ await ask("清空");await is("","emptied from 純補貨");await p.until(async()=>{await p.pass(500);return !/機密乙/.test(await Y.evaluate(()=>document.getElementById("stage").innerText))},"補貨 and 下貨單 empty");await p.shot("pure-emptied");await p.until(async()=>!(await rows()).length,"貨架 too");await p.until(async()=>!/"5"/.test(JSON.stringify(await qty())),"數量 blank");
+ await p.tab("工作清單");await p.pass(1000);A.ok(!/機密乙/.test(await Y.evaluate(()=>document.getElementById("stage").innerText)));
+ await p.tab("貨架");await p.pass(1000);await R.locator('button:visible:text-is("復原")').first().tap();await p.until(async()=>/"555002","2806","5"/.test(JSON.stringify(await qty())),"taken back on 貨架");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": 補 of a pallet with only yellow on it asks nothing; with no colour it asks",async()=>{

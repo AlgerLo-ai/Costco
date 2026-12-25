@@ -106,7 +106,7 @@ body.pure #fe,body.pure #fc{display:none!important}
 /* 標註 on 純補貨, any of them together: b 粗體, u 底線, y 黃底, r 紅字, s ★ (behind the text, so the names stay in line) */
 .mk.kb{font-weight:900}.mk.kr{color:#d0021b}.mk.ku{border-bottom:.08em solid currentColor}.mk.ky{background:#ffe94d;border-radius:.12em;padding:0 .12em;margin:0 -.12em}
 #pb{display:none;position:fixed;right:calc(max(8px,env(safe-area-inset-right)));bottom:max(8px,env(safe-area-inset-bottom));z-index:5;gap:8px}
-body.pure #pb{display:flex}body.pure.tool #pb{display:none}
+#pb #pbc{color:var(--red)}body.pure #pb{display:flex}body.pure.tool #pb{display:none}
 #pb button,#pt button{font:inherit;font-weight:700;font-size:14px;height:36px;padding:0 14px;border:0;border-radius:18px;background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
 #pt{display:none;position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:5;max-width:520px;margin:0 auto;background:#fff;color:#111;border-radius:14px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.45);font-size:15px}
 body.pure.tool #pt{display:block}
@@ -277,7 +277,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <body>
 <div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="pure">純補貨</button><button type="button" data-m="work">工作清單</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button><button type="button" data-m="boss">Layout老闆</button></div>
 <div id="tr"><button type="button" id="ex">匯出</button></div>
-<button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fk">複製到工作清單</button><div id="pb"><button type="button" id="pbf">Aa 字體大小</button><button type="button" id="pbm">標註</button></div><div id="pt"></div>
+<button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fk">複製到工作清單</button><div id="pb"><button type="button" id="pbc">清空清單</button><button type="button" id="pbf">Aa 字體大小</button><button type="button" id="pbm">標註</button></div><div id="pt"></div>
 <div id="st"></div>
 <div id="flip" class="r" hidden></div><div id="flip2" class="l" hidden></div>
 <div id="vp"><div id="stage"></div></div>
@@ -918,14 +918,15 @@ $("fk").onclick=async()=>{
  free.push(rb);L.free=free;L.rows=rows;saveList(k);
  setFenceEdit(false);setMode(k);draw(true);status(`已複製到${nm}`);
 };
-// 清空清單: only the list on the screen when it is tapped (工作清單2 → 2 only; the other list is never touched)
-$("fc").onclick=async()=>{
+// 清空清單: only the list on the screen when it is tapped (工作清單2 → 2 only; the other list is never touched). 純補貨 is
+// 工作清單 seen another way, so its button does the very same.
+$("fc").onclick=$("pbc").onclick=async()=>{
  if(!isW())return;
  if(fenceEdit)setFenceEdit(false);
  const k=wk,nm=wName(),other=k==="work"?"待動排面":"工作清單";
  let nd=0,nr=0;try{const v=JSON.parse(localStorage.getItem("rack-down"))[k];if(Array.isArray(v)){nd=+v[0]||0;nr=+v[1]||0}}catch(e){}   // pallets on its 下貨單 (written by rack.html)
- const W=k==="work",cut=`${nm}上的商品、備註、陳列方式、排位、排面指示、自由區域的格子和標籤、補貨${W?"、排面指示":""}都會清掉，日期改回今天。`;
- if(!await ask(`清空${nm}？`,W?`工作清單、純補貨、貨架的補貨三張一起清。${nd?`下貨單上的 ${nd} 版會標成待對，數量清空、效期留著。`:""}${nr?`收發的 ${nr} 版會清空。`:""}${cut}貨架補貨裡缺貨、還沒補到的會留著。${other}不會動。`:`${cut}${other}、純補貨、貨架不會動。`,"清空"))return;
+ const W=k==="work",cut=`${nm}上的商品、備註、陳列方式、排位、自由區域的格子和標籤、補貨${W?"、排面指示":""}都會清掉，日期改回今天。`;
+ if(!await ask(`清空${isPure()?"純補貨和":""}${nm}？`,W?`工作清單、純補貨、貨架的補貨三張一起清。${nd?`下貨單上的 ${nd} 版會標成待對，數量清空、效期留著。`:""}${nr?`收發的 ${nr} 版會清空。`:""}${cut}貨架補貨裡缺貨、還沒補到的會留著。${other}不會動。`:`${cut}${other}、純補貨、貨架不會動。`,"清空"))return;
  if(!lists[k])return;
  // the 補貨 box keeps its place and size; everything else in the free area goes
  const L=lists[k],rb=L.free.find(b=>b.rb)||RB0();
