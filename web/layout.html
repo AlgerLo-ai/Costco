@@ -85,6 +85,15 @@ body.pure #fe,body.pure #fc{display:none!important}
 .wrb .pb{position:absolute;left:-.42em;top:.22em;bottom:.18em;width:.26em;box-sizing:border-box;border:2px solid #000;border-right:0}
 .pure .wrb .pb{border-width:3px;border-right:0}
 .wrb .ln.lift{opacity:.3}
+/* 標註 on 純補貨, any of them together: b 粗體, u 底線, y 黃底, r 紅字, s ★ (behind the text, so the names stay in line) */
+.mk.kb{font-weight:900}.mk.kr{color:#d0021b}.mk.ku{border-bottom:.08em solid currentColor}.mk.ky{background:#ffe94d;border-radius:.12em;padding:0 .12em;margin:0 -.12em}
+#pb{display:none;position:fixed;right:calc(max(8px,env(safe-area-inset-right)));bottom:max(8px,env(safe-area-inset-bottom));z-index:5;gap:8px}
+body.pure #pb{display:flex}body.pure.tool #pb{display:none}
+#pb button,#pt button{font:inherit;font-weight:700;font-size:14px;height:36px;padding:0 14px;border:0;border-radius:18px;background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+#pt{display:none;position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:5;max-width:520px;margin:0 auto;background:#fff;color:#111;border-radius:14px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.45);font-size:15px}
+body.pure.tool #pt{display:block}
+#pt .rw{display:flex;align-items:center;gap:6px;min-height:42px;flex-wrap:wrap}#pt .rw>b{width:3.4em}#pt .rw .n{min-width:2.4em;text-align:center;font-weight:700}
+#pt button{box-shadow:none;background:#eceff3;padding:0 11px;border-radius:9px}#pt button.on{background:var(--blue);color:#fff}#pt .sp{margin-left:auto}#pt .hintx{color:#6b737e;font-size:13px}
 .wrb .grp.over,.wrb .gz.over{box-shadow:0 0 0 3px var(--blue);background:#e8f0fb}
 .wrb .gz{position:absolute;left:50%;right:6px;top:4px;height:42px;border:2px dashed var(--blue);border-radius:8px;color:var(--blue);background:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .ghost.lnh{padding:6px 14px;font-size:18px;font-weight:700;white-space:nowrap}
@@ -250,7 +259,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 <body>
 <div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="pure">純補貨</button><button type="button" data-m="work">工作清單</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button><button type="button" data-m="boss">Layout老闆</button></div>
 <div id="tr"><button type="button" id="ex">匯出</button></div>
-<button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fk">複製到工作清單</button>
+<button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fk">複製到工作清單</button><div id="pb"><button type="button" id="pbf">Aa 字體大小</button><button type="button" id="pbm">標註</button></div><div id="pt"></div>
 <div id="st"></div>
 <div id="flip" class="r" hidden></div><div id="flip2" class="l" hidden></div>
 <div id="vp"><div id="stage"></div></div>
@@ -428,7 +437,7 @@ function box(cls,x,y,w,h,html){const d=document.createElement("div");d.className
 let drawnKey="",drawLater=false,namesVer=0,printing=false;
 function draw(force){
  if(force!==true&&(pick||pts.size)){drawLater=true;return}
- const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),JSON.stringify(work.free),JSON.stringify(work.pos),JSON.stringify(work.fs),JSON.stringify(work.boxes),work.note,work.date,JSON.stringify(work.out||0),isW()?JSON.stringify([fresh[wk],pals[wk]]):"",isPure()?JSON.stringify(slip):""].join("\u0001");
+ const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),JSON.stringify(work.free),JSON.stringify(work.pos),JSON.stringify(work.fs),JSON.stringify(work.boxes),work.note,work.date,JSON.stringify([work.out||0,work.mk||0]),isW()?JSON.stringify([fresh[wk],pals[wk]]):"",isPure()?JSON.stringify(slip):""].join("\u0001");
  if(!force&&key===drawnKey)return;
  drawnKey=key;drawLater=false;render();
 }
@@ -664,6 +673,7 @@ vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientR
 function tap(x,y){
  const el=document.elementFromPoint(x,y),s=bayAt(x,y),rk=el&&el.closest&&el.closest(".rack");
  const slot=s&&s.dataset.slot,now=Date.now();
+ if(isPure()&&tool){lastTap=null;if(tool==="mk")markLine(el);return}
  if(isW()&&el&&el.closest&&el.closest(".fsb")&&!fenceEdit){lastTap=null;openFs();return}
  if(isW()){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
  // double tap: second tap close to the first one (the first tap may have zoomed the map in between)
@@ -866,7 +876,7 @@ function openFs(){fsTmp=fsOf();$("fsn").textContent=wName();fsDraw();$("fsd").sh
 $("fsr").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;const k=b.dataset.k;fsTmp[k]=Math.max(10,Math.min(30,fsTmp[k]+ +b.dataset.d));fsDraw()});
 $("fs0").onclick=()=>{fsTmp={...FS0};fsDraw()};
 $("fsx").onclick=()=>$("fsd").close();
-$("fsy").onclick=()=>{$("fsd").close();if(!isW())return;const o={};for(const k in FS0)if(fsTmp[k]!==FS0[k])o[k]=fsTmp[k];work.fs=o;saveWork();draw()};
+$("fsy").onclick=()=>{$("fsd").close();if(!isW())return;const o={};for(const k in FS0)if(fsTmp[k]!==FS0[k])o[k]=fsTmp[k];for(const k of ["pb","ps"])if(work.fs&&work.fs[k])o[k]=work.fs[k];work.fs=o;saveWork();draw()};
 // 排面's whole free area (格子, 文字標籤 and the products in them) copied into 工作清單 or 2, in place of that list's
 // free area (after a yes when it has anything). The 補貨 box stays where it is if it still fits, else it goes to the right.
 $("fk").onclick=async()=>{
@@ -1128,7 +1138,7 @@ const noteRows=rows=>rows.map(r=>!r.note&&!r.item&&/^[＊*]/.test(r.name||"")?{.
 // lists saved while a 文字標籤 could point at a bay (樣式 指示 + 指向): those labels become 陳列方式 text boxes
 const oldBoxes=w=>{const out=Array.isArray(w.boxes)?w.boxes.filter(b=>b&&b.id&&b.t):[];if(!Array.isArray(w.free))return out;
  w.free=w.free.filter(b=>{if(!(b&&b.label&&b.to))return true;let n=1;while(out.some(x=>x.id==="T"+n))n++;out.push({id:"T"+n,x:FENCE.x+b.ux*FENCE.uw,y:FENCE.y+b.uy*FENCE.uh,t:b.name||"",to:b.to});return false});return out};
-const normList=w=>w&&Array.isArray(w.rows)&&unMerge(w)?{date:w.date||today(),boxes:oldBoxes(w),rows:noteRows(w.rows),note:String(w.note||""),pos:w.pos&&typeof w.pos==="object"?w.pos:{},fs:w.fs&&typeof w.fs==="object"?w.fs:{},...(w.rk&&typeof w.rk==="object"?{rk:w.rk}:{}),...(+w.cl?{cl:+w.cl}:{}),...(Array.isArray(w.out)&&w.out.length?{out:w.out.map(String)}:{}),free:Array.isArray(w.free)&&w.free.some(b=>b&&b.rb)?w.free:[RB0()],ts:+w.ts||0}:null;
+const normList=w=>w&&Array.isArray(w.rows)&&unMerge(w)?{date:w.date||today(),boxes:oldBoxes(w),rows:noteRows(w.rows),note:String(w.note||""),pos:w.pos&&typeof w.pos==="object"?w.pos:{},fs:w.fs&&typeof w.fs==="object"?w.fs:{},...(w.rk&&typeof w.rk==="object"?{rk:w.rk}:{}),...(+w.cl?{cl:+w.cl}:{}),...(Array.isArray(w.out)&&w.out.length?{out:w.out.map(String)}:{}),...(w.mk&&typeof w.mk==="object"&&Object.keys(w.mk).length?{mk:w.mk}:{}),free:Array.isArray(w.free)&&w.free.some(b=>b&&b.rb)?w.free:[RB0()],ts:+w.ts||0}:null;
 function loadList(k){let v=null;try{v=normList(JSON.parse(localStorage.getItem(LISTS[k])||"null"))}catch(e){}
  return v||{date:today(),rows:[],note:"",pos:{},fs:{},boxes:[],free:[RB0()],ts:0}}
 const lists={work:loadList("work"),work2:loadList("work2")};
@@ -1240,16 +1250,17 @@ function drawWork(){
 let fresh={work:[],work2:[]},pals={};   // pals: [item, 品名, pallet it comes from] of what 貨架 restocks
 const FRESH=["新到貨","可能翻"];
 function noteParts(){
- const F=fresh[wk]||[],Q=pals[wk]||[],lines=work.note.split("\n").map(l=>l.trim()),g=[],o=[];if(!F.length&&!Q.length)return {g,o:lines.map(l=>({l}))};
+ const F=fresh[wk]||[],Q=pals[wk]||[],lines=work.note.split("\n").map(l=>l.trim()),g=[],o=[];if(!F.length&&!Q.length&&!isPure())return {g,o:lines.map(l=>({l}))};
  const S=new Set(F.map(f=>f[0])),out=new Set(work.out||[]),rk=[].concat(...Object.values(work.rk||{}).filter(Array.isArray)).map(rkUnit);
  const read=lineReader(rk.filter(u=>u.item),F.concat(Q).map(f=>({item:f[0],n:f[1]}))),on=new Map(Q.map(q=>[q[0],q[2]]));
- for(const l of lines){const x=l&&read(l),i=x&&S.has(x.key)?x.key:"";(i&&!out.has(i)?g:o).push({l,i,p:x&&on.get(x.key)||""})}
+ for(const l of lines){const x=l&&read(l),i=x&&S.has(x.key)?x.key:"";(i&&!out.has(i)?g:o).push({l,i,p:x&&on.get(x.key)||"",m:x?x.key:"="+l.replace(TURN,"")})}
  while(g.length&&o.length&&!o[0].l)o.shift();
  // what comes from the same pallet follows the first of it; only drawn, the text of 補貨 stays in its order
  const r=[],seen=new Set();for(const x of o){if(!x.p){r.push(x);continue}if(seen.has(x.p))continue;seen.add(x.p);r.push(...o.filter(y=>y.p===x.p))}
  return {g,o:r}}
 function noteHTML(){
- const {g,o}=noteParts(),ln=x=>`<div class="ln"${x.i?` data-i="${esc(x.i)}"`:""}>${esc(x.l)}</div>`;
+ const {g,o}=noteParts(),mk=isPure()&&work.mk||{},
+  ln=x=>{const m=String(x.l&&mk[x.m]||"").replace(/[^buyrs]/g,"");return `<div class="ln"${x.i?` data-i="${esc(x.i)}"`:""}${isPure()&&x.l?` data-m="${esc(x.m)}"`:""}>${m?`<span class="mk ${m.split("").map(c=>"k"+c).join(" ")}">${esc(x.l)}</span>${m.includes("s")?"★":""}`:esc(x.l)}</div>`};
  return (g.length?`<div class="grp"><div class="gl">${g.map(ln).join("")}</div><div class="gb"></div><div class="gn">${FRESH.join("\n")}</div></div>`:"")+o.map((x,k)=>{const a=x.p&&o[k-1]&&o[k-1].p===x.p,b=x.p&&o[k+1]&&o[k+1].p===x.p;
   return (b&&!a?`<div class="pg"><div class="pb"></div>`:"")+ln(x)+(a&&!b?"</div>":"")}).join("")}
 // the bracket needs a little margin, also between the columns
@@ -1279,6 +1290,23 @@ function drawRB(S){
 // pallets 貨架 brings down for 工作清單. Nothing is kept for this page: it is drawn from the list, and from what
 // rack.html sends (slip: a row per pallet, [item, 品名．品名, rack, place]).
 let slip=[];
+// 字體大小 and 標註 of 純補貨, both kept with the list (fs.pb 補貨, fs.ps 下貨單, none = as large as fits; mk: item, or "=" and
+// the text of a line without one → letters, see .mk). 清空清單 takes the 標註 off, the sizes stay.
+let pureF={pb:0,ps:0},tool="",pen="b";
+const PENS=[["b","粗體"],["u","底線"],["y","黃底"],["r","紅字"],["s","★"]];
+function setTool(t){tool=t;document.body.classList.toggle("tool",!!t);drawTool()}
+function drawTool(msg){const F=work.fs||{};
+ $("pt").innerHTML=tool==="fs"?[["pb","補貨"],["ps","下貨單"]].map(([k,t],i)=>`<div class="rw"><b>${t}</b><button type="button" data-f="${k}" data-d="-2" aria-label="${t}縮小">－</button><span class="n">${pureF[k]}</span><button type="button" data-f="${k}" data-d="2" aria-label="${t}放大">＋</button><button type="button" data-f="${k}" data-d="0" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")+(msg?`<div class="hintx">${msg}</div>`:"")
+ :tool==="mk"?`<div class="rw">${PENS.map(([k,t])=>`<button type="button" data-p="${k}" class="${pen===k?"on":""}">${t}</button>`).join("")}</div><div class="rw"><span class="hintx">選好樣式，再點商品；再點一次取消</span><button type="button" class="sp" data-p="x">全部清除</button><button type="button" data-x="1">完成</button></div>`:""}
+$("pbf").onclick=()=>setTool("fs");$("pbm").onclick=()=>setTool("mk");
+$("pt").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!isPure())return;
+ if(b.dataset.x){setTool("");return}
+ if(b.dataset.p==="x"){if(work.mk&&await ask("清除全部標註？","","清除")&&isPure()){delete work.mk;saveWork();draw()}return}
+ if(b.dataset.p){pen=b.dataset.p;drawTool();return}
+ let msg="",d=+b.dataset.d;const k=b.dataset.f,was=pureF[k],o={...(work.fs||{})};if(d)o[k]=Math.max(12,was+d);else delete o[k];
+ work.fs=o;draw(true);if(d>0&&pureF[k]<=was){o[k]=was;work.fs=o;draw(true);d=0;msg="已經是放得下的最大"}saveWork();drawTool(msg)});
+function markLine(el){const l=el&&el.closest&&el.closest(".ln[data-m]");if(!l)return;const k=l.dataset.m,m={...(work.mk||{})},v=m[k]||"",n=v.includes(pen)?v.replace(pen,""):v+pen;
+ if(n)m[k]=n;else delete m[k];if(Object.keys(m).length)work.mk=m;else delete work.mk;saveWork();draw()}
 const SLIP0=14,mdOf=s=>{const m=/^\d+-(\d+)-(\d+)$/.exec(s||"");return m?`${+m[1]}/${+m[2]}`:s||""};   // rows on the form when there are fewer pallets
 function drawPure(){
  {const F=fsOf();stage.style.setProperty("--frr",(F.fr/F.rb).toFixed(3)+"em")}   // 字體大小 of 工作清單
@@ -1287,12 +1315,14 @@ function drawPure(){
  const fits=(f,cols,one)=>{ls.style.columnCount=cols;ls.style.columnGap=gap;ls.style.fontSize=f+"px";ls.style.whiteSpace=one?"nowrap":"";
   return d.scrollHeight<=d.clientHeight+1&&ls.scrollWidth<=ls.clientWidth+1&&(!one||Array.from(ls.querySelectorAll(".ln,.grp")).every(l=>l.scrollWidth<=l.clientWidth+1))};
  // the largest size with every product on one line; a long text typed by hand may only wrap once the size is down to 24
- (function(){for(let f=52;f>=9;f--)for(const c of [1,2,3,4]){if(fits(f,c,true))return;if(f<=24&&fits(f,c,false))return}})();
+ // (or the size chosen under 字體大小, as long as it all fits)
+ const F=work.fs||{};pureF={pb:9,ps:0};
+ (function(){for(let f=+F.pb||52;f>=9;f--)for(const c of [1,2,3,4])if(fits(f,c,true)||f<=24&&fits(f,c,false)){pureF.pb=f;return}})();
  const n=Math.max(SLIP0,slip.length),top=784,h=Math.floor(650/n),X=[0,64,240,746,872,1000];
  box("wdate sd",6,722,200,56,`<b>${esc(mdOf(work.date))}</b>`);
  box("fx sh",300,716,400,64,"藥局下貨單");box("fx sh r",730,716,270,64,"辛苦了！謝謝～");
  box("slb",0,top,1000,h*n+2);
- const f0=Math.min(28,Math.floor(h*.66)),cells=[];
+ const f0=Math.min(Math.floor(h*.8),+F.ps||Math.min(28,Math.floor(h*.66))),cells=[];pureF.ps=f0;
  for(let i=0;i<n;i++){const r=slip[i]||[],t=[i+1,r[0],r[1],r[2],r[3]];
   t.forEach((v,j)=>{const c=box("fx sc"+(j===2?" nm":""),X[j]+2,top+2+i*h,X[j+1]-X[j]-(j===4?4:2),h-2,esc(v));c.style.fontSize=f0+"px";if(v)cells.push(c)})}
  for(const c of cells){let f=f0;const over=()=>c.scrollWidth>c.clientWidth+1||c.scrollHeight>c.clientHeight+1;
@@ -1305,6 +1335,7 @@ function setMode(m,keepCam,anim){
  saveView(true);
  if(anim){vp.classList.remove("inL","inR");void vp.offsetWidth;vp.classList.add(anim);setTimeout(()=>vp.classList.remove(anim),300)}
  if(fenceEdit)setFenceEdit(false);
+ if(tool)setTool("");
  mode=m;useList(m);useBoard(m);document.body.classList.toggle("work",isW());document.body.classList.toggle("pure",isPure());
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
  $("fe").textContent="規劃自由區域";
@@ -1456,7 +1487,7 @@ function collectCells(){
   else if(cl.contains("wrb")){c.h_="left";c.v="top";c.fill="FFFFFF";
    const h3=e.querySelector("h3");c.text.push({...runs(h3),t:"補貨"});
    const L=[...e.querySelectorAll(".ln")],n=e.querySelectorAll(".grp .ln").length,pg=!!e.querySelector(".pg"),side=l=>{const q=l.parentNode;return !pg?"":!q.classList.contains("pg")?"　":l===q.lastElementChild?"└":l.previousElementSibling.classList.contains("pb")?"┌":"│"};   // the brackets, as text
-   const T=L.map((l,i)=>{const r=runs(l),a=[{...r,t:side(l)+l.textContent+(i<n?" ｝":"")}];if(n&&i===(n-1>>1))a.push({...r,sz:r.sz*(isPure()?fsOf().fr/fsOf().rb:fsOf().fr/(parseFloat(getComputedStyle(l).fontSize)||16)),b:true,t:FRESH.join("")});return a}),br=a=>a.map((r,i)=>i?r:{...r,t:"\n"+r.t}),at=L.map(l=>Math.round(l.getBoundingClientRect().left)),xs=[...new Set(at)].sort((p,q)=>p-q);
+   const T=L.map((l,i)=>{const q=l.querySelector(".mk"),r=runs(q||l,q&&q.classList.contains("ku")?{u:true}:{}),y=q&&q.classList.contains("ky"),a=[{...r,t:side(l)+(y?"【":"")+l.textContent+(y?"】":"")+(i<n?" ｝":"")}];if(n&&i===(n-1>>1))a.push({...r,sz:r.sz*(isPure()?fsOf().fr/fsOf().rb:fsOf().fr/(parseFloat(getComputedStyle(l).fontSize)||16)),b:true,t:FRESH.join("")});return a}),br=a=>a.map((r,i)=>i?r:{...r,t:"\n"+r.t}),at=L.map(l=>Math.round(l.getBoundingClientRect().left)),xs=[...new Set(at)].sort((p,q)=>p-q);
    if(xs.length<2)T.forEach(t=>c.text.push(...br(t)));
    else{   // text in columns: the title in a cell of its own, then a cell for each column
     const box0=e.getBoundingClientRect(),top=Math.round(e.querySelector(".ls").getBoundingClientRect().top-box0.top),X=xs.map((v,i)=>i?v-Math.round(box0.left):0).concat(w);
@@ -1480,7 +1511,7 @@ function xlsxOf(W){
  const borderOf=c=>{if(!c)return 0;const [rgb,st]=c.split(" "),e=`style="${st||"medium"}"><color rgb="FF${rgb}"/>`;return borderIx[c]??(borderIx[c]=borders.push(`<border><left ${e}</left><right ${e}</right><top ${e}</top><bottom ${e}</bottom><diagonal/></border>`)-1)};
  const xf=(fill,border,h,v,rot)=>{const k=[fill,border,h,v,rot].join();return xfIx[k]??(xfIx[k]=xfs.push(`<xf numFmtId="0" fontId="0" fillId="${fillOf(fill)}" borderId="${borderOf(border)}" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="${v}" wrapText="1"${rot?` textRotation="${rot}"`:""}/></xf>`)-1)};
  // a run per script: Latin in Calibri, Chinese in 微軟正黑體
- const rich=rs=>rs.flatMap(r=>(r.t.match(/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]+|[^\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]+/g)||[]).map(t=>`<r><rPr><rFont val="${/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(t)?"微軟正黑體":"Calibri"}"/>${r.b?"<b/>":""}<color rgb="FF${r.c}"/><sz val="${Math.max(1,Math.round(r.sz*2)/2)}"/></rPr><t xml:space="preserve">${X(t)}</t></r>`)).join("");
+ const rich=rs=>rs.flatMap(r=>(r.t.match(/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]+|[^\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]+/g)||[]).map(t=>`<r><rPr><rFont val="${/[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/.test(t)?"微軟正黑體":"Calibri"}"/>${r.b?"<b/>":""}<color rgb="FF${r.c}"/><sz val="${Math.max(1,Math.round(r.sz*2)/2)}"/>${r.u?"<u/>":""}</rPr><t xml:space="preserve">${X(t)}</t></r>`)).join("");
  // sheet 1: the picture
  const P=shotCells,snap=v=>Math.round(v*2)/2;
  const xs=[...new Set([0,P.W,...P.cells.flatMap(c=>[snap(c.x),snap(c.x+c.w)])])].filter(v=>v>=0&&v<=P.W).sort((a,b)=>a-b);
