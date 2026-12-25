@@ -128,6 +128,18 @@ test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the
  await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","555002");await R.fill("#fe","2806");await R.fill("#fq","5");await R.press("#fq","Enter");await R.evaluate(()=>document.getElementById("dim").click());await is("機密乙","written once it is there");await p.tab("純補貨");await p.until(async()=>{const t=await Y.evaluate(()=>document.getElementById("stage").innerText);return /機密乙/.test(t)&&!/機密甲/.test(t)},"純補貨 too");await p.shot("pure-cleared");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 純補貨 keeps the products of one pallet together, in one bracket",async()=>{
+ const g=locked(),p=await device(g,phone),nm=["NV葉黃素","KS 鈣","甘胺酸鎂","MF五合一","口罩","Schiff磷蝦油","威德菌","WN 鐵","善存菌","益節UCII","28D","大麥若葉"],id=k=>String(600001+k),at=["311:A1","311:B2","205:A10","311:B2","205:A9","311:B2","205:A9","205:A10","205:A18","311:A8","311:A7","205:B16"];
+ await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(([t,nm,at])=>{const kv={},c={};nm.forEach((n,k)=>{const i=String(600001+k);kv["n:"+i]={t,v:n};kv["m:work:"+i]={t:t+k,v:"u"};(c["c:"+at[k]]=c["c:"+at[k]]||[]).push([i,"2801","9"])});for(const k in c)kv[k]={t,v:c[k]};
+  const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};Object.assign(o.kv,kv);o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},[g.now()-60000,nm,at]);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");await R.fill("#need","600099");await R.press("#need","Enter");
+ await p.tab("純補貨");const Y=p.f("layout.html");await p.until(async()=>{await p.pass(1000);return (await Y.$$("#stage .pg")).length===3},"brackets");
+ const G=await Y.$$eval("#stage .pg",a=>a.map(x=>[...x.querySelectorAll(".ln")].map(l=>l.textContent)));A.deepEqual(G,[["KS 鈣","MF五合一","Schiff磷蝦油"],["甘胺酸鎂","WN 鐵"],["口罩","威德菌"]]);
+ A.ok(await Y.$$eval("#stage .pg",a=>a.every(x=>new Set([...x.querySelectorAll(".ln")].map(l=>Math.round(l.getBoundingClientRect().left))).size===1)),"each in one column");
+ A.equal(await Y.$$eval("#stage .wrb .ln",a=>a.length),12);A.equal(new Set(await Y.$$eval("#stage .wrb .ln",a=>a.map(l=>Math.round(l.getBoundingClientRect().left)))).size,2,"names line up in two columns");
+ await p.shot("pure-pallets");await p.tab("工作清單");await p.pass(500);await p.shot("list-pallets");A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": no 全貌 button; a tap on the empty floor shows everything again, also after zooming with two fingers",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("預計排面");const Y=p.f("layout.html");await p.until(async()=>/機密甲/.test(await Y.evaluate(()=>document.body.innerText)),"排面");
  A.equal(await p.evaluate(()=>[...document.querySelectorAll("#tr button")].filter(b=>b.offsetWidth).length),2);A.doesNotMatch((await p.all()).join(""),/>全貌</);await p.pass(1000);await p.shot("no-all");

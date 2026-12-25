@@ -825,7 +825,7 @@ function slipOf(k){
   return [I[0],I.slice(0,2).map(nameOf).join("．"),rackName(p.slice(0,3)),inRecv(p)?"":p.slice(4)]})}
 // 純補貨 (layout.html) shows it
 let slipSent="";
-function sendSlip(){if(!linked)return;const m={cmd:"slip",rows:slipOf("work"),fresh:{work:freshOf("work")}},s=JSON.stringify(m);if(s!==slipSent){slipSent=s;tell(m)}}
+function sendSlip(){if(!linked)return;const m={cmd:"slip",rows:slipOf("work"),fresh:{work:freshOf("work")},pals:{work:linesIn("work",plan("work")).filter(x=>x[1]).map(([i,p])=>[i,nameOf(i),p])}},s=JSON.stringify(m);if(s!==slipSent){slipSent=s;tell(m)}}
 // 新到貨可能翻: what a list restocks from 收發, as [item, 品名], as long as it can't be told whether it is （翻）: no
 // 現場效期 typed, or no 效期 on a row in 收發. Once turn() can tell, only its note is shown.
 function freshOf(k){

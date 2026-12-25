@@ -79,6 +79,11 @@ body.pure #fe,body.pure #fc{display:none!important}
 .wrb .gn{flex:none;align-self:center;font-size:var(--fr,.6em);line-height:1.15;font-weight:700;color:#000;white-space:pre}
 .pure .wrb .gb{border-width:3px;border-left:0}
 .pure .wrb .gn{font-size:var(--frr,.875em)}   /* that page's 補貨 fills the sheet: 新到貨 keeps its proportion to it (drawPure) */
+/* the products of one pallet stand below each other, held together by a bracket on the left (in the margin, so all names line up) */
+.wrb .ls.pals{padding-left:.5em}
+.wrb .pg{position:relative;-webkit-column-break-inside:avoid;break-inside:avoid}
+.wrb .pb{position:absolute;left:-.42em;top:.22em;bottom:.18em;width:.26em;box-sizing:border-box;border:2px solid #000;border-right:0}
+.pure .wrb .pb{border-width:3px;border-right:0}
 .wrb .ln.lift{opacity:.3}
 .wrb .grp.over,.wrb .gz.over{box-shadow:0 0 0 3px var(--blue);background:#e8f0fb}
 .wrb .gz{position:absolute;left:50%;right:6px;top:4px;height:42px;border:2px dashed var(--blue);border-radius:8px;color:var(--blue);background:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -423,7 +428,7 @@ function box(cls,x,y,w,h,html){const d=document.createElement("div");d.className
 let drawnKey="",drawLater=false,namesVer=0,printing=false;
 function draw(force){
  if(force!==true&&(pick||pts.size)){drawLater=true;return}
- const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),JSON.stringify(work.free),JSON.stringify(work.pos),JSON.stringify(work.fs),JSON.stringify(work.boxes),work.note,work.date,JSON.stringify(work.out||0),isW()?JSON.stringify(fresh[wk]):"",isPure()?JSON.stringify(slip):""].join("\u0001");
+ const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),JSON.stringify(work.free),JSON.stringify(work.pos),JSON.stringify(work.fs),JSON.stringify(work.boxes),work.note,work.date,JSON.stringify(work.out||0),isW()?JSON.stringify([fresh[wk],pals[wk]]):"",isPure()?JSON.stringify(slip):""].join("\u0001");
  if(!force&&key===drawnKey)return;
  drawnKey=key;drawLater=false;render();
 }
@@ -1232,18 +1237,23 @@ function drawWork(){
 // ---- 新到貨可能翻: the products a list restocks from 收發 stand first in its 補貨, held together by a bracket, as long as
 // 貨架 can't tell whether they are （翻） (fresh, from rack.html: [item, 品名]). One whose 效期 the user knows is dragged out of
 // it (out: its item, kept with the list, gone with 清空清單) and back. Only drawn: the text of 補貨 stays as it is.
-let fresh={work:[],work2:[]};
+let fresh={work:[],work2:[]},pals={};   // pals: [item, 品名, pallet it comes from] of what 貨架 restocks
 const FRESH=["新到貨","可能翻"];
 function noteParts(){
- const F=fresh[wk]||[],lines=work.note.split("\n").map(l=>l.trim()),g=[],o=[];if(!F.length)return {g,o:lines.map(l=>({l}))};
+ const F=fresh[wk]||[],Q=pals[wk]||[],lines=work.note.split("\n").map(l=>l.trim()),g=[],o=[];if(!F.length&&!Q.length)return {g,o:lines.map(l=>({l}))};
  const S=new Set(F.map(f=>f[0])),out=new Set(work.out||[]),rk=[].concat(...Object.values(work.rk||{}).filter(Array.isArray)).map(rkUnit);
- const read=lineReader(rk.filter(u=>u.item),F.map(f=>({item:f[0],n:f[1]})));
- for(const l of lines){const x=l&&read(l),i=x&&S.has(x.key)?x.key:"";(i&&!out.has(i)?g:o).push({l,i})}
+ const read=lineReader(rk.filter(u=>u.item),F.concat(Q).map(f=>({item:f[0],n:f[1]}))),on=new Map(Q.map(q=>[q[0],q[2]]));
+ for(const l of lines){const x=l&&read(l),i=x&&S.has(x.key)?x.key:"";(i&&!out.has(i)?g:o).push({l,i,p:x&&on.get(x.key)||""})}
  while(g.length&&o.length&&!o[0].l)o.shift();
- return {g,o}}
+ // what comes from the same pallet follows the first of it; only drawn, the text of 補貨 stays in its order
+ const r=[],seen=new Set();for(const x of o){if(!x.p){r.push(x);continue}if(seen.has(x.p))continue;seen.add(x.p);r.push(...o.filter(y=>y.p===x.p))}
+ return {g,o:r}}
 function noteHTML(){
  const {g,o}=noteParts(),ln=x=>`<div class="ln"${x.i?` data-i="${esc(x.i)}"`:""}>${esc(x.l)}</div>`;
- return (g.length?`<div class="grp"><div class="gl">${g.map(ln).join("")}</div><div class="gb"></div><div class="gn">${FRESH.join("\n")}</div></div>`:"")+o.map(ln).join("")}
+ return (g.length?`<div class="grp"><div class="gl">${g.map(ln).join("")}</div><div class="gb"></div><div class="gn">${FRESH.join("\n")}</div></div>`:"")+o.map((x,k)=>{const a=x.p&&o[k-1]&&o[k-1].p===x.p,b=x.p&&o[k+1]&&o[k+1].p===x.p;
+  return (b&&!a?`<div class="pg"><div class="pb"></div>`:"")+ln(x)+(a&&!b?"</div>":"")}).join("")}
+// the bracket needs a little margin, also between the columns
+const palGap=(ls,g)=>{const has=!!ls.querySelector(".pg");ls.classList.toggle("pals",has);return has?`calc(${g}px + .45em)`:g+"px"};
 // a line held and dragged: dropped anywhere outside the bracket = out of it, on the bracket (or the field that shows when
 // there is none) = back in
 let ldrag=null;
@@ -1262,8 +1272,8 @@ function dropLine(ok){const d=ldrag;ldrag=null;if(!d)return;d.h.remove();d.el.cl
 function drawRB(S){
  const d=box("s wrb",S.x+1,S.y+1,S.w-2,S.h-2,(fenceEdit?`<i class="rh"></i>`:"")+`<h3>補貨<button type="button" class="fsb">Aa 字體大小</button></h3><div class="ls">${work.note.trim()?noteHTML():`<div class="hint">點這裡輸入，或把預計排面的格子拖到這裡</div>`}</div>`);
  d.dataset.slot=S.id;
- const ls=d.querySelector(".ls");
- const f0=fsOf().rb;for(const cols of [1,2])for(let f=f0;f>=Math.min(11,f0);f--){ls.style.columnCount=cols;ls.style.columnGap="18px";ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
+ const ls=d.querySelector(".ls"),gap=palGap(ls,18);
+ const f0=fsOf().rb;for(const cols of [1,2])for(let f=f0;f>=Math.min(11,f0);f--){ls.style.columnCount=cols;ls.style.columnGap=gap;ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
 }
 // ---- 純補貨: 工作清單's date and 補貨 on the upper half (as large as they fit), on the lower half the 下貨單 of the
 // pallets 貨架 brings down for 工作清單. Nothing is kept for this page: it is drawn from the list, and from what
@@ -1273,8 +1283,8 @@ const SLIP0=14,mdOf=s=>{const m=/^\d+-(\d+)-(\d+)$/.exec(s||"");return m?`${+m[1
 function drawPure(){
  {const F=fsOf();stage.style.setProperty("--frr",(F.fr/F.rb).toFixed(3)+"em")}   // 字體大小 of 工作清單
  box("wdate",6,0,460,62,`<b>${esc(fmtDate(work.date))}</b><i>✎</i>`);
- const d=box("s wrb",0,64,1000,644,`<h3>補貨</h3><div class="ls">${work.note.trim()?noteHTML():""}</div>`),ls=d.querySelector(".ls");
- const fits=(f,cols,one)=>{ls.style.columnCount=cols;ls.style.columnGap="20px";ls.style.fontSize=f+"px";ls.style.whiteSpace=one?"nowrap":"";
+ const d=box("s wrb",0,64,1000,644,`<h3>補貨</h3><div class="ls">${work.note.trim()?noteHTML():""}</div>`),ls=d.querySelector(".ls"),gap=palGap(ls,20);
+ const fits=(f,cols,one)=>{ls.style.columnCount=cols;ls.style.columnGap=gap;ls.style.fontSize=f+"px";ls.style.whiteSpace=one?"nowrap":"";
   return d.scrollHeight<=d.clientHeight+1&&ls.scrollWidth<=ls.clientWidth+1&&(!one||Array.from(ls.querySelectorAll(".ln,.grp")).every(l=>l.scrollWidth<=l.clientWidth+1))};
  // the largest size with every product on one line; a long text typed by hand may only wrap once the size is down to 24
  (function(){for(let f=52;f>=9;f--)for(const c of [1,2,3,4]){if(fits(f,c,true))return;if(f<=24&&fits(f,c,false))return}})();
@@ -1313,7 +1323,7 @@ if(EMBED){document.documentElement.classList.add("embed");
   if(c==="order"&&Array.isArray(e.data.o)){const o=e.data.o.filter(m=>ORDER.includes(m));if(o.length===ORDER.length&&new Set(o).size===o.length){ORDER=o;if(pick)showFlip()}}
   else if(c==="mode"&&(isBoard(e.data.m)||LISTS[e.data.m]||e.data.m==="pure"))setMode(e.data.m);
   else if(c==="export")$("ex").click();
-  else if(c==="rack-slip"){slip=(Array.isArray(e.data.rows)?e.data.rows:[]).filter(Array.isArray);for(const k in LISTS)fresh[k]=((e.data.fresh||{})[k]||[]).filter(Array.isArray);if(isW())draw()}
+  else if(c==="rack-slip"){slip=(Array.isArray(e.data.rows)?e.data.rows:[]).filter(Array.isArray);for(const k in LISTS){fresh[k]=((e.data.fresh||{})[k]||[]).filter(Array.isArray);pals[k]=((e.data.pals||{})[k]||[]).filter(Array.isArray)}if(isW())draw()}
   else if(/^rack-(lines|names)$/.test(c)&&!LOCK.open())return;   // 貨架 sends them again
   else if(c==="rack-hello")firstPull.then(()=>{rackOn=true;tellRack()});else if(c==="rack-lines")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackLines(e.data)).catch(()=>{});else if(c==="rack-names")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackNames(e.data)).catch(()=>{})})}
 // 貨架 (rack.html, in the frame next to this one; index.html passes the messages on): what is marked there for a list is
@@ -1445,8 +1455,8 @@ function collectCells(){
     else c.text.push({...runs(k),t:k.textContent})}}
   else if(cl.contains("wrb")){c.h_="left";c.v="top";c.fill="FFFFFF";
    const h3=e.querySelector("h3");c.text.push({...runs(h3),t:"補貨"});
-   const L=[...e.querySelectorAll(".ln")],n=e.querySelectorAll(".grp .ln").length;   // the bracket, as text
-   const T=L.map((l,i)=>{const r=runs(l),a=[{...r,t:l.textContent+(i<n?" ｝":"")}];if(n&&i===(n-1>>1))a.push({...r,sz:r.sz*(isPure()?fsOf().fr/fsOf().rb:fsOf().fr/(parseFloat(getComputedStyle(l).fontSize)||16)),b:true,t:FRESH.join("")});return a}),br=a=>a.map((r,i)=>i?r:{...r,t:"\n"+r.t}),at=L.map(l=>Math.round(l.getBoundingClientRect().left)),xs=[...new Set(at)].sort((p,q)=>p-q);
+   const L=[...e.querySelectorAll(".ln")],n=e.querySelectorAll(".grp .ln").length,pg=!!e.querySelector(".pg"),side=l=>{const q=l.parentNode;return !pg?"":!q.classList.contains("pg")?"　":l===q.lastElementChild?"└":l.previousElementSibling.classList.contains("pb")?"┌":"│"};   // the brackets, as text
+   const T=L.map((l,i)=>{const r=runs(l),a=[{...r,t:side(l)+l.textContent+(i<n?" ｝":"")}];if(n&&i===(n-1>>1))a.push({...r,sz:r.sz*(isPure()?fsOf().fr/fsOf().rb:fsOf().fr/(parseFloat(getComputedStyle(l).fontSize)||16)),b:true,t:FRESH.join("")});return a}),br=a=>a.map((r,i)=>i?r:{...r,t:"\n"+r.t}),at=L.map(l=>Math.round(l.getBoundingClientRect().left)),xs=[...new Set(at)].sort((p,q)=>p-q);
    if(xs.length<2)T.forEach(t=>c.text.push(...br(t)));
    else{   // text in columns: the title in a cell of its own, then a cell for each column
     const box0=e.getBoundingClientRect(),top=Math.round(e.querySelector(".ls").getBoundingClientRect().top-box0.top),X=xs.map((v,i)=>i?v-Math.round(box0.left):0).concat(w);
