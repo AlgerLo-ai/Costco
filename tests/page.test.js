@@ -128,6 +128,26 @@ test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the
  await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","555002");await R.fill("#fe","2806");await R.fill("#fq","5");await R.press("#fq","Enter");await R.evaluate(()=>document.getElementById("dim").click());await is("機密乙","written once it is there");await p.tab("純補貨");await p.until(async()=>{const t=await Y.evaluate(()=>document.getElementById("stage").innerText);return /機密乙/.test(t)&&!/機密甲/.test(t)},"純補貨 too");await p.shot("pure-cleared");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 補 of a pallet with only yellow on it asks nothing; with no colour it asks",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};
+  Object.assign(o.kv,{"n:600001":{t,v:"鈣鎂鋅"},"n:600002":{t,v:"葉黃素"},"n:600003":{t,v:"魚油"},"n:600004":{t,v:"口罩"},"n:600005":{t,v:"藻油"},"c:311:C9":{t,v:[["600001","2812","60"],["600002","2808","460"]]},"c:311:C8":{t,v:[["600002","2809","5"],["600003","2809","6"]]},"c:311:C7":{t,v:[["600001","2901","5"],["600005","2809","6"]]},"m:work:600001":{t,v:"s"}});
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");
+ const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),shut=()=>R.evaluate(()=>document.getElementById("dim").click());
+ // the list as it is read: the products, with the headings of its parts between them
+ const list=()=>R.$$eval("#list .l,#list .by",a=>a.map(x=>x.matches(".by")?x.textContent:x.querySelector(".nm").textContent).join()),is=(v,what)=>p.until(async()=>await list()===v,what);
+ const note=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")||"{}").note||""),mark=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("rack-v1")).kv["m:work:600001"].v),framed=()=>R.$$eval(".c.dn",a=>a.map(c=>c.dataset.pos).join());
+ await is("順便補,鈣鎂鋅","waits");A.equal(await framed(),"");
+ await open("311:C9");await R.tap("#take");A.equal(await R.isVisible("#mdim"),false,"asks nothing");await is("鈣鎂鋅,同版其他,葉黃素","yellow is restocked, the rest is not");A.equal(await framed(),"311:C9");A.equal(await mark(),"s","stays yellow");
+ await p.until(async()=>{await p.pass(1000);return await note()==="鈣鎂鋅"},"in 工作清單");await p.shot("yellow");
+ await R.tap("#take");await is("順便補,鈣鎂鋅","取消 = as before");A.equal(await framed(),"");A.equal(await mark(),"s");A.equal(await R.isVisible("#mdim"),false);
+ await R.tap("#take");await is("鈣鎂鋅,同版其他,葉黃素","again");await R.tap("#undo2");await is("順便補,鈣鎂鋅","復原 too");await shut();
+ // its earliest 效期 is on another pallet: that one is still not brought down for it
+ await open("311:C7");await R.tap("#take");A.equal(await R.isVisible("#mdim"),false);await is("同版其他,藻油,順便補,鈣鎂鋅","waits for the earlier one");A.equal(await framed(),"311:C7");await R.tap("#take");await shut();
+ await open("311:C8");await R.tap("#take");await R.waitForSelector("#mdim",{state:"visible"});A.equal(await R.textContent("#ms"),"這版沒有點紅、點黃的商品");await p.shot("no-colour");await R.tap('#mn button:text-is("只下這版")');A.equal(await framed(),"311:C8");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 純補貨 keeps the products of one pallet together, in one bracket",async()=>{
  const g=locked(),p=await device(g,phone),nm=["NV葉黃素","KS 鈣","甘胺酸鎂","MF五合一","口罩","Schiff磷蝦油","威德菌","WN 鐵","善存菌","益節UCII","28D","大麥若葉"],id=k=>String(600001+k),at=["311:A1","311:B2","205:A10","311:B2","205:A9","311:B2","205:A9","205:A10","205:A18","311:A8","311:A7","205:B16"];
  await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
@@ -153,7 +173,7 @@ test(phone+": 純補貨 keeps the products of one pallet together, in one bracke
   await t("touchStart",x);for(let k=1;k<=8;k++){await t("touchMove",x+dx*k/8);await p.pass(20)}if(end)await p.shot(end);await t("touchEnd");await p.pass(50)};
  const wide=()=>Y.$$eval("#stage .pins,#stage .wrb",a=>a.map(e=>parseFloat(e.style.width))),whole=await Y.$eval("#stage",e=>e.getBoundingClientRect().width),fz=()=>Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize));
  A.deepEqual(await wide(),[588,600]);const f6=await fz();await drag(whole*.2,"pure-drag");A.deepEqual(await wide(),[788,800]);A.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem("worklist-v1"))).fs.pw,800);A.ok(await fz()>=f6);
- await drag(-whole*.4);A.deepEqual(await wide(),[388,400]);A.ok(await fz()<f6);A.ok(await Y.$eval("#stage .wrb",w=>w.scrollHeight<=w.clientHeight+1&&w.scrollWidth<=w.clientWidth+1));await p.shot("pure-narrow");await drag(-whole*.5);A.deepEqual(await wide(),[288,300]);await drag(whole);A.deepEqual(await wide(),[988,1000]);await drag(-3);A.deepEqual(await wide(),[988,1000]);A.equal(await Y.$("dialog[open]"),null);
+ await drag(-whole*.4);A.deepEqual(await wide(),[388,400]);A.ok(await fz()<f6);A.ok(await Y.$eval("#stage .wrb",w=>w.scrollHeight<=w.clientHeight+1&&w.scrollWidth<=w.clientWidth+1));await p.shot("pure-narrow");await drag(-whole*.5);A.deepEqual(await wide(),[288,300]);await drag(whole);A.deepEqual(await wide(),[988,1000]);await drag(-3);A.deepEqual(await wide(),[988,1000]);A.equal(await Y.$$eval("dialog[open]",a=>a.length),0);
  await Y.tap("#pbf");await Y.tap('#pt [data-f="pw"][data-d="0"]');A.deepEqual(await wide(),[588,600]);await Y.tap("#pt [data-x]");
  // 字體大小 and 標註 of this page
  const size=()=>Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize)),line=t=>Y.locator(`#stage .wrb .ln:has-text("${t}")`),kept=k=>p.evaluate(k=>JSON.parse(localStorage.getItem("worklist-v1"))[k],k),s0=await size();
@@ -161,10 +181,10 @@ test(phone+": 純補貨 keeps the products of one pallet together, in one bracke
  for(let k=0;k<25;k++)await Y.tap('#pt [data-f="pb"][data-d="2"]');const big=await size();A.ok(big>=s0);A.match(await Y.textContent("#pt"),/最大/);A.ok(await Y.$eval("#stage .wrb",d=>d.scrollHeight<=d.clientHeight+1),"still fits");
  await Y.tap('#pt [data-f="pb"][data-d="0"]');A.equal(await size(),s0);await Y.tap('#pt [data-f="ps"][data-d="2"]');A.equal(await Y.$eval("#stage .fx.sc",e=>e.style.fontSize),"30px");await Y.tap("#pt [data-x]");
  await Y.tap("#pbm");await line("口罩").tap();await Y.tap('#pt [data-p="y"]');await line("口罩").tap();await line("28D").tap();await Y.tap('#pt [data-p="r"]');await line("WN 鐵").tap();await Y.tap('#pt [data-p="u"]');await line("善存菌").tap();await Y.locator('.pins .il:has-text("互換")').tap();await Y.tap('#pt [data-p="s"]');await line("NV葉黃素").tap();
- await Y.tap('#pt [data-p="b"]');await line("28D").tap();await line("28D").tap();A.deepEqual(await kept("mk"),{600005:"by",600011:"y",600008:"r",600009:"u",600001:"s","!▲ 28D 和善存菌互換":"u"});A.equal(await line("NV葉黃素").textContent(),"NV葉黃素★");A.equal(await Y.$("dialog[open]"),null);await p.shot("pure-marks");await Y.tap("#pt [data-x]");
+ await Y.tap('#pt [data-p="b"]');await line("28D").tap();await line("28D").tap();A.deepEqual(await kept("mk"),{600005:"by",600011:"y",600008:"r",600009:"u",600001:"s","!▲ 28D 和善存菌互換":"u"});A.equal(await line("NV葉黃素").textContent(),"NV葉黃素★");A.equal(await Y.$$eval("dialog[open]",a=>a.length),0);await p.shot("pure-marks");await Y.tap("#pt [data-x]");
  A.equal(new Set(await Y.$$eval("#stage .wrb .ln",a=>a.map(l=>Math.round(l.getBoundingClientRect().left)))).size,2,"names still line up");
  await line("28D").tap();await Y.waitForSelector("#rbd[open]");A.doesNotMatch(await Y.inputValue("#rbt"),/★/);await Y.tap("#rbc");A.equal((await kept("mk"))[600011],"y");
-await p.tab("工作清單");await p.pass(500);await p.shot("list-pallets");A.equal(await Y.$("#stage .mk"),null);A.equal(await Y.$("#stage .pins"),null);A.equal(await Y.isVisible("#pb"),false);await Y.tap(".fsb");await Y.tap("#fsy");A.equal((await kept("fs")).ps,30,"the other dialog leaves them alone");A.deepEqual(p.errors,[]);await p.context().close()});
+await p.tab("工作清單");await p.until(()=>Y.$$eval("#stage .mk",a=>!a.length),"工作清單 drawn without the marks");await p.pass(500);await p.shot("list-pallets");A.equal(await Y.$$eval("#stage .mk",a=>a.length),0);A.equal(await Y.$$eval("#stage .pins",a=>a.length),0);A.equal(await Y.isVisible("#pb"),false);await Y.tap(".fsb");await Y.tap("#fsy");A.equal((await kept("fs")).ps,30,"the other dialog leaves them alone");A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": no 全貌 button; a tap on the empty floor shows everything again, also after zooming with two fingers",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("預計排面");const Y=p.f("layout.html");await p.until(async()=>/機密甲/.test(await Y.evaluate(()=>document.body.innerText)),"排面");
