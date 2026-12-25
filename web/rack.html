@@ -231,8 +231,17 @@ function unmark(pos,ch){
   if(inRecv(pos))for(const x of pal(pos))if(seeks(list,x[0]))off(`m:${list}:${x[0]}`);
   for(let I;(I=from()).length;)for(const i of I)off(`m:${list}:${i}`)
  }finally{kv=real}}
+// 補 of one more pallet never takes away one that comes down already: with the same 效期 on both, plan() would move the red
+// item to the new one. The old one is kept for the items it was coming down for (as a pallet added by hand, its other
+// products taken out), until 取消.
+function keepDowns(ch){
+ const real=kv,P0=plan(list),D0=downs(list,P0);kv=Object.assign({},kv);try{
+  const put=(k,v)=>{ch[k]=v;kv[k]={t:Infinity,v}};for(const k in ch)put(k,ch[k]);
+  for(let L;(L=D0.filter(p=>downs(list,plan(list)).indexOf(p)<0)).length;)for(const p of L){
+   const out=Array.from(new Set(pal(p).map(x=>x[0]))).filter(i=>!(P0[i]===p&&seeks(list,i)));put(`p:${list}:${p}`,out.length?out:1)}
+ }finally{kv=real}}
 function take(pos,on){const ch={},k=`p:${list}:${pos}`;
- if(!inRecv(pos))ch[k]=on?1:null;
+ if(!inRecv(pos)){ch[k]=on?1:null;if(on)keepDowns(ch)}
  else if(on){for(const l of LK)ch[`p:${l}:${pos}`]=l===list?1:null}
  else if(val(k))ch[k]=Array.from(new Set(pal(pos).map(x=>x[0])));
  const was=missed(list);if(!on)unmark(pos,ch);
