@@ -510,7 +510,8 @@ function turn(k,i,D){
  return R[R.length-1]<F[0]||new Set(F.concat(R)).size<2?"":"（翻）"}
 // What goes into the list's 補貨 block in 工作清單, in the same order: 「品名（翻） item」. Only the 品名 and that note
 // are written there; the item is for layout.html (rackLines), to know which line is which product.
-const linesOf=k=>{const P=plan(k),D=downs(k,P);return linesIn(k,P).map(([i])=>nameOf(i)+turn(k,i,D)+" "+i)};
+// What is out of stock stays on 貨架 with its OD only: nobody can restock it. It is written there by itself once it is on a pallet.
+const linesOf=k=>{const P=plan(k),D=downs(k,P),S=stocked();return linesIn(k,P).filter(x=>S.has(x[0])).map(([i])=>nameOf(i)+turn(k,i,D)+" "+i)};
 // ---- the link to 工作清單 (layout.html, in the frame next to this one; index.html passes the messages on)
 const EMBED=window.parent!==window&&/[?&]embed\b/.test(location.search);
 const DEV=jget("rack-dev","")||(d=>{jset("rack-dev",d);return d})(Math.random().toString(36).slice(2,10));
@@ -521,7 +522,7 @@ const tell=m=>{if(EMBED)parent.postMessage(Object.assign({from:"rack"},m),"*")};
 // The lines written before the last change of their form (places and items behind the names) are written anew, once
 function upgrade(){
  if(!jget("rack-names-v",0)&&(!liveOk||localStorage.getItem("rack-names"))){jset("rack-names-v",1);for(const k of nameKeys()){const i=k.slice(2);if(NAMES[i]&&NAMES[i]!==val(k)&&given(i))renamed(i,[NAMES[i]],val(k))}}
- if(jget("rack-lines-v",1)>4)return;jset("rack-lines-v",5);today();for(const k of LK)if((picks(k).length||marks(k).length)&&sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
+ if(jget("rack-lines-v",1)>5)return;jset("rack-lines-v",6);today();for(const k of LK)if((picks(k).length||marks(k).length)&&sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
 function sendLines(){if(!linked||liveOk&&!Object.keys(NAMES).length)return;if(Object.keys(REN).length)tell({cmd:"names",ren:REN});for(const k of LK){if(!mine[k]||due(k).length)continue;const w=linesOf(k);if(sent[k]===JSON.stringify(w)){delete mine[k];jset("rack-mine",mine)}else tell({cmd:"lines",k,dev:sync.on?"sync":DEV,old:DEV,want:w})}}
 // 清空清單 (cl = when that list was last emptied): only what was restocked goes: the added pallets and the marks, red or
 // yellow, of what came down or stood in 收發. What nothing brought (（缺貨）, its pallet cancelled, 順便補) stays with its
