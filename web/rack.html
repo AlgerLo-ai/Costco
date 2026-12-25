@@ -264,11 +264,11 @@ function keepDowns(ch){
    put(`p:${list}:${p}`,[ONLY])}
  }finally{kv=real}}
 // 補 only says that the pallet comes down: what is marked on it is restocked, the rest stands in 同版其他. With nothing
-// red on it, it is asked whether all of it is meant (all = the answer).
+// red or yellow on it, it is asked whether all of it is meant (all = the answer).
 function take(pos,on,all){const ch={},k=`p:${list}:${pos}`;
  if(on&&!inRecv(pos)&&all===undefined){const I=new Set(pal(pos).map(x=>x[0]));
-  if(I.size<2)all=true;else if(Array.from(I).some(i=>isRed(list,i)))all=false;
-  else{menu(show(pos),"這版沒有點紅的商品",[["整版都補",()=>take(pos,true,true)],["只下這版",()=>take(pos,true,false)]]);return}}
+  if(I.size<2)all=true;else if(Array.from(I).some(i=>val(`m:${list}:${i}`)))all=false;
+  else{menu(show(pos),"這版沒有點紅、點黃的商品",[["整版都補",()=>take(pos,true,true)],["只下這版",()=>take(pos,true,false)]]);return}}
  if(!inRecv(pos)){ch[k]=on?all?1:[ONLY]:null;if(on)keepDowns(ch)}
  else if(on){for(const l of LK)ch[`p:${l}:${pos}`]=l===list?1:null}
  else if(val(k))ch[k]=Array.from(new Set(pal(pos).map(x=>x[0])));
