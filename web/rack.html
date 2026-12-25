@@ -61,12 +61,13 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #nc{border:0;background:none;padding:0 5px;margin:0 -5px 0 -2px;display:flex;align-items:center}
 #nc .d{display:block}
 #list{margin-top:6px}
-#list .l{grid-template-columns:52px minmax(0,1fr) 92px 38px 33px;gap:4px;min-height:42px}
+#list .l{grid-template-columns:52px minmax(0,1fr) 58px 38px 33px;gap:4px;min-height:42px}
 #list .l .n{font-size:13px}
 #list .nm{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
 #list .tn{display:inline-block;white-space:nowrap;font-weight:700;margin-right:-.5em}
-#list .fl{width:100%;height:32px;padding:0 3px;font-size:14px;text-align:center}
-#list .fl::placeholder{color:#a3a9b3;font-size:13px}
+#list .l.two{grid-template-columns:52px minmax(0,1fr) 82px 38px 33px}
+#list .fl{width:100%;height:32px;padding:0 1px;font-size:14px;text-align:center}
+#list .fl::placeholder{color:#a3a9b3;font-size:12.5px}
 #list .e{grid-column:4}#list .q{grid-column:5}
 /* （缺貨）: on no pallet, so OD「date」 stands where 效期 and 數量 would be */
 #list .od{grid-column:4/-1;display:flex;align-items:center;justify-content:flex-end;font-size:14px;white-space:nowrap}
@@ -75,9 +76,13 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #list .od input::placeholder{color:#8d94a0;font-size:13px}
 #list .od input:focus{box-shadow:0 0 0 1px var(--bl)}#list .od input.bad{box-shadow:0 0 0 1px #d0021b}
 #list .od input.set{background:none;font-weight:700}
+/* more than one day: a line of its own */
+#list .days .od{grid-column:2/-1;grid-row:2;margin-bottom:5px}#list .days.many .od{grid-row:3}#list .days .od input{width:var(--w,120px);max-width:240px}
 /* three or more 現場效期: a line of their own */
 #list .many .fl{grid-column:2/-1;grid-row:2;margin-bottom:5px}
 #list .by{margin-top:14px;padding:4px 0 3px;border-bottom:2px solid hsl(45,92%,45%);font-size:14px;font-weight:700;color:hsl(45,92%,34%)}
+/* 同版其他: comes down with a pallet, but is not to be restocked */
+#list .by.o{border-color:#aeb4be;color:#6b7280}#list .l.o .nm,#list .l.o .v{color:#8d94a0}
 .l{display:grid;grid-template-columns:64px minmax(0,1fr) 62px 42px 34px;gap:5px;align-items:center;border-bottom:1px solid #e3e6eb;font-size:15px;min-height:40px}
 .l b{font-weight:500}
 .l .n{color:var(--mu);font-size:14px}
@@ -139,7 +144,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #warn{position:fixed;left:8px;right:8px;top:8px;z-index:20;background:#c00;color:#fff;font-size:16px;font-weight:700;border-radius:8px;padding:12px}
 @media (max-width:430px){#chips{gap:5px}#chips button{padding:0 8px}#zone .k{gap:4px}#zone .k button:not(#nc){padding:0 7px}}
 @media (max-width:380px){#zone .k{gap:3px;font-size:14px}#zone .k button:not(#nc){padding:0 5px}#zone .lb{padding:0;font-size:15px}#need{width:76px}}
-@media (min-width:600px){#chips{padding:10px 12px 8px}#sc{padding-left:12px;padding-right:12px}.box{width:430px;top:24px}#list{max-width:620px}#list .l{grid-template-columns:64px minmax(0,1fr) 120px 46px 40px;gap:8px}#zone .k{max-width:620px}}
+@media (min-width:600px){#chips{padding:10px 12px 8px}#sc{padding-left:12px;padding-right:12px}.box{width:430px;top:24px}#list{max-width:620px}#list .l{grid-template-columns:64px minmax(0,1fr) 72px 46px 40px;gap:8px}#list .l.two{grid-template-columns:64px minmax(0,1fr) 92px 46px 40px}#zone .k{max-width:620px}}
 </style>
 </head>
 <body>
@@ -178,7 +183,8 @@ const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}cat
 //   r:206           a rack added with ＋ (311, 205 and 收發 are always there)
 //   m:work:145212   restock mark of an item in a list: "u" red 一定要補 / "s" yellow 不急 /
 //                   "n" red, but its pallet was cancelled: it looks for no other one (see unmark)
-//   p:work:311:B3   a pallet to bring down for a list: 1 = all its products are in 補貨, or the items taken out of 補貨 by hand
+//   p:work:311:B3   a pallet to bring down for a list: 1 = all its products are in 補貨; the items taken out of 補貨 by hand; or
+//                   ["00000", items…] = it comes down (補), and only these are in 補貨 besides the marked ones (see ONLY)
 //   p:work:133:A0   現場效期 of a list (place 0 = no pallet): {item: ["2801", "2805m"]}, m = only the month was typed. An item
 //                   has no key of its own the deployed Apps Script would take, so a few may share one (see flKey)
 //   c:213:A0        OD, the day an order is expected (place 0 = no pallet): [[item, "MMDD", ""], …], a few items share one (see odKey)
@@ -243,16 +249,20 @@ function unmark(pos,ch){
   for(let I;(I=from()).length;)for(const i of I)off(`m:${list}:${i}`)
  }finally{kv=real}}
 // 補 of one more pallet never takes away one that comes down already: with the same 效期 on both, plan() would move the red
-// item to the new one. The old one is kept for the items it was coming down for (as a pallet added by hand, its other
-// products taken out), until 取消.
+// item to the new one. The old one is kept until 取消.
 function keepDowns(ch){
  const real=kv,P0=plan(list),D0=downs(list,P0);kv=Object.assign({},kv);try{
   const put=(k,v)=>{ch[k]=v;kv[k]={t:Infinity,v}};for(const k in ch)put(k,ch[k]);
   for(let L;(L=D0.filter(p=>downs(list,plan(list)).indexOf(p)<0)).length;)for(const p of L){
-   const out=Array.from(new Set(pal(p).map(x=>x[0]))).filter(i=>!(P0[i]===p&&seeks(list,i)));put(`p:${list}:${p}`,out.length?out:1)}
+   put(`p:${list}:${p}`,[ONLY])}
  }finally{kv=real}}
-function take(pos,on){const ch={},k=`p:${list}:${pos}`;
- if(!inRecv(pos)){ch[k]=on?1:null;if(on)keepDowns(ch)}
+// 補 only says that the pallet comes down: what is marked on it is restocked, the rest stands in 同版其他. With nothing
+// red on it, it is asked whether all of it is meant (all = the answer).
+function take(pos,on,all){const ch={},k=`p:${list}:${pos}`;
+ if(on&&!inRecv(pos)&&all===undefined){const I=new Set(pal(pos).map(x=>x[0]));
+  if(I.size<2)all=true;else if(Array.from(I).some(i=>isRed(list,i)))all=false;
+  else{menu(show(pos),"這版沒有點紅的商品",[["整版都補",()=>take(pos,true,true)],["只下這版",()=>take(pos,true,false)]]);return}}
+ if(!inRecv(pos)){ch[k]=on?all?1:[ONLY]:null;if(on)keepDowns(ch)}
  else if(on){for(const l of LK)ch[`p:${l}:${pos}`]=l===list?1:null}
  else if(val(k))ch[k]=Array.from(new Set(pal(pos).map(x=>x[0])));
  if(on)for(const x of pal(pos))hold(ch,list,x[0],false);
@@ -283,7 +293,7 @@ const racks=()=>FIXED.concat(keys("r:").map(k=>k.slice(2)).filter(r=>FIXED.index
 const cellsOf=r=>{const o=[];for(let n=1;n<=sizeOf(r);n++)for(const l of lvOf(r))o.push(r+":"+l+n);return o};
 const allCells=()=>racks().reduce((a,r)=>a.concat(cellsOf(r)),[]).filter(p=>pal(p).length);
 // what a pallet's place change does to the 補貨 lists it is in
-function putPallet(ch,pos,list){ch["c:"+pos]=list.length?list:null;if(!inRecv(pos))for(const k of LK){const v=val(`p:${k}:${pos}`);if(v&&!list.some(x=>v===1||v.indexOf(x[0])<0))ch[`p:${k}:${pos}`]=null}}
+function putPallet(ch,pos,list){ch["c:"+pos]=list.length?list:null;if(!inRecv(pos))for(const k of LK){const v=val(`p:${k}:${pos}`);if(v&&!(isOnly(v)?list.length:list.some(x=>v===1||v.indexOf(x[0])<0)))ch[`p:${k}:${pos}`]=null}}
 function swap(a,b){const ch={["c:"+a]:val("c:"+b),["c:"+b]:val("c:"+a)};
  for(const k of LK){ch[`p:${k}:${a}`]=val(`p:${k}:${b}`);ch[`p:${k}:${b}`]=val(`p:${k}:${a}`)}
  ch[fk(a)]=val(fk(b));ch[fk(b)]=val(fk(a));
@@ -362,9 +372,10 @@ function setName(i,name){
 const list="work";
 const byT=(a,b)=>kv[a].t-kv[b].t||(a<b?-1:1);
 const inTime=x=>!upto||kv[x].t<=upto;   // upto: the lists as they were when 清空清單 was tapped
-const picks=k=>keys(`p:${k}:`).filter(x=>!isFl(x)&&inTime(x)).sort(byT).map(x=>x.slice(k.length+3)).filter(p=>carried(k,p).length);
+const picks=k=>keys(`p:${k}:`).filter(x=>!isFl(x)&&inTime(x)).sort(byT).map(x=>x.slice(k.length+3)).filter(p=>carried(k,p).length||isOnly(val(`p:${k}:${p}`))&&pal(p).length);
+const ONLY="00000",isOnly=v=>Array.isArray(v)&&v[0]===ONLY;
 // the items a pallet brings into the list: each once, without those taken out by hand
-function carriedAll(k,p){const v=val(`p:${k}:${p}`);return v?Array.from(new Set(pal(p).map(x=>x[0]))).filter(i=>v===1||v.indexOf(i)<0):[]}
+function carriedAll(k,p){const v=val(`p:${k}:${p}`);return v?Array.from(new Set(pal(p).map(x=>x[0]))).filter(i=>v===1||v.indexOf(i)<0===!isOnly(v)):[]}
 const carried=(k,p)=>carriedAll(k,p).filter(i=>!held(k,i));
 // Dragged from 補貨 down to 順便補 while its pallet comes down all the same: yellow, and held there. Kept as "0000" among
 // its 現場效期 (no such month), so it needs no key of its own. It ends when the item is marked, dragged up or put in 收發
@@ -419,11 +430,19 @@ function linesIn(k,P){
   if(!at[i]){at[i]=p;ids.push(i)}else if((firstExp(p,i)[1]||"9999")<(firstExp(at[i],i)[1]||"9999"))at[i]=p}
  const red=i=>R.has(i)||isRed(k,i),m=i=>[i,P[i]],d=i=>[i,at[i]];
  return M.filter(red).map(m).concat(ids.filter(red).map(d),M.filter(i=>!red(i)&&P[i]).map(m),ids.filter(i=>!red(i)).map(d))}
+// 同版其他: what else is on the pallets that come down, [item, pallet]; not in the list, so not in 工作清單 either
+function othersIn(k,D,shown){const S=new Set(shown.map(x=>x[0])),at={},ids=[];
+ for(const p of D)if(!inRecv(p))for(const x of pal(p)){const i=x[0];if(S.has(i))continue;
+  if(!at[i]){at[i]=p;ids.push(i)}else if((firstExp(p,i)[1]||"9999")<(firstExp(at[i],i)[1]||"9999"))at[i]=p}
+ return ids.map(i=>[i,at[i]])}
+// one of them dragged up: restocked from that very pallet, no other one comes down for it
+function addOther(i){const P=plan(list),D=downs(list,P),o=othersIn(list,D,linesIn(list,P).concat(waiting(list,P))).find(x=>x[0]===i);if(!o)return;
+ const k=`p:${list}:${o[1]}`,v=val(k),rest=Array.isArray(v)&&!isOnly(v)?v.filter(x=>x!==i):null;commit({[k]:rest?rest.length?rest:1:(v||[ONLY]).concat([i])})}
 // A line taken out: the mark goes, and no pallet brings the item in again; a pallet with nothing left in the list goes too
 function dropLine(i){
  const ch={};if(val(`m:${list}:${i}`))ch[`m:${list}:${i}`]=null;
  hold(ch,list,i,false);
- for(const p of keys(`p:${list}:`).filter(x=>!isFl(x)).map(x=>x.slice(list.length+3))){const c=carriedAll(list,p),k=`p:${list}:${p}`;if(c.indexOf(i)<0)continue;ch[k]=c.length>1||inRecv(p)?(val(k)===1?[]:val(k)).concat([i]):null}
+ for(const p of keys(`p:${list}:`).filter(x=>!isFl(x)).map(x=>x.slice(list.length+3))){const c=carriedAll(list,p),k=`p:${list}:${p}`;if(c.indexOf(i)<0)continue;if(isOnly(val(k))){ch[k]=val(k).filter(x=>x!==i);continue}ch[k]=c.length>1||inRecv(p)?(val(k)===1?[]:val(k)).concat([i]):null}
  commit(ch)}
 function setMark(i,v){const ch={[`m:${list}:${i}`]:v};hold(ch,list,i,false);commit(ch)}
 // A line dragged from 順便補 up to 補貨 = red, from 補貨 down to 順便補 = yellow (held, if it would come along right away)
@@ -443,21 +462,32 @@ function setFloor(k,i,T){   // T: as typed, YYMM or a month
 // item in both lists. It goes when the item is put on a pallet; 清空清單 leaves it.
 const stocked=()=>{const S=new Set();for(const p of allCells())for(const x of pal(p))S.add(x[0]);return S};
 const odKey=i=>{const b=i%5994;return `c:${pad(b%999+1).padStart(3,"0")}:${"ABC"[Math.floor(b/999)%3]}${b<2997?"0":"00"}`};   // never rack 000 = 收發
-const odOf=i=>((val(odKey(i))||[]).find(x=>x[0]===i)||["",""])[1];
-const odWith=(v,i,d)=>{const L=(v||[]).filter(x=>x[0]!==i);if(d)L.push([i,d,""]);return L.length?L:null};
-function arrived(ch){for(const c of Object.keys(ch))if(c[0]==="c"&&!isOd(c)&&ch[c])for(const x of ch[c])if(odOf(x[0])){const k=odKey(x[0]);ch[k]=odWith(k in ch?ch[k]:val(k),x[0],"")}}
-// As typed: 1228, 105 = 1/5, or with anything between; null = no such day (yet)
-function readDay(s){const g=s.split(/\D+/).filter(Boolean),t=g.join("");if(!t)return "";
- const m=g.length===2?+g[0]:+t.slice(0,-2),d=g.length===2?+g[1]:+t.slice(-2);
- return g.length<3&&(g.length===2||t.length>2)&&m>=1&&m<=12&&d>=1&&d<=new Date(2028,m,0).getDate()?pad(m)+pad(d):null}
+const odOf=i=>(val(odKey(i))||[]).filter(x=>x[0]===i).map(x=>x[1]);   // one or several days, the next one first
+const odWith=(v,i,D)=>{const L=(v||[]).filter(x=>x[0]!==i).concat(D.map(d=>[i,d,""]));return L.length?L:null};
+const mmdd=()=>{const d=new Date();return pad(d.getMonth()+1)+pad(d.getDate())};
+// no year is typed: up to three months back is the past, anything earlier is next year
+const dayAt=d=>{const n=mmdd(),k=(+d.slice(0,2)-+n.slice(0,2)+12)%12;return (k>=9?k-12:k)*100+ +d.slice(2)};
+const byDay=D=>Array.from(new Set(D)).sort((a,b)=>dayAt(a)-dayAt(b));
+// It came in: the days up to today are done with, or else the next one; a later day still counts when it is out again
+function arrived(ch){const S=stocked(),done=new Set();for(const c of Object.keys(ch))if(c[0]==="c"&&!isOd(c)&&ch[c])for(const [i] of ch[c]){
+ const D=odOf(i);if(!D.length||S.has(i)||done.has(i))continue;done.add(i);
+ const k=odKey(i),now=dayAt(mmdd()),late=D.filter(d=>dayAt(d)>now);ch[k]=odWith(k in ch?ch[k]:val(k),i,late.length<D.length?late:D.slice(1))}}
+// As typed: every four digits a day (1228), 105 at the end = 1/5, or 1/5; ok = nothing half typed or wrong
+const isDay=t=>{const m=+t.slice(0,2),d=+t.slice(2);return t.length===4&&m>=1&&m<=12&&d>=1&&d<=new Date(2028,m,0).getDate()};
+function cutDays(s){const T=[];
+ for(const g of s.split(/[^\d/]+/).filter(Boolean)){const m=/^(\d{1,2})\/(\d{1,2})$/.exec(g);if(m)T.push(pad(m[1])+pad(m[2]));else for(let r=g.replace(/\D/g,"");r;r=r.slice(4))T.push(r.slice(0,4))}
+ return T}
 function odField(i){
  const o=document.createElement("label"),f=document.createElement("input"),b=t=>{const e=document.createElement("i");e.textContent=t;return e};o.className="od";
- f.setAttribute("inputmode","numeric");f.autocomplete="off";f.maxLength=5;f.placeholder="日期";f.setAttribute("aria-label","OD 預計到貨日期");
- f.show=()=>{const v=odOf(i),t=v?+v.slice(0,2)+"/"+ +v.slice(2):"";if(f.value!==t)f.value=t;f.classList.toggle("set",!!t);f.classList.remove("bad")};
- const keep=()=>{const v=readDay(f.value);if(v!==null&&v!==odOf(i)){const k=odKey(i);commit({[k]:odWith(val(k),i,v)})}};
- f.oninput=()=>{const full=/^\d{4}$/.test(f.value);f.classList.remove("set");f.classList.toggle("bad",full&&!readDay(f.value));if(full&&readDay(f.value))f.blur()};
- f.onfocus=()=>setTimeout(()=>{try{f.select()}catch(e){}},0);
- f.onblur=()=>{keep();f.show()};enter(f,()=>f.blur());
+ f.setAttribute("inputmode","numeric");f.autocomplete="off";f.placeholder="日期";f.setAttribute("aria-label","OD 預計到貨日期");
+ const put=t=>{if(f.value!==t)f.value=t;f.style.setProperty("--w",t.length*9+30+"px");f.classList.toggle("set",!!t)},keep=T=>{const D=byDay(T);if(JSON.stringify(D)!==JSON.stringify(odOf(i))){const k=odKey(i);commit({[k]:odWith(val(k),i,D)})}};
+ f.show=()=>{put(odOf(i).map(v=>+v.slice(0,2)+"/"+ +v.slice(2)).join("、"));f.classList.remove("bad")};
+ f.oninput=()=>{const T=cutDays(f.value);
+  if(f.selectionStart===f.value.length&&f.value.indexOf("/")<0){const v=T.join("、");if(v!==f.value)f.value=v}   // the next one just goes on
+  f.classList.toggle("set",!!f.value);f.classList.toggle("bad",T.some(t=>t.length===4&&!isDay(t)));if(T.every(isDay))keep(T)};
+ const end=()=>{if(document.activeElement===f)f.setSelectionRange(f.value.length,f.value.length)};f.onclick=end;
+ f.onfocus=()=>{put(odOf(i).join("、"));setTimeout(end,0)};
+ f.onblur=()=>{const T=cutDays(f.value).map(t=>t.length===3?"0"+t:t);if(T.every(isDay))keep(T);f.show()};enter(f,()=>f.blur());
  o.append("OD",b("「"),f,b("」"));return o}
 // Behind the 品名: （大翻） = all that comes down is newer than all on the floor; （翻） = otherwise more than one 效期
 // together; nothing when there is only one, one side is not known, or what comes down is all older
@@ -620,20 +650,20 @@ function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-
  if(dir&&panes[r])panes[r].classList.add(dir);
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true)}
 function drawList(P){
- const L=$("list"),A=linesIn(list,P),W=waiting(list,P),D=downs(list,P),all=A.concat(W),S=stocked(),out=x=>!S.has(x[0]);
+ const L=$("list"),A=linesIn(list,P),W=waiting(list,P),D=downs(list,P),O=othersIn(list,D,A.concat(W)),all=A.concat(O,W),S=stocked(),out=x=>!S.has(x[0]);
  // 順便補 has the same 現場效期 as 補貨 (one record per list and item), so it goes along when the item moves up or back;
  // （翻） is only written once its pallet comes down.
  // the same lines as before are only filled in anew: a 現場效期 being typed stays under the finger
- const now=JSON.stringify([list,A.map(x=>x[0]),W.map(x=>x[0]),all.filter(out).map(x=>x[0])]);
+ const now=JSON.stringify([list,A.map(x=>x[0]),O.map(x=>x[0]),W.map(x=>x[0]),all.filter(out).map(x=>x[0])]);
  if(drawList.is!==now){drawList.is=now;L.textContent="";
   const line=x=>{const i=x[0],l=el(L,"l");l.dataset.key=i;el(l,"n",i);el(l,"nm");l.appendChild(floorField(list,i));if(out(x))l.appendChild(odField(i));else{el(l,"v e");el(l,"v q")}};
-  A.forEach(line);if(W.length){el(L,"by","順便補");W.forEach(line)}}
+  A.forEach(line);if(O.length){el(L,"by o","同版其他").dataset.s="o";O.forEach(x=>{line(x);L.lastChild.classList.add("o")})}if(W.length){el(L,"by","順便補").dataset.s="w";W.forEach(line)}}
  const E=L.querySelectorAll(".l");
  all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector(".fl"),od=l.querySelector(".od input"),m=l.querySelector(".nm"),t=od?"（缺貨）":n<A.length?turn(list,i,D):"",name=nameOf(i);
   l.dataset.label=name;l.dataset.at=p?show(p):"—";if(m.textContent!==name+t){m.textContent=name;if(t)el(m,"tn",t)}
   if(od){if(document.activeElement!==od)od.show()}
   else{l.querySelector(".e").textContent=p?x?expOf(x):"":"—";l.querySelector(".q").textContent=x?x[2]:""}
-  if(document.activeElement!==f)f.show();l.classList.toggle("many",floor(list,i).length>2)})}
+  if(document.activeElement!==f)f.show();{const c=floor(list,i).length;l.classList.toggle("two",c===2);l.classList.toggle("many",c>2);l.classList.toggle("days",!!od&&odOf(i).length>1)}})}
 // The digits typed, cut into 效期: a month alone is 01–12, everything else has four. ok = nothing half typed
 function cutExp(s){const T=[];let ok=true;
  for(const g of s.split(/\D+/))for(let r=g;r;){const n=isMonth(r.slice(0,2))?2:4,t=r.slice(0,n);r=r.slice(n);T.push(t);if(!okExp(t))ok=false}
@@ -773,7 +803,7 @@ $("need").oninput=()=>addNeed(false);enter($("need"),()=>addNeed(true));
 function slipOf(k){
  const P=plan(k),order=allCells(),rank=i=>isRed(k,i)?0:val(`m:${k}:${i}`)==="s"?1:2;
  return downs(k,P).sort((a,b)=>inRecv(b)-inRecv(a)||order.indexOf(a)-order.indexOf(b)).map(p=>{
-  const C=carried(k,p),I=Array.from(new Set(pal(p).map(x=>x[0]))).filter(i=>C.indexOf(i)>=0||P[i]===p).sort((a,b)=>rank(a)-rank(b));
+  const C=carried(k,p),all=Array.from(new Set(pal(p).map(x=>x[0]))),J=all.filter(i=>C.indexOf(i)>=0||P[i]===p),I=(J.length?J:all).sort((a,b)=>rank(a)-rank(b));
   return [I[0],I.slice(0,2).map(nameOf).join("．"),rackName(p.slice(0,3)),inRecv(p)?"":p.slice(4)]})}
 // 純補貨 (layout.html) shows it
 let slipSent="";
@@ -795,7 +825,7 @@ $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))$("sdim").hidden=
 let G=null,noClick=0;
 const posAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest?e:null};
 function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&t.tagName!=="INPUT"&&t.closest("#list .l"),b=t.closest&&t.tagName!=="INPUT"&&t.closest("#bl .l");
- G={x,y,nx:x,ny:y,grid:!!(t.closest&&t.closest("#grid")),src:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,wait:!!($("list").querySelector(".by")&&$("list").querySelector(".by").compareDocumentPosition(l)&4)}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
+ G={x,y,nx:x,ny:y,grid:!!(t.closest&&t.closest("#grid")),src:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:partOf(l)}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
  if(G.src&&!(c&&!pal(c.dataset.pos).length))G.tm=setTimeout(()=>lift(),400)}
 function lift(){
  const s=G.src;if(s.kind==="item"&&!s.el.isConnected)return;
@@ -803,13 +833,15 @@ function lift(){
  if(late2){flush();if(s.kind==="item")s.n=+s.el.dataset.n}
  if(s.kind==="item"){liftItem(s);return}
  $("gh").textContent=s.kind==="cell"?show(s.pos)+"  "+nameOf(pal(s.pos)[0][0]):s.label;$("gh").hidden=false;
- if(s.kind==="cell"){cellEl[s.pos].classList.add("src");$("drop").textContent="補貨";$("drop").className="two";$("drop").hidden=$("del").hidden=false;s.was=JSON.stringify(pal(s.pos))}
- if(s.kind==="row"){s.y0=G.y;const b=$("drop");b.textContent=s.wait?"補貨":"順便補";b.className=s.wait?"up":"ye";b.style.top=s.wait?$("sc").getBoundingClientRect().top+4+"px":"";b.hidden=false}
+ if(s.kind==="cell"){cellEl[s.pos].classList.add("src");$("drop").textContent="補貨";$("drop").className="two";$("del").textContent="刪除";$("drop").hidden=$("del").hidden=false;s.was=JSON.stringify(pal(s.pos))}
+ if(s.kind==="row"){s.y0=G.y;const b=$("drop"),u=s.from!=="a";b.textContent=u?"補貨":"順便補";b.className=u?"up":"ye two";$("del").textContent="不補";$("del").hidden=u;b.style.top=u?$("sc").getBoundingClientRect().top+4+"px":"";b.hidden=false}
  clearInterval(drag.iv);drag.iv=setInterval(edge,30);move(G.x,G.y)}
-// A line held over the other part of the list, or over the bar that stands for it
-function otherPart(d,y){if(!d.live&&!(d.live=Math.abs(y-d.y0)>24))return false;   // held and let go again: nothing
- const b=$("drop").getBoundingClientRect(),z=$("zone").getBoundingClientRect(),h=$("list").querySelector(".by"),t=h?h.getBoundingClientRect().top:Infinity;
- return d.wait?y<=b.bottom+6||y>z.top&&y<t:y>=b.top-6||y>=t}
+// The list has three parts: a 補貨, o 同版其他, w 順便補. target = the part a held line is over, or the bar stands for
+function partOf(l){let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.compareDocumentPosition(l)&4)s=h.dataset.s;return s}
+function target(d,x,y){if(!d.live&&!(d.live=Math.abs(y-d.y0)>24))return "";   // held and let go again: nothing
+ const b=$("drop").getBoundingClientRect();if(d.from==="a"?y>=b.top-6:y<=b.bottom+6)return d.from!=="a"?"a":overDel(x,y)?"o":"w";
+ if(y<=$("zone").getBoundingClientRect().top)return "out";
+ let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.getBoundingClientRect().top<=y)s=h.dataset.s;return s===d.from?"":s}
 // A product in a pallet's window: up or down = its place in the order, onto 刪除 at the bottom = off the pallet.
 // It is the row that moves, not the item: the same item can be on a pallet twice with different 效期.
 function liftItem(s){
@@ -878,7 +910,7 @@ function move(x,y){
  if(!drag){if(Math.abs(x-G.x)>10||Math.abs(y-G.y)>10){clearTimeout(G.tm);G.moved=true}return}
  if(drag.kind==="item"&&!drag.away){moveItem(x,y);return}
  if(drag.in){moveIn(x,y);return}
- if(drag.kind==="row"){const g=$("gh"),w=g.offsetWidth;g.style.transform=`translate(${Math.max(4,Math.min(innerWidth-w-4,x-w/2))}px,${Math.max(4,y-70)}px)`;$("drop").classList.toggle("over",otherPart(drag,y));return}
+ if(drag.kind==="row"){const g=$("gh"),w=g.offsetWidth;g.style.transform=`translate(${Math.max(4,Math.min(innerWidth-w-4,x-w/2))}px,${Math.max(4,y-70)}px)`;const t=target(drag,x,y);$("drop").classList.toggle("over",t===(drag.from==="a"?"w":"a"));$("del").classList.toggle("over",drag.from==="a"&&(t==="o"||t==="out"));return}
  // the holding finger only points at a pallet once it has moved: just letting go puts the product back
  if(drag.away&&!drag.live)drag.live=Math.abs(x-drag.lx)>24||Math.abs(y-drag.ly)>24;
  const on=drag.kind==="cell"||drag.live;
@@ -894,14 +926,15 @@ function edge(){
  if(!drag||drag.in||!(drag.kind==="cell"||drag.live)||overDrop(G.nx,G.ny))return;const s=$("sc"),r=s.getBoundingClientRect(),low=$("drop").hidden?r.bottom:$("drop").getBoundingClientRect().top-8,y=G.ny;
  const v=y>=r.top&&y<r.top+36?-9:y>low-44&&y<=low?9:0;if(v){const a=s.scrollTop;s.scrollTop=a+v;if(s.scrollTop!==a)move(G.nx,G.ny)}}
 function drop(x,y,ok){
- const d=drag,low=overDrop(x,y),del=overDel(x,y),other=d.kind==="row"&&otherPart(d,y);drag=null;clearInterval(d.iv);clearTimeout(d.rt);$("gh").hidden=$("drop").hidden=$("del").hidden=true;$("drop").classList.remove("over","two","up","ye");$("drop").style.top="";$("del").classList.remove("over");
+ const d=drag,low=overDrop(x,y),del=overDel(x,y),to=d.kind==="row"?target(d,x,y):"";drag=null;clearInterval(d.iv);clearTimeout(d.rt);$("gh").hidden=$("drop").hidden=$("del").hidden=true;$("drop").classList.remove("over","two","up","ye");$("drop").style.top="";$("del").classList.remove("over");
  if(d.to)d.to.classList.remove("over");if(d.kind==="cell")cellEl[d.pos].classList.remove("src");noClick=Date.now()+60;
  if(d.kind==="item")dropItem(d,low,ok);
  else if(ok){const e=posAt(x,y);
   if(d.kind==="cell"){if(del){if(JSON.stringify(pal(d.pos))===d.was){const ch={};putPallet(ch,d.pos,[]);commit(ch)}}   // the whole pallet; 復原 brings it back
    else if(low||e&&e.closest("#zone"))take(d.pos,true);else if(d.to&&d.to.dataset.pos.startsWith(cur))swap(d.pos,d.to.dataset.pos)}
-  else if(other)moveLine(d.key,d.wait);
-  else if(!e||!e.closest("#zone"))dropLine(d.key)}
+  else if(to==="w")moveLine(d.key,false);
+  else if(to==="a"){if(d.from==="o")addOther(d.key);else moveLine(d.key,true)}
+  else if((to==="o"&&d.from==="a")||(to==="out"&&d.from!=="o"))dropLine(d.key)}
  if(late)draw()}
 function up(x,y,ok){if(!G)return false;clearTimeout(G.tm);const g=G;let used=false;
  if(drag){drop(x,y,ok);used=true}
