@@ -72,10 +72,13 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #list .tn{grid-area:1/3;white-space:nowrap;font-weight:700;font-size:14px;margin:0 -9px 0 -7px}#list .no .tn{grid-area:1/2/2/4}#list .h2.no .tn{grid-area:1/2}
 #list .fw{display:none;grid-area:1/4/3/5;align-self:center;align-items:center;gap:5px;font-size:13px;color:var(--mu);white-space:nowrap}
 #list .has .fw,#list .open .fw{display:flex}
-#list .fl{width:var(--w,58px);height:32px;padding:0 1px;font-size:14px;text-align:center;color:#111}
+/* plain text like the 效期 it is compared with; a frame only while it is typed in (outside the text, so nothing moves). Until
+   then a finger on it is a finger on the line: a tap opens it, a long press picks the line up */
+#list .fl{width:var(--w,44px);height:24px;padding:0;font-size:15px;color:#111;border:0;border-radius:3px;background:none;pointer-events:none}
+#list .open .fl{pointer-events:auto;box-shadow:0 0 0 3px #fff,0 0 0 4px var(--bl)}#list .open .fl.bad{color:#d0021b;box-shadow:0 0 0 3px #fff,0 0 0 4px #d0021b}
 #list .fl::placeholder,#list .od input::placeholder{color:#8d94a0;font-size:13px}
 #list .h2 .fw,#list .many .fw,#list .h2 .od,#list .many .od{grid-area:3/1/4/-1;justify-self:start;margin-top:3px}
-/* two a row: the box stands under the 效期 it is compared with, as long as it holds one */
+/* two a row: it stands under the 效期 it is compared with, as long as it holds one */
 #list .h2 .fw .k{width:100px}#list .h2.two .fw .k{width:auto}
 /* （缺貨）: on no pallet, so OD「dates」 */
 #list .od{grid-area:1/4/3/5;align-self:center;display:flex;align-items:center;font-size:14px;white-space:nowrap}
@@ -681,7 +684,7 @@ function cutExp(s){const T=[];let ok=true;
 function floorField(k,i){
  const f=document.createElement("input");f.className="fl";f.setAttribute("inputmode","numeric");f.autocomplete="off";f.placeholder="效期";f.setAttribute("aria-label","現場效期");
  f.show=()=>{const v=floor(k,i).map(e=>e[4]?e.slice(2,4):e).join("、");if(f.value!==v)f.value=v;wide();f.classList.remove("bad")};
- const wide=()=>f.style.setProperty("--w",Math.max(58,Math.min(230,f.value.length*8.5+12))+"px");
+ const wide=()=>f.style.setProperty("--w",Math.max(44,Math.min(250,f.value.length*9.2+6))+"px");
  f.oninput=()=>{const c=cutExp(f.value);
   if(f.selectionStart===f.value.length){const v=c.T.join("、");if(v!==f.value)f.value=v}   // the next one just goes on; not while an earlier one is corrected
   wide();f.classList.toggle("bad",c.T.some(t=>t.length===4&&!okExp(t)));if(c.ok)setFloor(k,i,c.T)};
