@@ -111,8 +111,10 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .mn{display:flex;gap:8px;flex-wrap:wrap}.mn button{flex:1;height:44px;font-size:16px;font-weight:700;color:var(--bl);border-color:var(--bl)}
 #ms{font-size:15px;margin:2px 0 10px;white-space:pre-line}
 /* dragging */
-#drop{position:fixed;left:8px;right:8px;bottom:18px;height:78px;border:2px dashed var(--bl);border-radius:14px;background:rgba(255,255,255,.95);color:var(--bl);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:7;pointer-events:none}
+#drop,#del{position:fixed;left:8px;right:8px;bottom:18px;height:78px;border:2px dashed var(--bl);border-radius:14px;background:rgba(255,255,255,.95);color:var(--bl);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:7;pointer-events:none}
 #drop.over{background:var(--bl);color:#fff}
+/* a whole pallet: 補貨 on the left, 刪除 on the right */
+#drop.two{right:calc(34% + 5px)}#del{left:calc(66% + 5px)}
 #gh{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:#fff;border:2px solid var(--bl);border-radius:8px;padding:6px 10px;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 /* a product picked up in a pallet's window: the row itself follows the finger, the others make room */
 #gh.row{padding:0 6px;box-sizing:border-box;font-weight:400;opacity:.94}
@@ -122,8 +124,8 @@ input.bad{border-color:#d0021b;color:#d0021b}
 /* the window while one of its products is carried to another pallet: unseen, but still there, for the finger on it */
 #cl{padding-bottom:43px;flex-shrink:1}
 .dim.away{opacity:0;pointer-events:none}
-#drop.del{border-color:hsl(357,82%,50%);color:hsl(357,82%,45%)}
-#drop.del.over{background:hsl(357,82%,50%);color:#fff}
+#drop.del,#del{border-color:hsl(357,82%,50%);color:hsl(357,82%,45%)}
+#drop.del.over,#del.over{background:hsl(357,82%,50%);color:#fff}
 #warn{position:fixed;left:8px;right:8px;top:8px;z-index:20;background:#c00;color:#fff;font-size:16px;font-weight:700;border-radius:8px;padding:12px}
 @media (max-width:430px){#chips{gap:5px}#chips button{padding:0 8px}#zone .k{gap:4px}#zone .k button:not(#nc){padding:0 7px}}
 @media (max-width:380px){#zone .k{gap:3px;font-size:14px}#zone .k button:not(#nc){padding:0 5px}#zone .lb{padding:0;font-size:15px}#need{width:76px}}
@@ -141,7 +143,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div class="bl" id="sl"></div></div></div>
 <div class="dim" id="mdim" hidden><div class="box"><div class="hd"><span id="mt"></span></div><div id="ms"></div><div class="mn" id="mn"></div></div></div>
 <input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
-<div id="drop" hidden></div><div id="gh" hidden></div><div id="warn" hidden></div>
+<div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="gh" hidden></div><div id="warn" hidden></div>
 <script>
 __LOCK__LOCK.guard();
 </script>
@@ -754,7 +756,7 @@ function lift(){
  if(late2){flush();if(s.kind==="item")s.n=+s.el.dataset.n}
  if(s.kind==="item"){liftItem(s);return}
  $("gh").textContent=s.kind==="cell"?show(s.pos)+"  "+nameOf(pal(s.pos)[0][0]):s.label;$("gh").hidden=false;
- if(s.kind==="cell"){cellEl[s.pos].classList.add("src");$("drop").textContent=list==="work2"?"補貨　待動排面":"補貨　清單1";$("drop").hidden=false}
+ if(s.kind==="cell"){cellEl[s.pos].classList.add("src");$("drop").textContent=list==="work2"?"補貨　待動排面":"補貨　清單1";$("drop").className="two";$("drop").hidden=$("del").hidden=false;s.was=JSON.stringify(pal(s.pos))}
  clearInterval(drag.iv);drag.iv=setInterval(edge,30);move(G.x,G.y)}
 // A product in a pallet's window: up or down = its place in the order, onto 刪除 at the bottom = off the pallet.
 // It is the row that moves, not the item: the same item can be on a pallet twice with different 效期.
@@ -818,6 +820,7 @@ function dropItem(d,del,ok){
  const x=L.splice(d.n,1)[0],ch={};if(!del){if(d.slot===d.n)return;L.splice(d.slot,0,x)}
  putPallet(ch,d.pos,L);commit(ch)}
 function overDrop(x,y){const r=$("drop").getBoundingClientRect();return !$("drop").hidden&&y>=(drag&&drag.kind==="item"?Math.max(r.top-6,$("bl").getBoundingClientRect().bottom):r.top-6)}   // never on top of the products themselves
+const overDel=(x,y)=>!$("del").hidden&&overDrop(x,y)&&x>=$("del").getBoundingClientRect().left-5;
 function move(x,y){
  if(!G)return;G.nx=x;G.ny=y;
  if(!drag){if(Math.abs(x-G.x)>10||Math.abs(y-G.y)>10){clearTimeout(G.tm);G.moved=true}return}
@@ -828,18 +831,19 @@ function move(x,y){
  const on=drag.kind==="cell"||drag.live;
  const g=$("gh"),w=g.offsetWidth;g.style.transform=`translate(${Math.max(4,Math.min(innerWidth-w-4,x-w/2))}px,${Math.max(4,y-70)}px)`;
  const d=overDrop(x,y),e=d?null:posAt(x,y),c=e&&on?e.closest(".c"):null,k=e&&on?e.closest(".rk"):null;
- $("drop").classList.toggle("over",d);
+ {const k=overDel(x,y);$("drop").classList.toggle("over",d&&!k);$("del").classList.toggle("over",k)}
  const to=c&&c.dataset.pos!==drag.pos?c:null;if(drag.to!==to){if(drag.to)drag.to.classList.remove("over");if(to)to.classList.add("over");drag.to=to}
  // over a rack's number for a moment: that rack opens, to drop the pallet there
  const r=k?k.dataset.r:"";if(r!==drag.r){drag.r=r;clearTimeout(drag.rt);if(r)drag.rt=setTimeout(()=>{if(drag){goRack(r);move(G.nx,G.ny)}},350)}}
 function edge(){if(!drag||drag.in||!(drag.kind==="cell"||drag.live)||overDrop(G.nx,G.ny))return;const s=$("sc"),r=s.getBoundingClientRect(),low=$("drop").hidden?r.bottom:$("drop").getBoundingClientRect().top-8,y=G.ny;
  const v=y>=r.top&&y<r.top+36?-9:y>low-44&&y<=low?9:0;if(v){const a=s.scrollTop;s.scrollTop=a+v;if(s.scrollTop!==a)move(G.nx,G.ny)}}
 function drop(x,y,ok){
- const d=drag,low=overDrop(x,y);drag=null;clearInterval(d.iv);clearTimeout(d.rt);$("gh").hidden=$("drop").hidden=true;$("drop").classList.remove("over");
+ const d=drag,low=overDrop(x,y),del=overDel(x,y);drag=null;clearInterval(d.iv);clearTimeout(d.rt);$("gh").hidden=$("drop").hidden=$("del").hidden=true;$("drop").classList.remove("over","two");$("del").classList.remove("over");
  if(d.to)d.to.classList.remove("over");if(d.kind==="cell")cellEl[d.pos].classList.remove("src");noClick=Date.now()+60;
  if(d.kind==="item")dropItem(d,low,ok);
  else if(ok){const e=posAt(x,y);
-  if(d.kind==="cell"){if(low||e&&e.closest("#zone"))take(d.pos,true);else if(d.to&&d.to.dataset.pos.startsWith(cur))swap(d.pos,d.to.dataset.pos)}
+  if(d.kind==="cell"){if(del){if(JSON.stringify(pal(d.pos))===d.was){const ch={};putPallet(ch,d.pos,[]);commit(ch)}}   // the whole pallet; 復原 brings it back
+   else if(low||e&&e.closest("#zone"))take(d.pos,true);else if(d.to&&d.to.dataset.pos.startsWith(cur))swap(d.pos,d.to.dataset.pos)}
   else if(!e||!e.closest("#zone"))dropLine(d.key)}
  if(late)draw()}
 function up(x,y,ok){if(!G)return false;clearTimeout(G.tm);const g=G;let used=false;
