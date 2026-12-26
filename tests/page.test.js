@@ -266,6 +266,33 @@ test(phone+": 補貨, several 現場效期 or OD: all seen while typing, the cur
  const o=await O.boundingBox();await p.touchscreen.tap(o.x+14,o.y+13);await p.pass(500);await wait();A.ok(await O.evaluate(f=>f.selectionStart)<=4);await O.evaluate(f=>f.setSelectionRange(4,4));await key("Backspace",4);await p.keyboard.type("1230");A.equal(await O.inputValue(),"1230、0105、0110");A.equal(await O.evaluate(f=>f.selectionStart),4);await key("Enter");await p.pass(100);A.equal(await line(600003).locator(".ft").textContent(),"12/30、1/5、1/10");await p.shot("dates-done");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 效期 hides item, 數量 and 現場 in 補貨; a tap on a product then shows them in a window",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};
+  Object.assign(o.kv,{"n:600001":{t,v:"鈣鎂鋅"},"n:600002":{t,v:"葉黃素"},"n:600003":{t,v:"魚油"},"n:600004":{t,v:"口罩"},"c:311:C9":{t,v:[["600001","2904","126"],["600002","2808","460"]]},"c:311:C8":{t,v:[["600003","2809","6"]]},"m:work:600001":{t,v:"u"},"m:work:600003":{t,v:"s"},"m:work:600004":{t,v:"u"},
+   "p:work:001:A0":{t,v:{600001:["0001","2810","2904"]}}});o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ let R;const start=async()=>{await p.go();await p.tab("貨架");await p.pass(3000);R=p.f("rack.html");await R.waitForSelector("#list .l");await R.$eval("#zone",e=>e.scrollIntoView())};await start();
+ const L=i=>R.locator(`#list .l[data-key="${i}"]`),text=async i=>(await L(i).innerText()).split(/\s+/).filter(Boolean).join(),height=()=>R.$eval("#list",e=>e.offsetHeight),kept=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("rack-v1")).kv["p:work:001:A0"].v[600001]),body=async()=>(await R.locator("#vb").innerText()).split(/\s+/).filter(Boolean).join();
+ // shown, as ever: a tap opens the field in the line, no window
+ A.match(await text(600001),/600001.*上次.*126/);await L(600001).locator(".nm").tap();A.equal(await L(600001).locator("textarea").evaluate(e=>e===document.activeElement),true);A.equal(await R.isVisible("#vdim"),false);
+ {const [a,b,w]=await R.evaluate(()=>[...["inf","slip"].map(i=>document.getElementById(i).getBoundingClientRect()),innerWidth].map(r=>r.top===undefined?r:{l:r.left,r:r.right,t:r.top}));A.ok(a.r<=b.l&&a.t===b.t&&b.r<=w,"one row")}
+ await p.shot("info-on");const tall=await height();await R.tap("#inf");await p.shot("info-off");A.ok(await height()<tall);A.equal(await R.getAttribute("#inf","aria-pressed"),"false");
+ A.equal(await text(600001),"鈣鎂鋅,（翻）,2904");A.equal(await text(600002),"葉黃素,2808");A.equal(await text(600003),"魚油,2809");A.match(await text(600004),/^口罩,（缺貨）,OD/);
+ // the window: no keyboard by itself, the dates can be changed there
+ await L(600001).locator(".nm").tap();await R.waitForSelector("#vdim",{state:"visible"});await p.shot("info-window");A.equal(await R.innerText("#vt"),"鈣鎂鋅（翻）");A.equal(await R.innerText("#ve"),"2904");A.equal(await body(),"item,600001,數量,126,上次");
+ A.equal(await R.inputValue("#vb textarea"),"2810、2904");A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
+ await R.tap("#vb textarea");await R.fill("#vb textarea","2810");await p.until(async()=>(await kept()).join()==="2810","kept");A.equal(await R.innerText("#vt"),"鈣鎂鋅（大翻）");A.equal(await body(),"item,600001,數量,126,現場");
+ await R.press("#vb textarea","Enter");A.equal(await R.isVisible("#vdim"),true);A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
+ await R.locator("#vdim").tap({position:{x:20,y:500}});A.equal(await R.isVisible("#vdim"),false);A.equal(await text(600001),"鈣鎂鋅,（大翻）,2904");
+ // the other parts, and OD for what is out of stock (a tap on OD itself too)
+ for(const [i,b] of [[600002,"item,600002,數量,460,現場"],[600003,"item,600003,數量,6,現場"]]){await L(i).locator(".e").tap();A.equal(await body(),b);await R.locator("#vdim").tap({position:{x:20,y:500}})}
+ await L(600004).locator(".od").tap();A.equal(await body(),"item,600004,OD");await R.tap("#vb textarea");await R.fill("#vb textarea","105");await p.shot("info-od");await R.locator("#vdim").tap({position:{x:20,y:500}});await p.until(async()=>await L(600004).locator("textarea").inputValue()==="1/5","OD in the list");
+ // a long press still picks the line up, and opens nothing
+ const b=await L(600002).boundingBox(),c=await p.context().newCDPSession(p),at=(t,y)=>c.send("Input.dispatchTouchEvent",{type:t,touchPoints:t==="touchEnd"?[]:[{x:b.x+30,y}]});
+ await at("touchStart",b.y+15);await p.pass(500);await p.until(()=>R.isVisible("#gh"),"picked up");await at("touchEnd");await p.pass(100);A.equal(await R.isVisible("#vdim"),false);A.equal(await R.isVisible("#gh"),false);
+ // kept on the device, and back
+ await start();A.equal(await text(600001),"鈣鎂鋅,（大翻）,2904");await R.tap("#inf");A.match(await text(600001),/600001.*現場.*126/);
+ A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 純補貨 keeps the products of one pallet together, in one bracket",async()=>{
  const g=locked(),p=await device(g,phone),nm=["NV葉黃素","KS 鈣","甘胺酸鎂","MF五合一","口罩","Schiff磷蝦油","威德菌","WN 鐵","善存菌","益節UCII","28D","大麥若葉"],id=k=>String(600001+k),at=["311:A1","311:B2","205:A10","311:B2","205:A9","311:B2","205:A9","205:A10","205:A18","311:A8","311:A7","205:B16"];
  await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
