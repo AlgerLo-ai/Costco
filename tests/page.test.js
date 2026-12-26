@@ -112,7 +112,7 @@ test(phone+": 貨架 fills only the number of the rack on screen, whatever item 
   for(const c of ["205:A4","402:A1","000:A1"])o.kv["c:"+c]={t,v:[["600001","2809","1"]]};
   o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
  await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector('.rk[data-r="402"]');
- // [filled numbers, numbers with a dot, numbers with a ring, the rack on screen]
+ // [filled numbers, numbers with ✨, numbers with a ring, the rack on screen]
  const look=()=>R.evaluate(()=>{const K=[...document.querySelectorAll(".rk")],f=t=>K.filter(t).map(k=>k.dataset.r).sort().join(),s=getComputedStyle;
   return [f(k=>s(k).backgroundColor==="rgb(0, 93, 171)"&&s(k).color==="rgb(255, 255, 255)"),f(k=>s(k,"::after").content!=="none"),f(k=>s(k).boxShadow!=="none"),document.querySelector(".pn.on .c").dataset.pos.slice(0,3)]});
  const go=async(r,dots)=>{await R.tap(`.rk[data-r="${r}"]`);await p.pass(500);A.deepEqual(await look(),[r,dots,"",r])};
@@ -122,6 +122,28 @@ test(phone+": 貨架 fills only the number of the rack on screen, whatever item 
  // the window opened and closed, then another rack
  await go("205","000,205,402");await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="205:A4"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});A.equal(await R.isVisible("#dim"),true);
  await R.evaluate(()=>document.getElementById("dim").click());await R.tap('.rk[data-r="311"]');await p.pass(500);const l=await look();A.equal(l[0],"311");A.equal(l[2],"");A.equal(l[3],"311");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": 貨架 marks the item found with a twinkling ✨ beside its name, never in the way, until 清除",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},x=n=>[String(600000+n),"2809","1"];
+  ["薑黃膠囊","水梨","蔘精","枇杷糖漿","威德睡眠"].forEach((n,i)=>o.kv["n:"+(600001+i)]={t,v:n});
+  o.kv["c:205:A3"]={t,v:[x(1),x(2),x(3),x(4)]};o.kv["c:205:A4"]={t,v:[x(5),x(1),x(4),x(1)]};o.kv["c:205:B2"]={t,v:[x(4),x(3)]};o.kv["c:311:A1"]={t,v:[x(3)]};
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.tap('.rk[data-r="205"]');await R.waitForSelector('.pn.on .c[data-pos="205:A3"] div');
+ const at=()=>R.evaluate(()=>[...document.querySelectorAll(".pn.on .c,.pn.on .c div")].map(e=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.width,b.height].map(Math.round).join()})),was=await at();
+ // each marked pallet: [place, how far the middle of ✨ is from the middle of the marked line, how much of the name it covers, does it twinkle]
+ const stars=()=>R.evaluate(()=>[...document.querySelectorAll(".pn.on .c.hit")].map(c=>{const s=getComputedStyle(c,"::after"),l=c.querySelector(".sel"),k=c.getBoundingClientRect(),b=l.getBoundingClientRect(),w=parseFloat(s.width),x=k.left+c.clientLeft+parseFloat(s.left),y=k.top+c.clientTop+parseFloat(s.top)+w/2;
+  return [c.dataset.pos,Math.abs(y-(b.top+b.height/2))<2,b.right-x<w*.6,s.animationName,getComputedStyle(l).animationName,s.pointerEvents]}));
+ await R.fill("#find","600003");await p.pass(500);
+ A.deepEqual(await stars(),[["205:A3",true,true,"tw","glow","none"],["205:B2",true,true,"tw","glow","none"]]);
+ A.deepEqual(await at(),was,"nothing moves");await p.shot("found");
+ A.deepEqual(await R.evaluate(()=>[...document.querySelectorAll(".rk.has")].map(b=>b.dataset.r).sort()),["205","311"]);
+ await p.emulateMedia({reducedMotion:"reduce"});A.deepEqual((await stars()).map(x=>x.slice(3,5)),[["none","none"],["none","none"]]);await p.shot("found-still");await p.emulateMedia({reducedMotion:"no-preference"});
+ await R.tap("#fx");await p.pass(500);A.deepEqual(await stars(),[]);A.equal(await R.evaluate(()=>document.querySelectorAll(".rk.has").length),0);
+ // a single tap marks in the same way; slid under A/B/C the ✨ stays behind the letters
+ await R.tap('.c[data-pos="205:A3"] div:nth-child(1)');await p.pass(500);A.deepEqual((await stars()).map(x=>x[0]+x[1]),["205:A3true","205:A4true"]);await p.shot("tapped");
+ A.ok(await R.evaluate(()=>+getComputedStyle(document.querySelector(".pn.on .lv")).zIndex>+getComputedStyle(document.querySelector(".pn.on .c.hit"),"::after").zIndex));
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": 貨架 has a pillar line after every two positions, in the gap and never in the way",async()=>{
