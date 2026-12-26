@@ -106,6 +106,24 @@ test(phone+": editing after one unlock, tab order, the end of the day with chang
  await p.until(()=>/555002/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"the pallet typed offline arrives after unlocking");A.match(JSON.stringify(g.gs.lockedRack_(g.SP)),/555001/);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 貨架 fills only the number of the rack on screen, whatever item is marked",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};o.kv["r:402"]={t,v:1};o.kv["n:600001"]={t,v:"甲"};
+  for(const c of ["205:A4","402:A1","000:A1"])o.kv["c:"+c]={t,v:[["600001","2809","1"]]};
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector('.rk[data-r="402"]');
+ // [filled numbers, numbers with a dot, numbers with a ring, the rack on screen]
+ const look=()=>R.evaluate(()=>{const K=[...document.querySelectorAll(".rk")],f=t=>K.filter(t).map(k=>k.dataset.r).sort().join(),s=getComputedStyle;
+  return [f(k=>s(k).backgroundColor==="rgb(0, 93, 171)"&&s(k).color==="rgb(255, 255, 255)"),f(k=>s(k,"::after").content!=="none"),f(k=>s(k).boxShadow!=="none"),document.querySelector(".pn.on .c").dataset.pos.slice(0,3)]});
+ const go=async(r,dots)=>{await R.tap(`.rk[data-r="${r}"]`);await p.pass(500);A.deepEqual(await look(),[r,dots,"",r])};
+ for(const r of ["311","205","402","000"])await go(r,"");
+ await go("205","");await R.tap('.c[data-pos="205:A4"] div');await p.pass(500);A.deepEqual(await look(),["205","000,205,402","","205"]);
+ for(const r of ["311","402","000","205","311"]){await go(r,"000,205,402");await p.shot("number-"+r)}
+ // the window opened and closed, then another rack
+ await go("205","000,205,402");await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="205:A4"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});A.equal(await R.isVisible("#dim"),true);
+ await R.evaluate(()=>document.getElementById("dim").click());await R.tap('.rk[data-r="311"]');await p.pass(500);const l=await look();A.equal(l[0],"311");A.equal(l[2],"");A.equal(l[3],"311");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 貨架 has a pillar line after every two positions, in the gap and never in the way",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html");await R.waitForSelector(".pn.on .c");
  const at=()=>R.evaluate(()=>[...document.querySelectorAll(".pn.on .g")].map(g=>{const C=[...g.querySelectorAll(".c")].map(c=>[+c.dataset.pos.slice(5),c.getBoundingClientRect()]);

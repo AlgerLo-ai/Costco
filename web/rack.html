@@ -26,7 +26,9 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #rks.b{-webkit-mask-image:linear-gradient(270deg,transparent,#000 22px);mask-image:linear-gradient(270deg,transparent,#000 22px)}
 #rks.a.b{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
 #undo[hidden]{display:block!important;visibility:hidden}
-#chips button.has{box-shadow:0 0 0 2px var(--bl)}
+/* filled = the rack on screen, and nothing else is; a dot = the marked item is on that rack too */
+#chips .rk{position:relative}#chips .rk.on{background:var(--bl);color:#fff}
+#chips .rk.has::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--bl)}#chips .rk.on.has::after{background:#fff}
 #slip{margin-left:auto}
 #need{width:84px}#find::placeholder,#need::placeholder{font-size:14px}
 #chips #fx{padding:0 5px;color:var(--bl);border-color:var(--bl);font-weight:700}#chips #fx:disabled{color:#b3b9c2;border-color:#e0e3e8;font-weight:400}#find{width:72px}
