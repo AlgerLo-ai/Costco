@@ -417,12 +417,17 @@ const marks=k=>{const a=keys(`m:${k}:`).filter(inTime).sort(byT);return a.filter
 const isRed=(k,i)=>/[un]/.test(val(`m:${k}:${i}`)||""),seeks=(k,i)=>val(`m:${k}:${i}`)==="u";
 // what lies in 收發 and is wanted: red by itself
 function recvReds(k){const R=new Set();for(const p of picks(k))if(inRecv(p))carried(k,p).forEach(i=>R.add(i));return R}
-// the pallets with an item's earliest 效期 (先進先出; no 效期 = last)
+// Pallets that hold nothing but this one item, best first: level C, then the smaller 數量 (all its rows; none written = unknown, last)
+const alone=(p,i)=>pal(p).every(x=>x[0]===i);
+function handy(a,b){const C=p=>p[4]==="C"?0:1,Q=p=>pal(p).some(x=>!x[2])?1e9:pal(p).reduce((n,x)=>n+ +x[2],0);return C(a)-C(b)||Q(a)-Q(b)}
+// the pallets with an item's earliest 效期 (先進先出; no 效期 = last), in walking order; those with only this item change
+// places among themselves (handy), so against a pallet with several items nothing else decides than before
 function earliest(i,cells){let best="",c=[];
  for(const p of cells)for(const x of pal(p)){if(x[0]!==i)continue;const e=x[1]||"9999";if(!c.length||e<best){best=e;c=[p]}else if(e===best&&c.indexOf(p)<0)c.push(p)}
- return c}
+ const one=c.filter(p=>alone(p,i)).sort(handy);
+ return c.map(p=>alone(p,i)?one.shift():p)}
 // Which pallet each red item comes from: always its earliest 效期; where several pallets share that date, the choice that
-// brings down the fewest pallets, those already dragged in first. One that already stands in 收發 for this list needs
+// brings down the fewest pallets, those already dragged in first, then the order of earliest(). One that already stands in 收發 for this list needs
 // none from the racks (linesIn shows its place there). A yellow item brings none down (順便補): it is only in
 // here when its earliest 效期 is on a pallet that comes down anyway; the others are in waiting().
 function plan(k){
