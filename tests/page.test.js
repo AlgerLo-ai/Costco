@@ -383,4 +383,37 @@ test(phone+": 貨架 shows every pallet by colour, red yellow blue purple, and k
  await open("311:A1");await R.fill("#fi","555003");await R.fill("#fe","2809");await R.fill("#fq","3");await R.press("#fq","Enter");A.equal(await rows(),"紅黃乙丙甲機密丙");await shut();
  await p.pass(3000);await p.until(async()=>JSON.stringify(g.gs.lockedRack_(g.SP)).includes(JSON.stringify(await kept("311:A1"))),"on the server");
  A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": same 效期: of the pallets with one item only, C first, then the smaller 數量; the others as before",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ const blank=await p.evaluate(()=>localStorage.getItem("rack-v1"));let n=0;const X="600001",Y="600002",Z="600003";
+ const slip=R=>R.evaluate(()=>{document.getElementById("slip").click();const v=[...document.querySelectorAll("#sl .x")].map(x=>[...x.children].map(y=>y.textContent)).filter(x=>x[3]).map(x=>x[3]+":"+x[4]).join();document.getElementById("sdim").click();return v});
+ // the racks as given and what is marked; which pallets come down
+ const downs=async(pals,want,what,marks)=>{const t=g.now()-9e5+(++n)*1000;
+  await p.evaluate(([b,pals,marks,t])=>{const o=JSON.parse(b||"null")||{v:1,kv:{}},was=JSON.parse(localStorage.getItem("rack-v1")||"{}").kv||{};for(const k in was)if(/^[cmp]:/.test(k))o.kv[k]={t,v:null};
+   for(const i of ["600001","600002","600003"])o.kv["n:"+i]={t,v:"品"+i};for(const k in pals)o.kv["c:"+k]={t,v:pals[k]};for(const k in marks)o.kv["m:work:"+k]={t,v:marks[k]};
+   o.rev=Date.now()+t%1e6;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(o.rev))},[blank,pals,marks||{[X]:"u"},t]);
+  await p.go();await p.tab("貨架");const R=p.f("rack.html");await R.waitForSelector("#list .l");
+  A.equal(await slip(R),want,what);
+  A.equal(await R.$$eval(".c.dn",a=>a.map(c=>c.dataset.pos).sort().join()),want.split(",").sort().join(),what+", frames")};
+ await downs({"311:A1":[[X,"2805","50"]],"311:B2":[[X,"2805","9"]]},"311:B2","smaller 數量, as a number");
+ await downs({"311:A1":[[X,"2805","5"]],"311:C2":[[X,"2805","50"]]},"311:C2","C before 數量");
+ await downs({"311:C1":[[X,"2805","50"]],"311:C2":[[X,"2805","9"]]},"311:C2","both on C");
+ await downs({"311:A1":[[X,"2804","50"]],"311:C2":[[X,"2805","1"]]},"311:A1","earlier 效期 before C");
+ await downs({"311:C1":[[X,"","1"]],"311:A2":[[X,"2905","50"]]},"311:A2","written 效期 before none");
+ await downs({"311:C1":[[X,"","1"]],"311:A2":[[X,"2805","50",1]]},"311:A2","only the month is written too");
+ await downs({"311:C1":[[X,"","1"],[Y,"2801","1"]],"311:A2":[[X,"2905","50"],[Y,"2901","1"]]},"311:A2","also with several items");
+ await downs({"311:A1":[[X,"2805",""]],"311:A2":[[X,"2805","90"]]},"311:A2","數量 not written = last");
+ await downs({"311:A1":[[X,"2805","5"],[X,"2805","6"]],"311:A2":[[X,"2805","9"]]},"311:A2","two rows count together");
+ await downs({"311:A1":[[X,"2805","50"],[Y,"2805","1"]],"311:C2":[[X,"2805","5"],[Y,"2806","1"]]},"311:A1","several items on both: as before");
+ await downs({"311:A1":[[X,"2805","50"],[Y,"2805","1"]],"311:C2":[[X,"2805","5"]]},"311:A1","one against several: as before");
+ await downs({"311:A1":[[X,"2805","5"]],"311:A2":[[X,"2805","50"],[Y,"2805","1"]]},"311:A2","fewest pallets still first",{[X]:"u",[Y]:"u"});
+ await downs({"311:A1":[[X,"2805","50"]],"205:C3":[[X,"2805","9"]],"311:B4":[[Y,"2805","7"]],"311:C5":[[Y,"2805","8"]]},"311:C5,205:C3","two items, two racks",{[X]:"u",[Y]:"u"});
+ await downs({"311:A1":[[X,"2805","50"]],"311:A2":[[X,"2805","5"]],"311:A3":[[Z,"2805","5"]]},"311:A3","yellow brings none down",{[X]:"s",[Z]:"u"});
+ // 補 by hand keeps the pallet that was chosen by hand
+ await downs({"311:A1":[[X,"2805","50"]],"311:A2":[[X,"2805","5"]]},"311:A2","before 補");const R=p.f("rack.html");
+ await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A2"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await R.tap("#take");await R.tap("#mn button");await R.evaluate(()=>document.getElementById("dim").click());
+ await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A1"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await R.tap("#take");
+ A.equal(await slip(R),"311:A1","by hand");
+ A.deepEqual(p.errors,[]);await p.context().close()});
 }
