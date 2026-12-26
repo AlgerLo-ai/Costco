@@ -1,7 +1,7 @@
 // The stick figure of 尋找 in 貨架 (rack.html). MAN.still = the small one that stands beside what was found, points at it and
 // stamps on it; MAN.beat = where in its 2.1 s it is just now, n = a little different for each.
-// MAN.play = the run: the 品名 bursts in, its strokes fly apart and join up as the figure, which hops
-// on the number of the rack, comes down on the top beam so that the rack jolts and its numbers jump, runs along the beam, flips
+// MAN.play = the run: the 品名 bursts in, its strokes fly apart and join up as the figure, which leaps
+// out of the screen, comes down on the top beam so that the rack jolts and its numbers jump, runs along the beam, flips
 // down to the pallet, skids past it, turns and stamps the goods flat, twice. The jolt and the flat letters are only drawn (translate, transform, taken off again by stop). Every frame depends only on the time and on where things are just then,
 // so the page may scroll, resize or draw itself anew underneath.
 const MAN=(()=>{
@@ -34,7 +34,6 @@ const run=u=>{   // u counts double steps
  return pose({hip:[0,.34+.07*hop],lean:.42,fa:foot(u),fb:foot(u+.5),ha:[-.24*a+.05,-.1-.06*a*a+(a<0?.12:0)],hb:[.24*a+.05,-.1-.06*a*a+(a>0?.12:0)],nod:-.3,tall:.96+.1*hop})};
 const CROUCH=pose({hip:[-.06,.2],lean:.75,fa:[.1,0],fb:[-.1,0],ha:[-.26,.06],hb:[-.3,-.02],tall:.86});
 const LEAP=pose({hip:[0,.45],lean:.25,fa:[.2,.2],fb:[-.32,.12],ha:[.2,.3],hb:[-.24,.16],tall:1.12});
-const STEP=pose({hip:[-.02,.3],lean:.3,fa:[.02,0],fb:[-.24,.2],ha:[-.24,.12],hb:[.26,.16],tall:.8});
 const FALL=pose({hip:[0,.36],lean:.05,fa:[.24,.16],fb:[-.24,.16],ha:[.3,.26],hb:[-.3,.26],nod:.1,tall:1.12});
 const SLAM=pose({hip:[0,.15],lean:.35,fa:[.3,0],fb:[-.3,0],ha:[.28,-.24],hb:[-.36,.1],nod:-.2,tall:.72});
 const STOMP=pose({hip:[0,.29],lean:.12,fa:[.13,0],fb:[-.13,0],ha:[.22,-.2],hb:[-.22,-.2],nod:.25,tall:.82});   // both feet on the goods
@@ -106,7 +105,7 @@ function letters(text,W,mid){
 let now=null,cv=null;
 const box=e=>e.getBoundingClientRect();
 function stop(){if(!now)return;cancelAnimationFrame(now.id);for(const e of now.moved)e.style.translate=e.style.transform="";cv.remove();cv.width=cv.height=0;now=null}
-// o: text; chip() = the number of the rack; open() shows that rack and returns how far it has to slide to the pallet; slide(k)
+// o: text; open() shows that rack and returns how far it has to slide to the pallet; slide(k)
 // does that; up(k) scrolls the page to the top beam and down(k) to the pallet; rack() = [what jolts, its top beam, the numbers on
 // it], hide(on) takes the numbers away while they are drawn here; goal() = [the pallet, the line of the product];
 // view() = [top, bottom] of what can be seen; done()
@@ -114,7 +113,7 @@ function play(o,host){
  stop();cv=document.createElement("canvas");host.after(cv);const g=cv.getContext("2d"),me=now={t0:0,W:0,H:0,k:0,moved:new Set()};
  const size=()=>{const d=Math.min(2,devicePixelRatio||1);if(me.W===innerWidth&&me.H===innerHeight)return;me.W=innerWidth;me.H=innerHeight;cv.width=me.W*d;cv.height=me.H*d;me.d=d};
  size();const [top,low]=o.view(),mid=top+(low-top)*.4,A=letters(o.text,me.W,mid),big=clamp((low-top)*.3,90,170),SIZE=clamp(me.W*.185,62,84);
- const T={burst:.58,join:1.08,jump:1.18,step:1.42,off:1.5,slam:1.76,run:1.97};
+ const T={burst:.58,join:1.08,jump:1.18,slam:1.55,run:1.76};
  const line=(L,w,c)=>{g.beginPath();for(const P of L){g.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)g.lineTo(P[i][0],P[i][1])}g.lineWidth=w;g.strokeStyle=c;g.stroke()};
  const wide=s=>Math.max(4,s*.068);
  function man(p,at,s,dir,mood){
@@ -140,7 +139,7 @@ function play(o,host){
    g.save();g.translate(X,Y-y);g.rotate(Math.sin(2*PI*k)*(rnd(i)<.5?-.5:.5));g.fillStyle=c.back;const w=Math.min(b.width,Math.max(18,g.measureText(e.textContent).width+6));g.fillRect(-w/2,-b.height/2,w,b.height);g.fillStyle=c.ink;g.fillText(e.textContent,0,1);g.restore()})}
  function frame(t){
   size();g.setTransform(me.d,0,0,me.d,0,0);g.clearRect(0,0,me.W,me.H);g.lineCap=g.lineJoin="round";
-  const veil=t<T.jump?part(t,0,.12):1-part(t,T.jump,T.step);if(veil){g.fillStyle=`rgba(255,255,255,${.74*veil})`;g.fillRect(0,0,me.W,me.H)}
+  const veil=t<T.jump?part(t,0,.12):1-part(t,T.jump,T.jump+.22);if(veil){g.fillStyle=`rgba(255,255,255,${.74*veil})`;g.fillRect(0,0,me.W,me.H)}
   // 1 the letters: each bursts in, then all shake, more and more
   const shake=c=>{const f=Math.floor(t*30)+c.i*17,a=A.fs*(.035+.06*part(t,.2,T.burst));return [(rnd(f)-.5)*2*a,(rnd(f+500)-.5)*2*a,(rnd(f+900)-.5)*.34,1+(rnd(f+300)-.5)*.16]};
   A.G.forEach((c,i)=>{c.i=i;c.s=shake(c)});
@@ -155,27 +154,23 @@ function play(o,host){
      const x=mix(a[0],b[0],e)+Math.cos(ang)*r*far,y=mix(a[1],b[1],e)+Math.sin(ang)*r*far*.8-far*A.fs*.25;
      return to.map((q,j)=>{const u=mix(from[j][0]-a[0],q[0]-b[0],e),v=mix(from[j][1]-a[1],q[1]-b[1],e);return [x+u*n-v*m,y+u*m+v*n]})});
    const w=mix(A.wide,wide(big),soft(k0));line(L,w+7,"#fff");line(L,w,RED);return}
-  // 3 it is there: a squat, and a leap to the number of the rack, which gives a little
-  const chip=()=>{const b=box(o.chip());return [clamp(b.left+b.width/2,20,me.W-20),b.top+b.height*.8]},c=chip(),d0=c[0]<foot[0]?-1:1,LOW=SIZE*.72;
-  if(t<T.jump){const k=part(t,T.join,T.jump);man(blend(cheer,CROUCH,k<.3?-.25*Math.sin(k/.3*PI):back(part(k,.3,1))),foot,big,d0,"");return}
-  if(t<T.step){const k=part(t,T.jump,T.step),e=mix(k,soft(k),.5),at=[mix(foot[0],c[0],e),mix(foot[1],c[1],e)-Math.sin(PI*k)*Math.min(40,mid*.2)];
-   dust(foot[0],foot[1],t-T.jump,1,6,3);dust(foot[0],foot[1],t-T.jump,-1,6,9);
-   man(Object.assign(blend(k<.2?blend(CROUCH,LEAP,k/.2):LEAP,STEP,part(k,.7,1)),{turn:-2*PI*soft(part(k,.1,.85))}),at,mix(big,LOW,out(k)),d0,"yell");return}
+  // 3 it is there: a squat, and up with all it has
+  if(t<T.jump){const k=part(t,T.join,T.jump);man(blend(cheer,CROUCH,k<.3?-.25*Math.sin(k/.3*PI):back(part(k,.3,1))),foot,big,1,"");return}
   if(!once.open){once.open=true;me.dx=o.open()}
   // where it stops, once the rack has slid all the way: right of the pallet, looking back at it; at the edge of the screen on its left
   let cell,mark,ground,F,D;const side=o.goal(),see=()=>{cell=box(side[0]);mark=box(side[1]);ground=cell.bottom+1;const left=me.dx*(1-me.k),r=cell.right-left+SIZE*.27;[F,D]=r<=me.W-10?[r,-1]:[cell.left-left-SIZE*.27,1]};
   see();
   // l = where he comes down on the beam, with enough of it left to run
-  if(!me.plan){const need=me.W*.45;let l=c[0]+(F+me.dx>=c[0]?1:-1)*clamp(Math.abs(F+me.dx-c[0])-need,30,me.W*.2);if(Math.abs(F+me.dx-l)<need)l=F+need<me.W-24?F+need:Math.max(24,F-need);
+  if(!me.plan){const need=me.W*.45;let l=foot[0]+(F+me.dx>=foot[0]?1:-1)*clamp(Math.abs(F+me.dx-foot[0])-need,30,me.W*.2);if(Math.abs(F+me.dx-l)<need)l=F+need<me.W-24?F+need:Math.max(24,F-need);
    me.plan={l,go:Math.sign(F+me.dx-l)||1};T.leave=T.run+clamp(.32+Math.abs(F+me.dx-l)/1300,.46,.72);T.land=T.leave+.2;T.turn=T.land+.26;T.end=T.turn+.84}
-  const {l,go}=me.plan,[rack,beam,nums]=o.rack(),floor=()=>box(beam).top+2,dip=v=>shift(o.chip(),v?`0 ${v}px`:"");
-  if(t<T.off){const k=part(t,T.step,T.off);dip(4*Math.sin(PI*k*.8));man(Object.assign({},STEP,{tall:.8-.16*Math.sin(PI*k)}),[c[0],c[1]+3*Math.sin(PI*k)],LOW,d0,"yell");return}
-  // 4 off it, out of sight, and down on the top beam with all his weight
-  if(t<T.slam){const k=part(t,T.off,T.slam);dip(-3*Math.sin(PI*part(k,0,.5)));o.up(soft(part(k,0,.6)));const y1=floor(),y=mix(c[1],y1,k)-4*k*(1-k)*SIZE*1.7,x=mix(c[0],l,out(k));
+  const {l,go}=me.plan,[rack,beam,nums]=o.rack(),floor=()=>box(beam).top+2;
+  // 4 out of sight, and down on the top beam with all its weight
+  if(t<T.slam){const k=part(t,T.jump,T.slam);o.up(soft(part(k,0,.6)));const y1=floor(),y=mix(foot[1],y1,k)-4*k*(1-k)*((foot[1]+y1)/2+12),x=mix(foot[0],l,soft(k));
+   dust(foot[0],foot[1],t-T.jump,1,6,3);dust(foot[0],foot[1],t-T.jump,-1,6,9);
    g.fillStyle=`rgba(60,20,10,${.4*k})`;g.beginPath();g.ellipse(l,y1+1,SIZE*(.1+.36*k),3.5,0,0,7);g.fill();
    if(k>.55){g.strokeStyle="rgba(214,30,42,.5)";g.lineWidth=2.5;g.beginPath();for(const h of [-.3,-.1,.12,.32]){g.moveTo(x+h*SIZE,y-SIZE*1.1);g.lineTo(x+h*SIZE,y-SIZE*1.9)}g.stroke()}
-   man(k<.4?LEAP:FALL,[x,y],SIZE,k<.4?(l<c[0]?-1:1):go,"yell");return}
-  if(!once.up){once.up=true;dip(0);o.up(1);o.hide(true)}
+   man(k<.5?blend(CROUCH,LEAP,part(k,0,.15)):FALL,[x,y],mix(big,SIZE,part(k,.1,.5)),k<.5?(l<foot[0]?-1:1):go,"yell");return}
+  if(!once.up){once.up=true;o.up(1);o.hide(true)}
   const hit=t-T.slam,jolt=(a,h)=>a>=.42?0:h*Math.exp(-a*8)*Math.cos(a*46);
   if(t<T.land)shift(rack,hit<.42?`0 ${jolt(hit,8).toFixed(2)}px`:"");
   const strip=box(beam),over=x=>numbers(nums,{left:Math.max(0,strip.left)},l,hit,x);

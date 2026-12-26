@@ -179,7 +179,7 @@ test(phone+": 尋找 in 貨架: the figure runs to the pallet to take, a tap ski
  // the jolt is only drawn: whenever it is stopped, everything stands where it stood
  const places=()=>R.evaluate(()=>JSON.stringify([...document.querySelectorAll('[data-r],.sw,.pn.on .c,.pn.on .h')].map(e=>{const b=e.getBoundingClientRect(),s=e.closest(".sw")?e.closest(".sw").scrollLeft:0;return [b.left+(e.matches(".sw")?0:s),b.top,b.width,b.height].map(Math.round)}))+document.querySelectorAll('[style*="translate"],[style*="transform"],.jumping').length+getComputedStyle(document.querySelector(".pn.on .h")).opacity);
  await R.tap("#fx");await R.tap('.rk[data-r="205"]');await p.pass(300);const still=await places();let jumped=0;
- for(const ms of [100,900,1450,1650,1800,1900,2100,2400,2700,3000,3250,3450]){await R.tap('.rk[data-r="311"]');await R.fill("#find","");await R.fill("#find","600001");await p.pass(60);await p.pass(ms);if(await R.isVisible("#vdim"))await shut();if(await R.$(".jumping"))jumped++;
+ for(const ms of [100,900,1250,1450,1600,1700,1900,2200,2500,2800,3050,3250]){await R.tap('.rk[data-r="311"]');await R.fill("#find","");await R.fill("#find","600001");await p.pass(60);await p.pass(ms);if(await R.isVisible("#vdim"))await shut();if(await R.$(".jumping"))jumped++;
   await R.tap("#fx");A.equal(await running(),"false,0","清除 after "+ms);A.equal(await R.$(".c.hit"),null);await p.pass(4000);A.equal(await R.isVisible("#vdim"),false);await R.tap('.rk[data-r="205"]');await p.pass(300);A.equal(await places(),still,"all in place after "+ms)}
  A.ok(jumped>1,"the numbers jump");
  // also when the page was scrolled down to the list
