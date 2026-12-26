@@ -226,9 +226,11 @@ test(phone+": 貨架 is one row of 18 that slides, A/B/C and the numbers of the 
    top:b(T).bottom+2.9<c("A1").top,ends:near(b(P).right+1,c("A1").left)&&near(b(g.querySelector(".pr.z")).left-1,c("A18").right),numbers:[...g.querySelectorAll(".h")].every(h=>b(h).top>=b(T).top&&b(h).bottom<=b(T).bottom&&h.scrollWidth<=h.clientWidth),pe:[T,B[0],P].map(e=>s(e).pointerEvents).join(),z:+s(P).zIndex<+s(B[0]).zIndex&&+s(B[0]).zIndex<0,floor:s(document.getElementById("zone")).borderTopWidth,
    name:[...g.querySelectorAll(".c div")].every(d=>b(d).width<=b(d.parentNode).width-2)}});
  // a pallet that comes down: pale red all over, no black frame; the others are not
- // 待補 is one red everywhere: the one of 一定要補 with 80% of its saturation
- A.deepEqual(await R.evaluate(()=>{const t=document.createElement("div"),c=(h,q)=>{t.innerHTML=h;return getComputedStyle(t.querySelector("#q"))};document.querySelector(".pn.on").append(t);
-  const o=[c('<div class="c"><div class="s" id="q"></div></div>').color,c('<div class="c dn"><div class="s" id="q"></div></div>').color,c('<i class="d s" id="q"></i>').backgroundColor];t.remove();return o.map(x=>{const [r,g,b]=x.match(/\d+/g).map(Number);return [r,g,b].join()})}),Array(3).fill("212,43,52"));
+ // 待補 is yellow everywhere, darker on pale red; the item marked is white on the blue of the page, its colour a line under it
+ A.deepEqual(await R.evaluate(()=>{const t=document.createElement("div"),c=h=>{t.innerHTML=h;return getComputedStyle(t.querySelector("#q"))};document.querySelector(".pn.on").append(t);
+  const S=k=>{const s=c(`<div class="c hit"><div class="${k} sel" id="q"></div></div>`);return [s.color,s.backgroundColor,(s.backgroundImage.match(/rgb\([^)]*\)/)||[""])[0]].join("|")};
+  const o=[c('<div class="c"><div class="s" id="q"></div></div>').color,c('<div class="c dn"><div class="s" id="q"></div></div>').color,c('<i class="d s" id="q"></i>').backgroundColor,S(""),S("u"),S("s"),c('<div class="c dn hit" id="q"></div>').boxShadow];t.remove();return o}),
+  ["rgb(191, 145, 8)","rgb(159, 113, 4)","rgb(220, 168, 9)","rgb(255, 255, 255)|rgb(0, 93, 171)|","rgb(255, 255, 255)|rgb(0, 93, 171)|rgb(232, 23, 33)","rgb(255, 255, 255)|rgb(0, 93, 171)|rgb(255, 198, 26)","none"]);
  A.deepEqual(await R.evaluate(()=>["C17","A6"].map(x=>{const s=getComputedStyle(document.querySelector(`[data-pos="205:${x}"]`));return [s.backgroundColor,s.borderTopColor]})),[["rgb(255, 227, 227)","rgb(227, 181, 181)"],["rgb(247, 248, 250)","rgb(201, 206, 214)"]]);
  A.deepEqual(steel,{n:3,under:true,top:true,ends:true,numbers:true,pe:"none,none,none",z:true,floor:"4px",name:true});
  // a real finger: the rack slides and stops at a position, what is frozen stays, nothing else moves or opens
@@ -544,7 +546,7 @@ test(phone+": no 全貌 button; a tap on the empty floor shows everything again,
   A.ok(await s()>whole*1.4,t+" zoomed in");A.ok(await floor(),t+" has floor to tap");await p.until(async()=>{await p.pass(100);return Math.abs(await s()-whole)<1e-3},t+" whole again");if(t==="工作清單")await p.shot("list")}
  A.deepEqual(p.errors,[]);await p.context().close()});
 
-test(phone+": 貨架 shows every pallet by colour, red 待補 blue purple, and keeps the order underneath",async()=>{
+test(phone+": 貨架 shows every pallet by colour, red, then 待補, the rest in black, and keeps the order underneath",async()=>{
  const T=tabs(),k=Math.floor((Date.now()-new Date(2026,7,31))/(28*24*HOUR))+1,P="27"+String(k).padStart(2,"0"),B=P+"01",I=P+"03",M=T["FY27 MVM"];
  M.values.forEach((row,y)=>row.forEach((c,x)=>{if(c===I)M.colors[y+","+(x-1)]="#7030a0"}));   // one special of this P is IRC
  const g=locked(T),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
@@ -556,24 +558,24 @@ test(phone+": 貨架 shows every pallet by colour, red 待補 blue purple, and k
  const cell=pos=>R.$$eval(`.c[data-pos="${pos}"]>*`,a=>a.map(x=>x.textContent).join("")),rows=(b="#bl")=>R.$$eval(b+" .l .nm",a=>a.map(x=>x.textContent).join("")),
   kept=pos=>p.evaluate(k=>JSON.parse(localStorage.getItem("rack-v1")).kv[k].v,"c:"+pos),names=async pos=>(await kept(pos)).map(x=>x[0]==="600006"?"丁":N[X.indexOf(x[0])]).join("");
  const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),shut=()=>R.evaluate(()=>document.getElementById("dim").click());
- await p.until(async()=>await cell("311:A1")==="紅黃藍紫甲乙丙","by colour");A.equal(await cell("311:A2"),"黃丁");A.deepEqual(await kept("311:A1"),L,"kept as it was");await p.shot("by-colour");
+ await p.until(async()=>await cell("311:A1")==="紅黃甲乙紫藍丙","by colour");A.equal(await R.$$eval('.c[data-pos="311:A1"]>*',a=>new Set(a.slice(2).map(x=>getComputedStyle(x).color)).size),1,"MVM and IRC look like the others");A.equal(await cell("311:A2"),"黃丁");A.deepEqual(await kept("311:A1"),L,"kept as it was");await p.shot("by-colour");
  // the window: the same order; it stays while circles are tapped (黃, 紅), and follows when it is opened again
- await open("311:A1");A.equal(await rows(),"紅黃藍紫甲乙丙");const dot=n=>R.locator("#bl .l",{hasText:n}).locator(".dt").tap();
- await dot("乙");A.equal(await rows(),"紅黃藍紫甲乙丙");await dot("乙");A.equal(await rows(),"紅黃藍紫甲乙丙");await shut();A.equal(await cell("311:A1"),"乙紅黃藍紫甲丙");
- await open("311:A1");A.equal(await rows(),"乙紅黃藍紫甲丙");await dot("乙");await shut();A.equal(await cell("311:A1"),"紅黃藍紫甲乙丙","back in its place");A.deepEqual(await kept("311:A1"),L);
+ await open("311:A1");A.equal(await rows(),"紅黃甲乙紫藍丙");const dot=n=>R.locator("#bl .l",{hasText:n}).locator(".dt").tap();
+ await dot("乙");A.equal(await rows(),"紅黃甲乙紫藍丙");await dot("乙");A.equal(await rows(),"紅黃甲乙紫藍丙");await shut();A.equal(await cell("311:A1"),"乙紅黃甲紫藍丙");
+ await open("311:A1");A.equal(await rows(),"乙紅黃甲紫藍丙");await dot("乙");await shut();A.equal(await cell("311:A1"),"紅黃甲乙紫藍丙","back in its place");A.deepEqual(await kept("311:A1"),L);
  // 數量 typed goes to the product of that row
  await open("311:A1");await R.evaluate(()=>{const q=document.querySelector('#bl .l [data-f="q"]');for(let i=0;i<2;i++)q.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await R.fill("#bl input","77");await R.press("#bl input","Enter");L[6][2]="77";A.deepEqual(await kept("311:A1"),L);
  // held and dragged, with real touches
  const cdp=await p.context().newCDPSession(p),touch=(type,...a)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:a.map(([x,y],id)=>({x,y,id}))}),mid=async s=>{const b=await R.locator(s).first().boundingBox();return [b.x+b.width*.4,b.y+b.height/2]},row=(n,b="#bl")=>mid(`${b} .l:has(.nm:text-is("${n}"))`);
  const drag=async(n,to)=>{const a=await row(n);await touch("touchStart",a);await p.pass(500);const z=await to();await touch("touchMove",[z[0],(a[1]+z[1])/2]);await touch("touchMove",z);await p.shot("drag-"+n);await touch("touchEnd");await p.pass(100)};
- await drag("丙",()=>row("甲"));A.equal(await rows(),"紅黃藍紫丙甲乙");A.equal(await names("311:A1"),"丙甲紫藍黃乙紅","only the ones without colour change places");
- await drag("乙",()=>row("紅"));A.equal(await rows(),"紅黃藍紫乙丙甲","as far up as its colour goes");A.equal(await names("311:A1"),"乙丙紫藍黃甲紅");
- const before=JSON.stringify(await kept("311:A1"));await drag("黃",()=>row("甲"));A.equal(await rows(),"紅黃藍紫乙丙甲");A.equal(JSON.stringify(await kept("311:A1")),before,"alone in its colour: nothing changes");
- await drag("藍",()=>mid("#drop"));A.equal(await rows(),"紅黃紫乙丙甲");A.equal(await names("311:A1"),"乙丙紫黃甲紅","the right one is deleted");
+ await drag("丙",()=>row("甲"));A.equal(await rows(),"紅黃丙甲乙紫藍");A.equal(await names("311:A1"),"丙甲乙紫黃藍紅","only the ones without colour change places");
+ await drag("乙",()=>row("紅"));A.equal(await rows(),"紅黃乙丙甲紫藍","as far up as its colour goes");A.equal(await names("311:A1"),"乙丙甲紫黃藍紅");
+ const before=JSON.stringify(await kept("311:A1"));await drag("黃",()=>row("甲"));A.equal(await rows(),"紅黃乙丙甲紫藍");A.equal(JSON.stringify(await kept("311:A1")),before,"alone in its colour: nothing changes");
+ await drag("藍",()=>mid("#drop"));A.equal(await rows(),"紅黃乙丙甲紫");A.equal(await names("311:A1"),"乙丙甲紫黃紅","the right one is deleted");
  // two fingers: 紫 into the other pallet
  const a=await row("紫"),o=[a[0],a[1]+2];await touch("touchStart",a);await p.pass(500);const two=async q=>{await touch("touchStart",o,q);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[{x:q[0],y:q[1],id:1}]});await p.pass(600);await new Promise(r=>setTimeout(r,350))};
  const bar=await R.locator("#drop").boundingBox();await two([a[0],bar.y-25]);await two(await mid('.c[data-pos="311:A2"]'));A.equal(await rows("#cl"),"黃丁");await touch("touchMove",await row("丁","#cl"));await touch("touchEnd");await p.pass(100);
- A.equal(await rows(),"黃紫丁");A.equal(await names("311:A2"),"丁黃紫");A.equal(await names("311:A1"),"乙丙黃甲紅");await shut();A.equal(await cell("311:A2"),"黃紫丁");
+ A.equal(await rows(),"黃紫丁");A.equal(await names("311:A2"),"紫丁黃");A.equal(await names("311:A1"),"乙丙甲黃紅");await shut();A.equal(await cell("311:A2"),"黃紫丁");
  // into 收發, where everything is red: it lands on the row where it is let go
  await open("311:A2");await new Promise(r=>setTimeout(r,350));const b=await row("丁");await touch("touchStart",b);await p.pass(500);o.splice(0,2,...b);const bar2=await R.locator("#drop").boundingBox();await two([b[0],bar2.y-25]);await two(await mid('#chips .rk[data-r="000"]'));await two(await mid('.c[data-pos="000:A1"]'));
  await touch("touchMove",await row("己","#cl"));await touch("touchEnd");await p.pass(100);A.equal(await rows(),"戊丁己");await shut();A.equal(await cell("000:A1"),"戊丁己");
