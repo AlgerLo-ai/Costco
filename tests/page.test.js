@@ -295,6 +295,24 @@ test(phone+": 補貨 of 純補貨 is 26 unless changed, also where 28 was set be
  await put(lines(12),{});await show(12);A.equal(await px(),26);A.ok(await fits());
  await put(lines(100),{});await show(100);const f=await px();A.ok(f<26&&f>=9,"smaller: "+f);A.ok(await fits());await p.shot("pure-100");A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 補貨 of 純補貨 on paper is as large as the number says; wider is never smaller; nothing is cut off or under the handle",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ const N="益節UCII,琥金薑黃一二三,善存菌一二三,口罩,維骨力,樂慕爾久,愛克痰,仁山,甘堅,視舒坦,落建液,尼古清,若元錠,蔓越膠囊,甘胺鋅,KS UCII (Fence),銀暢,酒精棉,中將湯,KS成人一二三四,KS年長一二三四,AD,保能痔,NM 葉黃素,正官庄禮袋,鈣粉".split(","),at="A1 A1 A2 A3 A4 A4 A5 A5 A6 A6 A7 A7 A7 A8 A8 A9 A9 A9 B1 B2 B2 B3 B3 B4 B4 B5".split(" ");
+ await p.evaluate(([t,N,at])=>{const kv={},c={};N.forEach((n,k)=>{const i=String(600001+k),q="c:311:"+at[k];kv["n:"+i]={t,v:n};kv["m:work:"+i]={t:t+k,v:"u"};(c[q]=c[q]||[]).push([i,"2801","9"])});for(const k in c)kv[k]={t,v:c[k]};
+  const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};Object.assign(o.kv,kv);o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},[g.now()-60000,N,at]);
+ await p.go();await p.tab("貨架");await p.pass(3000);await p.f("rack.html").waitForSelector("#list .l");await p.f("rack.html").fill("#need","600099");await p.f("rack.html").press("#need","Enter");
+ await p.tab("純補貨");await p.until(async()=>{await p.pass(1000);return (await p.f("layout.html").$$("#stage .pg")).length>=9},"pallets");
+ const put=pw=>p.evaluate(([pw,t])=>{const o={...JSON.parse(localStorage.getItem("worklist-v1")||"{}"),ins:"*標題*",fs:{pz:28,ps:26,pw},ts:t};localStorage.setItem("worklist-v1",JSON.stringify(o))},[pw,g.now()]);
+ let last=0;for(const pw of [300,350,400,460,600,800,930,940,1000]){await put(pw);await p.go();await p.tab("純補貨");const Y=p.f("layout.html");await p.until(async()=>{await p.pass(500);return (await Y.$$("#stage .wrb .ln")).length===26&&(await Y.$$("#stage .pg")).length>=9&&(await Y.$eval("#stage .wrb",d=>d.style.width))===pw+"px"},"lines "+pw);
+  // Safari on the iPhone must not set the size by itself; that can't be seen in Chromium, so the rule is looked up
+  A.equal(await Y.evaluate(()=>getComputedStyle(document.documentElement).webkitTextSizeAdjust),"100%");
+  const m=await Y.evaluate(()=>{const S=document.querySelector("#stage"),k=S.getBoundingClientRect().width/S.offsetWidth,w=document.querySelector("#stage .wrb"),b=w.getBoundingClientRect(),h=document.querySelector(".pgr i").getBoundingClientRect(),L=[...w.querySelectorAll(".ln")].map(l=>{const r=document.createRange();r.selectNodeContents(l);return {r:r.getBoundingClientRect(),h:l.getBoundingClientRect().height,f:parseFloat(getComputedStyle(l).fontSize)}});
+   return {f:L.map(l=>l.f),h:L.map(l=>l.h/k/1.3),cut:L.filter(l=>l.r.right>b.right+1||l.r.bottom>b.bottom+1).length,under:L.filter(l=>l.r.right>h.left&&l.r.left<h.right&&l.r.bottom>h.top&&l.r.top<h.bottom).length,out:h.right>S.getBoundingClientRect().right+1}});
+  await Y.tap("#pbf");const says=await Y.evaluate(()=>+[...document.querySelectorAll("#pt .rw")].find(r=>r.textContent.startsWith("補貨")).querySelector(".n").textContent);await Y.tap("#pt [data-x]");
+  A.ok(m.f.every(f=>f===says),`${pw}: ${says} / ${m.f}`);A.ok(m.h.every(h=>Math.abs(h-says)<1),`${pw}: drawn ${m.h}`);A.ok(says>=last,`${pw}: ${last} → ${says}`);last=says;
+  A.equal(m.cut,0,pw+" cut");A.equal(m.under,0,pw+" under the handle");A.equal(m.out,false,pw+" handle off the sheet");if(pw>=460)A.equal(says,28);if([350,460,1000].includes(pw))await p.shot("pure-w"+pw)}
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": no 全貌 button; a tap on the empty floor shows everything again, also after zooming with two fingers",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("預計排面");const Y=p.f("layout.html");await p.until(async()=>/機密甲/.test(await Y.evaluate(()=>document.body.innerText)),"排面");
  A.equal(await p.evaluate(()=>[...document.querySelectorAll("#tr button")].filter(b=>b.offsetWidth).length),2);A.doesNotMatch((await p.all()).join(""),/>全貌</);await p.pass(1000);await p.shot("no-all");
