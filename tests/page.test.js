@@ -165,7 +165,7 @@ test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the
  await p.tab("貨架");await p.pass(1000);await R.locator('button:visible:text-is("復原")').first().tap();await p.until(async()=>/"555002","2806","5"/.test(JSON.stringify(await qty())),"taken back on 貨架");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
-test(phone+": 雜物 without an item: typed, kept, moved, never restocked, left alone by 清空清單",async()=>{
+test(phone+": 雜物 without an item: typed, kept, and restocked like any other product",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html"),Y=p.f("layout.html");await R.waitForSelector(".c");await p.pass(2000);
  const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),shut=()=>R.evaluate(()=>document.getElementById("dim").click());
  const kv=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("rack-v1")).kv),at=async k=>((await kv())[k]||{}).v||null,names=pos=>R.$$eval(`.c[data-pos="${pos}"] div`,a=>a.map(x=>x.textContent).join());
@@ -175,29 +175,28 @@ test(phone+": 雜物 without an item: typed, kept, moved, never restocked, left 
  await good("555001","2805","12");await R.tap("#fs");await R.tap("#fa");A.match(await R.getAttribute("#fo","class"),/bad/,"no name");await R.tap("#fs");A.equal(await R.isVisible("#fi"),true,"back to the item");
  await sundry(" 膠膜 ","3");A.equal(await R.isVisible("#fi"),true,"the item field again");A.equal(await R.isVisible("#fo"),false);await good("555002","2806","5");
  A.equal(await names("311:A1"),"機密甲,膠膜,機密乙");const id=(await at("c:311:A1"))[1][0];A.match(id,/^0\d{5}$/);A.equal(await at("n:"+id),"膠膜");
- A.ok(!(await R.textContent("#bl")).includes(id),"its number is not shown");A.equal((await R.$$("#bl .d")).length,2,"no colour for it");await p.shot("sundry");
+ A.ok(!(await R.textContent("#bl")).includes(id),"its number is not shown");A.equal((await R.$$("#bl .d")).length,3,"a circle too");await p.shot("sundry");
  // the same name elsewhere is the same thing; 復原 takes only the row
  await shut();await open("311:A2");await sundry("膠膜");A.equal((await at("c:311:A2"))[0][0],id);await R.tap("#undo2");A.equal(await at("c:311:A2"),null);A.equal(await names("311:A1"),"機密甲,膠膜,機密乙");await sundry("空箱");await shut();
  // the server has it, and a second device shows it
  await p.until(async()=>{await p.pass(1000);return /膠膜/.test(JSON.stringify(g.gs.lockedRack_(g.SP)))&&/空箱/.test(JSON.stringify(g.gs.lockedRack_(g.SP)))},"on the server");
  const q=await device(g,phone);await q.go();await unlock(q);await q.tab("貨架");await q.until(()=>q.f("rack.html"),"rack 2");await q.until(async()=>{await q.pass(1000);return await q.f("rack.html").$$eval('.c[data-pos="311:A1"] div',a=>a.map(x=>x.textContent).join())==="機密甲,膠膜,機密乙"},"other device");await q.context().close();
- // 補: neither in the list nor in 同版其他
- await open("311:A1");await R.tap("#bl .dt >> nth=0");await R.tap("#bl .dt >> nth=0");await shut();await p.until(async()=>await list()==="機密甲,同版其他,機密乙","one red");A.equal(await framed(),"311:A1");
- await open("311:A1");await R.tap("#bl .dt >> nth=0");await R.tap("#take");await R.tap('#mn button:text-is("整版都補")');await p.until(async()=>await list()==="機密甲,機密乙","whole pallet");await shut();
- await R.tap("#slip");await R.waitForSelector("#sdim",{state:"visible"});{const t=await R.textContent("#sl");A.ok(!t.includes("膠膜")&&!t.includes(id),t)}await R.evaluate(()=>document.getElementById("sdim").click());
- // only 雜物 on it: comes down when asked to, with no item on 下貨單
- await open("311:A2");await R.tap("#take");A.equal(await R.isVisible("#mdim"),false);A.equal(await framed(),"311:A1,311:A2");A.equal(await list(),"機密甲,機密乙");await shut();
- await R.tap("#slip");A.equal(await R.$$eval("#sl .x >> nth=1 >> div",a=>a.map(x=>x.textContent).join()),"2,,空箱,311,A2");await R.evaluate(()=>document.getElementById("sdim").click());
- await open("311:A2");await R.tap("#take");await shut();A.equal(await framed(),"311:A1");
- // 收發: nothing to restock when there is only 雜物
- await R.tap('.rk:text-is("收發")');await open("000:A1");await sundry("膠膜");A.equal(await R.isVisible("#take"),false);await shut();A.equal(await framed(),"311:A1");A.equal(await at("p:work:000:A1"),null);
- await open("000:A2");await sundry("膠膜","4");await good("555003","2807","9");await shut();A.equal(await framed(),"311:A1,000:A2");A.match(await list(),/機密丙/);A.doesNotMatch(await list(),/膠膜/);
- await p.until(async()=>{await p.pass(1000);const n=await note();return /機密甲/.test(n)&&/機密乙/.test(n)&&/機密丙/.test(n)},"in 工作清單");A.doesNotMatch(await note(),/膠膜|空箱/);
- // 清空清單: goods are done with, 雜物 stays with its 數量
+ // red: its pallet comes down; written by its name alone, also without any 效期
+ await open("311:A3");await sundry("膠膜");await R.tap("#bl .dt");await R.tap("#bl .dt");await shut();await p.until(async()=>await list()==="膠膜,同版其他,機密甲,機密乙","red");A.equal((await framed()).split(",").length,1,"one of the two pallets");
+ A.ok(!(await R.textContent("#list")).includes(id));await p.until(async()=>{await p.pass(1000);return await note()==="膠膜"},"in 工作清單");
+ await open("311:A3");await R.tap("#bl .dt");await shut();await p.until(async()=>await list()==="","mark off");await p.until(async()=>{await p.pass(1000);return await note()===""},"out again");
+ // 補 of the whole pallet, 下貨單, yellow, 取消 with the question
+ await open("311:A1");await R.tap("#take");await R.tap('#mn button:text-is("整版都補")');await shut();await p.until(async()=>await list()==="機密甲,膠膜,機密乙","whole pallet");await p.shot("sundry-list");
+ await open("311:A2");await R.tap("#bl .dt");await R.tap("#bl .dt");await shut();A.equal(await framed(),"311:A1,311:A2");await R.tap("#slip");A.ok((await R.$$eval("#sl .x >> nth=1 >> div",a=>a.map(x=>x.textContent).join()))==="2,,空箱,311,A2");A.ok(!(await R.textContent("#sl")).includes(id));await R.evaluate(()=>document.getElementById("sdim").click());
+ await open("311:A2");await R.tap("#take");A.equal(await R.textContent("#ms"),"空箱 沒補到 請確認");await R.tap("#mn button");await R.tap("#bl .dt");await shut();A.equal(await framed(),"311:A1");
+ // 收發: red by itself. A numbered product of the same name stays another one
+ await R.tap('.rk:text-is("收發")');await open("000:A1");await sundry("機密丙");await good("555003","2807","9");await shut();A.equal(await framed(),"311:A1,000:A1");
+ await p.until(async()=>{await p.pass(1000);return (await note()).split("\n").sort().join()===["機密甲","膠膜","機密乙","機密丙","機密丙（雜物）"].sort().join()},"five lines");
+ await p.tab("純補貨");await p.until(async()=>{const t=await Y.evaluate(()=>document.getElementById("stage").innerText);return /膠膜/.test(t)&&/機密丙（雜物）/.test(t)&&!t.includes(id)},"純補貨");await p.shot("sundry-pure");
+ // 清空清單: as for any other product
  await p.tab("工作清單");await p.pass(500);await Y.waitForSelector("#fc",{state:"visible"});await Y.tap("#fc");await Y.locator('dialog[open] button:text-is("清空")').tap();
  await p.until(async()=>{await p.pass(1000);const a=await at("c:311:A1");return a&&a[0][2]===""},"cleared");await p.pass(90000);
- A.deepEqual(await at("c:311:A1"),[["555001","2805",""],[id,"","3"],["555002","2806",""]]);A.deepEqual(await at("c:000:A2"),[[id,"","4"]]);A.deepEqual(await at("c:000:A1"),[[id,"",""]]);A.equal(await framed(),"");A.equal(await list(),"");A.equal(await note(),"");
- await p.tab("貨架");await p.pass(500);await R.tap('.rk:text-is("311")');await p.shot("sundry-grid");
+ A.deepEqual(await at("c:311:A1"),[["555001","2805",""],[id,"",""],["555002","2806",""]]);A.equal(await at("c:000:A1"),null);A.equal(await framed(),"");A.equal(await list(),"");A.equal(await note(),"");
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 補 of a pallet with only yellow on it asks nothing; with no colour it asks",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
