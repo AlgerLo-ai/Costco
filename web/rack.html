@@ -656,7 +656,7 @@ function buildGrid(){
   for(let f=1;f<=sizeOf(r);f+=m){const g=el(pn,"g"),z=Math.min(f+m-1,sizeOf(r));g.style.gridTemplateColumns=`${rv?"":"14px "}repeat(${m},minmax(0,1fr))`;
    if(!rv)el(g,"h");for(let i=f;i<f+m;i++)el(g,"h",i<=z?String(i):"");
    for(const l of lvOf(r)){if(!rv)el(g,"lv",l);for(let i=f;i<f+m;i++){if(i>z){el(g,"");continue}const p=r+":"+l+i,c=el(g,"c");c.dataset.pos=p;cellEl[p]=c}}
-   if(!rv)for(let i=f;i<z;i++)if(i%2===0)el(g,"pr").style.gridColumn=String(i-f+3)}}   // a pillar after every two positions (2|3, 4|5 …); column 1 is the level
+   if(!rv)for(let i=f;i<z;i++)if(i%2===(r==="311"?1:0))el(g,"pr").style.gridColumn=String(i-f+3)}}   // a pillar after every two positions (2|3, 4|5 …; 311 begins with a single one: 1|2, 3|4 …); column 1 is the level
 }
 function draw(){
  if(drag){late=true;return}late=false;
