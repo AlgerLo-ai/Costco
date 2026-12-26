@@ -230,7 +230,7 @@ test(phone+": 貨架 is one row of 18 that slides, A/B/C and the numbers of the 
  A.deepEqual(await R.evaluate(()=>{const t=document.createElement("div"),c=h=>{t.innerHTML=h;return getComputedStyle(t.querySelector("#q"))};document.querySelector(".pn.on").append(t);
   const S=k=>{const s=c(`<div class="c hit"><div class="${k} sel" id="q"></div></div>`);return [s.color,s.backgroundColor,(s.backgroundImage.match(/rgb\([^)]*\)/)||[""])[0]].join("|")};
   const o=[c('<div class="c"><div class="s" id="q"></div></div>').color,c('<div class="c dn"><div class="s" id="q"></div></div>').color,c('<i class="d s" id="q"></i>').backgroundColor,S(""),S("u"),S("s"),c('<div class="c dn hit" id="q"></div>').boxShadow];t.remove();return o}),
-  ["rgb(191, 145, 8)","rgb(159, 113, 4)","rgb(220, 168, 9)","rgb(255, 255, 255)|rgb(0, 93, 171)|","rgb(255, 255, 255)|rgb(0, 93, 171)|rgb(232, 23, 33)","rgb(255, 255, 255)|rgb(0, 93, 171)|rgb(255, 198, 26)","none"]);
+  ["rgb(214, 157, 0)","rgb(194, 136, 0)","rgb(240, 180, 0)","rgb(255, 255, 255)|rgb(0, 93, 171)|","rgb(255, 255, 255)|rgb(0, 93, 171)|rgb(232, 23, 33)","rgb(255, 255, 255)|rgb(0, 93, 171)|rgb(255, 198, 26)","none"]);
  A.deepEqual(await R.evaluate(()=>["C17","A6"].map(x=>{const s=getComputedStyle(document.querySelector(`[data-pos="205:${x}"]`));return [s.backgroundColor,s.borderTopColor]})),[["rgb(255, 227, 227)","rgb(227, 181, 181)"],["rgb(247, 248, 250)","rgb(201, 206, 214)"]]);
  A.deepEqual(steel,{n:3,under:true,top:true,ends:true,numbers:true,pe:"none,none,none",z:true,floor:"4px",name:true});
  // a real finger: the rack slides and stops at a position, what is frozen stays, nothing else moves or opens
