@@ -7,8 +7,8 @@
 __ERRBANNER__
 <style>
 /* 貨架: the pallets on racks 311, 205, in 收發 and on any rack added (levels A/B/C). Made for a phone. */
-/* --or the orange of the rack; --wa 待補: the red of 一定要補 with 80% of its saturation */
-:root{--or:hsl(18,65%,66%);--wa:hsl(357,66%,50%);--bl:#005DAB;--bd:#c9ced6;--mu:#6b7280}
+/* --or the orange of the rack; --re 一定要補; 待補 is yellow: --wa as text, --wf as an area, --wd as text on pale red and in headings */
+:root{--or:hsl(18,65%,66%);--re:hsl(357,82%,50%);--wa:hsl(45,92%,39%);--wf:hsl(45,92%,45%);--wd:hsl(42,95%,32%);--bl:#005DAB;--bd:#c9ced6;--mu:#6b7280}
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#111;font:14px/1.35 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,input{font:inherit;color:inherit;margin:0}
@@ -40,7 +40,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 @keyframes jab{0%,40%,100%{transform:none}46%,58%,70%{transform:rotate(16deg) scaleX(.55)}52%,64%,76%{transform:rotate(-3deg) scaleX(1.16)}84%{transform:none}}
 @keyframes nod{0%,38%,100%{transform:none}10%,26%{transform:rotate(9deg)}18%,34%{transform:rotate(-7deg)}52%,64%,76%{transform:rotate(-16deg)}58%,70%{transform:rotate(4deg)}}
 @keyframes sway{0%,40%,84%,100%{transform:none}46%,58%,70%{transform:rotate(7deg)}52%,64%,76%{transform:rotate(-9deg)}}
-@keyframes glow{50%{box-shadow:0 0 0 1px #ffd772}}
+@keyframes glow{50%{box-shadow:0 0 0 1px var(--bl),0 0 0 3px #9cc7ec}}
 /* its run (MAN.play): over everything but 尋找 and 清除, which stop it; a tap anywhere else goes on to the window */
 #run{position:fixed;left:0;right:0;top:0;bottom:0;z-index:4;touch-action:none}#run canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 .running .man{display:none}.running #find,.running #fx,.running .tx{position:relative;z-index:5}.running .sw{scroll-snap-type:none}
@@ -85,21 +85,24 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .c{border:1px solid var(--bd);border-radius:4px;background:#f7f8fa;padding:3px 0;min-width:0;min-height:44px;overflow:hidden;box-sizing:border-box;cursor:pointer}
 /* each product one line, the width of three Chinese characters, never wrapped */
 .c div{width:3em;margin:0 auto;white-space:nowrap;overflow:hidden}
-.c.hit{border-color:var(--bl);box-shadow:0 0 0 2px var(--bl);position:relative;overflow:visible}
-.c.hit div.sel{background:#fff3b0;border-radius:2px;box-shadow:0 0 0 2px #f59e0b;animation:glow 1.2s ease-in-out infinite}
+/* the item marked: white on blue, the pallet itself keeps its look */
+.c.hit{position:relative;overflow:visible}
+.c.hit div.sel{background:var(--bl);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl);animation:glow 1.2s ease-in-out infinite}
+/* its red or yellow stays as a line under the name */
+.c.hit div.u.sel{background:linear-gradient(var(--re),var(--re)) 0 100%/100% 3px no-repeat var(--bl)}.c.hit div.s.sel{background:linear-gradient(#ffc61a,#ffc61a) 0 100%/100% 3px no-repeat var(--bl)}
 /* it stands at the end of the name (line --n of the pallet), in the gap to the next pallet, over that one's frame and beside its names */
 .c .man{left:min(50% + 1.27em,100% - 9px);top:calc(1px + var(--n)*1.35em)}
 /* no gap behind the last position: there it stands on the left */
 .c .man.l{left:auto;right:min(50% + 1.27em,100% - 9px);transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){.man *,.c.hit div.sel{animation:none!important}}
 /* comes down for the chosen list (the same pallets as 下貨單); drawn on and beside the border, so nothing moves */
-.c.dn{background:#ffe3e3}.c.dn:not(.hit,.ck){border-color:hsl(0,45%,80%)}
+.c.dn{background:#ffe3e3}.c.dn:not(.ck){border-color:hsl(0,45%,80%)}
 /* 待對: what is on it has to be checked; on pale red when it also comes down */
 .c.ck{border:2px dashed #111;padding:2px 0}
 .c.src{opacity:.35}
 .c.over{border-color:var(--bl);background:#dcebfb;box-shadow:0 0 0 2px var(--bl)}
-.m,.i,.u,.s{font-weight:600}
-.m{color:hsl(216,85%,50%)}.i{color:hsl(280,65%,55%)}.u{color:hsl(357,82%,50%)}.s{color:var(--wa)}
+.u,.s{font-weight:600}
+.u{color:var(--re)}.s{color:var(--wa)}.c.dn .s{color:var(--wd)}
 /* the floor under the rack: a thick line from edge to edge */
 #zone{border-top:4px solid #2b2f36;margin:0 calc(-1*var(--e));padding:0 var(--e);padding-top:8px;min-height:110px}
 #zone .lb{font-weight:700;font-size:16px;padding:0 2px}
@@ -111,7 +114,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #list .l{display:flex;gap:0;min-height:42px;font-size:16px;line-height:1.3;white-space:nowrap}
 #list .nm{flex:0 1 auto;min-width:0;font-weight:600}
 #list .tn{flex:none;margin:0 -.42em;font-weight:700}
-#list .by{grid-column:1/-1;margin-top:14px;padding:4px 0 3px;border-bottom:2px solid var(--wa);font-size:14px;font-weight:700;color:var(--wa)}
+#list .by{grid-column:1/-1;margin-top:14px;padding:4px 0 3px;border-bottom:2px solid var(--wf);font-size:14px;font-weight:700;color:var(--wd)}
 /* 缺貨 with an OD: red from the day before it */
 #list .l.due .nm{color:hsl(357,82%,50%)}
 /* 同版其他: comes down with a pallet, but is not to be restocked */
@@ -137,7 +140,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .bl .l input{width:100%;text-align:right;padding:0 3px}
 .d{width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);box-sizing:border-box;background-clip:content-box}
 .dt{height:42px;display:flex;align-items:center;cursor:pointer}
-.d.u{background:hsl(357,82%,50%);border-color:hsl(357,82%,50%)}.d.s{background:var(--wa);border-color:var(--wa)}
+.d.u{background:hsl(357,82%,50%);border-color:hsl(357,82%,50%)}.d.s{background:var(--wf);border-color:var(--wf)}
 .nn{flex:none;height:38px;display:flex;align-items:center;font-size:16px;font-weight:600;color:var(--bl)}
 .nn input{width:150px;font-weight:400;color:#111}
 #fn.tap{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
@@ -175,7 +178,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 /* a line of 補貨 is held: the bar for 待補 at the bottom, the one for 補貨 at the top */
 /* a line of 補貨: both the full width, one above the other, so it makes no difference which of the columns it came from */
 #drop.st{bottom:84px;height:58px}#del.st{left:8px;height:58px}
-#drop.up{bottom:auto;height:56px}#drop.ye{border-color:var(--wa);color:var(--wa)}#drop.ye.over{background:var(--wa);color:#fff}
+#drop.up{bottom:auto;height:56px}#drop.ye{border-color:var(--wa);color:var(--wd)}#drop.ye.over{background:var(--wf);color:#fff}
 #drop.two{right:calc(34% + 5px)}#del{left:calc(66% + 5px)}
 #gh{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:#fff;border:2px solid var(--bl);border-radius:8px;padding:6px 10px;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 /* a product picked up in a pallet's window: the row itself follows the finger, the others make room */
@@ -697,10 +700,10 @@ let DN=new Set();   // the pallets that come down, pale red: what 補／取消 g
 try{const r=sessionStorage.getItem("rack-cur");if(r&&racks().indexOf(r)>=0)cur=r}catch(e){}
 const autoRed=(i,p)=>!!p&&inRecv(p)&&carried(list,p).indexOf(i)>=0;   // red because it lies in 收發
 const mark=i=>isRed(list,i)?"u":val(`m:${list}:${i}`)||"";   // as it is shown
-const colour=(i,p)=>autoRed(i,p)?"u":mark(i)||onNow[i]||"";
-// Every pallet is shown by colour: red, 待補, MVM, IRC, then the rest, each in the order they are kept in. Only what is
+const colour=(i,p)=>autoRed(i,p)?"u":mark(i);
+// Every pallet is shown by colour: red, 待補, then the rest, each in the order they are kept in. Only what is
 // shown is sorted, never what is kept: without its mark a product is back in its place. byColour = rows of L, first to last
-const RANK={u:0,s:1,m:2,i:3},rankAt=(i,p)=>{const r=RANK[colour(i,p)];return r===undefined?4:r};
+const RANK={u:0,s:1},rankAt=(i,p)=>{const r=RANK[colour(i,p)];return r===undefined?2:r};
 const byColour=(L,f)=>L.map((x,n)=>[f(x[0]),n]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[1]);
 const sorted=p=>byColour(pal(p),i=>rankAt(i,p)).map(n=>pal(p)[n]);
 const strips={},atCol={};   // the sliding part of each rack, and how many positions it has slid
