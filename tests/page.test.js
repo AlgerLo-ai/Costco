@@ -563,16 +563,121 @@ test(phone+": 貨架 shows every pallet by colour, red 待補 blue purple, and k
  const before=JSON.stringify(await kept("311:A1"));await drag("黃",()=>row("甲"));A.equal(await rows(),"紅黃藍紫乙丙甲");A.equal(JSON.stringify(await kept("311:A1")),before,"alone in its colour: nothing changes");
  await drag("藍",()=>mid("#drop"));A.equal(await rows(),"紅黃紫乙丙甲");A.equal(await names("311:A1"),"乙丙紫黃甲紅","the right one is deleted");
  // two fingers: 紫 into the other pallet
- const a=await row("紫"),o=[a[0],a[1]+2];await touch("touchStart",a);await p.pass(500);const two=async q=>{await touch("touchStart",o,q);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[{x:q[0],y:q[1],id:1}]});await p.pass(600)};
+ const a=await row("紫"),o=[a[0],a[1]+2];await touch("touchStart",a);await p.pass(500);const two=async q=>{await touch("touchStart",o,q);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[{x:q[0],y:q[1],id:1}]});await p.pass(600);await new Promise(r=>setTimeout(r,350))};
  const bar=await R.locator("#drop").boundingBox();await two([a[0],bar.y-25]);await two(await mid('.c[data-pos="311:A2"]'));A.equal(await rows("#cl"),"黃丁");await touch("touchMove",await row("丁","#cl"));await touch("touchEnd");await p.pass(100);
  A.equal(await rows(),"黃紫丁");A.equal(await names("311:A2"),"丁黃紫");A.equal(await names("311:A1"),"乙丙黃甲紅");await shut();A.equal(await cell("311:A2"),"黃紫丁");
  // into 收發, where everything is red: it lands on the row where it is let go
- await open("311:A2");const b=await row("丁");await touch("touchStart",b);await p.pass(500);o.splice(0,2,...b);const bar2=await R.locator("#drop").boundingBox();await two([b[0],bar2.y-25]);await two(await mid('#chips .rk[data-r="000"]'));await two(await mid('.c[data-pos="000:A1"]'));
+ await open("311:A2");await new Promise(r=>setTimeout(r,350));const b=await row("丁");await touch("touchStart",b);await p.pass(500);o.splice(0,2,...b);const bar2=await R.locator("#drop").boundingBox();await two([b[0],bar2.y-25]);await two(await mid('#chips .rk[data-r="000"]'));await two(await mid('.c[data-pos="000:A1"]'));
  await touch("touchMove",await row("己","#cl"));await touch("touchEnd");await p.pass(100);A.equal(await rows(),"戊丁己");await shut();A.equal(await cell("000:A1"),"戊丁己");
  // a new product is added at the end, in sight; every change arrives on the server
  await open("311:A1");await R.fill("#fi","555003");await R.fill("#fe","2809");await R.fill("#fq","3");await R.press("#fq","Enter");A.equal(await rows(),"紅黃乙丙甲機密丙");await shut();
  await p.pass(3000);await p.until(async()=>JSON.stringify(g.gs.lockedRack_(g.SP)).includes(JSON.stringify(await kept("311:A1"))),"on the server");
  A.deepEqual(p.errors,[]);await p.context().close()});
+
+// ---------- held and moved as on the iPhone home screen ----------
+// a rack with five products on 205:A2, two on A4, one on B3; pos() of what is kept, real touches with several fingers
+async function moving(phone,opt){
+ const g=locked(),p=await device(g,phone);if(opt&&opt.calm)await p.emulateMedia({reducedMotion:"reduce"});await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ const N={600001:"甲品",600002:"乙品",600003:"丙品",600004:"丁品",600005:"戊品",600006:"己品",600007:"庚品",600008:"辛品"};
+ await p.evaluate(([t,N])=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},x=(n,e)=>[String(600000+n),e||"280"+n,String(n)];for(const i in N)o.kv["n:"+i]={t,v:N[i]};
+  Object.assign(o.kv,{"c:205:A2":{t,v:[x(1),x(2),x(3),x(4),["600005","2812","5",1]]},"c:205:A4":{t,v:[x(6),x(7)]},"c:205:B3":{t,v:[x(8)]},"m:work:600003":{t,v:"u"}});
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},[g.now()-60000,N]);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.tap('.rk[data-r="205"]');await R.waitForSelector('.pn.on .c[data-pos="205:A2"] div');await p.pass(500);
+ const cdp=await p.context().newCDPSession(p),off=await (await R.frameElement()).boundingBox(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const m={g,p,R,wait,F:{},
+  send(type,only){return cdp.send("Input.dispatchTouchEvent",{type,touchPoints:(only||Object.values(m.F)).map(f=>({x:f.x+off.x,y:f.y+off.y,id:f.id}))})},
+  async press(id,[x,y]){m.F[id]={id,x,y};await m.send("touchStart")},
+  async to(id,[x,y],n){const f=m.F[id],x0=f.x,y0=f.y;n=n||6;for(let i=1;i<=n;i++){f.x=x0+(x-x0)*i/n;f.y=y0+(y-y0)*i/n;await m.send("touchMove");await wait(16)}},
+  async lift(id){const f=m.F[id];delete m.F[id];await m.send("touchEnd",Object.keys(m.F).length?[f]:[]);if(opt&&opt.film)await opt.film(m,0);await p.pass(100)},
+  async tap(id,q){await m.press(id,q);await wait(30);await m.lift(id)},
+  async hold(id,q){await m.press(id,q);await p.pass(450);await wait(60)},
+  mid:s=>R.$eval(s,c=>{const b=c.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}),
+  cell:pos=>m.mid(`.c[data-pos="205:${pos}"]`),row:async(n,b)=>R.locator(`${b||"#bl"} .l:has(.nm:text-is("${n}"))`).first().evaluate(c=>{const b=c.getBoundingClientRect();return [b.left+b.width*.45,b.top+b.height/2]}),
+  kept:async pos=>((await p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v||null,"c:205:"+pos))||[]),
+  names:async pos=>(await m.kept(pos)).map(x=>N[x[0]][0]).join(""),
+  all:async()=>p.evaluate(()=>{const k=JSON.parse(localStorage.getItem("rack-v1")).kv;return Object.keys(k).filter(c=>/^c:/.test(c)&&k[c].v).flatMap(c=>k[c].v.map(x=>JSON.stringify(x))).sort()}),
+  see:b=>R.$$eval((b||"#bl")+" .l .nm",a=>a.map(x=>x.textContent[0]).join("")),
+  jig:()=>R.evaluate(()=>document.body.classList.contains("jig")),badge:()=>R.evaluate(()=>{const n=document.querySelector(".pile .n");return n&&!n.hidden?n.textContent:""}),
+  open:async pos=>{await R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="205:${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos);await p.pass(400);await wait(330)},
+  empty:async()=>{const [x]=await m.cell("A2"),b=await R.$eval("#dim .box",b=>b.getBoundingClientRect().bottom);return [x,b+20]},
+  end:async()=>{await wait(400);A.equal(await R.$$eval(".air",a=>a.length),0,"nothing left over the page");A.equal(await R.isVisible("#gh"),false);A.deepEqual(p.errors,[]);await p.context().close()}};
+ return m}
+
+test(phone+": 貨架 like the iPhone: a long press makes the pallets jiggle, the same press moves one; ✓ or a tap beside them ends it",async()=>{
+ const m=await moving(phone),{p,R,wait}=m,all=await m.all();
+ const turn=()=>R.$$eval('.pn.on .c[data-pos="205:A2"],.pn.on .c[data-pos="205:A4"],.pn.on .c[data-pos="205:A5"]',a=>a.map(c=>getComputedStyle(c).animationName));
+ A.deepEqual(await turn(),["none","none","none"]);await m.hold(1,await m.cell("A2"));A.ok(await m.jig());A.deepEqual(await turn(),["none","jig","none"],"what is held and empty places stay still");
+ A.ok(await R.isVisible("#ok"));A.equal(await R.isVisible("#find"),false);
+ // it is the pallet itself that follows the finger, as far as the finger goes, a little larger
+ const g0=await R.$eval("#gh .c",c=>{const b=c.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width/c.offsetWidth]});await wait(300);
+ const a=await m.cell("A4");await m.to(1,a);const g1=await R.$eval("#gh .c",c=>{const b=c.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width/c.offsetWidth]});
+ A.ok(Math.abs(g1[2]-1.12)<.01,"larger "+g1[2]);A.ok(Math.abs(g1[0]-a[0])<6&&Math.abs(g1[1]-a[1])<6,g0+" "+g1);A.equal(await R.$eval(".c.over",c=>c.dataset.pos),"205:A4");await p.shot("jig-pallet");
+ // occupied: the two change places, the others stay
+ await m.lift(1);A.equal(await m.names("A4"),"甲乙丙丁戊");A.equal(await m.names("A2"),"己庚");A.equal(await m.names("B3"),"辛");A.ok(await m.jig(),"goes on");await wait(400);
+ await R.tap("#undo");A.equal(await m.names("A2"),"甲乙丙丁戊");A.deepEqual(await m.all(),all);A.ok(await m.jig());
+ // while it goes on: the rack slides under a quick finger, a tap opens a pallet (a double tap too), a tap beside ends it
+ const [x,y]=await m.cell("B3");await m.press(1,[x+90,y]);await m.to(1,[x-90,y],8);await m.lift(1);await wait(600);A.ok(await R.$eval(".pn.on .sw",s=>s.scrollLeft)>80,"slides");A.equal(await R.isVisible("#gh"),false);await R.$eval(".pn.on .sw",s=>{s.scrollLeft=0});await wait(200);
+ await m.tap(1,await m.cell("A4"));await p.pass(50);await m.tap(1,await m.cell("A4"));await wait(350);A.ok(await R.isVisible("#dim"));A.equal(await m.see(),"己庚");await p.pass(500);
+ await m.tap(1,await m.empty());A.equal(await R.isVisible("#dim"),false);A.ok(await m.jig());await p.pass(500);
+ await m.tap(1,await m.cell("A5"));A.equal(await m.jig(),false,"an empty place");A.equal(await R.isVisible("#dim"),false);A.ok(await R.isVisible("#find"));
+ await p.pass(600);await m.hold(1,await m.cell("A2"));await m.lift(1);A.ok(await m.jig());A.deepEqual(await m.all(),all);await wait(350);await R.tap("#ok");A.equal(await m.jig(),false);
+ // one tap marks, two open, as ever
+ await p.pass(600);await R.tap('.c[data-pos="205:B3"] div');A.equal(await R.$$eval(".pn.on .c.hit",a=>a.map(c=>c.dataset.pos).join()),"205:B3");await R.tap('.c[data-pos="205:B3"] div');A.ok(await R.isVisible("#dim"));
+ await m.end()});
+
+test(phone+": 貨架 like the iPhone: other fingers put more products on the pile, all go into another pallet at once, one step back",async()=>{
+ const m=await moving(phone),{p,R,wait}=m,all=await m.all();
+ await m.open("A2");A.equal(await m.see(),"丙甲乙丁戊");await m.hold(1,await m.row("甲品"));A.ok(await m.jig());
+ const e=await m.empty();await m.to(1,[e[0]+40,e[1]+60]);A.equal(await m.badge(),"");
+ await m.tap(2,await m.row("丙品"));await wait(350);A.equal(await m.badge(),"2");A.equal(await m.see("#cl"),"乙丁戊","the gap closes");
+ await m.tap(2,await m.row("戊品","#cl"));await wait(350);A.equal(await m.badge(),"3");A.equal(await m.see("#cl"),"乙丁");A.equal(await R.$eval("#gh .card:nth-last-child(2) b",b=>b.textContent),"戊品","the last one on top");await p.shot("pile");
+ A.deepEqual(await m.all(),all,"nothing has changed yet");
+ // out of this pallet, one more from another one, into a third
+ await m.tap(2,e);await wait(350);A.equal(await R.isVisible("#cdim"),false);A.equal(await m.badge(),"3");await p.shot("pile-out");
+ await m.tap(2,await m.cell("A4"));await wait(350);A.equal(await m.see("#cl"),"己庚");await m.tap(2,await m.row("庚品","#cl"));await wait(350);A.equal(await m.badge(),"4");
+ await m.tap(2,[e[0],await R.$eval("#cdim .box",b=>b.getBoundingClientRect().bottom+16)]);await wait(300);await m.tap(2,await m.cell("B3"));await wait(350);A.equal(await m.see("#cl"),"辛");
+ const [x,y]=await m.row("辛品","#cl");await m.to(1,[x,y-8]);await wait(300);await p.shot("pile-in");await m.lift(1);
+ A.ok(await R.isVisible("#dim"),"stays open");A.equal(await m.see(),"丙甲戊庚辛","where it was let go, red first");A.equal(await m.names("A2"),"乙丁");A.equal(await m.names("A4"),"己");
+ A.deepEqual(await m.all(),all,"each exactly once, with its 效期 and 數量, a month alone too");await p.pass(3000);await p.until(async()=>{await p.pass(500);return JSON.stringify(m.g.gs.lockedRack_(m.g.SP)).includes(JSON.stringify(await m.kept("B3")))},"on the server");
+ await wait(400);await p.shot("pile-dropped");await R.tap("#undo2");A.equal(await m.names("A2"),"甲乙丙丁戊");A.equal(await m.names("A4"),"己庚");A.equal(await m.names("B3"),"辛");A.deepEqual(await m.all(),all);
+ await m.end()});
+
+test(phone+": 貨架 like the iPhone: one finger alone takes a product out of the window and into another; let go nowhere = back",async()=>{
+ const m=await moving(phone),{p,R,wait}=m,all=await m.all();
+ await m.open("A2");await m.hold(1,await m.row("乙品"));const e=await m.empty();await m.to(1,e);A.ok(await R.isVisible("#dim"));A.equal(await R.$eval("#dim",d=>d.classList.contains("away")),false);
+ await p.pass(600);await wait(300);A.ok(await R.$eval("#dim",d=>d.classList.contains("away")),"out of it after a moment");
+ await m.to(1,await m.cell("A4"));A.equal(await R.$eval(".c.over",c=>c.dataset.pos),"205:A4");await p.pass(900);await wait(350);A.ok(await R.isVisible("#cdim"),"opens");
+ await m.lift(1);A.equal(await m.names("A4"),"己庚乙","let go at once: the last one");A.equal(await m.names("A2"),"甲丙丁戊");A.deepEqual(await m.all(),all);
+ // straight onto a pallet, without opening it
+ await wait(400);await p.pass(500);await m.hold(1,await m.row("乙品"));await m.to(1,await m.empty());await p.pass(600);await m.to(1,await m.cell("B3"));await m.lift(1);A.equal(await m.names("B3"),"辛乙");A.equal(await R.isVisible("#dim"),false);A.deepEqual(await m.all(),all);
+ // nowhere, and the phone taking the touch away
+ await p.pass(500);await wait(400);await m.tap(1,await m.cell("A2"));await p.pass(400);await wait(350);const was=JSON.stringify(await m.all());await m.hold(1,await m.row("甲品"));await m.tap(2,await m.row("丁品"));await wait(300);await m.to(1,[(await m.cell("A5"))[0],(await R.$eval("#cdim .box",b=>b.getBoundingClientRect().bottom))+30]);await m.lift(1);A.equal(await m.names("A2"),"甲丙丁戊");A.equal(JSON.stringify(await m.all()),was);
+ await wait(400);await p.pass(400);await m.tap(1,await m.cell("A2"));await p.pass(400);await wait(350);await m.hold(1,await m.row("甲品"));await m.tap(2,await m.row("丁品"));m.F={};await m.send("touchCancel",[]);await p.pass(100);A.equal(JSON.stringify(await m.all()),was);A.equal(await m.names("A2"),"甲丙丁戊");
+ await m.end()});
+
+test(phone+": 貨架 like the iPhone: − takes a row off, 復原 brings it back, a field ends the jiggling",async()=>{
+ const m=await moving(phone),{p,R,wait}=m,all=await m.all();
+ await m.open("A2");await m.hold(1,await m.row("丁品"));await m.lift(1);await wait(400);A.ok(await m.jig());A.equal(await m.names("A2"),"甲乙丙丁戊");await p.shot("minus");
+ const minus=async n=>{const [,y]=await m.row(n),[x]=await m.mid("#bl .dt");await m.tap(1,[x,y])};
+ await minus("乙品");A.equal(await m.names("A2"),"甲丙丁戊");A.equal(await m.see(),"丙甲丁戊");A.equal(await p.evaluate(()=>(JSON.parse(localStorage.getItem("rack-v1")).kv["m:work:600002"]||{}).v||null),null,"no mark");
+ await wait(400);await R.tap("#undo2");A.deepEqual(await m.all(),all);await wait(300);await R.tap("#fi");A.equal(await m.jig(),false);await R.evaluate(()=>document.activeElement.blur());
+ await R.locator('#bl .l:has(.nm:text-is("乙品")) .dt').tap();A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("rack-v1")).kv["m:work:600002"].v),"s","the circle again");A.deepEqual(await m.all(),all);
+ await m.end()});
+
+test(phone+": 貨架 like the iPhone: what another device changes while a pile is held is neither lost nor doubled",async()=>{
+ const m=await moving(phone),{p,R,wait}=m;await p.pass(3000);await p.until(async()=>{await p.pass(500);return /600008/.test(JSON.stringify(m.g.gs.lockedRack_(m.g.SP)))},"on the server");
+ const other=async kv=>{const t=m.g.now()+5;for(const k in kv)kv[k]=[t,kv[k]];A.ok(m.g.post({action:"rack",op:"put",token:m.g.tok,d:Buffer.from(JSON.stringify(kv)).toString("base64")}).ok);await p.until(async()=>{await p.pass(5000);return (await p.evaluate(k=>JSON.parse(localStorage.getItem("rack-v1")).kv[k].t,Object.keys(kv)[0]))===t},"came in")};
+ await m.open("A2");await m.hold(1,await m.row("甲品"));await m.tap(2,await m.row("乙品"));await wait(300);await m.tap(2,await m.row("丁品","#cl"));await wait(300);A.equal(await m.badge(),"3");
+ // elsewhere: 乙 is gone from A2, 甲 has another 數量, one more 戊 came; A4 has a new first product
+ const y=n=>[String(600000+n),"280"+n,String(n)];await other({"c:205:A2":[["600001","2801","9"],y(3),y(4),["600005","2812","5",1],["600005","2811","1"]],"c:205:A4":[["600002","2802","2"],y(6),y(7)]});
+ A.equal(await m.badge(),"3","still held");A.equal((await m.kept("A4")).length,3);const b=await R.$eval("#cdim .box",b=>b.getBoundingClientRect().bottom+16);await m.tap(2,[(await m.cell("A2"))[0],b]);await wait(300);await m.tap(2,await m.cell("A4"));await wait(350);A.equal(await m.see("#cl"),"乙己庚");await m.to(1,await m.row("庚品","#cl"));await wait(300);A.ok(await R.isVisible("#gh.in .pile"));await m.lift(1);
+ A.deepEqual(await m.kept("A2"),[["600001","2801","9"],y(3),["600005","2812","5",1],["600005","2811","1"]],"what was changed there stays");A.deepEqual((await m.kept("A4")).map(x=>x[0]).sort(),["600002","600004","600006","600007"]);
+ A.equal((await m.all()).filter(x=>/600002/.test(x)).length,1);await m.end()});
+
+test(phone+": 貨架 like the iPhone, with 減少動態效果: the same moves, nothing jiggles or flies",async()=>{
+ const m=await moving(phone,{calm:true}),{p,R}=m,all=await m.all();await m.hold(1,await m.cell("A2"));A.ok(await m.jig());A.equal(await R.$eval('.c[data-pos="205:A4"]',c=>getComputedStyle(c).animationName),"none");
+ await m.to(1,await m.cell("A4"));await m.lift(1);A.equal(await R.$$eval(".air",a=>a.length),0);A.equal(await m.names("A4"),"甲乙丙丁戊");
+ await p.pass(400);await m.tap(1,await m.cell("A4"));await p.pass(400);await m.hold(1,await m.row("甲品"));await m.tap(2,await m.row("戊品"));A.equal(await m.badge(),"2");await m.tap(2,[20,await R.$eval("#cdim .box",b=>b.getBoundingClientRect().bottom+16)]);await m.to(1,await m.cell("B3"));await m.lift(1);A.equal(await m.names("B3"),"辛甲戊");A.deepEqual(await m.all(),all);await m.end()});
 
 // ---------- finding an item by its 品名 ----------
 const NAMED=[["145212","善存菌"],["600011","機密菌"],["600012","KS 菌"],["600013","兒童菌"],["600014","好菌"],["600015","乙種菌"],["600016","葉黃素"],["600017","葉黃素"],["271301","晚菌"]];
