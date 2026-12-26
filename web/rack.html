@@ -30,16 +30,23 @@ input.bad{border-color:#d0021b;color:#d0021b}
 /* filled = the rack on screen, and nothing else is; a stick figure = the marked item is on that rack too */
 #chips .rk{position:relative}#chips .rk.on{background:var(--bl);color:#fff}
 #chips .rk.has::after{top:-3px;right:-3px;width:16px;height:16px}
-/* the red stick figure beside what is marked (MAN.still, stickman.js): it stamps its foot and points at the name, or at the number of the rack */
+/* the red stick figure beside what is marked (MAN.still, stickman.js): it stamps its foot and points at the name, or at the number of the rack.
+   Every 2.1 s the one on a pallet jumps onto the name and squashes it, twice (hop, flat: the same clock, --d, on both) */
 .man{position:absolute;z-index:2;height:1.9em;width:.887em;overflow:visible;pointer-events:none;fill:none;stroke:hsl(357,82%,50%);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .man .wh{stroke:#fff;stroke-width:4}.man circle{fill:#fff}.man .br{stroke-width:1.5}
 #chips .rk.has .man{font-size:15px;top:4px;left:calc(100% - 6px)}
-.man .up,.man .hd,.man .ar,.man .ft{animation:2.4s linear var(--d,0ms) infinite}
+.man .up,.man .hd,.man .ar,.man .ft{animation:2.1s linear var(--d,0ms) infinite}
 .man .ft{transform-origin:7.4px 28.2px;animation-name:stamp}.man .ar{transform-origin:9px 11px;animation-name:jab}.man .hd{transform-origin:9px 8.2px;animation-name:nod}.man .up{transform-origin:9.2px 18px;animation-name:sway}
-@keyframes stamp{0%,8%,16%,24%,32%,40%,60%,68%,76%,84%,100%{transform:none}4%,12%,20%,28%,36%,64%,72%,80%{transform:rotate(38deg)}}
-@keyframes jab{0%,40%,100%{transform:none}46%,58%,70%{transform:rotate(16deg) scaleX(.55)}52%,64%,76%{transform:rotate(-3deg) scaleX(1.16)}84%{transform:none}}
-@keyframes nod{0%,38%,100%{transform:none}10%,26%{transform:rotate(9deg)}18%,34%{transform:rotate(-7deg)}52%,64%,76%{transform:rotate(-16deg)}58%,70%{transform:rotate(4deg)}}
-@keyframes sway{0%,40%,84%,100%{transform:none}46%,58%,70%{transform:rotate(7deg)}52%,64%,76%{transform:rotate(-9deg)}}
+@keyframes stamp{0%,55%,63%,71%,79%,87%,95%,100%{transform:none}59%,67%,75%,83%,91%{transform:rotate(58deg) translateY(-2px)}}
+@keyframes jab{0%,56%,64%,72%,80%,88%,100%{transform:none}6%,46%{transform:rotate(62deg)}18%,38%{transform:rotate(20deg)}28%{transform:rotate(70deg)}60%,76%,92%{transform:rotate(-3deg) scaleX(1.16)}68%,84%{transform:rotate(16deg) scaleX(.6)}}
+@keyframes nod{0%,52%,100%{transform:none}18%,38%{transform:rotate(-16deg)}28%{transform:rotate(8deg)}60%,76%,92%{transform:rotate(-16deg)}68%,84%{transform:rotate(6deg)}}
+@keyframes sway{0%,56%,100%{transform:none}60%,76%,92%{transform:rotate(-7deg)}68%,84%{transform:rotate(5deg)}}
+/* --x = from where it stands to the middle of the name; up there its feet are on the letters, however flat they are */
+@keyframes hop{0%,54%,100%{translate:0 0;scale:1 1}3%{translate:0 0;scale:1.12 .8;animation-timing-function:cubic-bezier(.2,.6,.5,1)}
+ 9%{translate:calc(var(--x)*.55) -2.05em;scale:.92 1.1;animation-timing-function:cubic-bezier(.5,0,.8,.4)}14%{translate:var(--x) -1.5em;scale:.95 1.08}16.5%,21%{translate:var(--x) -.85em;scale:1.25 .7;animation-timing-function:cubic-bezier(.1,.7,.4,1)}
+ 27.5%{translate:var(--x) -2.15em;scale:.92 1.1;animation-timing-function:cubic-bezier(.6,0,.9,.4)}34%{translate:var(--x) -1.5em;scale:.95 1.08}36.5%,41%{translate:var(--x) -.85em;scale:1.25 .7;animation-timing-function:cubic-bezier(.1,.7,.4,1)}
+ 46%{translate:calc(var(--x)*.45) -1.9em;scale:.95 1.06;animation-timing-function:cubic-bezier(.5,0,.9,.5)}51%{translate:0 0;scale:1.12 .82}}
+@keyframes flat{0%,14%,34%,56%,100%{transform:none}16.5%,21%,36.5%,41%{transform:scale(1.22,.24)}25%,45%{transform:scale(.9,1.28)}28.5%,48.5%{transform:scale(1.05,.9)}31.5%,52%{transform:scale(.98,1.06)}}
 @keyframes glow{50%{box-shadow:0 0 0 1px #ffd772}}
 /* its run (MAN.play): over everything but 尋找 and 清除, which stop it; a tap anywhere else goes on to the window */
 #run{position:fixed;left:0;right:0;top:0;bottom:0;z-index:4;touch-action:none}
@@ -93,7 +100,10 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .c .man{left:min(50% + 1.27em,100% - 9px);top:calc(1px + var(--n)*1.35em)}
 /* no gap behind the last position: there it stands on the left */
 .c .man.l{left:auto;right:min(50% + 1.27em,100% - 9px);transform:scaleX(-1)}
-@media (prefers-reduced-motion:reduce){.man *,.c.hit div.sel{animation:none!important}}
+.c .man{animation:hop 2.1s linear var(--d,0ms) infinite;transform-origin:50% 95%}
+.c .sq{display:inline-block;pointer-events:none;transform-origin:min(50%,1.5em) 82%;animation:flat 2.1s linear var(--d,0ms) infinite}
+.running .sq,.jig .sq,.jig .man,.jig .man *{animation:none}
+@media (prefers-reduced-motion:reduce){.man,.man *,.sq,.c.hit div.sel{animation:none!important}}
 /* comes down for the chosen list (the same pallets as 下貨單); drawn on and beside the border, so nothing moves */
 .c.dn{background:#ffe3e3}.c.dn:not(.hit,.ck){border-color:hsl(0,45%,80%)}
 /* 待對: what is on it has to be checked; on pale red when it also comes down */
@@ -773,9 +783,12 @@ function draw(){
   const c=cellEl[p];c.textContent="";c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"");
   if(h)c.style.setProperty("--n",L.findIndex(x=>x[0]===sel));
   for(const x of L)el(c,(colour(x[0],p)+(h&&x[0]===sel?" sel":"")).trim(),nameOf(x[0])).dataset.i=x[0];
-  if(h){const m=MAN.still(+p.slice(5)),i=+p.slice(5);if(i===sizeOf(p.slice(0,3))||inRecv(p)&&i===5)m.classList.add("l");c.append(m)}}
+  if(h){const i=+p.slice(5),m=MAN.still(),l=i===sizeOf(p.slice(0,3))||inRecv(p)&&i===5,n=c.querySelector(".sel"),q=document.createElement("span");
+   // the letters it squashes, and how far away their middle is
+   q.className="sq";q.textContent=n.textContent;n.textContent="";n.append(q);const w=Math.min(3,Array.from(q.textContent).reduce((a,x)=>a+(x<"\u0100"?.56:1),0))/2;
+   c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--d",MAN.beat(i));if(l)m.classList.add("l");c.append(m)}}
  clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=D.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
- if(sel)document.querySelectorAll("#chips .rk").forEach((b,n)=>{if(hit[b.dataset.r]){b.classList.add("has");b.append(MAN.still(n+3))}});
+ if(sel)document.querySelectorAll("#chips .rk").forEach((b,n)=>{if(hit[b.dataset.r]){b.classList.add("has");b.style.setProperty("--d",MAN.beat(n+3));b.append(MAN.still())}});
  $("undo").hidden=$("undo2").hidden=!hist.length;fxSync();
  drawList(P);if(box)drawBox();
  sendLines();
