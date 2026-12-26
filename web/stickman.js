@@ -1,6 +1,8 @@
-// The stick figure of 尋找 in 貨架 (rack.html). MAN.still = the small one that stands beside what was found and points at it.
-// MAN.play = the run: the 品名 bursts in, its strokes fly apart and join up as the figure, which leaps to the number of the rack,
-// slides down from it, runs to the pallet and points. Every frame depends only on the time and on where things are just then,
+// The stick figure of 尋找 in 貨架 (rack.html). MAN.still = the small one that stands beside what was found, points at it and
+// stamps on it; MAN.beat = where in its 2.1 s it is just now, n = a little different for each.
+// MAN.play = the run: the 品名 bursts in, its strokes fly apart and join up as the figure, which hops
+// on the number of the rack, comes down on the top beam so that the rack jolts and its numbers jump, runs along the beam, flips
+// down to the pallet, skids past it, turns and stamps the goods flat, twice. The jolt and the flat letters are only drawn (translate, transform, taken off again by stop). Every frame depends only on the time and on where things are just then,
 // so the page may scroll, resize or draw itself anew underneath.
 const MAN=(()=>{
 const RED="hsl(357,82%,50%)",DARK="hsl(357,85%,28%)",FONT='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',PI=Math.PI;
@@ -32,8 +34,11 @@ const run=u=>{   // u counts double steps
  return pose({hip:[0,.34+.07*hop],lean:.42,fa:foot(u),fb:foot(u+.5),ha:[-.24*a+.05,-.1-.06*a*a+(a<0?.12:0)],hb:[.24*a+.05,-.1-.06*a*a+(a>0?.12:0)],nod:-.3,tall:.96+.1*hop})};
 const CROUCH=pose({hip:[-.06,.2],lean:.75,fa:[.1,0],fb:[-.1,0],ha:[-.26,.06],hb:[-.3,-.02],tall:.86});
 const LEAP=pose({hip:[0,.45],lean:.25,fa:[.2,.2],fb:[-.32,.12],ha:[.2,.3],hb:[-.24,.16],tall:1.12});
-const HANG=pose({hip:[0,.42],lean:0,fa:[.1,.02],fb:[-.05,0],ha:[.06,.36],hb:[-.06,.36],nod:-.35,tall:1.1});
-const SLIDE=pose({hip:[0,.12],lean:-.55,fa:[.42,.12],fb:[.38,.02],ha:[-.12,.34],hb:[.16,.33],nod:.35,tall:1});
+const STEP=pose({hip:[-.02,.3],lean:.3,fa:[.02,0],fb:[-.24,.2],ha:[-.24,.12],hb:[.26,.16],tall:.8});
+const FALL=pose({hip:[0,.36],lean:.05,fa:[.24,.16],fb:[-.24,.16],ha:[.3,.26],hb:[-.3,.26],nod:.1,tall:1.12});
+const SLAM=pose({hip:[0,.15],lean:.35,fa:[.3,0],fb:[-.3,0],ha:[.28,-.24],hb:[-.36,.1],nod:-.2,tall:.72});
+const STOMP=pose({hip:[0,.29],lean:.12,fa:[.13,0],fb:[-.13,0],ha:[.22,-.2],hb:[-.22,-.2],nod:.25,tall:.82});   // both feet on the goods
+const TUCK=pose({hip:[0,.34],lean:.7,fa:[.16,.16],fb:[.04,.14],ha:[.2,-.12],hb:[.16,-.16],nod:.3,tall:.86});
 const SKID=pose({hip:[-.2,.27],lean:-.6,fa:[.26,0],fb:[.14,0],ha:[.3,.12],hb:[-.3,.14],nod:.5,tall:.9});
 const cheer=pose({hip:[0,.42],fa:[.16,0],fb:[-.16,0],ha:[.26,.22],hb:[-.26,.22],tall:1.05});
 
@@ -100,14 +105,16 @@ function letters(text,W,mid){
 // ---------- the run ----------
 let now=null,cv=null;
 const box=e=>e.getBoundingClientRect();
-function stop(){if(!now)return;cancelAnimationFrame(now.id);cv.remove();cv.width=cv.height=0;now=null}
-// o: text; chip() = the number of the rack; open() shows that rack and returns how far it has to
-// slide to the pallet; slide(k) does that, scroll(k) the same for the page; goal() = [the pallet, the line of the product]; view() = [top, bottom] of what can be seen; done()
+function stop(){if(!now)return;cancelAnimationFrame(now.id);for(const e of now.moved)e.style.translate=e.style.transform="";cv.remove();cv.width=cv.height=0;now=null}
+// o: text; chip() = the number of the rack; open() shows that rack and returns how far it has to slide to the pallet; slide(k)
+// does that; up(k) scrolls the page to the top beam and down(k) to the pallet; rack() = [what jolts, its top beam, the numbers on
+// it], hide(on) takes the numbers away while they are drawn here; goal() = [the pallet, the line of the product];
+// view() = [top, bottom] of what can be seen; done()
 function play(o,host){
- stop();cv=document.createElement("canvas");host.appendChild(cv);const g=cv.getContext("2d"),me=now={t0:0,W:0,H:0};
+ stop();cv=document.createElement("canvas");host.after(cv);const g=cv.getContext("2d"),me=now={t0:0,W:0,H:0,k:0,moved:new Set()};
  const size=()=>{const d=Math.min(2,devicePixelRatio||1);if(me.W===innerWidth&&me.H===innerHeight)return;me.W=innerWidth;me.H=innerHeight;cv.width=me.W*d;cv.height=me.H*d;me.d=d};
  size();const [top,low]=o.view(),mid=top+(low-top)*.4,A=letters(o.text,me.W,mid),big=clamp((low-top)*.3,90,170),SIZE=clamp(me.W*.185,62,84);
- const T={burst:.66,join:1.22,jump:1.35,grab:1.63,slip:1.78,land:2.2};
+ const T={burst:.58,join:1.08,jump:1.18,step:1.42,off:1.5,slam:1.76,run:1.97};
  const line=(L,w,c)=>{g.beginPath();for(const P of L){g.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)g.lineTo(P[i][0],P[i][1])}g.lineWidth=w;g.strokeStyle=c;g.stroke()};
  const wide=s=>Math.max(4,s*.068);
  function man(p,at,s,dir,mood){
@@ -124,10 +131,16 @@ function play(o,host){
   for(let i=0;i<n;i++){const a=rnd(seed+i),b=rnd(seed+i+50);g.beginPath();g.arc(x+dir*(6+a*34)*out(k),y-2-b*20*out(k),(2+4*b)*(1-k*.4),0,7);g.fill()}}
  function streaks(x,y,s,dir,t,ang){g.save();g.translate(x,y);g.rotate(ang);g.strokeStyle="rgba(200,30,40,.45)";g.lineWidth=2;g.beginPath();
   for(let i=0;i<5;i++){const h=-s*(.12+.18*i),a=rnd(i+Math.floor(t*18)*7),l=s*(.25+.5*a);g.moveTo(-dir*s*(.35+.2*a),h);g.lineTo(-dir*(s*(.35+.2*a)+l),h)}g.stroke();g.restore()}
- const once={};
+ const once={},shift=(e,v)=>{me.moved.add(e);e.style.translate=v};
+ // the numbers on the beam: up from the place where he lands, one after the other outwards, and a little under his feet
+ function numbers(L,frame,x0,t,x){const c=me.look=me.look||(s=>({font:s.fontWeight+" "+s.fontSize+" "+FONT,ink:s.color,back:s.backgroundColor}))(getComputedStyle(L[0]));
+  g.textAlign="center";g.textBaseline="middle";g.font=c.font;
+  L.forEach((e,i)=>{const b=box(e),X=b.left+b.width/2,Y=b.top+b.height/2;if(X<frame.left+20||X>me.W+10)return;
+   const far=Math.abs(X-x0),a=t-far*.0011,k=part(a,0,.3),k2=part(a,.3,.44),h=Math.max(8,19-far*.03),y=h*Math.sin(PI*k)+h*.22*Math.sin(PI*k2)+(x===null?0:6*Math.max(0,1-Math.abs(X-x)/26));
+   g.save();g.translate(X,Y-y);g.rotate(Math.sin(2*PI*k)*(rnd(i)<.5?-.5:.5));g.fillStyle=c.back;const w=Math.min(b.width,Math.max(18,g.measureText(e.textContent).width+6));g.fillRect(-w/2,-b.height/2,w,b.height);g.fillStyle=c.ink;g.fillText(e.textContent,0,1);g.restore()})}
  function frame(t){
   size();g.setTransform(me.d,0,0,me.d,0,0);g.clearRect(0,0,me.W,me.H);g.lineCap=g.lineJoin="round";
-  const veil=t<T.jump?part(t,0,.12):1-part(t,T.jump,T.grab);if(veil){g.fillStyle=`rgba(255,255,255,${.74*veil})`;g.fillRect(0,0,me.W,me.H)}
+  const veil=t<T.jump?part(t,0,.12):1-part(t,T.jump,T.step);if(veil){g.fillStyle=`rgba(255,255,255,${.74*veil})`;g.fillRect(0,0,me.W,me.H)}
   // 1 the letters: each bursts in, then all shake, more and more
   const shake=c=>{const f=Math.floor(t*30)+c.i*17,a=A.fs*(.035+.06*part(t,.2,T.burst));return [(rnd(f)-.5)*2*a,(rnd(f+500)-.5)*2*a,(rnd(f+900)-.5)*.34,1+(rnd(f+300)-.5)*.16]};
   A.G.forEach((c,i)=>{c.i=i;c.s=shake(c)});
@@ -142,51 +155,59 @@ function play(o,host){
      const x=mix(a[0],b[0],e)+Math.cos(ang)*r*far,y=mix(a[1],b[1],e)+Math.sin(ang)*r*far*.8-far*A.fs*.25;
      return to.map((q,j)=>{const u=mix(from[j][0]-a[0],q[0]-b[0],e),v=mix(from[j][1]-a[1],q[1]-b[1],e);return [x+u*n-v*m,y+u*m+v*n]})});
    const w=mix(A.wide,wide(big),soft(k0));line(L,w+7,"#fff");line(L,w,RED);return}
-  // 3 it is there: a squat, and a leap to the number of the rack
-  const chip=()=>{const b=box(o.chip());return [clamp(b.left+b.width/2,20,me.W-20),b.bottom-3]};
-  const hang=s=>s*(.42+.25+.36)*1.1;   // from its feet to its hands
-  if(t<T.jump){const k=part(t,T.join,T.jump);man(blend(cheer,CROUCH,k<.35?-.25*Math.sin(k/.35*PI):back(part(k,.35,1))),foot,big,chip()[0]<foot[0]?-1:1,"");return}
-  const c=chip(),d0=c[0]<foot[0]?-1:1;
-  if(t<T.grab){const k=part(t,T.jump,T.grab),e=mix(k,soft(k),.5),s=mix(big,SIZE,out(k)),y1=c[1]+hang(SIZE),at=[mix(foot[0],c[0],e),mix(foot[1],y1,e)-Math.sin(PI*k)*Math.min(70,mid*.35)];
+  // 3 it is there: a squat, and a leap to the number of the rack, which gives a little
+  const chip=()=>{const b=box(o.chip());return [clamp(b.left+b.width/2,20,me.W-20),b.top+b.height*.8]},c=chip(),d0=c[0]<foot[0]?-1:1,LOW=SIZE*.72;
+  if(t<T.jump){const k=part(t,T.join,T.jump);man(blend(cheer,CROUCH,k<.3?-.25*Math.sin(k/.3*PI):back(part(k,.3,1))),foot,big,d0,"");return}
+  if(t<T.step){const k=part(t,T.jump,T.step),e=mix(k,soft(k),.5),at=[mix(foot[0],c[0],e),mix(foot[1],c[1],e)-Math.sin(PI*k)*Math.min(40,mid*.2)];
    dust(foot[0],foot[1],t-T.jump,1,6,3);dust(foot[0],foot[1],t-T.jump,-1,6,9);
-   man(Object.assign(blend(k<.2?blend(CROUCH,LEAP,k/.2):LEAP,HANG,part(k,.7,1)),{turn:-2*PI*soft(part(k,.1,.85))}),at,s,d0,"yell");return}
-  if(!once.open){once.open=true;me.dx=o.open();me.k=0}
+   man(Object.assign(blend(k<.2?blend(CROUCH,LEAP,k/.2):LEAP,STEP,part(k,.7,1)),{turn:-2*PI*soft(part(k,.1,.85))}),at,mix(big,LOW,out(k)),d0,"yell");return}
+  if(!once.open){once.open=true;me.dx=o.open()}
   // where it stops, once the rack has slid all the way: right of the pallet, looking back at it; at the edge of the screen on its left
   let cell,mark,ground,F,D;const side=o.goal(),see=()=>{cell=box(side[0]);mark=box(side[1]);ground=cell.bottom+1;const left=me.dx*(1-me.k),r=cell.right-left+SIZE*.27;[F,D]=r<=me.W-10?[r,-1]:[cell.left-left-SIZE*.27,1]};
   see();
-  if(!me.plan){const need=140;let l=c[0]+(F+me.dx>=c[0]?1:-1)*clamp(Math.abs(F+me.dx-c[0])-need,26,me.W*.24);if(Math.abs(F+me.dx-l)<need)l=F+need<me.W-20?F+need:Math.max(20,F-need);
-   me.plan={l,go:Math.sign(F+me.dx-l)||1};T.stop=T.land+clamp(.3+Math.abs(F+me.dx-l)/1300,.42,.72);T.turn=T.stop+.2;T.end=T.turn+.56}
-  const {l,go}=me.plan,dl=l>=c[0]?1:-1;
-  if(t<T.slip){const k=part(t,T.grab,T.slip),y=Math.sin(PI*k);if(!once.pull){once.pull=true;o.chip().animate([{transform:"none"},{transform:"translateY(4px) scale(1.06,.9)"},{transform:"translateY(-2px)"},{transform:"none"}],{duration:420,easing:"ease-out"})}
-   man(Object.assign({},HANG,{tall:1.1+.22*y,hip:[.05*Math.sin(k*9),.42],fa:[.1+.16*Math.sin(k*14),.03],fb:[-.05-.14*Math.sin(k*14),0]}),[c[0],c[1]+hang(SIZE)+SIZE*.2*y],SIZE,dl,"yell");return}
-  // 4 down in one long curve, feet first
-  if(t<T.land){const k=part(t,T.slip,T.land),e=mix(k*k,k,.35);o.scroll(soft(k));see();
-   const y0=c[1]+hang(SIZE),y1=ground,q=1-e,P=[c[0],c[0]-dl*14,l],X=e=>(1-e)*(1-e)*P[0]+2*(1-e)*e*P[1]+e*e*P[2],Y=e=>(1-e)*(1-e)*y0+2*(1-e)*e*mix(y0,y1,1.04)+e*e*y1,x=q*q*P[0]+2*q*e*P[1]+e*e*P[2],y=q*q*y0+2*q*e*mix(y0,y1,1.04)+e*e*y1,tx=2*q*(P[1]-P[0])+2*e*(P[2]-P[1]),ty=2*q*(y1-y0);
-   const flat=Math.atan2(Math.abs(tx),Math.max(.01,ty))/(PI/2),wob=Math.sin(t*46)*.07;
-   // the way it came, as streaks
-   for(let i=0;i<4;i++){const a=Math.max(0,e-.34+.05*(i%2)),h=SIZE*(.16+.2*i);g.beginPath();for(let j=0;j<=10;j++){const v=mix(a,Math.max(a,e-.05),j/10),n=soft(part(v,.35,1));g.lineTo(X(v)+dl*(h-SIZE*.45)*(1-n),Y(v)-h*n-SIZE*.5*(1-n))}g.lineWidth=2.5;g.strokeStyle=`rgba(214,30,42,${.5-.08*i})`;g.stroke()}
-
-   if(flat>.6)dust(x-dl*8,y,.12,-dl,5,Math.floor(t*24)*5);
-   const s=blend(Object.assign({},HANG,{tall:1.28}),SLIDE,soft(part(flat,.15,.75)));s.ha=[s.ha[0]+wob*2,s.ha[1]+wob];s.hb=[s.hb[0]-wob*2,s.hb[1]-wob];s.tall*=1+.06*Math.sin(t*30);
-   man(s,[x,y],SIZE,dl,"yell");return}
-  if(!once.down){once.down=true;o.scroll(1);see()}
-  // 5 the run, the rack sliding by underneath
-  if(t<T.stop){const k=part(t,T.land,T.stop),e=mix(k,soft(k),.45);o.slide(me.k=e);see();const X=mix(l,F+go*SIZE*.35,e),pop=part(k,0,.16),p=run((t-T.land)*4.6);
-   dust(l,ground,t-T.land,-go,7,20);for(let i=1;i<4;i++){const a=(t-T.land)-i*.11;if(a>0)dust(X-go*(8+i*16),ground,.1+i*.08,-go,2,Math.floor((t-T.land)/.11-i)*9)}
-   streaks(X,ground,SIZE,go,t,0);man(pop<1?blend(blend(SLIDE,CROUCH,part(pop,0,.5)),p,pop):p,[X,ground],SIZE,go,"yell");return}
-  if(me.k<1){o.slide(me.k=1);see()}
-  // 6 heels in, past the pallet, and back
-  if(t<T.turn){const k=part(t,T.stop,T.turn),x=F+go*SIZE*(.35+.3*out(k));dust(x+go*14,ground,(t-T.stop)*.9,go,9,60);dust(x+go*8,ground,.16+.1*k,go,4,Math.floor(t*30));
-   man(Object.assign(blend(run((T.stop-T.land)*4.6),SKID,back(part(k,0,.45))),{turn:.05*Math.sin(t*70)}),[x,ground],SIZE,go,"yell");return}
-  // 7 it points, and has no time to lose
-  {const a=t-T.turn,k=part(a,0,.16),x=mix(F+go*SIZE*.65,F,back(k)),tip=[D<0?mark.right-1:mark.left+1,mark.top+mark.height/2];
-   const jab=Math.pow(Math.abs(Math.sin((a-.1)*PI*5.2)),.6),tap=Math.max(0,Math.sin(a*2*PI*5.2)),hop=Math.sin(PI*k);
-   const p=blend(SKID,pose({hip:[-.03,.4],lean:-.1+.2*jab,fa:[.15,.07*tap],fb:[-.11,0],hb:[-.03,-.2],nod:.12*jab,tall:1+.03*jab}),back(k));
-   // as tall as it takes to point at the line from close by
-   const z=mix(SIZE,clamp((ground-tip[1])/.72,SIZE,SIZE*1.6),back(part(a,.04,.24))),s=body(p,[x,ground],z,D).shoulder,reach=[(tip[0]-s[0])*D/z,(s[1]-tip[1])/z],pull=.62+.38*jab;p.ha=blend({v:p.ha},{v:[Math.max(.12,reach[0])*pull,reach[1]*pull/p.tall]},k).v;
-   dust(F+go*SIZE*.6,ground,a+.12,go,6,60);man(p,[x,ground-hop*SIZE*.14],z,D,"angry");
-   if(a>.1&&!once.hit){once.hit=true;side[0].animate([{transform:"none"},{transform:`translateX(${D*3}px) rotate(${D}deg)`},{transform:`translateX(${-D*2}px)`},{transform:"none"}],{duration:240})}
-   if(jab>.75&&a>.1){g.strokeStyle=RED;g.lineWidth=2;g.beginPath();for(const r of [-.75,0,.75]){const u=Math.cos(r)*D,v=Math.sin(r);g.moveTo(tip[0]+u*5,tip[1]+v*5);g.lineTo(tip[0]+u*10,tip[1]+v*10)}g.stroke()}}
+  // l = where he comes down on the beam, with enough of it left to run
+  if(!me.plan){const need=me.W*.45;let l=c[0]+(F+me.dx>=c[0]?1:-1)*clamp(Math.abs(F+me.dx-c[0])-need,30,me.W*.2);if(Math.abs(F+me.dx-l)<need)l=F+need<me.W-24?F+need:Math.max(24,F-need);
+   me.plan={l,go:Math.sign(F+me.dx-l)||1};T.leave=T.run+clamp(.32+Math.abs(F+me.dx-l)/1300,.46,.72);T.land=T.leave+.2;T.turn=T.land+.26;T.end=T.turn+.84}
+  const {l,go}=me.plan,[rack,beam,nums]=o.rack(),floor=()=>box(beam).top+2,dip=v=>shift(o.chip(),v?`0 ${v}px`:"");
+  if(t<T.off){const k=part(t,T.step,T.off);dip(4*Math.sin(PI*k*.8));man(Object.assign({},STEP,{tall:.8-.16*Math.sin(PI*k)}),[c[0],c[1]+3*Math.sin(PI*k)],LOW,d0,"yell");return}
+  // 4 off it, out of sight, and down on the top beam with all his weight
+  if(t<T.slam){const k=part(t,T.off,T.slam);dip(-3*Math.sin(PI*part(k,0,.5)));o.up(soft(part(k,0,.6)));const y1=floor(),y=mix(c[1],y1,k)-4*k*(1-k)*SIZE*1.7,x=mix(c[0],l,out(k));
+   g.fillStyle=`rgba(60,20,10,${.4*k})`;g.beginPath();g.ellipse(l,y1+1,SIZE*(.1+.36*k),3.5,0,0,7);g.fill();
+   if(k>.55){g.strokeStyle="rgba(214,30,42,.5)";g.lineWidth=2.5;g.beginPath();for(const h of [-.3,-.1,.12,.32]){g.moveTo(x+h*SIZE,y-SIZE*1.1);g.lineTo(x+h*SIZE,y-SIZE*1.9)}g.stroke()}
+   man(k<.4?LEAP:FALL,[x,y],SIZE,k<.4?(l<c[0]?-1:1):go,"yell");return}
+  if(!once.up){once.up=true;dip(0);o.up(1);o.hide(true)}
+  const hit=t-T.slam,jolt=(a,h)=>a>=.42?0:h*Math.exp(-a*8)*Math.cos(a*46);
+  if(t<T.land)shift(rack,hit<.42?`0 ${jolt(hit,8).toFixed(2)}px`:"");
+  const strip=box(beam),over=x=>numbers(nums,{left:Math.max(0,strip.left)},l,hit,x);
+  if(t<T.run){const k=part(t,T.slam,T.run),y=floor();over(null);
+   g.strokeStyle=RED;g.lineWidth=3;g.beginPath();if(k<.7)for(let i=0;i<7;i++){const a=PI*(i+.5)/7,r=SIZE*(.42+.9*out(k)),q=r+SIZE*.26*(1-k),u=Math.cos(a),v=Math.sin(a)*.8;g.moveTo(l+u*r,y+4+v*r);g.lineTo(l+u*q,y+4+v*q)}g.stroke();
+   dust(l+8,y+4,hit,1,10,100);dust(l-8,y+4,hit,-1,10,130);
+   man(Object.assign({},SLAM,{tall:.72-.24*Math.exp(-k*5)*Math.cos(k*16),ha:[.28,-.24-.03*Math.sin(k*30)]}),[l,y],SIZE*1.2,go,"yell");return}
+  // 5 along the beam, the rack sliding by underneath
+  const from=F+go*(SIZE*.35-46);
+  if(t<T.leave){const k=part(t,T.run,T.leave),e=mix(k,soft(k),.45),a=t-T.run;o.slide(me.k=e);see();const X=mix(l,from,e),y=floor(),pop=part(k,0,.2),p=run(a*4.6),z=mix(SIZE*1.2,Math.min(SIZE,Math.max(44,y)),out(pop));over(X);
+   dust(l,y,a,-go,7,20);for(let i=1;i<4;i++)if(a-i*.11>0)dust(X-go*(8+i*16),y,.1+i*.08,-go,2,Math.floor(a/.11-i)*9);
+   streaks(X,y,z,go,t,0);man(pop<1?blend(SLAM,p,pop):p,[X,y],z,go,"yell");return}
+  if(!once.off){once.off=true;o.slide(me.k=1);o.hide(false)}
+  // 6 a somersault down to the floor of the pallet
+  if(t<T.land){const k=part(t,T.leave,T.land),y0=floor(),z0=Math.min(SIZE,Math.max(44,y0));o.down(k);see();const x=mix(from,F+go*SIZE*.35,k),y=mix(y0,ground,k*k)-Math.sin(PI*k)*14*(1-k);
+   man(Object.assign(blend(k<.25?blend(run((T.leave-T.run)*4.6),TUCK,k/.25):TUCK,SKID,part(k,.75,1)),{turn:2*PI*soft(k)}),[x,y],mix(z0,SIZE,k),go,"yell");return}
+  if(!once.down){once.down=true;o.down(1)}
+  shift(rack,t-T.land<.3?`0 ${jolt(t-T.land,3).toFixed(2)}px`:"");see();
+  // heels in, past the pallet, and back
+  if(t<T.turn){const a=t-T.land,k=part(t,T.land,T.turn),x=F+go*SIZE*(.35+.6*out(k));dust(F+go*SIZE*.35,ground,a,-go,7,40);dust(x+go*14,ground,a*.9,go,9,60);dust(x+go*8,ground,.16+.1*k,go,4,Math.floor(t*30));
+   man(Object.assign({},SKID,{tall:.9-.25*Math.exp(-k*7),turn:.06*Math.sin(t*70)}),[x,ground],SIZE,go,"yell");return}
+  // 7 back in one leap, with both feet on the goods: flat they are; they spring up, he with them, and flat again
+  {const a=t-T.turn,H1=.22,H2=.6,q=side[1].firstElementChild,X=q?mark.left+Math.min(q.offsetWidth,mark.width)/2:mark.left+mark.width/2,foot=mark.bottom-mark.height*.18,h=mark.height*.7;
+   const flat=u=>u<0?1:u<.04?mix(1,.2,u/.04):u<.14?.2:1-.8*Math.exp(-(u-.14)*13)*Math.cos((u-.14)*32),v=a<H2?flat(a-H1):flat(a-H2);
+   if(q){me.moved.add(q);q.style.transform=`scale(${(1+(1-v)*.3).toFixed(3)},${v.toFixed(3)})`}
+   const top=foot-h*v,x0=F+go*SIZE*.95,k=part(a,0,H1),k2=part(a,H1+.15,H2),u=a<H2?a-H1:a-H2,z=SIZE*1.1;
+   shift(side[0],u>=0&&u<.42?`0 ${jolt(u,3).toFixed(2)}px`:"");
+   if(u>=0&&u<.2){const r=part(u,0,.2);g.strokeStyle=RED;g.lineWidth=2.5;g.beginPath();for(const w of [-1,1])for(const e of [-.1,.35,.8]){const c=w*Math.cos(e),n=-Math.sin(e),d=mark.width*.5+4+18*out(r),l=11*(1-r);g.moveTo(X+c*d,foot+n*d*.7);g.lineTo(X+c*(d+l),foot+n*(d+l)*.7)}g.stroke();
+    dust(X+8,foot+3,u,1,7,70);dust(X-8,foot+3,u,-1,7,80)}
+   if(a<H1)man(blend(k<.25?blend(SKID,CROUCH,k/.25):blend(CROUCH,LEAP,part(k,.25,.45)),FALL,part(k,.5,.8)),[mix(x0,X,soft(k)),mix(ground,foot-h,k)-Math.sin(PI*k)*SIZE*.55],mix(SIZE,z,k),D,"yell");
+   else if(k2>0&&k2<1)man(blend(STOMP,FALL,part(k2,0,.3)),[X,Math.min(top,foot-h*mix(v,1,k2))-4*k2*(1-k2)*SIZE*.5],z,D,"yell");
+   else man(Object.assign({},STOMP,{tall:.82-.24*Math.exp(-u*16),ha:[.22,-.2-.03*Math.sin(a*150)]}),[X,top],z,D,"angry")}
   if(t>=T.end){stop();o.done()}}
  const tick=ms=>{if(now!==me)return;if(!me.t0)me.t0=ms;me.id=requestAnimationFrame(tick);frame((ms-me.t0)/1000)};
  me.id=requestAnimationFrame(tick)}
@@ -195,7 +216,8 @@ function play(o,host){
 // Drawn twice, first wider and white, so it can be read on any colour. It goes on where it was when the page draws itself anew.
 // Its body is as narrow as the gap between two 品名; only the arm reaches over.
 const ART='<path d="M9.2 18L11.4 28.4"/><path d="M9.2 18L7.4 23.2L7.4 28.2"/><path class="ft" d="M7.4 28.2L4.8 28.4"/><g class="up"><path d="M9 8.2L9.2 18"/><path d="M9 11L12.2 13.5L9.4 16"/><path class="ar" d="M9 11L1.4 10.2"/><g class="hd"><circle cx="9" cy="5" r="3.2"/><path class="br" d="M6.4 3.8L8.4 4.8"/></g></g>';
-function still(n){
+const beat=n=>-((Date.now()+n*470)%2100)+"ms";
+function still(){
  const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("class","man");s.setAttribute("viewBox","0 0 14 30");s.setAttribute("aria-hidden","true");
- s.innerHTML=`<g class="wh">${ART}</g><g>${ART}</g>`;s.style.setProperty("--d",-((Date.now()+n*370)%2400)+"ms");return s}
-return {play,stop,still,get on(){return !!now}}})();
+ s.innerHTML=`<g class="wh">${ART}</g><g>${ART}</g>`;return s}
+return {play,stop,still,beat,get on(){return !!now}}})();
