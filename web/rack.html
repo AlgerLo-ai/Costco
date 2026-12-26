@@ -57,15 +57,15 @@ input.bad{border-color:#d0021b;color:#d0021b}
 @keyframes fromR{from{transform:translateX(40px);opacity:.3}}@keyframes fromL{from{transform:translateX(-40px);opacity:.3}}
 .pn.r{animation:fromR .16s ease-out}.pn.l{animation:fromL .16s ease-out}
 .g{display:grid;gap:3px;padding-bottom:12px;position:relative;z-index:0}
-/* Drawn like the steel rack itself: dark green posts from the top beam to the floor, orange beams in front of them, and each
+/* Drawn like the steel rack itself, but thin and pale, a background for the goods: green posts from the top beam to the floor, orange beams in front of them, and each
    pallet stands on the beam of its level. All of it is in the gaps, behind the cells and their frames, and never touched. */
-.sw .g{gap:12px 4px}.sw .c{border-radius:4px 4px 1px 1px}
+.sw .g{gap:9px 4px}.sw .c{border-radius:4px 4px 1px 1px}
 .pr,.bm{position:absolute;pointer-events:none}
-.pr{z-index:-2;top:2px;bottom:0;left:-4px;width:4px;background:linear-gradient(90deg,#3b7d78,#1f5652 45%,#173f3d)}.pr.z{left:auto;right:-4px}
-.bm{z-index:-1;left:-4px;right:-4px;bottom:-8px;height:8px;background:linear-gradient(#ff9a5c,#f0642a 2px,#ea5b20 6px,#b8430f)}
+.pr{z-index:-2;top:2px;bottom:0;left:-3px;width:2px;background:#93b5b1}.pr.z{left:auto;right:-3px}
+.bm{z-index:-1;left:-4px;right:-4px;bottom:-4px;height:4px;background:#f3b391}
 /* the top beam carries the numbers of the positions, on white labels */
 .bm.t{top:0;bottom:auto;height:16px}
-.sw .h{margin:2px auto -6px;min-width:18px;padding:0 3px;box-sizing:border-box;border-radius:2px;background:#fff;color:#111;font-weight:600;line-height:12px;height:12px;font-size:11px}
+.sw .h{margin:2px auto -4px;min-width:18px;padding:0 3px;box-sizing:border-box;border-radius:2px;background:#fff;color:#111;font-weight:600;line-height:12px;height:12px;font-size:11px}
 .h,.lv{text-align:center;color:var(--mu);font-size:12px;line-height:16px}
 .lv{display:flex;align-items:center;justify-content:center;font-weight:700}
 .lv,.fz{position:sticky;left:var(--e);z-index:3}
@@ -80,7 +80,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .c.hit::after{z-index:2;width:1.25em;height:1.25em;left:calc(50% + 1.2em);top:calc(2px + var(--n)*1.35em)}
 @media (prefers-reduced-motion:reduce){#chips .rk.has::after,.c.hit::after,.c.hit div.sel{animation:none}}
 /* comes down for the chosen list (the same pallets as 下貨單); drawn on and beside the border, so nothing moves */
-.c.dn{border-color:#111;box-shadow:0 0 0 1px #111,inset 0 0 0 1px #111}
+.c.dn{background:#ffe3e3;border-color:#111;box-shadow:0 0 0 1px #111,inset 0 0 0 1px #111}
 .c.dn.hit{box-shadow:0 0 0 2px var(--bl),inset 0 0 0 1px #111}
 /* 待對: what is on it has to be checked; inside the thick frame when it also comes down */
 .c.ck{border:2px dashed #111;padding:2px 0}
@@ -89,7 +89,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .c.src{opacity:.35}
 .c.over{border-color:var(--bl);background:#dcebfb;box-shadow:0 0 0 2px var(--bl)}
 .m,.i,.u,.s{font-weight:600}
-.m{color:hsl(216,85%,50%)}.i{color:hsl(280,65%,55%)}.u{color:hsl(357,82%,50%)}.s{color:hsl(45,92%,39%)}
+.m{color:hsl(216,85%,50%)}.i{color:hsl(280,65%,55%)}.u{color:hsl(357,82%,50%)}.s{color:hsl(45,92%,39%)}.c.dn .s{color:hsl(42,95%,32%)}
 /* the floor under the rack: a thick line from edge to edge */
 #zone{border-top:4px solid #2b2f36;margin:0 calc(-1*var(--e));padding:0 var(--e);padding-top:8px;min-height:110px}
 #zone .lb{font-weight:700;font-size:16px;padding:0 2px}
