@@ -38,8 +38,8 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #chips #fx{padding:0 5px;color:var(--bl);border-color:var(--bl)}#chips #fx.go{font-weight:700}#find{width:72px}
 #newr{width:48px}
 /* finding by 品名: a field for text in the place of the one for numbers, and what fits floating beside it (byName) */
-.tx{width:112px}.ad .tx{flex:1.6 1 0;width:0}.tx::placeholder{font-size:14px}
-#fx.on,#nb.on,#fb.on{background:var(--bl);color:#fff}
+.tx{width:112px}.tx::placeholder{font-size:14px}
+#fx.on,#nb.on{background:var(--bl);color:#fff}
 #pop{position:fixed;z-index:8;box-sizing:border-box;background:#fff;border:1px solid var(--bl);border-radius:9px;box-shadow:0 6px 22px rgba(0,0,0,.32);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 #pop div{display:grid;grid-template-columns:minmax(0,1fr) 62px 88px;gap:8px;align-items:center;height:44px;padding:0 10px;box-sizing:border-box;border-bottom:1px solid #e3e6eb;font-size:16px;white-space:nowrap;cursor:pointer}
 #pop div:last-child{border-bottom:0}#pop div:active{background:#dcebfb}
@@ -102,6 +102,8 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #list .nm{flex:0 1 auto;min-width:0;font-weight:600}
 #list .tn{flex:none;margin:0 -.42em;font-weight:700}
 #list .by{grid-column:1/-1;margin-top:14px;padding:4px 0 3px;border-bottom:2px solid hsl(45,92%,45%);font-size:14px;font-weight:700;color:hsl(45,92%,34%)}
+/* 缺貨 with an OD: red from the day before it */
+#list .l.due .nm{color:hsl(357,82%,50%)}
 /* 同版其他: comes down with a pallet, but is not to be restocked */
 #list .by.o{border-color:#aeb4be;color:#6b7280}#list .l.o .nm{color:#7b828e}
 .l{display:grid;grid-template-columns:64px minmax(0,1fr) 62px 42px 34px;gap:5px;align-items:center;border-bottom:1px solid #e3e6eb;font-size:15px;min-height:40px}
@@ -130,7 +132,8 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .nn input{width:150px;font-weight:400;color:#111}
 #fn.tap{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 #fdel{margin-left:6px;font-size:14px;font-weight:400;color:hsl(357,70%,45%);border-color:hsl(357,60%,70%)}
-#fb{margin-left:auto}#fs{margin-left:6px}#fb,#fs{align-self:flex-start;margin-top:1px;height:32px;font-size:14px;font-weight:400;color:#111}#fb.on{color:#fff}#fs.on{color:var(--bl);font-weight:700}
+/* right above the item field, which it swaps, and as wide; the 品名 of what is typed comes in the same place */
+#fs{width:82px;align-self:flex-start;margin-top:1px;height:32px;font-size:14px;font-weight:400;color:#111}#fs.on{color:var(--bl);font-weight:700}
 .ad{flex:none;display:flex;gap:5px}
 #fo{flex:1.6 1 0;width:0}
 #fi{width:82px}#fe{width:56px}#fq{width:52px}
@@ -186,7 +189,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 <div id="sc"><div id="grid"></div>
  <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
 </div>
-<div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt"></span><button type="button" id="take">補</button><button type="button" id="chk">待對</button></span><button type="button" id="undo2" hidden>復原</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fb" aria-label="用品名找 item">查品名</button><button type="button" id="fs">雜物</button></div>
+<div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt"></span><button type="button" id="take">補</button><button type="button" id="chk">待對</button></span><button type="button" id="undo2" hidden>復原</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fs">雜物</button></div>
  <div class="ad"><input id="fo" placeholder="雜物" autocomplete="off" enterkeyhint="next" aria-label="雜物" hidden><input id="fi" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="fe" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="效期" aria-label="效期"><input id="fq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="數量" aria-label="數量"><button type="button" id="fa">新增</button></div></div></div>
 <div class="dim" id="cdim" hidden><div class="box"><div class="hd"><span id="ct"></span></div><div class="bl sort" id="cl"></div></div></div>
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div class="bl" id="sl"></div></div></div>
@@ -527,6 +530,8 @@ const mmdd=()=>{const d=new Date();return pad(d.getMonth()+1)+pad(d.getDate())};
 // no year is typed: up to three months back is the past, anything earlier is next year
 const dayAt=d=>{const n=mmdd(),k=(+d.slice(0,2)-+n.slice(0,2)+12)%12;return (k>=9?k-12:k)*100+ +d.slice(2)};
 const byDay=D=>Array.from(new Set(D)).sort((a,b)=>dayAt(a)-dayAt(b));
+// red in the list from the day before the (first) OD on, until it is on a pallet
+const isDue=i=>{const n=new Date();return odOf(i).some(d=>new Date(n.getFullYear(),n.getMonth()+Math.floor(dayAt(d)/100),+d.slice(2)-1)<=n)};
 // It came in: the days up to today are done with, or else the next one; a later day still counts when it is out again
 function arrived(ch){const S=stocked(),done=new Set();for(const c of Object.keys(ch))if(c[0]==="c"&&!isOd(c)&&ch[c])for(const [i] of ch[c]){
  const D=odOf(i);if(!D.length||S.has(i)||done.has(i))continue;done.add(i);
@@ -673,7 +678,7 @@ async function exchange(){
   jset("rack-synced",synced);
   if(p.was===sync.rev)sync.rev=p.rev;else sync.again=true}   // another device wrote in between: read again
  return true}
-setInterval(()=>{let on=true;try{on=!EMBED||frameElement.classList.contains("on")||frameElement.classList.contains("use")}catch(e){}if(on)pull()},20000);
+setInterval(()=>{let on=true;try{on=!EMBED||frameElement.classList.contains("on")||frameElement.classList.contains("use")}catch(e){}if(on)pull();if(!document.hidden)newDay()},20000);
 
 // ---------- draw ----------
 let cur="311",sel="",box="",drag=null,late=false;
@@ -714,6 +719,9 @@ function buildGrid(){
 }
 // the rack on screen stands where it was left: a hidden one forgets it, and another width moves it
 function slideBack(){const s=strips[cur];if(s)s.scrollLeft=(atCol[cur]||0)*step}
+// What depends on the date (specials, OD) changes by itself when the page stays open past midnight
+let drawnDay=new Date().toDateString();
+function newDay(){const d=new Date().toDateString();if(d!==drawnDay){drawnDay=d;draw()}}
 function draw(){
  if(drag){late=true;return}late=false;
  today();settle();
@@ -756,7 +764,7 @@ function drawList(P){
   if(X.length+Y.length){el(L,"by o","缺貨").dataset.s="x";X.forEach(x=>line(x,"a"));Y.forEach(x=>line(x,"w"))}}
  const E=L.querySelectorAll(".l");
  all.forEach(([i],n)=>{const l=E[n],m=l.querySelector(".nm"),q=l.querySelector(".tn"),name=nameOf(i),t=n<A.length?turn(list,i,D):"";
-  l.dataset.label=name;if(m.textContent!==name)m.textContent=name;if(q.textContent!==t)q.textContent=t});
+  l.dataset.label=name;l.classList.toggle("due",n>=all.length-X.length-Y.length&&isDue(i));if(m.textContent!==name)m.textContent=name;if(q.textContent!==t)q.textContent=t});
  fitNames(E);drawView(all,D,A.length)}
 // A 品名 and its （翻） stay on one line: as big as fits, 16px at most; below 8px the 品名 is cut off instead
 function fitNames(E){
@@ -858,14 +866,14 @@ function edit(c,n,at){
 // ---- 新增: item → 效期 → 數量 → 新增
 const fi=$("fi"),fe=$("fe"),fq=$("fq"),fm=$("fm"),fo=$("fo");
 // 雜物: the item field makes room for one with the normal keyboard; after 新增 it is the item field again
-function sundry(on){nameFi.off();fo.hidden=!on;fi.hidden=on;$("fs").classList.toggle("on",on);fo.value=fi.value="";fo.classList.remove("bad");fi.classList.remove("bad");lookItem()}
+function sundry(on){fo.hidden=!on;fi.hidden=on;$("fs").classList.toggle("on",on);fo.value=fi.value="";fo.classList.remove("bad");fi.classList.remove("bad");lookItem()}
 $("fs").addEventListener("mousedown",e=>e.preventDefault());
 $("fs").onclick=()=>{const on=fo.hidden;sundry(on);(on?fo:fi).focus()};
 fo.oninput=()=>fo.classList.remove("bad");
 let naming="";   // the item whose 品名 is being changed in the 品名 box
 function clearForm(){naming="";fi.value=fe.value=fq.value=fm.value="";for(const i of [fi,fe,fq,fm])i.classList.remove("bad");$("fa").classList.remove("wait");sundry(false)}
 function lookItem(){const v=digits(fi,7),n=known(v);if(naming&&naming!==v)naming="";
- $("fn").textContent=v.length>=5&&!naming?n:"";$("fn").classList.toggle("tap",v.length>=5&&!!n&&!naming);$("fdel").hidden=!naming;$("fs").hidden=$("fb").hidden=!!v;
+ $("fn").textContent=v.length>=5&&!naming?n:"";$("fn").classList.toggle("tap",v.length>=5&&!!n&&!naming);$("fdel").hidden=!naming;$("fs").hidden=!!v;
  fm.hidden=!naming&&!(v.length>=5&&!n&&!longer(v));if(fm.hidden)fm.value="";return v}
 $("fn").onclick=()=>{const i=digits(fi,7),n=known(i);if(i.length<5||!n)return;naming=i;lookItem();fm.value=n;fm.focus();try{fm.select()}catch(e){}};
 function endName(){if(!naming)return;const i=naming,v=fm.value.trim().replace(/\s+/g," ");naming="";if(v!==known(i))setName(i,v);fm.value="";lookItem()}
@@ -965,10 +973,6 @@ const nameFind=byName($("find"),null,"用品名尋找",(i,me)=>{
  if(!isSun(i)){me.off();$("find").value=i;find();$("find").blur();return}
  me.t.value=nameOf(i);me.t.blur();me.item=i;markFound(i,allCells().filter(p=>pal(p).some(x=>x[0]===i)))});
 const nameNeed=byName($("need"),$("nb"),"用品名找欲補",(i,me)=>{me.t.blur();me.off();setMark(i,need)});
-const nameFi=byName(fi,$("fb"),"用品名找 item",i=>{
- if(isSun(i)){sundry(true);fo.value=nameOf(i)}else{nameFi.off();fi.value=i;fi.classList.remove("bad");lookItem()}
- fe.focus()});
-$("fb").onclick=()=>{if(!fo.hidden)sundry(false);nameFi.flip()};
 pop.addEventListener("mousedown",e=>e.preventDefault());   // the keyboard stays while the list is touched
 pop.addEventListener("click",e=>{const l=e.target.closest("[data-i]");if(l&&popOf)popOf.take(l.dataset.i)});
 document.addEventListener("pointerdown",e=>{popShut=false;if(popOf&&!pop.contains(e.target)&&e.target!==popOf.t){popShut=true;popHide()}},true);
@@ -1208,7 +1212,7 @@ if(!sync.on){ensureRecv();upgrade()}
 draw();
 idb("get").then(o=>{if(o&&join(o.kv)){save();draw()}else if(Object.keys(kv).length&&(!o||o.rev!==rev))idb("put",{v:1,rev,kv})});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const wake=()=>{if(document.hidden)return;if(readDisk()||new Date().getDate()!==wake.d){wake.d=new Date().getDate();draw()}readLive();pull()};wake.d=new Date().getDate();
+const wake=()=>{if(document.hidden)return;if(readDisk())draw();newDay();readLive();pull()};
 document.addEventListener("visibilitychange",wake);addEventListener("pageshow",wake);
 addEventListener("storage",e=>{if(e.key===KEY+"-rev"&&readDisk())draw()});
 let rz;const resized=()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!drag&&$("grid").clientWidth)draw();fit();popPlace()},60)};

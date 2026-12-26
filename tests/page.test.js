@@ -205,6 +205,25 @@ test(phone+": rack data typed offline survives closing the page and a day locked
  await p.goto("about:blank");await p.pass(26*HOUR);await p.go();await p.until(async()=>(await p.tabs()).length===2,"locked");A.match(await p.evaluate(()=>localStorage.getItem("rack-v1")),/555003/);A.doesNotMatch((await p.all()).join(""),/機密|55500/);
  await unlock(p);await p.tab("貨架");await p.pass(3000);await p.until(()=>/555003/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"sent");A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 缺貨 with an OD is red from the day before, over midnight and the turn of the year",async()=>{
+ const g=locked(),p=await device(g,phone);
+ g.env.shift+=new Date(2026,11,30,23,50)-g.now();await p.context().clock.setSystemTime(g.now());
+ await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html");await R.waitForSelector(".c");await p.pass(2000);
+ let n=0;const put=o=>p.evaluate(([o,t])=>{const s=JSON.parse(localStorage.getItem("rack-v1"))||{v:1,kv:{}};for(const k in o)s.kv[k]={t,v:o[k]};s.rev=t;localStorage.setItem("rack-v1",JSON.stringify(s));localStorage.setItem("rack-v1-rev",String(t));document.querySelector('iframe[src*="rack"]').contentWindow.dispatchEvent(new StorageEvent("storage",{key:"rack-v1-rev"}))},[o,g.now()+ ++n]);
+ const red=()=>R.$$eval("#list .l",a=>a.filter(x=>getComputedStyle(x.querySelector(".nm")).color==="rgb(232, 23, 33)").map(x=>x.dataset.key).join()),is=(v,what)=>p.until(async()=>await red()===v,what);
+ for(const [i,v] of [["555001","u"],["555002","u"],["555003","s"],["555004","u"],["555005","u"],["555006","u"]]){await put({["m:work:"+i]:v});await p.pass(50)}
+ await p.until(async()=>(await R.$$("#list .l")).length===6,"six");A.equal(await red(),"");
+ const od=async(i,t)=>{await R.locator(`.l[data-key="${i}"]`).tap();await R.fill("#vb textarea",t);await R.press("#vb textarea","Enter");await R.evaluate(()=>document.getElementById("vdim").click())};
+ await od("555001","1231");await od("555002","0101");await od("555003","0102");await od("555004","01150102");await od("555005","1229");   // 555006 has none
+ A.equal(await red(),"555001,555005","tomorrow, and one that is over");await p.shot("od-red");
+ await p.pass(11*60000);await is("555001,555002,555005","12/31, by itself");
+ await p.pass(24*HOUR-60000*30);A.equal(new Date(g.now()).getDate(),31);if((await p.tabs()).length===2)await unlock(p);await p.tab("貨架");
+ await p.pass(40*60000);if((await p.tabs()).length===2){await unlock(p);await p.tab("貨架")}
+ const Q=p.f("rack.html"),red2=()=>Q.$$eval("#list .l.due",a=>a.map(x=>x.dataset.key).join());await p.until(async()=>await red2()==="555001,555002,555004,555005,555003","1/1/2027");
+ // it came in
+ await put({"c:311:A3":[["555001","2807","4"]]});await p.until(async()=>await red2()==="555002,555004,555005,555003","on a pallet: black again");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 缺貨 stands at the very bottom of 補貨, red before yellow, and goes back by itself once it is on a pallet",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html");await R.waitForSelector(".c");await p.pass(2000);
  let n=0;const put=o=>p.evaluate(([o,t])=>{const s=JSON.parse(localStorage.getItem("rack-v1"))||{v:1,kv:{}};for(const k in o)s.kv[k]={t,v:o[k]};s.rev=t;localStorage.setItem("rack-v1",JSON.stringify(s));localStorage.setItem("rack-v1-rev",String(t));document.querySelector('iframe[src*="rack"]').contentWindow.dispatchEvent(new StorageEvent("storage",{key:"rack-v1-rev"}))},[o,g.now()+ ++n]),seen=()=>R.$$eval("#list>*",a=>a.map(x=>x.matches(".by")?"#"+x.textContent:x.dataset.key)),is=(v,what)=>p.until(async()=>(await seen()).join()===v,what);
@@ -513,7 +532,7 @@ test(phone+": 貨架 shows every pallet by colour, red yellow blue purple, and k
 const NAMED=[["145212","善存菌"],["600011","機密菌"],["600012","KS 菌"],["600013","兒童菌"],["600014","好菌"],["600015","乙種菌"],["600016","葉黃素"],["600017","葉黃素"],["271301","晚菌"]];
 function named(){const T=tabs();NAMED.forEach(([i,n])=>T.item.values.push(["",i,n,"",""]));
  const M=T["FY27 MVM"].values;M.forEach(r=>r.forEach((v,x)=>{if(v==="270501"){r[x]="145212";r[x+1]="善存益生菌 -260"}}));return T}
-test(phone+": 貨架 finds an item by its 品名, in 尋找, in a pallet's window and in 欲補",async()=>{
+test(phone+": 貨架 finds an item by its 品名, in 尋找 and in 欲補",async()=>{
  const g=locked(named()),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
  await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};Object.assign(o.kv,{"n:085937":{t,v:"菌膜"},"c:205:B3":{t,v:[["600013","2809","1"]]},"c:311:A3":{t,v:[["600012","2809","1"]]},"c:311:C5":{t,v:[["600012","2810","1"],["085937","",""]]}});
   o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
@@ -538,20 +557,16 @@ test(phone+": 貨架 finds an item by its 品名, in 尋找, in a pallet's windo
  // the button twice, or leaving it empty: numbers again
  await R.tap("#fx");await R.tap("#fx");A.equal(await act(),"尋找 item");
  // a pallet's window
- const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),W='[aria-label="用品名找 item"].tx',kv=async k=>p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v,k);
- await open("311:A1");A.equal(await act(),"item","typing a number at once, as before");await p.shot("name-window");await R.tap("#fb");A.equal(await act(),"用品名找 item");await R.fill(W,"菌");A.equal((await list()).length,8);await inside();await p.shot("name-window-list");
- await R.evaluate(()=>{const d=document.getElementById("dim");d.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}));d.click()});A.deepEqual(await list(),[]);A.equal(await R.isVisible("#dim"),true,"a tap outside closes the list first");
- await R.tap(W);A.equal((await list()).length,8);await tapLine("145212");A.equal(await R.inputValue("#fi"),"145212");A.equal(await act(),"效期");A.equal(await R.textContent("#fn"),"善存菌");await R.fill("#fe","2805");await R.fill("#fq","6");await R.tap("#fa");
- A.deepEqual(await kv("c:311:A1"),[["145212","2805","6"]]);A.equal(await act(),"item");
- await R.tap("#fb");await R.fill(W,"菌膜");await tapLine("085937");A.equal(await R.inputValue("#fo"),"菌膜");await R.tap("#fa");A.deepEqual((await kv("c:311:A1"))[1].slice(0,1),["085937"]);
- // 雜物 and 查品名 take turns, never both
- await R.tap("#fs");await R.tap("#fb");A.deepEqual([await R.isVisible("#fo"),await R.isVisible("#fi"),await R.isVisible(W)],[false,false,true]);await R.tap("#fs");A.deepEqual([await R.isVisible("#fo"),await R.isVisible("#fi"),await R.isVisible(W)],[true,false,false]);await R.tap("#fs");await R.evaluate(()=>document.getElementById("dim").click());
+ const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),kv=async k=>p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v,k);
+ await open("311:A1");A.equal(await act(),"item","typing a number at once, as before");A.equal(await R.$("#fb"),null);await p.shot("name-window");
+ const at=q=>R.locator(q).boundingBox(),b1=await at("#fs"),b2=await at("#fi");A.ok(Math.abs(b1.x-b2.x)<1&&Math.abs(b1.width-b2.width)<1&&b1.y+b1.height<=b2.y,"雜物 right above item");
+ await R.fill("#fi","145212");A.equal(await R.textContent("#fn"),"善存菌");A.equal(await R.isVisible("#fs"),false);A.ok(Math.abs((await at("#fi")).y-b2.y)<1,"nothing moves");await R.fill("#fe","2805");await R.fill("#fq","6");await R.tap("#fa");A.deepEqual(await kv("c:311:A1"),[["145212","2805","6"]]);
+ await R.tap("#fs");await p.shot("sundry-on");await R.fill("#fo","菌膜");await R.tap("#fa");A.deepEqual((await kv("c:311:A1"))[1].slice(0,1),["085937"]);await R.evaluate(()=>document.getElementById("dim").click());
  // 欲補
  const D='[aria-label="用品名找欲補"].tx';await R.tap("#nb");A.equal(await act(),"用品名找欲補");await R.fill(D,"兒童");await inside();await p.shot("name-need");await tapLine("600013");A.equal(await kv("m:work:600013"),"u");A.equal(await R.isVisible("#need"),true);A.equal(await R.isVisible(D),false);
  await R.tap("#nc");await R.tap("#nb");await R.fill(D,"KS");await tapLine("600012");A.equal(await kv("m:work:600012"),"s","yellow");
  await R.tap("#nc");await R.fill("#need","");await R.locator("#need").pressSequentially("600014");A.equal(await kv("m:work:600014"),"u","by number as before");
  for(const h of [330,400]){await p.setViewportSize({width:390,height:h});await p.pass(300);await R.tap("#nb");await R.fill(D,"菌");await inside();await p.shot("kb-need-"+h);await R.fill(D,"");await R.tap("#nb");
-  await open("311:A1");await R.tap("#fb");await R.fill(W,"菌");await inside();await p.shot("kb-window-"+h);await R.fill(W,"");await R.tap("#fb");await R.evaluate(()=>document.getElementById("dim").click());
   await R.tap("#fx");await R.fill(F,"菌");await inside();await R.tap("#fx")}   // as little room as over a keyboard
  for(const s of [390,360]){await p.setViewportSize({width:s,height:660});await p.pass(300);A.ok(await R.evaluate(()=>[...document.querySelectorAll("#chips>*,#zone .k>*")].every(e=>{const b=e.getBoundingClientRect();return !b.width||b.right<=innerWidth})),"fits "+s);A.ok(await R.evaluate(()=>{const b=[...document.querySelectorAll("#zone .k>*")].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().top+e.offsetHeight/2);return Math.max(...b)-Math.min(...b)<8}),"one row "+s)}
  await p.shot("name-360");A.deepEqual(p.errors,[]);await p.context().close()});
