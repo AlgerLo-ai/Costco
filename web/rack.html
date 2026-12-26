@@ -626,6 +626,11 @@ try{const r=sessionStorage.getItem("rack-cur");if(r&&racks().indexOf(r)>=0)cur=r
 const autoRed=(i,p)=>!!p&&inRecv(p)&&carried(list,p).indexOf(i)>=0;   // red because it lies in 收發
 const mark=i=>isRed(list,i)?"u":val(`m:${list}:${i}`)||"";   // as it is shown
 const colour=(i,p)=>autoRed(i,p)?"u":mark(i)||onNow[i]||"";
+// Every pallet is shown by colour: red, yellow, MVM, IRC, then the rest, each in the order they are kept in. Only what is
+// shown is sorted, never what is kept: without its mark a product is back in its place. byColour = rows of L, first to last
+const RANK={u:0,s:1,m:2,i:3},rankAt=(i,p)=>{const r=RANK[colour(i,p)];return r===undefined?4:r};
+const byColour=(L,f)=>L.map((x,n)=>[f(x[0]),n]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[1]);
+const sorted=p=>byColour(pal(p),i=>rankAt(i,p)).map(n=>pal(p)[n]);
 function buildGrid(){
  const w=$("grid").clientWidth;if(!w)return;
  const n=innerWidth<600?6:9;   // pallets in a row; the rest goes on below
@@ -650,7 +655,7 @@ function draw(){
  for(const r of rs){const b=document.createElement("button");b.type="button";b.className="rk"+(r===cur?" on":"");b.dataset.r=r;b.textContent=rackName(r);K.insertBefore(b,$("plus"))}
  K.scrollLeft=kx;if(!draw.k&&K.clientWidth){draw.k=true;seek(false)}ends();
  const hit={},P=plan(list),dn=DN=new Set(downs(list,P));
- for(const p in cellEl){const L=pal(p),h=!!sel&&L.some(x=>x[0]===sel);if(h)hit[p.slice(0,3)]=1;
+ for(const p in cellEl){const L=sorted(p),h=!!sel&&L.some(x=>x[0]===sel);if(h)hit[p.slice(0,3)]=1;
   const html=JSON.stringify([L.map(x=>[x[0],nameOf(x[0]),colour(x[0],p)]),h?sel:"",dn.has(p),!!val(fk(p))]);
   if(drawn[p]===html)continue;drawn[p]=html;
   const c=cellEl[p];c.textContent="";c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"");
@@ -706,22 +711,24 @@ function floorField(k,i){
 function fit(){   // keep the window above the keyboard (the frame itself does not shrink when it opens)
  let h=innerHeight;try{const vv=parent.visualViewport;if(EMBED&&vv)h=Math.min(h,vv.height+vv.offsetTop-frameElement.getBoundingClientRect().top)}catch(e){}
  document.querySelectorAll(".dim .box").forEach(b=>{b.style.maxHeight=Math.max(190,h-b.offsetTop-8)+"px"})}
-function openBox(pos){box=pos;$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
+function openBox(pos){box=pos;ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
 function closeBox(){box="";$("dim").hidden=true;if(document.activeElement)document.activeElement.blur();draw()}
+let ranks={};   // the colours when the window was opened: its rows stay where they are while the circles are tapped
+const rankIn=i=>i in ranks?ranks[i]:4;
 let boxed="";   // what the window shows now: rows are only made again when something changed, so a finger on one keeps it
 function drawBox(){
  if(drag){late=true;return}
  $("bt").textContent=show(box);const inn=DN.has(box);$("take").hidden=!pal(box).length;$("take").textContent=inn?"取消":"補";$("take").classList.toggle("in",inn);{const f=!!val(fk(box)),c=$("chk");c.hidden=$("take").hidden;c.textContent=f?"對好":"待對";c.classList.toggle("in",f)}const b=$("bl"),top=b.scrollTop;
  if(b.querySelector("input"))return;   // a 效期 / 數量 is being typed
- const now=JSON.stringify([box,pal(box).map(x=>[x,known(x[0]),colour(x[0],box),val(`m:${list}:${x[0]}`)])]);
+ const now=JSON.stringify([box,pal(box).map(x=>[x,known(x[0]),colour(x[0],box),val(`m:${list}:${x[0]}`)]),byColour(pal(box),rankIn)]);
  if(now===boxed)return;boxed=now;
- rows(b,pal(box),box);
+ rows(b,pal(box),box,rankIn);
  b.scrollTop=top;
 }
-function rows(b,L,pos){
+function rows(b,L,pos,f){   // data-n = the place in L, data-r = the colour group
  b.textContent="";
- L.forEach((x,k)=>{const l=el(b,"l"),d=el(l,"dt");d.dataset.f="d";el(d,"d "+(autoRed(x[0],pos)?"u":mark(x[0])));
-  el(l,"n",x[0]);el(l,"nm "+colour(x[0],pos),known(x[0]));el(l,"v",expOf(x)||"—").dataset.f="e";el(l,"v",x[2]||"—").dataset.f="q";l.dataset.n=k});
+ byColour(L,f).forEach(k=>{const x=L[k],l=el(b,"l"),d=el(l,"dt");d.dataset.f="d";el(d,"d "+(autoRed(x[0],pos)?"u":mark(x[0])));
+  el(l,"n",x[0]);el(l,"nm "+colour(x[0],pos),known(x[0]));el(l,"v",expOf(x)||"—").dataset.f="e";el(l,"v",x[2]||"—").dataset.f="q";l.dataset.n=k;l.dataset.r=f(x[0])});
 }
 let tapped={k:"",t:0};
 const twice=k=>{const n=Date.now(),y=tapped.k===k&&n-tapped.t<450;tapped=y?{k:"",t:0}:{k,t:n};return y};
@@ -753,7 +760,7 @@ function edit(c,n,at){
   const v=digits(i,4),L=pal(pos).map(x=>x.slice());i.remove();c.dataset.f=at===1?"e":"q";c.textContent=(at===1&&!okExp(v)?L[n]&&expOf(L[n]):v)||"—";
   if(JSON.stringify(L[n])!==was||!(at===2||okExp(v))||(at===1?expOf(L[n]):L[n][2])===v){if(box)drawBox();return}
   if(at===2&&/^0+$/.test(v)){   // none left: the row goes
-   L.splice(n,1);const ch={};putPallet(ch,pos,L);if(l.isConnected){const P=l.parentNode;l.remove();Array.from(P.children).forEach((r,k)=>{r.dataset.n=k})}
+   L.splice(n,1);const ch={};putPallet(ch,pos,L);if(l.isConnected){const P=l.parentNode;l.remove();for(const r of P.children)if(+r.dataset.n>n)r.dataset.n-=1}
    commit(ch);return}
   if(at===1)L[n]=putExp(L[n],v);else L[n][2]=v;commit({["c:"+pos]:L})};
  i.oninput=()=>{const v=digits(i,4);i.classList.remove("bad");if(at===1&&isMonth(v))fin()};
@@ -782,7 +789,7 @@ function addNow(){
  const name=fm.hidden?"":fm.value.trim().replace(/\s+/g," "),ch={["c:"+box]:pal(box).concat([putExp([i,e,q],e)])};
  if(name){ch["n:"+i]=name;if(liveOk){const w=jget("rack-names-new",{});w[i]=name;setPend(w)}}
  commit(ch);if(name)sendNames();
- clearForm();fi.focus();$("bl").scrollTop=1e6}
+ clearForm();fi.focus();{const b=$("bl"),l=b.querySelector(`[data-n="${pal(box).length-1}"]`);if(l)l.scrollIntoView({block:"nearest"})}}
 const enter=(i,fn)=>i.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();fn()}});
 enter(fi,()=>(fm.hidden?fe:fm).focus());enter(fm,()=>{if(naming)endName();fe.focus()});enter(fe,()=>fq.focus());enter(fq,addNow);
 $("fa").addEventListener("mousedown",e=>e.preventDefault());   // the keyboard stays open for the next product
@@ -855,7 +862,7 @@ function lift(){
  drag=s;if(document.activeElement&&document.activeElement.tagName==="INPUT")document.activeElement.blur();
  if(late2){flush();if(s.kind==="item")s.n=+s.el.dataset.n}
  if(s.kind==="item"){liftItem(s);return}
- $("gh").textContent=s.kind==="cell"?show(s.pos)+"  "+nameOf(pal(s.pos)[0][0]):s.label;$("gh").hidden=false;
+ $("gh").textContent=s.kind==="cell"?show(s.pos)+"  "+nameOf(sorted(s.pos)[0][0]):s.label;$("gh").hidden=false;
  if(s.kind==="cell"){cellEl[s.pos].classList.add("src");$("drop").textContent="補貨";$("drop").className="two";$("del").className="";$("del").textContent="刪除";$("drop").hidden=$("del").hidden=false;s.was=JSON.stringify(pal(s.pos))}
  if(s.kind==="row"){s.y0=G.y;const b=$("drop"),u=s.from!=="a";b.textContent=u?"補貨":"順便補";b.className=u?"up":"ye st";$("del").className=u?"":"st";$("del").textContent=u?"刪除":"不補";$("del").hidden=s.from==="o";b.style.top=u?$("sc").getBoundingClientRect().top+4+"px":"";b.hidden=false}
  clearInterval(drag.iv);drag.iv=setInterval(edge,30);move(G.x,G.y)}
@@ -867,22 +874,26 @@ function target(d,x,y){if(!d.live&&!(d.live=Math.abs(y-d.y0)>24))return "";   //
  if(y<=$("zone").getBoundingClientRect().top)return "out";
  let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.getBoundingClientRect().top<=y)s=h.dataset.s;return s===d.from?"":s}
 // A product in a pallet's window: up or down = its place in the order, onto 刪除 at the bottom = off the pallet.
+// It moves among the rows of its own colour only: the colours are always in order.
 // It is the row that moves, not the item: the same item can be on a pallet twice with different 效期.
 function liftItem(s){
  const b=$("bl"),r=s.el.getBoundingClientRect(),g=$("gh");
- s.pos=box;s.was=JSON.stringify(pal(box));s.slot=s.n;s.h=r.height;s.left=r.left-8;s.dy=Math.max(0,Math.min(r.height,G.y-r.top));
+ s.pos=box;s.was=JSON.stringify(pal(box));s.v=s.slot=Array.from(b.children).indexOf(s.el);s.h=r.height;s.left=r.left-8;s.dy=Math.max(0,Math.min(r.height,G.y-r.top));
  g.textContent="";g.className="row";g.style.width=r.width+16+"px";g.appendChild(s.el.cloneNode(true));g.hidden=false;
  b.classList.add("sort");s.el.classList.add("src");
  $("drop").textContent="刪除";$("drop").className="del";$("drop").hidden=false;
  s.iv=setInterval(edgeItem,30);moveItem(G.nx||G.x,G.ny||G.y)}
+// the rows of colour r among L: from the first to behind the last; with none, both where they would be
+function group(L,r){const R=Array.from(L,l=>+l.dataset.r);return [R.filter(x=>x<+r).length,R.filter(x=>x<=+r).length]}
 function moveItem(x,y){
  const s=drag,b=$("bl"),r=b.getBoundingClientRect(),d=overDrop(x,y),L=b.children;
  $("gh").style.transform=`translate(${s.left}px,${Math.round(y-s.dy)}px)`;
  $("drop").classList.toggle("over",d);
  // let go well outside the list (on the way to 刪除, or back) = nothing happens
  const inList=!d&&y>r.top-60&&y<r.bottom+30;
- s.slot=inList?Math.max(0,Math.min(L.length-1,Math.floor((Math.min(y,r.bottom-1)-r.top+b.scrollTop)/s.h))):s.n;
- for(let i=0;i<L.length;i++){const m=i===s.n?s.slot-s.n:i>s.n&&i<=s.slot?-1:i<s.n&&i>=s.slot?1:0;L[i].style.transform=m?`translateY(${m*s.h}px)`:""}}
+ const [a,z]=group(L,s.el.dataset.r);
+ s.slot=inList?Math.max(a,Math.min(z-1,Math.floor((Math.min(y,r.bottom-1)-r.top+b.scrollTop)/s.h))):s.v;
+ for(let i=0;i<L.length;i++){const m=i===s.v?s.slot-s.v:i>s.v&&i<=s.slot?-1:i<s.v&&i>=s.slot?1:0;L[i].style.transform=m?`translateY(${m*s.h}px)`:""}}
 function edgeItem(){const y=G.ny,b=$("bl"),r=b.getBoundingClientRect();if(!drag||overDrop(G.nx,y)||y<r.top-60||y>r.bottom+30)return;
  const v=y<r.top+30?-8:y>r.bottom-30?8:0,a=b.scrollTop;if(!v)return;b.scrollTop=a+v;if(b.scrollTop!==a)moveItem(G.nx,y)}
 // Like moving an icon into a folder: while one finger holds the product, a tap of another finger beside the list puts
@@ -896,13 +907,15 @@ function leave(){   // back on the racks, the product above the finger
  $("gh").className="";$("gh").style.width="";$("gh").textContent=[nameOf(x[0]),expOf(x),x[2]].filter(Boolean).join("  ");move(G.nx,G.ny)}
 function enterPallet(pos){
  const d=drag;d.in=pos;if(d.to)d.to.classList.remove("over");d.to=null;d.r="";clearTimeout(d.rt);
- $("ct").textContent=show(pos);rows($("cl"),pal(pos).filter((x,i)=>pos!==d.pos||i!==d.n),pos);$("cdim").hidden=false;fit();$("cl").scrollTop=0;
+ $("ct").textContent=show(pos);const i=JSON.parse(d.was)[d.n][0];d.rank=pos!==d.pos&&inRecv(pos)?0:rankAt(i,pos);   // what is put in 收發 turns red
+ rows($("cl"),pal(pos).filter((x,i)=>pos!==d.pos||i!==d.n),pos,i=>rankAt(i,pos));$("cdim").hidden=false;fit();$("cl").scrollTop=0;
  const w=$("cl").getBoundingClientRect(),g=$("gh");d.left=w.left-8;g.className="row";g.style.width=w.width+16+"px";g.textContent="";g.appendChild(d.el.cloneNode(true));
  moveIn(G.nx,G.ny)}
 function moveIn(x,y){
  const d=drag,b=$("cl"),r=b.getBoundingClientRect(),w=b.parentNode.getBoundingClientRect(),L=b.children;
  $("gh").style.transform=`translate(${d.left}px,${Math.round(y-d.h/2)}px)`;
- d.slot=x>=w.left&&x<=w.right&&y>=w.top&&y<=w.bottom?Math.max(0,Math.min(L.length,Math.floor((Math.max(r.top,Math.min(y,r.bottom-1))-r.top+b.scrollTop)/d.h))):-1;
+ const [a,z]=group(L,d.rank);
+ d.slot=x>=w.left&&x<=w.right&&y>=w.top&&y<=w.bottom?Math.max(a,Math.min(z,Math.floor((Math.max(r.top,Math.min(y,r.bottom-1))-r.top+b.scrollTop)/d.h))):-1;
  for(let i=0;i<L.length;i++)L[i].style.transform=d.slot>=0&&i>=d.slot?`translateY(${d.h}px)`:""}
 function edgeIn(){if(!drag||!drag.in||drag.slot<0)return;const b=$("cl"),r=b.getBoundingClientRect(),y=G.ny,v=y<r.top+30?-8:y>r.bottom-30?8:0,a=b.scrollTop;
  if(!v)return;b.scrollTop=a+v;if(b.scrollTop!==a)moveIn(G.nx,y)}
@@ -922,10 +935,15 @@ function dropItem(d,del,ok){
   $("dim").hidden=$("cdim").hidden=true;$("dim").classList.remove("away");boxed="";
   if(!ok||!to||(at&&d.slot<0)||JSON.stringify(L)!==d.was)return;
   const ch={},x=L.splice(d.n,1)[0],P=to===d.pos?L:pal(to).slice();
-  P.splice(at?d.slot:P.length,0,x);if(to!==d.pos)putPallet(ch,d.pos,L);putPallet(ch,to,P);commit(ch);
+  let n=P.length;
+  if(at){const R=$("cl").children,[a,z]=group(R,d.rank);if(d.slot<z)n=+R[d.slot].dataset.n;else if(z>a)n=+R[z-1].dataset.n+1}
+  P.splice(n,0,x);if(to!==d.pos)putPallet(ch,d.pos,L);putPallet(ch,to,P);commit(ch);
   if(at)openBox(at);return}   // it stays open, as a folder does
  if(!ok||JSON.stringify(L)!==d.was)return;   // changed on another device meanwhile: leave it
- const x=L.splice(d.n,1)[0],ch={};if(!del){if(d.slot===d.n)return;L.splice(d.slot,0,x)}
+ const ch={};if(del)L.splice(d.n,1);
+ else{if(d.slot===d.v)return;   // the rows of this colour change places among themselves, the others stay as they are kept
+  const R=$("bl").children,[a,z]=group(R,d.el.dataset.r),at=Array.from(R).slice(a,z).map(l=>+l.dataset.n),to=at.slice(),was=L.slice();
+  to.splice(d.slot-a,0,to.splice(d.v-a,1)[0]);at.forEach((n,k)=>{L[n]=was[to[k]]})}
  putPallet(ch,d.pos,L);commit(ch)}
 function overDrop(x,y){const r=$("drop").getBoundingClientRect();return !$("drop").hidden&&y>=(drag&&drag.kind==="item"?Math.max(r.top-6,$("bl").getBoundingClientRect().bottom):r.top-6)}   // never on top of the products themselves
 const overDel=(x,y)=>!$("del").hidden&&overDrop(x,y)&&x>=$("del").getBoundingClientRect().left-5;
