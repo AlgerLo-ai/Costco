@@ -707,15 +707,17 @@ function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-
  if(dir&&panes[r])panes[r].classList.add(dir);
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true)}
 function drawList(P){
- const L=$("list"),A=linesIn(list,P),W=byPromo(waiting(list,P)),D=downs(list,P),O=byPromo(othersIn(list,D,A.concat(W))),all=A.concat(O,W),S=stocked(),out=x=>!S.has(x[0]);
+ const L=$("list"),S=stocked(),out=x=>!S.has(x[0]),inn=x=>S.has(x[0]),A0=linesIn(list,P),W0=byPromo(waiting(list,P)),D=downs(list,P),A=A0.filter(inn),O=byPromo(othersIn(list,D,A0.concat(W0))),W=W0.filter(inn),
+  X=A0.filter(out),Y=W0.filter(out),all=A.concat(O,W,X,Y);   // （缺貨）, red then yellow, all at the very bottom until they are on a pallet
  // 順便補 has the same 現場效期 as 補貨 (one record per list and item), so it goes along when the item moves up or back;
  // （翻） is only written once its pallet comes down.
  // the same lines as before are only filled in anew: a 現場效期 being typed stays under the finger
- const now=JSON.stringify([list,A.map(x=>x[0]),O.map(x=>x[0]),W.map(x=>x[0]),all.filter(out).map(x=>x[0])]);
+ const now=JSON.stringify([list,A.map(x=>x[0]),O.map(x=>x[0]),W.map(x=>x[0]),X.map(x=>x[0]),Y.map(x=>x[0])]);
  if(drawList.is!==now){drawList.is=now;L.textContent="";
-  const line=x=>{const i=x[0],l=el(L,"l");l.dataset.key=i;el(l,"n",itemOf(i));el(l,"nm");el(l,"tn");
+  const line=(x,s)=>{const i=x[0],l=el(L,"l");l.dataset.key=i;l.dataset.s=s;el(l,"n",itemOf(i));el(l,"nm");el(l,"tn");
    if(out(x)){l.classList.add("no");l.appendChild(odField(i))}else{const w=document.createElement("label");w.className="fw";el(w,"k","現場");const f=floorField(list,i);w.append(f,f.ft);l.appendChild(w);el(l,"v e");el(l,"v q")}};
-  A.forEach(line);if(O.length){el(L,"by o","同版其他").dataset.s="o";O.forEach(x=>{line(x);L.lastChild.classList.add("o")})}if(W.length){el(L,"by","順便補").dataset.s="w";W.forEach(line)}}
+  A.forEach(x=>line(x,"a"));if(O.length){el(L,"by o","同版其他").dataset.s="o";O.forEach(x=>{line(x,"o");L.lastChild.classList.add("o")})}if(W.length){el(L,"by","順便補").dataset.s="w";W.forEach(x=>line(x,"w"))}
+  if(X.length+Y.length){el(L,"by o","缺貨").dataset.s="x";X.forEach(x=>line(x,"a"));Y.forEach(x=>line(x,"w"))}}
  const E=L.querySelectorAll(".l");
  all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector(".fl"),od=l.querySelector(".od textarea"),m=l.querySelector(".nm"),t=od?"（缺貨）":n<A.length?turn(list,i,D):"",name=nameOf(i);
   l.dataset.label=name;l.dataset.at=p?show(p):"—";if(m.textContent!==name)m.textContent=name;l.querySelector(".tn").textContent=t;
@@ -893,7 +895,7 @@ $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))$("sdim").hidden=
 let G=null,noClick=0;
 const posAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest?e:null};
 function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&!isField(t)&&t.closest("#list .l"),b=t.closest&&!isField(t)&&t.closest("#bl .l");
- G={x,y,nx:x,ny:y,grid:!!(t.closest&&t.closest("#grid")),src:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:partOf(l)}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
+ G={x,y,nx:x,ny:y,grid:!!(t.closest&&t.closest("#grid")),src:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:l.dataset.s,out:l.classList.contains("no")}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
  if(G.src&&!(c&&!pal(c.dataset.pos).length))G.tm=setTimeout(()=>lift(),400)}
 function lift(){
  const s=G.src;if(s.kind==="item"&&!s.el.isConnected)return;
@@ -904,13 +906,13 @@ function lift(){
  if(s.kind==="cell"){cellEl[s.pos].classList.add("src");$("drop").textContent="補貨";$("drop").className="two";$("del").className="";$("del").textContent="刪除";$("drop").hidden=$("del").hidden=false;s.was=JSON.stringify(pal(s.pos))}
  if(s.kind==="row"){s.y0=G.y;const b=$("drop"),u=s.from!=="a";b.textContent=u?"補貨":"順便補";b.className=u?"up":"ye st";$("del").className=u?"":"st";$("del").textContent=u?"刪除":"不補";$("del").hidden=s.from==="o";b.style.top=u?$("sc").getBoundingClientRect().top+4+"px":"";b.hidden=false}
  clearInterval(drag.iv);drag.iv=setInterval(edge,30);move(G.x,G.y)}
-// The list has three parts: a 補貨, o 同版其他, w 順便補. target = the part a held line is over, or the bar stands for
-function partOf(l){let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.compareDocumentPosition(l)&4)s=h.dataset.s;return s}
+// The list has three parts: a 補貨, o 同版其他, w 順便補. target = the part a held line is over, or the bar stands for.
+// 缺貨 (x) at the bottom is no part of its own: its lines are a (red) or w (yellow), and nothing happens to a line let go there.
 function target(d,x,y){if(!d.live&&!(d.live=Math.abs(y-d.y0)>24))return "";   // held and let go again: nothing
  const b=$("drop").getBoundingClientRect(),q=$("del").getBoundingClientRect();if(d.from==="w"&&y>=q.top-6&&x>=q.left-5)return "out";
  if(d.from==="a"?y>=b.top-6:y<=b.bottom+6)return d.from!=="a"?"a":y>=q.top-3?"o":"w";
  if(y<=$("zone").getBoundingClientRect().top)return "out";
- let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.getBoundingClientRect().top<=y)s=h.dataset.s;return s===d.from?"":s}
+ let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.getBoundingClientRect().top<=y)s=h.dataset.s;return s===d.from||s==="x"||d.out&&s==="o"?"":s}
 // A product in a pallet's window: up or down = its place in the order, onto 刪除 at the bottom = off the pallet.
 // It moves among the rows of its own colour only: the colours are always in order.
 // It is the row that moves, not the item: the same item can be on a pallet twice with different 效期.

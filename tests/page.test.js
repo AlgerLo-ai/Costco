@@ -141,6 +141,27 @@ test(phone+": rack data typed offline survives closing the page and a day locked
  await p.goto("about:blank");await p.pass(26*HOUR);await p.go();await p.until(async()=>(await p.tabs()).length===2,"locked");A.match(await p.evaluate(()=>localStorage.getItem("rack-v1")),/555003/);A.doesNotMatch((await p.all()).join(""),/機密|55500/);
  await unlock(p);await p.tab("貨架");await p.pass(3000);await p.until(()=>/555003/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"sent");A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 缺貨 stands at the very bottom of 補貨, red before yellow, and goes back by itself once it is on a pallet",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html");await R.waitForSelector(".c");await p.pass(2000);
+ let n=0;const put=o=>p.evaluate(([o,t])=>{const s=JSON.parse(localStorage.getItem("rack-v1"))||{v:1,kv:{}};for(const k in o)s.kv[k]={t,v:o[k]};s.rev=t;localStorage.setItem("rack-v1",JSON.stringify(s));localStorage.setItem("rack-v1-rev",String(t));document.querySelector('iframe[src*="rack"]').contentWindow.dispatchEvent(new StorageEvent("storage",{key:"rack-v1-rev"}))},[o,g.now()+ ++n]),seen=()=>R.$$eval("#list>*",a=>a.map(x=>x.matches(".by")?"#"+x.textContent:x.dataset.key)),is=(v,what)=>p.until(async()=>(await seen()).join()===v,what);
+ await put({"c:311:A1":[["555001","2805","12"],["555007","2805","1"]],"c:311:A2":[["555004","2806","3"]]});
+ for(const [i,v] of [["555002","u"],["555001","u"],["555005","s"],["555004","s"],["555006","u"]]){await put({["m:work:"+i]:v});await p.pass(50)}
+ await is("555001,#同版其他,555007,#順便補,555004,#缺貨,555002,555006,555005","order");await R.evaluate(()=>{document.getElementById("sc").scrollTop=1e5});await p.shot("out-of-stock");
+ // typing its OD: the line stays where it is, under the finger
+ const od=R.locator('.l[data-key="555002"] .od textarea');await od.tap();await od.pressSequentially("1228");A.equal(await R.evaluate(()=>document.activeElement.closest(".l").dataset.key),"555002");A.equal(await od.inputValue(),"1228");await od.press("Enter");
+ A.equal((await seen()).slice(-3).join(),"555002,555006,555005");A.match(await R.locator('.l[data-key="555002"]').innerText(),/（缺貨）/);
+ // held and dragged with a finger: onto the heading 缺貨 or, out of stock, onto 同版其他 = nothing; 順便補 = yellow, 補貨 = red
+ const cdp=await p.context().newCDPSession(p),touch=(type,x,y)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y}]});
+ const drag=async(key,to)=>{await R.evaluate(()=>{document.getElementById("sc").scrollTop=1e5;document.activeElement.blur()});const a=await R.locator(`.l[data-key="${key}"] .nm`).boundingBox(),x=a.x+15,y=a.y+8;
+  await touch("touchStart",x,y);await p.pass(500);const t=await R.locator(to).boundingBox();await touch("touchMove",x,t.y+t.height/2+30);await touch("touchMove",x,t.y+t.height/2);await touch("touchEnd");await p.pass(200)};
+ const before="555001,#同版其他,555007,#順便補,555004,#缺貨,555002,555006,555005",yel="555001,#同版其他,555007,#順便補,555004,#缺貨,555006,555005,555002";
+ await drag("555006",'.by[data-s="o"]');A.equal((await seen()).join(),before);await drag("555004",'.by[data-s="x"]');A.equal((await seen()).join(),before);
+ await drag("555002",'.by[data-s="w"]');await is(yel,"yellow now");await drag("555002","#drop");await is("555001,#同版其他,555007,#順便補,555004,#缺貨,555006,555002,555005","red again");
+ // it came in: back in its own place; all in stock = no 缺貨
+ await put({"c:311:A3":[["555002","2807","4"],["555006","2807","4"]]});await is("555001,555006,555002,#同版其他,555007,#順便補,555004,#缺貨,555005","back up");
+ await put({"c:205:A1":[["555005","2807","4"]]});await is("555001,555006,555002,#同版其他,555007,#順便補,555005,555004","none left out");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the list, 純補貨 and 貨架; 待動排面 is on its own",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html");await R.waitForSelector(".c");await p.pass(2000);
  for(const i of ["555001","555002"]){await R.fill("#need",i);await R.press("#need","Enter")}
