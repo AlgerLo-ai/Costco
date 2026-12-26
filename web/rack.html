@@ -26,13 +26,23 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #rks.b{-webkit-mask-image:linear-gradient(270deg,transparent,#000 22px);mask-image:linear-gradient(270deg,transparent,#000 22px)}
 #rks.a.b{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
 #undo[hidden]{display:block!important;visibility:hidden}
-/* filled = the rack on screen, and nothing else is; a twinkling ✨ = the marked item is on that rack too */
+/* filled = the rack on screen, and nothing else is; a stick figure = the marked item is on that rack too */
 #chips .rk{position:relative}#chips .rk.on{background:var(--bl);color:#fff}
 #chips .rk.has::after{top:-3px;right:-3px;width:16px;height:16px}
-/* ✨ drawn, so it is the same on every phone and its thin points leave the text beside it readable */
-#chips .rk.has::after,.c.hit::after{content:"";position:absolute;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 3Q11.5 12.5 21 14Q11.5 15.5 10 23Q8.5 15.5 1 14Q8.5 12.5 10 3ZM19 1Q19.7 4.3 23 5Q19.7 5.7 19 9Q18.3 5.7 15 5Q18.3 4.3 19 1Z' fill='%23ffb800' stroke='%23b45309' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;animation:tw 1.2s ease-in-out infinite}
-@keyframes tw{50%{opacity:.2;transform:scale(.7)}}
+/* the red stick figure beside what is marked (MAN.still, stickman.js): it stamps its foot and points at the name, or at the number of the rack */
+.man{position:absolute;z-index:2;height:1.9em;width:.887em;overflow:visible;pointer-events:none;fill:none;stroke:hsl(357,82%,50%);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.man .wh{stroke:#fff;stroke-width:4}.man circle{fill:#fff}.man .br{stroke-width:1.5}
+#chips .rk.has .man{font-size:15px;top:4px;left:calc(100% - 6px)}
+.man .up,.man .hd,.man .ar,.man .ft{animation:2.4s linear var(--d,0ms) infinite}
+.man .ft{transform-origin:7.4px 28.2px;animation-name:stamp}.man .ar{transform-origin:9px 11px;animation-name:jab}.man .hd{transform-origin:9px 8.2px;animation-name:nod}.man .up{transform-origin:9.2px 18px;animation-name:sway}
+@keyframes stamp{0%,8%,16%,24%,32%,40%,60%,68%,76%,84%,100%{transform:none}4%,12%,20%,28%,36%,64%,72%,80%{transform:rotate(38deg)}}
+@keyframes jab{0%,40%,100%{transform:none}46%,58%,70%{transform:rotate(16deg) scaleX(.55)}52%,64%,76%{transform:rotate(-3deg) scaleX(1.16)}84%{transform:none}}
+@keyframes nod{0%,38%,100%{transform:none}10%,26%{transform:rotate(9deg)}18%,34%{transform:rotate(-7deg)}52%,64%,76%{transform:rotate(-16deg)}58%,70%{transform:rotate(4deg)}}
+@keyframes sway{0%,40%,84%,100%{transform:none}46%,58%,70%{transform:rotate(7deg)}52%,64%,76%{transform:rotate(-9deg)}}
 @keyframes glow{50%{box-shadow:0 0 0 1px #ffd772}}
+/* its run (MAN.play): over everything but 尋找 and 清除, which stop it; a tap anywhere else goes on to the window */
+#run{position:fixed;left:0;right:0;top:0;bottom:0;z-index:4;touch-action:none}#run canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.running .man{display:none}.running #find,.running #fx,.running .tx{position:relative;z-index:5}.running .sw{scroll-snap-type:none}
 #slip{margin-left:auto}
 #need{width:84px}#find::placeholder,#need::placeholder{font-size:14px}
 #chips #fx{padding:0 5px;color:var(--bl);border-color:var(--bl)}#chips #fx.go{font-weight:700}#find{width:72px}
@@ -76,9 +86,11 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .c div{width:3em;margin:0 auto;white-space:nowrap;overflow:hidden}
 .c.hit{border-color:var(--bl);box-shadow:0 0 0 2px var(--bl);position:relative;overflow:visible}
 .c.hit div.sel{background:#fff3b0;border-radius:2px;box-shadow:0 0 0 2px #f59e0b;animation:glow 1.2s ease-in-out infinite}
-/* its ✨ stands at the end of the name (line --n of the pallet), mostly in the gap to the next pallet, and over that one's frame */
-.c.hit::after{z-index:2;width:1.25em;height:1.25em;left:calc(50% + 1.2em);top:calc(2px + var(--n)*1.35em)}
-@media (prefers-reduced-motion:reduce){#chips .rk.has::after,.c.hit::after,.c.hit div.sel{animation:none}}
+/* it stands at the end of the name (line --n of the pallet), in the gap to the next pallet, over that one's frame and beside its names */
+.c .man{left:min(50% + 1.27em,100% - 9px);top:calc(1px + var(--n)*1.35em)}
+/* no gap behind the last position: there it stands on the left */
+.c .man.l{left:auto;right:min(50% + 1.27em,100% - 9px);transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){.man *,.c.hit div.sel{animation:none!important}}
 /* comes down for the chosen list (the same pallets as 下貨單); drawn on and beside the border, so nothing moves */
 .c.dn{background:#ffe3e3;border-color:#111;box-shadow:0 0 0 1px #111,inset 0 0 0 1px #111}
 .c.dn.hit{box-shadow:0 0 0 2px var(--bl),inset 0 0 0 1px #111}
@@ -196,10 +208,10 @@ input.bad{border-color:#d0021b;color:#d0021b}
 <div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span></div><div id="vb"></div></div></div>
 <div class="dim" id="mdim" hidden><div class="box"><div class="hd"><span id="mt"></span></div><div id="ms"></div><div class="mn" id="mn"></div></div></div>
 <input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
-<div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="gh" hidden></div><div id="pop" hidden></div><div id="warn" hidden></div>
+<div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="gh" hidden></div><div id="pop" hidden></div><div id="run" hidden></div><div id="warn" hidden></div>
 <script>
 __LOCK__LOCK.guard();
-__ITEMS__</script>
+__ITEMS____STICKMAN__</script>
 <script>
 // One function, not a bare { } block (Safari before 16, see layout.html).
 (function(){
@@ -737,9 +749,10 @@ function draw(){
   if(drawn[p]===html)continue;drawn[p]=html;
   const c=cellEl[p];c.textContent="";c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"");
   if(h)c.style.setProperty("--n",L.findIndex(x=>x[0]===sel));
-  for(const x of L)el(c,(colour(x[0],p)+(h&&x[0]===sel?" sel":"")).trim(),nameOf(x[0])).dataset.i=x[0]}
+  for(const x of L)el(c,(colour(x[0],p)+(h&&x[0]===sel?" sel":"")).trim(),nameOf(x[0])).dataset.i=x[0];
+  if(h){const m=MAN.still(+p.slice(5)),i=+p.slice(5);if(i===sizeOf(p.slice(0,3))||inRecv(p)&&i===5)m.classList.add("l");c.append(m)}}
  clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=D.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
- if(sel)document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("has",!!hit[b.dataset.r]));
+ if(sel)document.querySelectorAll("#chips .rk").forEach((b,n)=>{if(hit[b.dataset.r]){b.classList.add("has");b.append(MAN.still(n+3))}});
  $("undo").hidden=$("undo2").hidden=!hist.length;fxSync();
  drawList(P);if(box)drawBox();
  sendLines();
@@ -773,20 +786,20 @@ function fitNames(E){
  const S=Array.from(E,l=>{const q=l.lastChild,w=l.firstChild.scrollWidth+(q.textContent?q.offsetWidth-13:0);return Math.max(8,Math.min(16,Math.floor(64*l.clientWidth/w)/4))});
  E.forEach((l,n)=>{l.dataset.fit=1;if(S[n]<16)l.style.fontSize=S[n]+"px"})}
 // ---- the window of one product, after a tap on it in the list
-let view="",vf=null;   // view = the product in the window, vf = its field
-function openView(i){view=i;vf=null;$("vb").textContent="";$("vdim").hidden=false;draw();fit()}
+let view="",vf=null,viewAny=false;   // view = the product in the window, vf = its field, viewAny: found, so it need not be in the list
+function openView(i,any){view=i;viewAny=!!any;vf=null;$("vb").textContent="";$("vdim").hidden=false;draw();fit()}
 function closeView(){view="";vf=null;if(typing())document.activeElement.blur();$("vdim").hidden=true}
 $("vdim").addEventListener("click",e=>{if(e.target===$("vdim"))closeView()});
 function drawView(all,D,reds){   // all, D and reds as in drawList
- if(!view)return;const n=all.findIndex(x=>x[0]===view);if(n<0){closeView();return}
- const i=view,od=!stocked().has(i),b=$("vb"),kind=od?"od":"fl";
- $("vi").textContent=itemOf(i);$("vt").textContent=nameOf(i)+(od?"（缺貨）":n<reds?turn(list,i,D):"");
+ if(!view)return;const n=all.findIndex(x=>x[0]===view);if(n<0&&!viewAny){closeView();return}
+ const i=view,none=!stocked().has(i),od=none&&n>=0,b=$("vb"),kind=od?"od":"fl";
+ $("vi").textContent=itemOf(i);$("vt").textContent=nameOf(i)+(od?"（缺貨）":n>=0&&n<reds?turn(list,i,D):"");
  if(!vf||b.dataset.kind!==kind){b.dataset.kind=kind;b.textContent="";
   if(!od)el(b,"").id="vp";
   const l=document.createElement("label");el(l,"k",od?"OD":"現場效期");vf=od?odField(i):floorField(list,i);l.append(vf);el(l,"ck");b.append(l)}
  if(!od){
   // a line for each place, those that come down first, then the earliest 效期; every 效期 in that place on the same line
-  const v=$("vp"),e=p=>firstExp(p,i)[1]||"9999",c=checked(i);v.textContent="";el(v,"k","貨架");
+  const v=$("vp"),e=p=>firstExp(p,i)[1]||"9999",c=checked(i);v.textContent="";el(v,"k","貨架");if(none)el(v,"pl","沒有");
   for(const p of allCells().filter(p=>pal(p).some(x=>x[0]===i)).sort((a,c)=>D.indexOf(c)>=0&&D.indexOf(a)<0?1:D.indexOf(a)>=0&&D.indexOf(c)<0?-1:e(a)<e(c)?-1:e(a)>e(c)?1:0)){
    el(v,"pl",show(p));const q=el(v,"eq");
    for(const x of pal(p).filter(x=>x[0]===i).sort((a,c)=>(a[1]||"9999")<(c[1]||"9999")?-1:1)){const d=el(q,"",expOf(x)||"—"),m=document.createElement("i");m.textContent=x[2]||"—";d.append(m)}}
@@ -916,17 +929,42 @@ function addRack(){if($("newr").hidden)return;const v=digits($("newr"),3);$("new
  if(v.length!==3)return;const isNew=racks().indexOf(v)<0;if(isNew)commit({["r:"+v]:1});goRack(v);$("sc").scrollTop=0}
 $("newr").oninput=()=>{if(digits($("newr"),3).length===3){addRack();$("newr").blur()}};
 $("newr").onblur=addRack;enter($("newr"),addRack);
-// marks an item on the pallets ps and brings one of them into view
-function markFound(i,ps){sel=i;const here=ps.filter(p=>p.startsWith(cur));if(ps.length&&!here.length)goRack(ps[0].slice(0,3));draw();
- const L=(here.length?here:ps).map(p=>cellEl[p]).filter(Boolean),c=L.find(inView)||L[0];if(c)c.scrollIntoView({block:"nearest",inline:"nearest"})}
+// ---- what was found: the run of the stick figure (stickman.js) to the pallet to take, then its window
+const holds=(p,i)=>pal(p).some(x=>x[0]===i);
+// the pallet to take: the one that comes down for it, else the one that would (its earliest 效期, on a pallet that comes down
+// for something else if it can be, then level C and the smaller 數量: see earliest)
+function bestOf(i){const P=plan(list),l=linesIn(list,P).find(x=>x[0]===i),c=earliest(i,allCells()),D=downs(list,P);return l&&l[1]||c.find(p=>D.indexOf(p)>=0)||c[0]||""}
+const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+let toRun=null;   // the pallet it runs to
+function runEnd(){if(!toRun)return false;toRun=null;MAN.stop();$("run").hidden=true;document.body.classList.remove("running");return true}
+// that pallet in view at once
+function bring(p){goRack(p.slice(0,3));const c=cellEl[p];if(!c)return;if(!inView(c)){const s=c.closest(".sw");if(s)s.scrollLeft=slideTo(s,p)}c.scrollIntoView({block:"nearest",inline:"nearest"})}
+// how far the rack slides for it: two positions stay in view on its left
+const slideTo=(s,p)=>Math.max(0,Math.min(s.scrollWidth-s.clientWidth,(+p.slice(5)-3)*step));
+function showFound(i){
+ runEnd();const p=bestOf(i);if(typing())document.activeElement.blur();if(p){sel=i;draw()}
+ const show=()=>{runEnd();if(p)bring(p);openView(i,true)};
+ if(!p||calm()||!$("grid").clientWidth){show();return}
+ toRun=p;document.body.classList.add("running");$("run").hidden=false;$("run").onclick=show;
+ const S=$("sc");let s=null,x0=0,x1=0,y0=0,y1=0;
+ MAN.play({text:nameOf(i)+"！",chip:()=>document.querySelector(`#chips .rk[data-r="${p.slice(0,3)}"]`),
+  view(){let a=0,b=innerHeight;try{const vv=parent.visualViewport;if(EMBED&&vv){const y=frameElement.getBoundingClientRect().top;a=Math.max(0,vv.offsetTop-y);b=Math.min(b,vv.offsetTop+vv.height-y)}}catch(e){}return [a,b]},
+  open(){goRack(p.slice(0,3));const c=cellEl[p],r=c.getBoundingClientRect(),q=S.getBoundingClientRect();s=c.closest(".sw");
+   y0=y1=S.scrollTop;if(r.top<q.top+4)y1+=r.top-q.top-4;else if(r.bottom>q.bottom-12)y1+=r.bottom-q.bottom+12;
+   if(s){x0=x1=s.scrollLeft;if(!inView(c))x1=slideTo(s,p)}return x1-x0},
+  slide(k){if(s&&x1!==x0)s.scrollLeft=x0+(x1-x0)*k},scroll(k){if(y1!==y0)S.scrollTop=y0+(y1-y0)*k},
+  goal(){const c=cellEl[p];return [c,c.querySelector(".sel")||c]},done:show},$("run"))}
 // not slid out of the rack's window, to the left or right
-function inView(c){const s=c.closest(".sw");if(!s)return true;const a=c.getBoundingClientRect(),b=s.getBoundingClientRect();return a.right<=b.right&&a.left>=b.left+18}
-function find(){const v=digits($("find"),7),ps=v.length>=5?allCells().filter(p=>pal(p).some(x=>x[0]===v)):[];
- sel=ps.length?v:"";$("find").classList.toggle("bad",v.length>=5&&!ps.length&&!allCells().some(p=>pal(p).some(x=>x[0].startsWith(v))));
- if(ps.length){markFound(v,ps);
-  if(!allCells().some(p=>pal(p).some(x=>x[0]!==v&&x[0].startsWith(v))))$("find").blur()}
- else draw()}
-$("find").oninput=find;$("find").onfocus=()=>setTimeout(()=>{try{$("find").setSelectionRange(0,9)}catch(e){}},0);enter($("find"),()=>{find();$("find").blur()});
+// (nor so near its right end that the stick figure beside it is cut off, unless it can't slide any further)
+function inView(c){const s=c.closest(".sw");if(!s)return true;const a=c.getBoundingClientRect(),b=s.getBoundingClientRect();return a.right+(s.scrollLeft<s.scrollWidth-s.clientWidth-2?16:0)<=b.right&&a.left>=b.left+18}
+let shown="";   // what is in the field and was run to already
+function find(done){   // done: nothing more will be typed
+ const v=digits($("find"),7),at=allCells(),on=v.length>=5&&at.some(p=>holds(p,v)),more=v.length>=5&&at.some(p=>pal(p).some(x=>x[0]!==v&&x[0].startsWith(v)));
+ runEnd();shown="";sel=on?v:"";$("find").classList.toggle("bad",v.length>=5&&!on&&!more);draw();
+ if(on?done||!more:v.length>=5&&known(v)&&(done||!more&&!longer(v))){shown=v;showFound(v)}}
+$("find").oninput=()=>find();enter($("find"),()=>{find(true);$("find").blur()});
+$("find").onfocus=()=>{runEnd();setTimeout(()=>{try{$("find").setSelectionRange(0,9)}catch(e){}},0)};
+$("find").onblur=()=>setTimeout(()=>{if(!typing()&&$("find").value&&$("find").value!==shown)find(true)},0);
 $("fx").addEventListener("mousedown",e=>e.preventDefault());
 // The button beside 尋找: 清除 while something is in the field, else 品名
 const finding=()=>!!$("find").value||!!nameFind.t.value;
@@ -963,15 +1001,15 @@ function byName(host,btn,label,pick){
     for(const s of [itemOf(i),P?show(P[0])+(P.length>1?" +"+(P.length-1):""):"—"])l.appendChild(document.createElement("span")).textContent=s;l.dataset.i=i}
    pop.hidden=false;pop.scrollTop=0;popPlace()},
   take(i){popHide();pick(i,me)}};
- t.oninput=()=>{if(me.item){me.item="";sel="";draw()}me.show();me.sync()};
- t.onfocus=t.onclick=()=>{if(t.value&&!me.item)me.show()};
+ t.oninput=()=>{runEnd();if(me.item){me.item="";sel="";draw()}me.show();me.sync()};
+ t.onfocus=t.onclick=()=>{runEnd();if(t.value&&!me.item)me.show()};
  t.onblur=()=>setTimeout(()=>{if(document.activeElement!==t&&!t.value&&!t.hidden)me.off()},0);   // nothing typed: the number field again
  enter(t,()=>{if(popOf===me&&pop.childElementCount===1)me.take(pop.firstChild.dataset.i);else t.blur()});
  if(btn){btn.addEventListener("mousedown",e=>e.preventDefault());btn.onclick=()=>me.flip()}
  return me}
 const nameFind=byName($("find"),null,"用品名尋找",(i,me)=>{
- if(!isSun(i)){me.off();$("find").value=i;find();$("find").blur();return}
- me.t.value=nameOf(i);me.t.blur();me.item=i;markFound(i,allCells().filter(p=>pal(p).some(x=>x[0]===i)))});
+ if(!isSun(i)){me.off();$("find").value=i;find(true);return}
+ me.t.value=nameOf(i);me.t.blur();me.item=i;showFound(i)});
 const nameNeed=byName($("need"),$("nb"),"用品名找欲補",(i,me)=>{me.t.blur();me.off();setMark(i,need)});
 pop.addEventListener("mousedown",e=>e.preventDefault());   // the keyboard stays while the list is touched
 pop.addEventListener("click",e=>{const l=e.target.closest("[data-i]");if(l&&popOf)popOf.take(l.dataset.i)});
