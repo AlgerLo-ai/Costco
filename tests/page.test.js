@@ -8,7 +8,7 @@ const TYPES={".html":"text/html",".js":"text/javascript"};
 const tabs=()=>({"FY27 MVM":sampleMvm(27,{fyStart:new Date(2026,7,31)}),"FY26 MVM":sampleMvm(26,{fyStart:new Date(2025,8,1)}),
  item:{values:[["位置","item","品名","標示","範圍"],["E9","555001","機密甲","",""],["D1","555002","機密乙","",""],["E1","","","MVM",""],["","555003","機密丙","",""]]},"預計排面":{values:[["x"]]}});
 let browser;test.before(async()=>{browser=await chromium.launch()});test.after(()=>browser.close());
-function server(){const g=make(tabs());g.down=false;g.log=[];return g}
+function server(t){const g=make(t||tabs());g.down=false;g.log=[];return g}
 async function device(g,phone){
  const c=await browser.newContext({...PHONES[phone||"iPhone"],defaultBrowserType:undefined,deviceScaleFactor:1});await c.clock.install({time:g.now()});
  const errors=[];
@@ -32,7 +32,7 @@ const ALL=["MVM","預計排面","純補貨","工作清單","待動排面","貨�
 async function join(p,c,pw,pw2){await p.fill("#cd",c);await p.fill("#p1",pw);await p.fill("#p2",pw2||pw);await p.tap("#card .go")}
 async function unlock(p,pw){await p.tab("密碼");await p.fill("#p1",pw||PW);await p.tap("#card .go");await p.until(async()=>(await p.tabs()).length===8,"unlock")}
 // a server that is locked already, with the admin's password PW (set by a device of its own)
-function locked(){const g=server();const r=g.post({action:"lock",op:"join",code:code(g),pw:PW,dev:"f".repeat(32)});A.ok(r.ok);g.tok=r.token;return g}
+function locked(t){const g=server(t);const r=g.post({action:"lock",op:"join",code:code(g),pw:PW,dev:"f".repeat(32)});A.ok(r.ok);g.tok=r.token;return g}
 const mvmText=p=>p.f("mvm.html").evaluate(()=>document.body.innerText);
 const pick=(p,fy,v)=>p.f("mvm.html").evaluate(([fy,v])=>{const f=document.getElementById("fy"),k=document.getElementById("pick");f.value=fy;f.dispatchEvent(new Event("change",{bubbles:true}));k.value=[...k.options].find(o=>o.textContent.trim()===v||o.value===v).value;k.dispatchEvent(new Event("change",{bubbles:true}))},[fy,v]);
 
@@ -155,7 +155,7 @@ test(phone+": 雜物 without an item: typed, kept, moved, never restocked, left 
  // 補: neither in the list nor in 同版其他
  await open("311:A1");await R.tap("#bl .dt >> nth=0");await R.tap("#bl .dt >> nth=0");await shut();await p.until(async()=>await list()==="機密甲,同版其他,機密乙","one red");A.equal(await framed(),"311:A1");
  await open("311:A1");await R.tap("#bl .dt >> nth=0");await R.tap("#take");await R.tap('#mn button:text-is("整版都補")');await p.until(async()=>await list()==="機密甲,機密乙","whole pallet");await shut();
- await R.tap("#slip");await R.waitForSelector("#sdim",{state:"visible"});A.doesNotMatch(await R.textContent("#sl"),/膠膜|0\d{5}/);await R.evaluate(()=>document.getElementById("sdim").click());
+ await R.tap("#slip");await R.waitForSelector("#sdim",{state:"visible"});{const t=await R.textContent("#sl");A.ok(!t.includes("膠膜")&&!t.includes(id),t)}await R.evaluate(()=>document.getElementById("sdim").click());
  // only 雜物 on it: comes down when asked to, with no item on 下貨單
  await open("311:A2");await R.tap("#take");A.equal(await R.isVisible("#mdim"),false);A.equal(await framed(),"311:A1,311:A2");A.equal(await list(),"機密甲,機密乙");await shut();
  await R.tap("#slip");A.equal(await R.$$eval("#sl .x >> nth=1 >> div",a=>a.map(x=>x.textContent).join()),"2,,空箱,311,A2");await R.evaluate(()=>document.getElementById("sdim").click());
@@ -250,5 +250,43 @@ test(phone+": no 全貌 button; a tap on the empty floor shows everything again,
  for(const t of ["預計排面","工作清單","純補貨","Layout"]){await p.tab(t);await p.until(()=>Y.evaluate(w=>document.getElementById("stage").offsetWidth===w,t==="純補貨"?1000:1500),t+" drawn");await new Promise(r=>setTimeout(r,300));const whole=await s();
   await Y.evaluate(()=>{const ev=(t,id,x)=>document.getElementById("vp").dispatchEvent(new PointerEvent(t,{pointerId:id,isPrimary:id===1,pointerType:"touch",clientX:x,clientY:300,bubbles:true}));ev("pointerdown",1,180);ev("pointerdown",2,220);ev("pointermove",1,165);ev("pointermove",2,235);ev("pointerup",1,165);ev("pointerup",2,235)});
   A.ok(await s()>whole*1.4,t+" zoomed in");A.ok(await floor(),t+" has floor to tap");await p.until(async()=>{await p.pass(100);return Math.abs(await s()-whole)<1e-3},t+" whole again");if(t==="工作清單")await p.shot("list")}
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": 貨架 shows every pallet by colour, red yellow blue purple, and keeps the order underneath",async()=>{
+ const T=tabs(),k=Math.floor((Date.now()-new Date(2026,7,31))/(28*24*HOUR))+1,P="27"+String(k).padStart(2,"0"),B=P+"01",I=P+"03",M=T["FY27 MVM"];
+ M.values.forEach((row,y)=>row.forEach((c,x)=>{if(c===I)M.colors[y+","+(x-1)]="#7030a0"}));   // one special of this P is IRC
+ const g=locked(T),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ const X=["600001","600002",I,B,"600003","600004","600005"],N=["甲","乙","紫","藍","黃","丙","紅"],L=X.map((i,n)=>[i,"280"+(n+1),String(n+1)]);
+ await p.evaluate(([t,X,N,L])=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};X.forEach((i,n)=>{o.kv["n:"+i]={t,v:N[n]}});
+  Object.assign(o.kv,{"n:600006":{t,v:"丁"},"n:600007":{t,v:"戊"},"n:600008":{t,v:"己"},"c:000:A1":{t,v:[["600007","2809","1"],["600008","2809","2"]]},"c:311:A1":{t,v:L},"c:311:A2":{t,v:[["600006","2809","1"],["600003","2809","2"]]},"m:work:600003":{t,v:"s"},"m:work:600005":{t,v:"u"}});
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},[g.now()-60000,X,N,L]);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");
+ const cell=pos=>R.$$eval(`.c[data-pos="${pos}"]>*`,a=>a.map(x=>x.textContent).join("")),rows=(b="#bl")=>R.$$eval(b+" .l .nm",a=>a.map(x=>x.textContent).join("")),
+  kept=pos=>p.evaluate(k=>JSON.parse(localStorage.getItem("rack-v1")).kv[k].v,"c:"+pos),names=async pos=>(await kept(pos)).map(x=>x[0]==="600006"?"丁":N[X.indexOf(x[0])]).join("");
+ const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),shut=()=>R.evaluate(()=>document.getElementById("dim").click());
+ await p.until(async()=>await cell("311:A1")==="紅黃藍紫甲乙丙","by colour");A.equal(await cell("311:A2"),"黃丁");A.deepEqual(await kept("311:A1"),L,"kept as it was");await p.shot("by-colour");
+ // the window: the same order; it stays while circles are tapped (黃, 紅), and follows when it is opened again
+ await open("311:A1");A.equal(await rows(),"紅黃藍紫甲乙丙");const dot=n=>R.locator("#bl .l",{hasText:n}).locator(".dt").tap();
+ await dot("乙");A.equal(await rows(),"紅黃藍紫甲乙丙");await dot("乙");A.equal(await rows(),"紅黃藍紫甲乙丙");await shut();A.equal(await cell("311:A1"),"乙紅黃藍紫甲丙");
+ await open("311:A1");A.equal(await rows(),"乙紅黃藍紫甲丙");await dot("乙");await shut();A.equal(await cell("311:A1"),"紅黃藍紫甲乙丙","back in its place");A.deepEqual(await kept("311:A1"),L);
+ // 數量 typed goes to the product of that row
+ await open("311:A1");await R.evaluate(()=>{const q=document.querySelector('#bl .l [data-f="q"]');for(let i=0;i<2;i++)q.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await R.fill("#bl input","77");await R.press("#bl input","Enter");L[6][2]="77";A.deepEqual(await kept("311:A1"),L);
+ // held and dragged, with real touches
+ const cdp=await p.context().newCDPSession(p),touch=(type,...a)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:a.map(([x,y],id)=>({x,y,id}))}),mid=async s=>{const b=await R.locator(s).first().boundingBox();return [b.x+b.width*.4,b.y+b.height/2]},row=(n,b="#bl")=>mid(`${b} .l:has(.nm:text-is("${n}"))`);
+ const drag=async(n,to)=>{const a=await row(n);await touch("touchStart",a);await p.pass(500);const z=await to();await touch("touchMove",[z[0],(a[1]+z[1])/2]);await touch("touchMove",z);await p.shot("drag-"+n);await touch("touchEnd");await p.pass(100)};
+ await drag("丙",()=>row("甲"));A.equal(await rows(),"紅黃藍紫丙甲乙");A.equal(await names("311:A1"),"丙甲紫藍黃乙紅","only the ones without colour change places");
+ await drag("乙",()=>row("紅"));A.equal(await rows(),"紅黃藍紫乙丙甲","as far up as its colour goes");A.equal(await names("311:A1"),"乙丙紫藍黃甲紅");
+ const before=JSON.stringify(await kept("311:A1"));await drag("黃",()=>row("甲"));A.equal(await rows(),"紅黃藍紫乙丙甲");A.equal(JSON.stringify(await kept("311:A1")),before,"alone in its colour: nothing changes");
+ await drag("藍",()=>mid("#drop"));A.equal(await rows(),"紅黃紫乙丙甲");A.equal(await names("311:A1"),"乙丙紫黃甲紅","the right one is deleted");
+ // two fingers: 紫 into the other pallet
+ const a=await row("紫"),o=[a[0],a[1]+2];await touch("touchStart",a);await p.pass(500);const two=async q=>{await touch("touchStart",o,q);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[{x:q[0],y:q[1],id:1}]});await p.pass(600)};
+ const bar=await R.locator("#drop").boundingBox();await two([a[0],bar.y-25]);await two(await mid('.c[data-pos="311:A2"]'));A.equal(await rows("#cl"),"黃丁");await touch("touchMove",await row("丁","#cl"));await touch("touchEnd");await p.pass(100);
+ A.equal(await rows(),"黃紫丁");A.equal(await names("311:A2"),"丁黃紫");A.equal(await names("311:A1"),"乙丙黃甲紅");await shut();A.equal(await cell("311:A2"),"黃紫丁");
+ // into 收發, where everything is red: it lands on the row where it is let go
+ await open("311:A2");const b=await row("丁");await touch("touchStart",b);await p.pass(500);o.splice(0,2,...b);const bar2=await R.locator("#drop").boundingBox();await two([b[0],bar2.y-25]);await two(await mid('#chips .rk[data-r="000"]'));await two(await mid('.c[data-pos="000:A1"]'));
+ await touch("touchMove",await row("己","#cl"));await touch("touchEnd");await p.pass(100);A.equal(await rows(),"戊丁己");await shut();A.equal(await cell("000:A1"),"戊丁己");
+ // a new product is added at the end, in sight; every change arrives on the server
+ await open("311:A1");await R.fill("#fi","555003");await R.fill("#fe","2809");await R.fill("#fq","3");await R.press("#fq","Enter");A.equal(await rows(),"紅黃乙丙甲機密丙");await shut();
+ await p.pass(3000);await p.until(async()=>JSON.stringify(g.gs.lockedRack_(g.SP)).includes(JSON.stringify(await kept("311:A1"))),"on the server");
  A.deepEqual(p.errors,[]);await p.context().close()});
 }
