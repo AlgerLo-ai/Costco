@@ -26,9 +26,13 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #rks.b{-webkit-mask-image:linear-gradient(270deg,transparent,#000 22px);mask-image:linear-gradient(270deg,transparent,#000 22px)}
 #rks.a.b{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
 #undo[hidden]{display:block!important;visibility:hidden}
-/* filled = the rack on screen, and nothing else is; a dot = the marked item is on that rack too */
+/* filled = the rack on screen, and nothing else is; a twinkling ✨ = the marked item is on that rack too */
 #chips .rk{position:relative}#chips .rk.on{background:var(--bl);color:#fff}
-#chips .rk.has::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--bl)}#chips .rk.on.has::after{background:#fff}
+#chips .rk.has::after{top:-3px;right:-3px;width:16px;height:16px}
+/* ✨ drawn, so it is the same on every phone and its thin points leave the text beside it readable */
+#chips .rk.has::after,.c.hit::after{content:"";position:absolute;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 3Q11.5 12.5 21 14Q11.5 15.5 10 23Q8.5 15.5 1 14Q8.5 12.5 10 3ZM19 1Q19.7 4.3 23 5Q19.7 5.7 19 9Q18.3 5.7 15 5Q18.3 4.3 19 1Z' fill='%23ffb800' stroke='%23b45309' stroke-width='1.3' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;animation:tw 1.2s ease-in-out infinite}
+@keyframes tw{50%{opacity:.2;transform:scale(.7)}}
+@keyframes glow{50%{box-shadow:0 0 0 1px #ffd772}}
 #slip{margin-left:auto}
 #need{width:84px}#find::placeholder,#need::placeholder{font-size:14px}
 #chips #fx{padding:0 5px;color:var(--bl);border-color:var(--bl)}#chips #fx.go{font-weight:700}#find{width:72px}
@@ -60,21 +64,24 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .bm{position:absolute;z-index:-1;left:0;right:0;bottom:-2px;height:1px;background:hsl(25,95%,53%);pointer-events:none}
 .h,.lv{text-align:center;color:var(--mu);font-size:12px;line-height:16px}
 .lv{display:flex;align-items:center;justify-content:center;font-weight:700}
-.lv,.fz{position:sticky;left:var(--e);z-index:2}
+.lv,.fz{position:sticky;left:var(--e);z-index:3}
 /* the white behind A/B/C, over what slides under it */
 .fz{left:0;margin:0 0 -3px calc(-1*var(--e));background:#fff}
 .c{border:1px solid var(--bd);border-radius:4px;background:#f7f8fa;padding:3px 0;min-width:0;min-height:44px;overflow:hidden;box-sizing:border-box;cursor:pointer}
 /* each product one line, the width of three Chinese characters, never wrapped */
 .c div{width:3em;margin:0 auto;white-space:nowrap;overflow:hidden}
-.c.hit{border-color:var(--bl);box-shadow:0 0 0 2px var(--bl)}
-.c.hit div.sel{background:#cfe4fa}
+.c.hit{border-color:var(--bl);box-shadow:0 0 0 2px var(--bl);position:relative;overflow:visible}
+.c.hit div.sel{background:#fff3b0;border-radius:2px;box-shadow:0 0 0 2px #f59e0b;animation:glow 1.2s ease-in-out infinite}
+/* its ✨ stands at the end of the name (line --n of the pallet), mostly in the gap to the next pallet, and over that one's frame */
+.c.hit::after{z-index:2;width:1.25em;height:1.25em;left:calc(50% + 1.2em);top:calc(2px + var(--n)*1.35em)}
+@media (prefers-reduced-motion:reduce){#chips .rk.has::after,.c.hit::after,.c.hit div.sel{animation:none}}
 /* comes down for the chosen list (the same pallets as 下貨單); drawn on and beside the border, so nothing moves */
 .c.dn{border-color:#111;box-shadow:0 0 0 1px #111,inset 0 0 0 1px #111}
 .c.dn.hit{box-shadow:0 0 0 2px var(--bl),inset 0 0 0 1px #111}
 /* 待對: what is on it has to be checked; inside the thick frame when it also comes down */
 .c.ck{border:2px dashed #111;padding:2px 0}
 .c.dn.ck{box-shadow:0 0 0 1px #fff,0 0 0 3px #111;z-index:1;position:relative}
-.c.dn.ck.hit{box-shadow:0 0 0 1px #fff,0 0 0 3px #111,0 0 0 5px var(--bl)}
+.c.dn.ck.hit{box-shadow:0 0 0 1px #fff,0 0 0 3px #111,0 0 0 5px var(--bl);z-index:auto}
 .c.src{opacity:.35}
 .c.over{border-color:var(--bl);background:#dcebfb;box-shadow:0 0 0 2px var(--bl)}
 .m,.i,.u,.s{font-weight:600}
@@ -717,6 +724,7 @@ function draw(){
   const html=JSON.stringify([L.map(x=>[x[0],nameOf(x[0]),colour(x[0],p)]),h?sel:"",dn.has(p),!!val(fk(p))]);
   if(drawn[p]===html)continue;drawn[p]=html;
   const c=cellEl[p];c.textContent="";c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"");
+  if(h)c.style.setProperty("--n",L.findIndex(x=>x[0]===sel));
   for(const x of L)el(c,(colour(x[0],p)+(h&&x[0]===sel?" sel":"")).trim(),nameOf(x[0])).dataset.i=x[0]}
  clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=D.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
  if(sel)document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("has",!!hit[b.dataset.r]));
