@@ -43,6 +43,13 @@ tr.pw td span.w12{color:#006600}tr.pw td span.w34{color:#b94003}
 tr.nt td{color:var(--mute);white-space:pre-line}
 .fit{width:0;min-width:100%;white-space:pre;overflow:hidden}
 tr.nt td.d{font-size:inherit;white-space:pre}
+/* what a search finds in the「item」tab: a block of its own over the specials, never mistaken for one */
+#all{margin:0 0 12px;border:1px solid #c5ccd6;border-radius:6px;background:#f4f6f8;overflow:hidden}#all[hidden]{display:none}
+#all h2{margin:0;padding:4px 10px;font-size:13px;line-height:1.5;font-weight:700;color:var(--mute);border-bottom:1px solid #dde2e8}
+#all div{max-height:166px;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr 1fr;-webkit-overflow-scrolling:touch}
+#all p{margin:0;padding:5px 10px;display:flex;gap:8px;justify-content:space-between;align-items:baseline;font-size:15px;line-height:1.5;border-bottom:1px solid #e6eaee}
+#all p:nth-child(odd){border-right:1px solid #e6eaee}#all b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#all span{color:#444;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
 .empty{padding:20px 8px;color:var(--mute)}
 #add{display:none;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:0 0 10px;padding:6px 8px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:4px}
 #add.on{display:flex}#add.editing{border-left-color:#e08a00;background:#fffaf0}
@@ -135,6 +142,7 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
    <input class="lm" id="al" inputmode="numeric" placeholder="限購" aria-label="限購數量"></div>
   <div class="g" id="nmrow" hidden><label>品名</label><input class="nl" id="anm" placeholder="品名" aria-label="品名"></div>
  </form>
+ <section id="all" aria-label="item" hidden><h2>item</h2><div></div></section>
  <div class="scroll"><table>
   <thead><tr><th>日期</th><th>ITEM</th><th>品名</th><th>限購</th><th class="n">原價</th><th class="n">特價</th></tr></thead>
   <tbody id="tb"></tbody>
@@ -145,7 +153,7 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
 <dialog id="dlg"><p id="dm"></p><div class="pv" id="dp"></div><div id="df"></div><div class="bt"><button type="button" class="del" id="dd" hidden>刪除</button><button type="button" class="no" id="dn">取消</button><button type="button" id="dy">確定</button></div></dialog>
 <script id="snap" type="application/json">__SNAPSHOT__</script>
 <script>
-__LOCK__</script>
+__LOCK____ITEMS__</script>
 <script>
 // One function, not a bare { } block: Safari before 16 lets a function declared in a block lose sight of the
 // block's const/let (the page stays empty on iPadOS 15).
@@ -336,7 +344,22 @@ function renderFromToday(){
    const sec=sectionHtml(fy,[r[0]<today?today:r[0],r[1]],false,seen);if(sec.n)h+=sec.h}}
  $("tb").innerHTML=h||`<tr><td colspan="6" class="empty">今天起沒有特價</td></tr>`;fitNames();
 }
+// ---------- the「item」tab, found by 品名 or number: read only, only while unlocked, kept in memory alone ----------
+let NAMES=null,namesAt=0,also={};
+async function loadNames(){
+ if(!liveOk||!LOCK.open()||Date.now()-namesAt<600000)return;namesAt=Date.now();
+ if(!NAMES){NAMES=stored("rack-names")||stored("layout-names-v1");drawItems()}   // LOCK takes those copies away
+ const p=await LOCK.api({action:"layout"},30000);
+ if(!LOCK.open()){forgetNames();return}
+ if(p&&p.names)NAMES=p.names;else namesAt=0;
+ drawItems()}
+function forgetNames(){NAMES=null;namesAt=0;also={};drawItems()}
+function drawItems(){
+ const q=fromToday?"":$("q").value.trim(),box=$("all"),L=q&&NAMES&&LOCK.open()?ITEMS.find(q,Object.keys(NAMES).map(i=>[i,NAMES[i],also[i]])):[];
+ if(q&&!L.length&&ITEMS.half(q)&&NAMES&&LOCK.open())return;
+ box.hidden=!L.length;box.lastElementChild.innerHTML=L.map(([i,n])=>`<p><b>${esc(n)}</b><span>${esc(i)}</span></p>`).join("");box.lastElementChild.scrollTop=0}
 function render(){
+ drawItems();
  $("td0").classList.toggle("on",fromToday);
  if(fromToday)return renderFromToday();
  const q=norm($("q").value);if(q)return search(q);
@@ -501,7 +524,7 @@ function status(t){$("st").textContent=t}
 
 $("fy").addEventListener("change",()=>{fromToday=false;fillPick();render()});
 $("pick").addEventListener("change",()=>{fromToday=false;$("q").value="";render()});
-$("q").addEventListener("input",()=>{fromToday=false;render()});
+$("q").addEventListener("input",()=>{fromToday=false;loadNames();render()});$("q").addEventListener("focus",loadNames);
 $("td0").addEventListener("click",()=>{fromToday=!fromToday;if(fromToday)$("q").value="";render()});
 
 rebuild();fillFy();fillPick();render();
@@ -545,7 +568,7 @@ function applyLive(p,cached){
  const sh=p&&p.sheets;if(!sh||!Object.keys(sh).length)return false;
  for(const n in raw)if(!sh[n])delete raw[n];
  for(const n in sh)if(Array.isArray(sh[n].values))raw[n]={values:sh[n].values,colors:sh[n].colors||{}};
- source="live";refresh();
+ source="live";also=ITEMS.mvmNames(raw);refresh();
  const at=p.updatedAt?new Date(p.updatedAt):new Date();
  status(`資料：Google 試算表 ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}${cached?"（更新中…）":""}`);
  return true;
@@ -928,7 +951,7 @@ if(liveOk){
  fillDate("sy","sm","sd");fillDate("ey","em","ed");
  const own=LOCK.open()&&stored(LS_KEY);
  if(own){setEdit(unlocked(),true);applyLive(own,true)}else if(!LOCK.open())applyLive(stored(LS_PUB),true);
- LOCK.watch(lockChanged);
+ LOCK.watch(open=>{if(!open)forgetNames();lockChanged()});
  // Start after the page has loaded, so the browser does not keep "loading" while Apps Script answers.
  if(document.readyState==="complete")loadLive();else addEventListener("load",()=>loadLive());
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadLive()});
