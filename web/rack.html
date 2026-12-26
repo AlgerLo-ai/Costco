@@ -991,7 +991,7 @@ function showFound(i){
  if(!p||calm()||!$("grid").clientWidth){show();return}
  toRun=p;document.body.classList.add("running");$("run").hidden=false;$("run").onclick=show;
  const S=$("sc");let s=null,x0=0,x1=0,y0=0,y1=0;
- MAN.play({text:nameOf(i)+"！",chip:()=>document.querySelector(`#chips .rk[data-r="${p.slice(0,3)}"]`),
+ MAN.play({text:nameOf(i)+"！",
   view(){let a=0,b=innerHeight;try{const vv=parent.visualViewport;if(EMBED&&vv){const y=frameElement.getBoundingClientRect().top;a=Math.max(0,vv.offsetTop-y);b=Math.min(b,vv.offsetTop+vv.height-y)}}catch(e){}return [a,b]},
   open(){goRack(p.slice(0,3));const c=cellEl[p],r=c.getBoundingClientRect(),q=S.getBoundingClientRect();s=c.closest(".sw");
    y0=S.scrollTop;const a=r.top+y0,b=r.bottom+y0;y1=b>q.bottom-12?Math.min(b-q.bottom+12,Math.max(0,a-q.top-4)):0;
