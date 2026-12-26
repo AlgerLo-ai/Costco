@@ -83,17 +83,21 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #list .ft{display:none}#list .many:not(.open) .ft{display:inline}
 #list .many:not(.open) .fw,#list .many:not(.open) .od{display:block;position:relative;white-space:normal}
 #list .many:not(.open) .fw .k{display:inline;margin-right:5px}#list .many:not(.open) .od .ft{font-weight:700}
-#list .many:not(.open) .fw input,#list .many:not(.open) .od input{position:absolute;left:0;top:0;width:1px;opacity:0;pointer-events:none}
+#list .many:not(.open) textarea{position:absolute;left:0;top:0;width:1px;opacity:0;pointer-events:none}
+/* the dates are typed in a field that grows: it wraps, so every one of them can be seen and touched */
+#list textarea{display:block;box-sizing:border-box;min-width:0;margin:0;padding:0;border:0;font:inherit;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;white-space:pre;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+#list .l.open textarea{height:var(--h,24px);white-space:pre-wrap;overflow-wrap:anywhere}#list .open .fw,#list .open .od{align-items:flex-start}
+#list .open .k{line-height:24px}#list .open .od{line-height:28px}#list .open.sev .k{width:auto}
 /* plain grey text (the user's choice, OD too); a frame only while it is typed in (outside the text, so nothing moves). Until
    then a finger on it is a finger on the line: a tap opens it, a long press picks the line up */
-#list .fl{width:var(--w,44px);max-width:calc(100% - 41px);height:24px;padding:0;font-size:inherit;border:0;border-radius:3px;background:none;pointer-events:none}
+#list .fl{width:var(--w,44px);max-width:calc(100% - 41px);height:24px;border-radius:3px;background:none;pointer-events:none}
 #list .open .fl{pointer-events:auto;box-shadow:0 0 0 3px #fff,0 0 0 4px var(--bl)}#list .open .fl.bad{color:#d0021b;box-shadow:0 0 0 3px #fff,0 0 0 4px #d0021b}
-#list .fl::placeholder,#list .od input::placeholder{color:#8d94a0}
+#list .fl::placeholder,#list .od textarea::placeholder{color:#8d94a0}
 /* （缺貨）: on no pallet, so OD「dates」 */
 #list .od{color:var(--mu)}#list .od i{font-style:normal}#list .od i:first-of-type{margin-left:-6px}#list .od i:last-of-type{margin-right:-7px}
-#list .od input{width:var(--w,46px);max-width:calc(100% - 46px);height:28px;padding:0;font-size:inherit;text-align:center;border:0;border-radius:4px;background:#eceef1}
-#list .od input:focus{box-shadow:0 0 0 1px var(--bl)}#list .od input.bad{box-shadow:0 0 0 1px #d0021b}
-#list .od input.set{background:none;font-weight:700}
+#list .od textarea{width:var(--w,46px);max-width:calc(100% - 46px);height:28px;padding:2px 0;text-align:center;border-radius:4px;background:#eceef1}
+#list .od textarea:focus{box-shadow:0 0 0 1px var(--bl)}#list .od textarea.bad{box-shadow:0 0 0 1px #d0021b}
+#list .od textarea.set{background:none;font-weight:700}
 #list .by{grid-column:1/-1;margin-top:14px;padding:4px 0 3px;border-bottom:2px solid hsl(45,92%,45%);font-size:14px;font-weight:700;color:hsl(45,92%,34%)}
 /* 同版其他: comes down with a pallet, but is not to be restocked */
 #list .by.o{border-color:#aeb4be;color:#6b7280}#list .l.o .nm,#list .l.o .e{color:#7b828e}
@@ -505,16 +509,29 @@ const isDay=t=>{const m=+t.slice(0,2),d=+t.slice(2);return t.length===4&&m>=1&&m
 function cutDays(s){const T=[];
  for(const g of s.split(/[^\d/]+/).filter(Boolean)){const m=/^(\d{1,2})\/(\d{1,2})$/.exec(g);if(m)T.push(pad(m[1])+pad(m[2]));else for(let r=g.replace(/\D/g,"");r;r=r.slice(4))T.push(r.slice(0,4))}
  return T}
+// The field of 現場 and OD: several dates with 「、」 between, put in by itself. The cursor stays where the finger puts it,
+// and what is typed or deleted there leaves the other dates alone.
+const typing=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)},isField=t=>/^(INPUT|TEXTAREA)$/.test(t.tagName||"");
+function datesField(hint,label){
+ const f=document.createElement("textarea");f.rows=1;f.setAttribute("inputmode","numeric");f.autocomplete="off";f.setAttribute("autocorrect","off");f.spellcheck=false;f.placeholder=hint;f.setAttribute("aria-label",label);
+ f.grow=()=>{const l=f.closest(".l");if(!l||!l.classList.contains("open"))return;l.classList.toggle("sev",f.value.indexOf("、")>=0);f.style.setProperty("--h","0px");f.style.setProperty("--h",f.scrollHeight+"px")};
+ f.atEnd=()=>setTimeout(()=>{if(document.activeElement===f)f.setSelectionRange(f.value.length,f.value.length)},0);   // only when it opens: the next one goes behind
+ return f}
+function commas(f,cut){   // cut(text) = its dates
+ const v=f.value,p=f.selectionStart;let t=v,at=p;
+ if(p===v.length){t=cut(v).join("、");at=t.length}
+ else{const a=v.slice(0,p).search(/\d*$/),z=p+/^\d*/.exec(v.slice(p))[0].length;
+  // the digits the cursor is in are more than one date (one was put in before or behind, or a 「、」 deleted): parted at the cursor
+  if(cut(v.slice(a,z)).length>1){const l=v.slice(a,p),r=v.slice(p,z);
+   if(!r||l.length>=4||r.length>=4){const L=cut(l).join("、"),R=cut(r).join("、");t=v.slice(0,a)+L+(L&&R?"、":"")+R+v.slice(z);at=a+L.length}}}
+ if(t!==v){f.value=t;f.setSelectionRange(at,at)}}
 function odField(i){
- const o=document.createElement("label"),f=document.createElement("input"),b=t=>{const e=document.createElement("i");e.textContent=t;return e},ft=document.createElement("span"),open=on=>{const l=f.closest(".l");if(l)l.classList.toggle("open",on)};o.className="od";ft.className="ft";
- f.setAttribute("inputmode","numeric");f.autocomplete="off";f.placeholder="日期";f.setAttribute("aria-label","OD 預計到貨日期");
- const put=t=>{if(f.value!==t)f.value=t;f.style.setProperty("--w",Math.max(46,t.length*10+4)+"px");f.classList.toggle("set",!!t)},keep=T=>{const D=byDay(T);if(JSON.stringify(D)!==JSON.stringify(odOf(i))){const k=odKey(i);commit({[k]:odWith(val(k),i,D)})}};
+ const o=document.createElement("label"),f=datesField("日期","OD 預計到貨日期"),b=t=>{const e=document.createElement("i");e.textContent=t;return e},ft=document.createElement("span"),open=on=>{const l=f.closest(".l");if(l)l.classList.toggle("open",on)};o.className="od";ft.className="ft";
+ const wide=()=>{f.style.setProperty("--w",Math.max(46,f.value.length*10+4)+"px");f.grow()},put=t=>{if(f.value!==t)f.value=t;wide();f.classList.toggle("set",!!t)},keep=T=>{const D=byDay(T);if(JSON.stringify(D)!==JSON.stringify(odOf(i))){const k=odKey(i);commit({[k]:odWith(val(k),i,D)})}};
  f.show=()=>{put(odOf(i).map(v=>+v.slice(0,2)+"/"+ +v.slice(2)).join("、"));ft.textContent=f.value;f.classList.remove("bad")};
- f.oninput=()=>{const T=cutDays(f.value);
-  if(f.selectionStart===f.value.length&&f.value.indexOf("/")<0){const v=T.join("、");if(v!==f.value)f.value=v}   // the next one just goes on
+ f.oninput=()=>{if(f.value.indexOf("/")<0)commas(f,cutDays);const T=cutDays(f.value);wide();
   f.classList.toggle("set",!!f.value);f.classList.toggle("bad",T.some(t=>t.length===4&&!isDay(t)));if(T.every(isDay))keep(T)};
- const end=()=>{if(document.activeElement===f)f.setSelectionRange(f.value.length,f.value.length)};f.onclick=end;
- f.onfocus=()=>{open(true);put(odOf(i).join("、"));setTimeout(end,0)};
+ f.onfocus=()=>{open(true);put(odOf(i).join("、"));f.atEnd()};
  f.onblur=()=>{const T=cutDays(f.value).map(t=>t.length===3?"0"+t:t);if(T.every(isDay))keep(T);f.show();open(false)};enter(f,()=>f.blur());
  o.append("OD",b("「"),f,ft,b("」"));return o}
 // Behind the 品名: （大翻） = all that comes down is newer than all on the floor; （翻） = otherwise more than one 效期
@@ -700,7 +717,7 @@ function drawList(P){
    if(out(x)){l.classList.add("no");l.appendChild(odField(i))}else{const w=document.createElement("label");w.className="fw";el(w,"k","現場");const f=floorField(list,i);w.append(f,f.ft);l.appendChild(w);el(l,"v e");el(l,"v q")}};
   A.forEach(line);if(O.length){el(L,"by o","同版其他").dataset.s="o";O.forEach(x=>{line(x);L.lastChild.classList.add("o")})}if(W.length){el(L,"by","順便補").dataset.s="w";W.forEach(line)}}
  const E=L.querySelectorAll(".l");
- all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector(".fl"),od=l.querySelector(".od input"),m=l.querySelector(".nm"),t=od?"（缺貨）":n<A.length?turn(list,i,D):"",name=nameOf(i);
+ all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector(".fl"),od=l.querySelector(".od textarea"),m=l.querySelector(".nm"),t=od?"（缺貨）":n<A.length?turn(list,i,D):"",name=nameOf(i);
   l.dataset.label=name;l.dataset.at=p?show(p):"—";if(m.textContent!==name)m.textContent=name;l.querySelector(".tn").textContent=t;
   if(od){if(document.activeElement!==od)od.show()}
   else{l.querySelector(".e").textContent=p?x?expOf(x):"":"—";l.querySelector(".q").textContent=x?x[2]:""}
@@ -711,13 +728,12 @@ function cutExp(s){const T=[];let ok=true;
  for(const g of s.split(/\D+/))for(let r=g;r;){const n=isMonth(r.slice(0,2))?2:4,t=r.slice(0,n);r=r.slice(n);T.push(t);if(!okExp(t))ok=false}
  return {T,ok}}
 function floorField(k,i){
- const f=document.createElement("input");f.className="fl";f.ft=document.createElement("span");f.ft.className="ft";f.setAttribute("inputmode","numeric");f.autocomplete="off";f.placeholder="效期";f.setAttribute("aria-label","現場效期");
+ const f=datesField("效期","現場效期");f.className="fl";f.ft=document.createElement("span");f.ft.className="ft";
  f.show=()=>{const v=floor(k,i).map(e=>e[4]?e.slice(2,4):e).join("、");if(f.value!==v)f.value=v;f.ft.textContent=v;wide();f.classList.remove("bad")};
- const wide=()=>f.style.setProperty("--w",Math.max(44,Math.min(250,f.value.length*10+f.value.split("、").length*6))+"px");
- f.oninput=()=>{const c=cutExp(f.value);
-  if(f.selectionStart===f.value.length){const v=c.T.join("、");if(v!==f.value)f.value=v}   // the next one just goes on; not while an earlier one is corrected
+ const wide=()=>{f.style.setProperty("--w",Math.max(44,f.value.length*10+f.value.split("、").length*6)+"px");f.grow()};
+ f.oninput=()=>{commas(f,s=>cutExp(s).T);const c=cutExp(f.value);
   wide();f.classList.toggle("bad",c.T.some(t=>t.length===4&&!okExp(t)));if(c.ok)setFloor(k,i,c.T)};
- const end=()=>{if(document.activeElement===f)f.setSelectionRange(f.value.length,f.value.length)};f.onclick=end;f.onfocus=()=>{const l=f.closest(".l");if(l)l.classList.add("open");setTimeout(end,0)};   // wherever it is tapped, the next one goes behind
+ f.onfocus=()=>{const l=f.closest(".l");if(l)l.classList.add("open");f.grow();f.atEnd()};
  f.onblur=()=>{f.show();const l=f.closest(".l");if(l)l.classList.remove("open")};
  enter(f,()=>{const a=Array.from($("list").querySelectorAll(".fl")),n=a[a.indexOf(f)+1];if(n){n.closest(".l").classList.add("open");n.focus()}else f.blur()});
  return f}
@@ -845,7 +861,7 @@ $("fx").addEventListener("mousedown",e=>e.preventDefault());
 $("fx").onclick=()=>{$("find").value="";find()};
 // ---------- 補貨 row ----------
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");
- if(l&&!e.target.closest("label")){l.classList.add("open");l.querySelector(".fl,.od input").focus()}});   // a tap: its 現場效期, or OD
+ if(l&&!e.target.closest("label")){l.classList.add("open");l.querySelector(".fl,.od textarea").focus()}});   // a tap: its 現場效期, or OD
 let need="u";   // the colour of what is typed in 補貨: red, or yellow after a tap on the circle
 $("nc").onclick=()=>{need=need==="u"?"s":"u";$("nc").firstChild.className="d "+need};
 function addNeed(any){const i=$("need"),v=digits(i,7);if(v.length<5||isSun(v)||(!any&&(!known(v)||longer(v))))return;i.value="";setMark(v,need)}
@@ -876,12 +892,12 @@ $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))$("sdim").hidden=
 // ---------- fingers: tap, long-press drag, swipe to the next rack ----------
 let G=null,noClick=0;
 const posAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest?e:null};
-function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&t.tagName!=="INPUT"&&t.closest("#list .l"),b=t.closest&&t.tagName!=="INPUT"&&t.closest("#bl .l");
+function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&!isField(t)&&t.closest("#list .l"),b=t.closest&&!isField(t)&&t.closest("#bl .l");
  G={x,y,nx:x,ny:y,grid:!!(t.closest&&t.closest("#grid")),src:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:partOf(l)}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
  if(G.src&&!(c&&!pal(c.dataset.pos).length))G.tm=setTimeout(()=>lift(),400)}
 function lift(){
  const s=G.src;if(s.kind==="item"&&!s.el.isConnected)return;
- drag=s;if(document.activeElement&&document.activeElement.tagName==="INPUT")document.activeElement.blur();
+ drag=s;if(typing())document.activeElement.blur();
  if(late2){flush();if(s.kind==="item")s.n=+s.el.dataset.n}
  if(s.kind==="item"){liftItem(s);return}
  $("gh").textContent=s.kind==="cell"?show(s.pos)+"  "+nameOf(sorted(s.pos)[0][0]):s.label;$("gh").hidden=false;
@@ -1030,11 +1046,11 @@ T.addEventListener("touchcancel",e=>{if(two&&byId(e.changedTouches,two.id))two=n
  if(byId(e.changedTouches,id)||!e.touches.length){two=null;up(0,0,false)}});
 for(const g of ["gesturestart","gesturechange"])document.addEventListener(g,e=>{if(drag)e.preventDefault()},{passive:false});   // iOS: two fingers would zoom
 let touchAt=0;T.addEventListener("touchstart",()=>touchAt=Date.now(),{passive:true,capture:true});T.addEventListener("touchend",()=>touchAt=Date.now(),{passive:true,capture:true});
-T.addEventListener("mousedown",e=>{if(e.button===0&&Date.now()-touchAt>800&&e.target.tagName!=="INPUT")down(e.clientX,e.clientY,e.target)});
+T.addEventListener("mousedown",e=>{if(e.button===0&&Date.now()-touchAt>800&&!isField(e.target))down(e.clientX,e.clientY,e.target)});
 addEventListener("mousemove",e=>{if(G&&Date.now()-touchAt>800)move(e.clientX,e.clientY)});
 addEventListener("mouseup",e=>{if(G&&Date.now()-touchAt>800)up(e.clientX,e.clientY,true)});
 addEventListener("blur",()=>{if(drag)up(0,0,false)});
-T.addEventListener("contextmenu",e=>{if(e.target.tagName!=="INPUT")e.preventDefault()});
+T.addEventListener("contextmenu",e=>{if(!isField(e.target))e.preventDefault()});
 addEventListener("click",e=>{if(Date.now()<noClick){e.stopPropagation();e.preventDefault()}},true);
 $("grid").addEventListener("click",e=>{const c=e.target.closest(".c");if(!c)return;
  // one tap marks that item everywhere (an empty spot = no mark), at once; a second tap on the same place opens it
@@ -1079,7 +1095,7 @@ addEventListener("storage",e=>{if(e.key===KEY+"-rev"&&readDisk())draw()});
 let rz;const resized=()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!drag&&$("grid").clientWidth)draw();fit()},60)};
 addEventListener("resize",resized);
 try{if(EMBED&&parent.visualViewport)parent.visualViewport.addEventListener("resize",fit)}catch(e){}
-addEventListener("focusout",()=>setTimeout(()=>{if(document.activeElement&&document.activeElement.tagName==="INPUT")return;try{parent.scrollTo(0,0)}catch(e){}},80));
+addEventListener("focusout",()=>setTimeout(()=>{if(typing())return;try{parent.scrollTo(0,0)}catch(e){}},80));
 readLive();pull();
 if(liveOk)LOCK.watch(open=>{if(open){readAt=0;readLive();pull()}});
 tell({cmd:"hello"});

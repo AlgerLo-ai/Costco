@@ -218,6 +218,33 @@ test(phone+": 補 of a pallet with only yellow on it asks nothing; with no colou
  await open("311:C8");await R.tap("#take");await R.waitForSelector("#mdim",{state:"visible"});A.equal(await R.textContent("#ms"),"這版沒有點紅、點黃的商品");await p.shot("no-colour");await R.tap('#mn button:text-is("只下這版")');A.equal(await framed(),"311:C8");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 補貨, several 現場效期 or OD: all seen while typing, the cursor stays where it is put",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};
+  Object.assign(o.kv,{"n:600001":{t,v:"NV葉黃素"},"n:600002":{t,v:"善存菌"},"n:600003":{t,v:"魚油"},"c:311:A1":{t,v:[["600001","2801","5"],["600002","2805","240"]]},"m:work:600001":{t,v:"u"},"m:work:600002":{t:t+1,v:"u"},"m:work:600003":{t:t+2,v:"u"},
+   "p:work:001:A0":{t,v:{600001:["0001","2801","2901","2903"]}}});o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");await R.$eval("#list",e=>e.scrollIntoView());
+ const line=i=>R.locator(`#list .l[data-key="${i}"]`),kept=()=>p.evaluate(()=>(JSON.parse(localStorage.getItem("rack-v1")).kv["p:work:001:A0"].v||{})[600001]);
+ const F=line(600001).locator("textarea"),val=()=>F.inputValue(),at=()=>F.evaluate(f=>f.selectionStart),to=n=>F.evaluate((f,n)=>f.setSelectionRange(n,n),n),key=async(k,n=1)=>{while(n--)await p.keyboard.press(k)},wait=()=>new Promise(r=>setTimeout(r,60));
+ const whole=f=>f.evaluate(e=>e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth);
+ await p.shot("dates-shut");await line(600001).locator(".nm").tap();await p.pass(50);await wait();A.equal(await val(),"2801、2901、2903");A.equal(await at(),14,"opens behind the last one");A.ok(await whole(F),"all three seen");await p.shot("dates-open");
+ // a tap on the first date puts the cursor there, and it stays
+ const b=await F.boundingBox();await p.touchscreen.tap(b.x+12,b.y+12);await p.pass(500);await wait();A.ok(await at()<=4,"cursor in the first date: "+await at());await p.touchscreen.tap(b.x+12,b.y+36);await p.pass(500);await wait();A.ok(await at()>=10,"and in the last one: "+await at());
+ // the first is replaced: nothing else changes, the cursor goes on from there
+ await to(4);await key("Backspace",4);A.equal(await val(),"、2901、2903");A.equal(await at(),0);A.deepEqual(await kept(),["2901","2903"]);await p.keyboard.type("2802");A.equal(await val(),"2802、2901、2903");A.equal(await at(),4);A.deepEqual(await kept(),["2802","2901","2903"]);
+ // one more in between, behind a date and before one
+ await p.keyboard.type("2805");A.equal(await val(),"2802、2805、2901、2903");A.equal(await at(),9);A.ok(await whole(F),"four seen");await to(0);await p.keyboard.type("2712");A.equal(await val(),"2712、2802、2805、2901、2903");A.equal(await at(),4);
+ // a 「、」 deleted comes back, the cursor is before it: deleting just goes on
+ await to(10);await key("Backspace");A.equal(await val(),"2712、2802、2805、2901、2903");A.equal(await at(),9);await key("Backspace",4);A.equal(await val(),"2712、、2805、2901、2903");A.equal(await at(),5);A.deepEqual(await kept(),["2712","2805","2901","2903"]);
+ // at the end as before; a month alone
+ await key("Control+End");await p.keyboard.type("05");A.equal(await val(),"2712、2805、2901、2903、05");A.ok(await whole(F));await key("Enter");await p.pass(100);A.equal(await line(600001).locator(".ft").textContent(),(await kept()).map(e=>e[4]?e.slice(2,4):e).join("、"));await p.shot("dates-five");
+ // one that is typed from nothing: one line until it does not fit
+ const Q=line(600002).locator("textarea");await line(600002).locator(".nm").tap();await p.pass(50);await wait();await p.keyboard.type("280429");A.equal(await Q.inputValue(),"2804、29");A.equal(await Q.evaluate(f=>f.offsetHeight),24);await p.keyboard.type("01");await p.shot("dates-two");A.equal(await Q.evaluate(f=>f.offsetHeight),24);
+ // OD the same
+ const O=line(600003).locator("textarea");await line(600003).locator(".nm").tap();await p.pass(50);await wait();await p.keyboard.type("122801050110");A.equal(await O.inputValue(),"1228、0105、0110");A.ok(await whole(O));await p.shot("od-open");
+ const o=await O.boundingBox();await p.touchscreen.tap(o.x+14,o.y+13);await p.pass(500);await wait();A.ok(await O.evaluate(f=>f.selectionStart)<=4);await O.evaluate(f=>f.setSelectionRange(4,4));await key("Backspace",4);await p.keyboard.type("1230");A.equal(await O.inputValue(),"1230、0105、0110");A.equal(await O.evaluate(f=>f.selectionStart),4);await key("Enter");await p.pass(100);A.equal(await line(600003).locator(".ft").textContent(),"12/30、1/5、1/10");await p.shot("dates-done");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 純補貨 keeps the products of one pallet together, in one bracket",async()=>{
  const g=locked(),p=await device(g,phone),nm=["NV葉黃素","KS 鈣","甘胺酸鎂","MF五合一","口罩","Schiff磷蝦油","威德菌","WN 鐵","善存菌","益節UCII","28D","大麥若葉"],id=k=>String(600001+k),at=["311:A1","311:B2","205:A10","311:B2","205:A9","311:B2","205:A9","205:A10","205:A18","311:A8","311:A7","205:B16"];
  await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
