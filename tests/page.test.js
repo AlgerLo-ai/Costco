@@ -186,6 +186,28 @@ test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the
  await p.tab("貨架");await p.pass(1000);await R.locator('button:visible:text-is("復原")').first().tap();await p.until(async()=>/"555002","2806","5"/.test(JSON.stringify(await qty())),"taken back on 貨架");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 清空清單 dates that list tomorrow, over the ends of a month and a year; the other list keeps its date",async()=>{
+ for(const [at,from,next,shown,slip] of [["2026-12-31T23:30:00+08:00","2026-12-31","2027-01-01","1/1（五）","1/1"],["2027-02-28T08:00:00+08:00","2027-02-28","2027-03-01","3/1（一）","3/1"]]){
+  const g=server();g.env.shift=Date.parse(at)-Date.now();const r=g.post({action:"lock",op:"join",code:code(g),pw:PW,dev:"f".repeat(32)});A.ok(r.ok);g.tok=r.token;
+  const p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html"),Y=p.f("layout.html");await R.waitForSelector(".c");await p.pass(2000);
+  const date=k=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)||"{}").date,k),on=()=>Y.evaluate(()=>[...document.querySelectorAll("#stage .wdate b")].map(b=>b.textContent).join()),there=k=>JSON.parse(g.post({action:"work",op:"get",token:g.tok}).lists[k].data).date;
+  const slipDate=async()=>{await p.tab("貨架");await p.pass(500);await R.tap("#slip");const t=await R.textContent("#sd");await R.evaluate(()=>document.getElementById("sdim").click());return t};
+  const setTo=async d=>{const b=Y.locator("#stage .wdate").first();await b.tap();const i=Y.locator('dialog[open] input[type="date"]');await i.fill(d);await p.pass(500);if(await Y.locator("dialog[open]").count())await Y.locator('dialog[open] button:text-is("確定")').tap();await p.pass(1500)};
+  // both lists stand on another day first
+  for(const t of ["工作清單","待動排面"]){await p.tab(t);await p.pass(500);await setTo("2026-11-05")}
+  A.deepEqual([await date("worklist-v1"),await date("worklist2-v1")],["2026-11-05","2026-11-05"]);
+  const empty=async(t,b,ok)=>{await p.tab(t);await p.pass(500);await Y.waitForSelector(b,{state:"visible"});await p.pass(500);await Y.tap(b);await Y.locator("dialog[open]").waitFor();A.ok((await Y.locator("dialog[open]").innerText()).includes(`日期改成明天 ${shown}。`));await p.shot("tomorrow-ask");await Y.locator(`dialog[open] button:text-is("${ok}")`).tap();await p.pass(1500)};
+  await empty("工作清單","#fc","取消");A.equal(await date("worklist-v1"),"2026-11-05","取消 changes nothing");
+  await empty("工作清單","#fc","清空");A.deepEqual([await date("worklist-v1"),await date("worklist2-v1")],[next,"2026-11-05"]);A.equal(await on(),shown);await p.until(async()=>{await p.pass(500);return there("work")===next},"in the sheet");
+  await p.tab("純補貨");await p.until(async()=>await on()===shown+","+slip,"both dates on 純補貨");await p.shot("tomorrow-pure");A.equal(await slipDate(),slip);
+  // still changed by hand, and again from 純補貨's own button
+  await p.tab("工作清單");await p.pass(500);await setTo(from);A.equal(await date("worklist-v1"),from);A.equal(await slipDate(),from.slice(5).split("-").map(Number).join("/"));
+  await empty("純補貨","#pbc","清空");A.equal(await date("worklist-v1"),next);A.equal(await date("worklist2-v1"),"2026-11-05");
+  await empty("待動排面","#fc","清空");A.equal(await date("worklist2-v1"),next);await p.until(async()=>{await p.pass(500);return there("work2")===next},"待動排面 in the sheet");
+  // another device gets it
+  const q=await device(g,phone);await q.go();await unlock(q);await q.tab("純補貨");await q.until(async()=>{await q.pass(1000);return (await q.f("layout.html").evaluate(()=>document.querySelector("#stage .wdate b").textContent))===shown},"other device");
+  A.deepEqual(p.errors.concat(q.errors),[]);await q.context().close();await p.context().close()}});
+
 test(phone+": 雜物 without an item: typed, kept, and restocked like any other product",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html"),Y=p.f("layout.html");await R.waitForSelector(".c");await p.pass(2000);
  const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),shut=()=>R.evaluate(()=>document.getElementById("dim").click());

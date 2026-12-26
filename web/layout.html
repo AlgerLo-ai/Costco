@@ -929,12 +929,13 @@ $("fc").onclick=$("pbc").onclick=async()=>{
  if(fenceEdit)setFenceEdit(false);
  const k=wk,nm=wName(),other=k==="work"?"待動排面":"工作清單";
  let nd=0,nr=0;try{const v=JSON.parse(localStorage.getItem("rack-down"))[k];if(Array.isArray(v)){nd=+v[0]||0;nr=+v[1]||0}}catch(e){}   // pallets on its 下貨單 (written by rack.html)
- const W=k==="work",cut=`${nm}上的商品、備註、陳列方式、排位、自由區域的格子和標籤、補貨${W?"、排面指示":""}都會清掉，日期改回今天。`;
+ const day=dayOf(1);   // the new list is for the next day's restocking
+ const W=k==="work",cut=`${nm}上的商品、備註、陳列方式、排位、自由區域的格子和標籤、補貨${W?"、排面指示":""}都會清掉，日期改成明天 ${fmtDate(day)}。`;
  if(!await ask(`清空${isPure()?"純補貨和":""}${nm}？`,W?`工作清單、純補貨、貨架的補貨三張一起清。${nd?`下貨單上的 ${nd} 版會標成待對，數量清空、效期留著。`:""}${nr?`收發的 ${nr} 版會清空。`:""}${cut}貨架補貨裡缺貨、還沒補到的會留著。${other}不會動。`:`${cut}${other}、純補貨、貨架不會動。`,"清空"))return;
  if(!lists[k])return;
  // the 補貨 box keeps its place and size; everything else in the free area goes
  const L=lists[k],rb=L.free.find(b=>b.rb)||RB0();
- lists[k]={date:today(),rows:[],note:"",pos:{},fs:{...(L.fs||{})},boxes:[],free:[{...rb}],cl:Date.now()};saveList(k);
+ lists[k]={date:day,rows:[],note:"",pos:{},fs:{...(L.fs||{})},boxes:[],free:[{...rb}],cl:Date.now()};saveList(k);
  if(wk===k)work=lists[k];draw(true);
  try{const h=JSON.parse(localStorage.getItem("rack-clear-here")||"{}");h[k]=lists[k].cl;localStorage.setItem("rack-clear-here",JSON.stringify(h))}catch(e){}   // 貨架 on this device does its part first
  if(W){parent.postMessage({from:"layout",mode,wake:true},"*");tellRack()}
@@ -1154,7 +1155,7 @@ function add(slot,item,name,place){commit({op:"add",slot,item,name},()=>layRows.
 // a line; an item number alone gets its 品名) and the date is at the top left. Kept on this device only.
 const WORK_HIDE=new Set(["Z"]),LISTS={work:"worklist-v1",work2:"worklist2-v1"};
 const STW=()=>isPure()?1000:1500,STH=()=>isPure()?1435:900;
-const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const dayOf=n=>{const t=new Date(),d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+n);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`},today=()=>dayOf(0);   // n days from today
 function fmtDate(s){const m=/^(\d+)-(\d+)-(\d+)$/.exec(s||"");if(!m)return s||"";const d=mkDate(+m[1],+m[2],+m[3]);return `${+m[2]}/${+m[3]}（${"日一二三四五六"[d.getDay()]}）`}
 // Two work lists (工作清單, 工作清單2): same layout and tools, each kept separately on this phone. 「work」is the one in use.
 // A list as stored (here or on the server); ts = when it was last changed, on whichever device
