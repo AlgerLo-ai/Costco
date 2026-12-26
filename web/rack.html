@@ -37,7 +37,9 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .pn{display:none}.pn.on{display:block}
 @keyframes fromR{from{transform:translateX(40px);opacity:.3}}@keyframes fromL{from{transform:translateX(-40px);opacity:.3}}
 .pn.r{animation:fromR .16s ease-out}.pn.l{animation:fromL .16s ease-out}
-.g{display:grid;gap:3px;padding-bottom:12px}
+.g{display:grid;gap:3px;padding-bottom:12px;position:relative;z-index:0}
+/* a pillar of the rack, in the middle of the gap: out of the grid's flow, behind the cells and their frames, never touched */
+.pr{position:absolute;z-index:-1;top:3px;bottom:12px;left:-2px;width:1px;background:var(--mu);pointer-events:none}
 .h,.lv{text-align:center;color:var(--mu);font-size:12px;line-height:16px}
 .lv{align-self:center;font-weight:700}
 .c{border:1px solid var(--bd);border-radius:4px;background:#f7f8fa;padding:3px 0;min-width:0;min-height:44px;overflow:hidden;box-sizing:border-box;cursor:pointer}
@@ -651,7 +653,8 @@ function buildGrid(){
   const rv=r===RECV,m=rv||n===6&&r==="311"?5:n;   // 311 on a phone: 1–5 above, 6–9 below; 收發: always two rows of five
   for(let f=1;f<=sizeOf(r);f+=m){const g=el(pn,"g"),z=Math.min(f+m-1,sizeOf(r));g.style.gridTemplateColumns=`${rv?"":"14px "}repeat(${m},minmax(0,1fr))`;
    if(!rv)el(g,"h");for(let i=f;i<f+m;i++)el(g,"h",i<=z?String(i):"");
-   for(const l of lvOf(r)){if(!rv)el(g,"lv",l);for(let i=f;i<f+m;i++){if(i>z){el(g,"");continue}const p=r+":"+l+i,c=el(g,"c");c.dataset.pos=p;cellEl[p]=c}}}}
+   for(const l of lvOf(r)){if(!rv)el(g,"lv",l);for(let i=f;i<f+m;i++){if(i>z){el(g,"");continue}const p=r+":"+l+i,c=el(g,"c");c.dataset.pos=p;cellEl[p]=c}}
+   if(!rv)for(let i=f;i<z;i++)if(i%2===0)el(g,"pr").style.gridColumn=String(i-f+3)}}   // a pillar after every two positions (2|3, 4|5 …); column 1 is the level
 }
 function draw(){
  if(drag){late=true;return}late=false;

@@ -106,6 +106,17 @@ test(phone+": editing after one unlock, tab order, the end of the day with chang
  await p.until(()=>/555002/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"the pallet typed offline arrives after unlocking");A.match(JSON.stringify(g.gs.lockedRack_(g.SP)),/555001/);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 貨架 has a pillar line after every two positions, in the gap and never in the way",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html");await R.waitForSelector(".pn.on .c");
+ const at=()=>R.evaluate(()=>[...document.querySelectorAll(".pn.on .g")].map(g=>{const C=[...g.querySelectorAll(".c")].map(c=>[+c.dataset.pos.slice(5),c.getBoundingClientRect()]);
+  return [...g.querySelectorAll(".pr")].map(l=>{const b=l.getBoundingClientRect(),L=C.filter(c=>c[1].right<=b.left+.01),X=C.filter(c=>c[1].left>=b.right-.01);
+   if(L.length+X.length!==C.length)return "over a cell";if(b.top>C[0][1].top||Math.abs(b.bottom-C[C.length-1][1].bottom)>1)return "too short";
+   return Math.max(...L.map(c=>c[0]))+"|"+Math.min(...X.map(c=>c[0]))})}));
+ A.deepEqual(await at(),[["2|3","4|5"],["6|7","8|9"]]);
+ await R.tap('.rk[data-r="205"]');A.deepEqual(await at(),[["2|3","4|5"],["8|9","10|11"],["14|15","16|17"]]);
+ await R.tap('.rk[data-r="000"]');A.deepEqual(await at(),[[],[]]);
+ A.equal(await R.evaluate(()=>getComputedStyle(document.querySelector(".pr")).pointerEvents),"none");A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": rack data typed offline survives closing the page and a day locked",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.pass(2000);
  await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1"))||{v:1,kv:{}};o.kv["c:205:B2"]={t,v:[["555003","2809","5"]]};o.rev=t;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t))},g.now());
