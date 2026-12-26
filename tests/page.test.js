@@ -146,14 +146,14 @@ test(phone+": 貨架 marks the item found with a twinkling ✨ beside its name, 
  A.ok(await R.evaluate(()=>+getComputedStyle(document.querySelector(".pn.on .lv")).zIndex>+getComputedStyle(document.querySelector(".pn.on .c.hit"),"::after").zIndex));
  A.deepEqual(p.errors,[]);await p.context().close()});
 
-test(phone+": 貨架 has a pillar line after every two positions, in the gap and never in the way",async()=>{
+test(phone+": 貨架 has a post at both ends and after every two positions, in the gap and never in the way",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html");await R.waitForSelector(".pn.on .c");
  const at=()=>R.evaluate(()=>[...document.querySelectorAll(".pn.on .g")].map(g=>{const C=[...g.querySelectorAll(".c")].map(c=>[+c.dataset.pos.slice(5),c.getBoundingClientRect()]);
   return [...g.querySelectorAll(".pr")].map(l=>{const b=l.getBoundingClientRect(),L=C.filter(c=>c[1].right<=b.left+.01),X=C.filter(c=>c[1].left>=b.right-.01);
-   if(L.length+X.length!==C.length)return "over a cell";if(b.top>C[0][1].top||Math.abs(b.bottom-C[C.length-1][1].bottom)>1)return "too short";
-   return Math.max(...L.map(c=>c[0]))+"|"+Math.min(...X.map(c=>c[0]))})}));
- A.deepEqual(await at(),[["1|2","3|4","5|6","7|8"]]);
- await R.tap('.rk[data-r="205"]');A.deepEqual(await at(),[["2|3","4|5","6|7","8|9","10|11","12|13","14|15","16|17"]]);
+   if(L.length+X.length!==C.length)return "over a cell";if(b.top>C[0][1].top-9||Math.abs(b.bottom-document.getElementById("zone").getBoundingClientRect().top)>1)return "too short";
+   return Math.max(0,...L.map(c=>c[0]))+"|"+Math.min(99,...X.map(c=>c[0]))})}));
+ A.deepEqual(await at(),[["0|1","1|2","3|4","5|6","7|8","9|99"]]);
+ await R.tap('.rk[data-r="205"]');A.deepEqual(await at(),[["0|1","2|3","4|5","6|7","8|9","10|11","12|13","14|15","16|17","18|99"]]);
  await R.tap('.rk[data-r="000"]');A.deepEqual(await at(),[[],[]]);
  A.equal(await R.evaluate(()=>getComputedStyle(document.querySelector(".pr")).pointerEvents),"none");A.deepEqual(p.errors,[]);await p.context().close()});
 
@@ -166,15 +166,17 @@ test(phone+": 貨架 is one row of 18 that slides, A/B/C and the numbers of the 
  const cdp=await p.context().newCDPSession(p),off=await (await R.frameElement()).boundingBox(),wait=ms=>new Promise(r=>setTimeout(r,ms));
  const T=(type,...a)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:a.map(([x,y],id)=>({x:x+off.x,y:y+off.y,id}))});
  const look=()=>R.evaluate(()=>{const s=document.querySelector(".pn.on .sw"),q=s.getBoundingClientRect(),b=e=>e.getBoundingClientRect(),C=[...s.querySelectorAll(".c")];
-  return {left:s.scrollLeft,see:C.filter(c=>/:A/.test(c.dataset.pos)&&b(c).left>=q.left+20&&b(c).right<=q.right).map(c=>+c.dataset.pos.slice(5)),lv:[...s.querySelectorAll(".lv")].map(e=>b(e).left),
+  return {left:s.scrollLeft,see:C.filter(c=>/:A/.test(c.dataset.pos)&&b(c).left>=q.left+25&&b(c).right<=q.right).map(c=>+c.dataset.pos.slice(5)),lv:[...s.querySelectorAll(".lv")].map(e=>b(e).left),
    rows:["A","B","C"].map(l=>[...new Set(C.filter(c=>c.dataset.pos[4]===l).map(c=>Math.round(b(c).height)))]),grids:s.querySelectorAll(".g").length,zone:b(document.getElementById("zone")).top,end:q.bottom,chips:b(document.getElementById("chips")).top,wide:document.getElementById("sc").scrollWidth-document.getElementById("sc").clientWidth}});
  const mid=pos=>R.$eval(`.c[data-pos="${pos}"]`,c=>{const b=c.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}),kv=async k=>(await p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v||null,k));
  const swipe=async(x0,y0,x1,y1)=>{await T("touchStart",[x0,y0]);for(let i=1;i<=8;i++){await T("touchMove",[x0+(x1-x0)*i/8,y0+(y1-y0)*i/8]);await wait(16)}await T("touchEnd");await wait(700)};
  const a=await look();A.equal(a.grids,1);A.deepEqual(a.see,[1,2,3,4,5,6]);A.ok(a.rows.every(h=>h.length===1),"a level has one height");A.ok(a.rows[1][0]>2*a.rows[0][0],"as high as its fullest pallet, out of view too");A.ok(a.zone>=a.end&&a.zone-a.end<4);A.equal(a.wide,0);await p.shot("slide-1");
- // under each level one orange beam along the whole rack, in the gap, untouchable; blue posts; a thick line above 補貨
- const steel=await R.evaluate(()=>{const g=document.querySelector(".pn.on .g"),b=e=>e.getBoundingClientRect(),c=p=>b(g.querySelector(`[data-pos="205:${p}"]`)),s=getComputedStyle,B=[...g.querySelectorAll(".bm")];
-  return {n:B.length,ok:["A","B","C"].every((l,k)=>{const q=b(B[k]);return Math.abs(q.height-1)<.1&&q.top>c(l+1).bottom-.1&&q.left<c(l+1).left+.1&&q.right>c(l+18).right-.1&&(k===2||q.bottom<c("ABC"[k+1]+1).top+.1)}),pe:s(B[0]).pointerEvents,beam:s(B[0]).backgroundColor,post:s(g.querySelector(".pr")).backgroundColor,floor:s(document.getElementById("zone")).borderTopWidth}});
- A.deepEqual(steel,{n:3,ok:true,pe:"none",beam:"rgb(249, 116, 21)",post:"rgb(16, 107, 198)",floor:"4px"});
+ // an orange beam along the whole rack at the top and right under the pallets of each level, in front of the green posts, behind the cells and their frames
+ const steel=await R.evaluate(()=>{const g=document.querySelector(".pn.on .g"),b=e=>e.getBoundingClientRect(),c=p=>b(g.querySelector(`[data-pos="205:${p}"]`)),s=getComputedStyle,T=g.querySelector(".bm.t"),B=[...g.querySelectorAll(".bm:not(.t)")],P=g.querySelector(".pr"),near=(x,y)=>Math.abs(x-y)<.1;
+  return {n:B.length,under:["A","B","C"].every((l,k)=>{const q=b(B[k]);return near(q.height,8)&&near(q.top,c(l+1).bottom)&&q.left<c(l+1).left&&q.right>c(l+18).right&&(k===2||q.bottom+3<c("ABC"[k+1]+1).top)}),
+   top:b(T).bottom+3<c("A1").top,ends:near(b(P).right,c("A1").left)&&near(b(g.querySelector(".pr.z")).left,c("A18").right),numbers:[...g.querySelectorAll(".h")].every(h=>b(h).top>=b(T).top&&b(h).bottom<=b(T).bottom&&h.scrollWidth<=h.clientWidth),pe:[T,B[0],P].map(e=>s(e).pointerEvents).join(),z:+s(P).zIndex<+s(B[0]).zIndex&&+s(B[0]).zIndex<0,floor:s(document.getElementById("zone")).borderTopWidth,
+   name:[...g.querySelectorAll(".c div")].every(d=>b(d).width<=b(d.parentNode).width-2)}});
+ A.deepEqual(steel,{n:3,under:true,top:true,ends:true,numbers:true,pe:"none,none,none",z:true,floor:"4px",name:true});
  // a real finger: the rack slides and stops at a position, what is frozen stays, nothing else moves or opens
  await swipe(300,150,120,152);const b=await look();A.ok(b.left>60,"slid "+b.left);A.equal(b.see.length,6);A.ok(b.see[0]>1);A.deepEqual(b.lv,a.lv);A.equal(b.zone,a.zone);A.equal(b.chips,a.chips);A.equal(await R.textContent(".rk.on"),"205");A.ok(await R.isHidden("#dim"));await p.shot("slide-2");
  for(let i=0;i<6;i++)await swipe(330,150,40,150);const c=await look();A.deepEqual(c.see,[13,14,15,16,17,18]);A.equal(c.zone,a.zone);A.equal(await R.textContent(".rk.on"),"205");await p.shot("slide-3");
