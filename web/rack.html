@@ -29,7 +29,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 /* filled = the rack on screen, and nothing else is; a dot = the marked item is on that rack too */
 #chips .rk{position:relative}#chips .rk.on{background:var(--bl);color:#fff}
 #chips .rk.has::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--bl)}#chips .rk.on.has::after{background:#fff}
-#inf{margin-left:auto}
+#slip{margin-left:auto}
 #need{width:84px}#find::placeholder,#need::placeholder{font-size:14px}
 #chips #fx{padding:0 5px;color:var(--bl);border-color:var(--bl)}#chips #fx.go{font-weight:700}#find{width:72px}
 #newr{width:48px}
@@ -84,48 +84,15 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #zone .lb{font-weight:700;font-size:16px;padding:0 2px}
 #nc{border:0;background:none;padding:0 5px;margin:0 -5px 0 -2px;display:flex;align-items:center}
 #nc .d{display:block}
-/* One size for all of a product, told apart only by weight and grey (the user's choice).
-   A product, two a row in all three parts: 品名 and the 效期 on the pallet, item and 數量 below, then 現場效期 (only once typed,
-   or after a tap on the line) right under the 效期 it is compared with and （翻） before it; out of stock: OD instead */
-#list{margin-top:2px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px}
-#list .l{grid-template-columns:97px minmax(0,1fr);gap:0 8px;align-content:start;align-items:baseline;min-height:50px;padding:5px 0;box-sizing:border-box;font-size:16px;line-height:1.3}
-#list .nm{grid-area:1/1;white-space:normal;overflow-wrap:anywhere;font-weight:600}
-#list .e{grid-area:1/2;text-align:left}
-#list .n{grid-area:2/1;font-size:inherit}#list .q{grid-area:2/2;text-align:left;color:var(--mu)}
-#list .fw,#list .od{grid-area:3/1/4/-1;display:flex;align-items:center;margin-top:3px;white-space:nowrap}
-#list .fw{display:none;gap:5px;color:var(--mu)}#list .has .fw,#list .open .fw{display:flex}
-#list .fw .k{width:100px;font-size:inherit}#list .two .k,#list .many .k{width:auto}
-#list .tn{grid-area:3/1;justify-self:end;align-self:center;margin:3px -5px 0 0;white-space:nowrap;font-weight:700}
-#list .no .tn{grid-area:1/2;justify-self:start;margin:0 0 0 -7px}
-/* two 現場效期 or more stand right behind 「現場」, the note goes below */
-#list .two .tn,#list .many .tn{grid-area:4/1;justify-self:start;margin:0 0 0 -7px}#list .no.two .tn,#list .no.many .tn{grid-area:1/2}
-/* three or more (OD days too) are wider than half the screen: plain text that wraps, the field itself only while it is typed in */
-#list .ft{display:none}#list .many:not(.open) .ft{display:inline}
-#list .many:not(.open) .fw,#list .many:not(.open) .od{display:block;position:relative;white-space:normal}
-#list .many:not(.open) .fw .k{display:inline;margin-right:5px}#list .many:not(.open) .od .ft{font-weight:700}
-#list .many:not(.open) textarea{position:absolute;left:0;top:0;width:1px;opacity:0;pointer-events:none}
-/* the dates are typed in a field that grows: it wraps, so every one of them can be seen and touched */
-#list textarea{display:block;box-sizing:border-box;min-width:0;margin:0;padding:0;border:0;font:inherit;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;white-space:pre;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
-#list .l.open textarea{height:var(--h,24px);white-space:pre-wrap;overflow-wrap:anywhere}#list .open .fw,#list .open .od{align-items:flex-start}
-#list .open .k{line-height:24px}#list .open .od{line-height:28px}#list .open.sev .k{width:auto}
-/* plain grey text (the user's choice, OD too); a frame only while it is typed in (outside the text, so nothing moves). Until
-   then a finger on it is a finger on the line: a tap opens it, a long press picks the line up */
-#list .fl{width:var(--w,44px);max-width:calc(100% - 41px);height:24px;border-radius:3px;background:none;pointer-events:none}
-#list .open .fl{pointer-events:auto;box-shadow:0 0 0 3px #fff,0 0 0 4px var(--bl)}#list .open .fl.bad{color:#d0021b;box-shadow:0 0 0 3px #fff,0 0 0 4px #d0021b}
-#list .fl::placeholder,#list .od textarea::placeholder{color:#8d94a0}
-/* （缺貨）: on no pallet, so OD「dates」 */
-#list .od{color:var(--mu)}#list .od i{font-style:normal}#list .od i:first-of-type{margin-left:-6px}#list .od i:last-of-type{margin-right:-7px}
-#list .od textarea{width:var(--w,46px);max-width:calc(100% - 46px);height:28px;padding:2px 0;text-align:center;border-radius:4px;background:#eceef1}
-#list .od textarea:focus{box-shadow:0 0 0 1px var(--bl)}#list .od textarea.bad{box-shadow:0 0 0 1px #d0021b}
-#list .od textarea.set{background:none;font-weight:700}
+/* Four products a row in all parts: only the 品名 with （翻） right behind it, on one line; what is too long gets smaller
+   (fitNames). Everything else is in the window a tap opens (#vdim) */
+#list{margin-top:2px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:8px}
+#list .l{display:flex;gap:0;min-height:42px;font-size:16px;line-height:1.3;white-space:nowrap}
+#list .nm{flex:0 1 auto;min-width:0;font-weight:600}
+#list .tn{flex:none;margin:0 -.42em;font-weight:700}
 #list .by{grid-column:1/-1;margin-top:14px;padding:4px 0 3px;border-bottom:2px solid hsl(45,92%,45%);font-size:14px;font-weight:700;color:hsl(45,92%,34%)}
 /* 同版其他: comes down with a pallet, but is not to be restocked */
-#list .by.o{border-color:#aeb4be;color:#6b7280}#list .l.o .nm,#list .l.o .e{color:#7b828e}
-/* 效期 switched off: only 品名, the 效期 on the pallet and （翻）; OD stays, a tap on a product shows the rest (#vdim) */
-#list.sum .l{min-height:39px;padding:9px 0 8px}
-#list.sum .l .n,#list.sum .l .q,#list.sum .l .fw{display:none}
-#list.sum .l:not(.no) .tn{grid-area:2/1;justify-self:start;margin:0 0 0 -7px}
-#list.sum .od *{pointer-events:none}
+#list .by.o{border-color:#aeb4be;color:#6b7280}#list .l.o .nm{color:#7b828e}
 .l{display:grid;grid-template-columns:64px minmax(0,1fr) 62px 42px 34px;gap:5px;align-items:center;border-bottom:1px solid #e3e6eb;font-size:15px;min-height:40px}
 .l b{font-weight:500}
 .l .n{color:var(--mu);font-size:14px}
@@ -158,11 +125,14 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #fi{width:82px}#fe{width:56px}#fq{width:52px}
 #fa{flex:1;border-color:var(--bl);color:var(--bl);font-weight:700;padding:0 2px}
 #fa.wait{background:var(--bl);color:#fff}
-/* one product of 補貨, with what the list leaves out */
-#vt{min-width:0;overflow-wrap:anywhere}#vdim .hd{height:auto;min-height:36px;gap:12px}#ve{flex:none}
-#vb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 18px;font-size:18px;line-height:40px;border-top:1px solid #e3e6eb;padding-top:6px;overflow-y:auto}
-#vb .k{color:var(--mu);font-size:inherit}#vb label{display:contents}
-#vb textarea{display:block;box-sizing:border-box;width:100%;height:var(--h,40px);min-height:40px;margin:0;padding:7px 9px;border:1px solid var(--bd);border-radius:7px;background:#fff;font:inherit;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+/* one product of 補貨: item and 品名, every place it is in with its 效期 and 數量, then 現場效期 (out of stock: OD) */
+#vdim .hd{height:auto;min-height:36px;justify-content:flex-start;align-items:baseline;gap:12px}#vi{flex:none}#vi:empty{display:none}#vt{min-width:0;overflow-wrap:anywhere}
+#vb{font-size:17px;line-height:38px;border-top:1px solid #e3e6eb;padding-top:6px;overflow-y:auto}
+#vb .k{color:var(--mu);font-size:inherit;flex-wrap:nowrap;white-space:nowrap}
+#vp{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0 14px;white-space:nowrap}#vp .k{grid-column:1}#vp .pl{grid-column:2}
+#vp .eq{display:flex;flex-wrap:wrap;gap:0 16px}#vp .eq div{display:flex;gap:9px}#vp i{font-style:normal;color:var(--mu)}
+#vb label{display:flex;align-items:flex-start;gap:0 10px;padding-top:4px}#vb .ck{flex:none;color:var(--mu);font-size:16px;margin:0 -.4em 0 -.7em}#vb .ck:empty{display:none}
+#vb textarea{display:block;box-sizing:border-box;flex:1;min-width:0;height:var(--h,40px);min-height:40px;margin:0;padding:7px 9px;border:1px solid var(--bd);border-radius:7px;background:#fff;font:inherit;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
 #vb textarea:focus{border-color:var(--bl)}#vb textarea.bad{border-color:#d0021b;color:#d0021b}#vb textarea::placeholder{color:#8d94a0}
 /* 下貨單, as on the paper form: number | item | 品名 | rack | place */
 .sh{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:36px;font-size:14px;white-space:nowrap}
@@ -179,7 +149,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #drop.over{background:var(--bl);color:#fff}
 /* a whole pallet: 補貨 on the left, 刪除 on the right */
 /* a line of 補貨 is held: the bar for 待補 at the bottom, the one for 補貨 at the top */
-/* a line of 補貨: both the full width, one above the other, so it makes no difference which of the two columns it came from */
+/* a line of 補貨: both the full width, one above the other, so it makes no difference which of the columns it came from */
 #drop.st{bottom:84px;height:58px}#del.st{left:8px;height:58px}
 #drop.up{bottom:auto;height:56px}#drop.ye{border-color:hsl(45,92%,39%);color:hsl(45,92%,34%)}#drop.ye.over{background:hsl(45,92%,45%);color:#fff}
 #drop.two{right:calc(34% + 5px)}#del{left:calc(66% + 5px)}
@@ -203,13 +173,13 @@ input.bad{border-color:#d0021b;color:#d0021b}
 <body>
 <div class="k" id="chips"><div id="rks"><button type="button" id="plus" aria-label="新增貨架">＋</button><input id="newr" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><input id="find" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="尋找item" aria-label="尋找 item"><button type="button" id="fx">品名</button><span id="st" hidden>尚未同步</span><button type="button" id="undo" hidden>復原</button></div>
 <div id="sc"><div id="grid"></div>
- <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="inf">效期</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
+ <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
 </div>
 <div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt"></span><button type="button" id="take">補</button><button type="button" id="chk">待對</button></span><button type="button" id="undo2" hidden>復原</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fb" aria-label="用品名找 item">查品名</button><button type="button" id="fs">雜物</button></div>
  <div class="ad"><input id="fo" placeholder="雜物" autocomplete="off" enterkeyhint="next" aria-label="雜物" hidden><input id="fi" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="fe" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="效期" aria-label="效期"><input id="fq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="數量" aria-label="數量"><button type="button" id="fa">新增</button></div></div></div>
 <div class="dim" id="cdim" hidden><div class="box"><div class="hd"><span id="ct"></span></div><div class="bl sort" id="cl"></div></div></div>
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div class="bl" id="sl"></div></div></div>
-<div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vt"></span><span id="ve"></span></div><div id="vb"></div></div></div>
+<div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span></div><div id="vb"></div></div></div>
 <div class="dim" id="mdim" hidden><div class="box"><div class="hd"><span id="mt"></span></div><div id="ms"></div><div class="mn" id="mn"></div></div></div>
 <input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
 <div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="gh" hidden></div><div id="pop" hidden></div><div id="warn" hidden></div>
@@ -230,7 +200,7 @@ const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}cat
 
 // ---------- data ----------
 // 貨架 goes with one list, 工作清單 (work, and 純補貨, which shows the same one). Until 2026-12-25 待動排面 (work2) had marks
-// here too: those keys are still allowed, but nothing reads them any more.
+// here too: those keys are still allowed, but only the days of 現場效期 are kept there now (see checked).
 // Everything is one flat table: key → {t: when changed, v: value, null = removed}. Two copies are joined key by key,
 // the newer t wins, so a second tab, a backup or another device (see sync) never wipes what was recorded here.
 //   c:311:B3        the pallet in that place: [[item, 效期 YYMM, 數量], …]; a 4th 1 = only the month was typed (see expOf)
@@ -241,6 +211,7 @@ const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}cat
 //                   ["00000", items…] = it comes down (補), and only these are in 補貨 besides the marked ones (see ONLY)
 //   p:work:133:A0   現場效期 of a list (place 0 = no pallet): {item: ["2801", "2805m"]}, m = only the month was typed. An item
 //                   has no key of its own the deployed Apps Script would take, so a few may share one (see flKey)
+//   p:work2:133:A0  the day that 現場效期 was typed (盤): {item: ["1224"]}, the same place as in p:work:
 //   c:213:A0        OD, the day an order is expected (place 0 = no pallet): [[item, "MMDD", ""], …], a few items share one (see odKey)
 //   n:145212        品名 typed here for an item the「item」tab doesn't have
 //   n:012345        雜物 without an item (膠膜): six digits from 0 stand for it in c:, this is its name (see sunId)
@@ -523,18 +494,24 @@ function moveLine(i,up){
  if(still)hold(ch,list,i,true);commit(ch)}
 // ---- 現場效期: what of the product still stands on the sales floor, typed in 補貨 (none, one or several)
 const flKey=(k,i)=>{const b=i%6000;return `p:${k}:${String(b%1000).padStart(3,"0")}:${"ABC"[Math.floor(b/1000)%3]}${b<3000?"0":"00"}`};
-// Kept when the list is emptied, for the next time the item is restocked; LAST beside them = from the last time, not counted
-// anew: 「上次」 instead of 「現場」 until something else is typed. （翻） goes by them all the same.
-const floor=(k,i)=>((val(flKey(k,i))||{})[i]||[]).filter(e=>e!==HOLD&&e!==LAST),isLast=(k,i)=>((val(flKey(k,i))||{})[i]||[]).indexOf(LAST)>=0;
+// Kept when the list is emptied, for the next time the item is restocked; what was restocked then is added (see sweep).
+// LAST beside them is from an older copy of the page and means nothing any more.
+const floor=(k,i)=>((val(flKey(k,i))||{})[i]||[]).filter(e=>e!==HOLD&&e!==LAST);
+// The day they were typed, MMDD: 「（12/24盤）」. A key of its own (of work2, which has no other use left), so an older copy
+// of the page never takes it for a 效期; what was left there from 待動排面 are 效期, never a day. None for what was typed before.
+const ckKey=i=>flKey("work2",i),checked=i=>((val(ckKey(i))||{})[i]||[]).find(isDay)||"";
 function setFloor(k,i,T){   // T: as typed, YYMM or a month
  const had=floor(k,i),v=Array.from(new Set(T.map(t=>t.length===4?t:had.find(e=>e.slice(2)===t+"m")||yearOf(i)+t+"m"))).sort(),key=flKey(k,i),m=Object.assign({},val(key));
- if(JSON.stringify(v)===JSON.stringify(had))return;if(((m[i])||[]).indexOf(HOLD)>=0)v.unshift(HOLD);if(v.length)m[i]=v;else delete m[i];commit({[key]:Object.keys(m).length?m:null})}
+ if(JSON.stringify(v)===JSON.stringify(had))return;if(((m[i])||[]).indexOf(HOLD)>=0)v.unshift(HOLD);if(v.length)m[i]=v;else delete m[i];
+ const day=Object.assign({},val(ckKey(i)));if(T.length)day[i]=[mmdd()];else delete day[i];
+ commit({[key]:Object.keys(m).length?m:null,[ckKey(i)]:Object.keys(day).length?day:null})}
 // ---- （缺貨）: an item of the list that is on no pallet, 收發 too. OD「12/28」 = the day the order is expected, one for the
 // item in both lists. It goes when the item is put on a pallet; 清空清單 leaves it.
 const stocked=()=>{const S=new Set();for(const p of allCells())for(const x of pal(p))S.add(x[0]);return S};
 const odKey=i=>{const b=i%5994;return `c:${pad(b%999+1).padStart(3,"0")}:${"ABC"[Math.floor(b/999)%3]}${b<2997?"0":"00"}`};   // never rack 000 = 收發
 const odOf=i=>(val(odKey(i))||[]).filter(x=>x[0]===i).map(x=>x[1]);   // one or several days, the next one first
 const odWith=(v,i,D)=>{const L=(v||[]).filter(x=>x[0]!==i).concat(D.map(d=>[i,d,""]));return L.length?L:null};
+const slash=v=>+v.slice(0,2)+"/"+ +v.slice(2);   // 1224 → 12/24
 const mmdd=()=>{const d=new Date();return pad(d.getMonth()+1)+pad(d.getDate())};
 // no year is typed: up to three months back is the past, anything earlier is next year
 const dayAt=d=>{const n=mmdd(),k=(+d.slice(0,2)-+n.slice(0,2)+12)%12;return (k>=9?k-12:k)*100+ +d.slice(2)};
@@ -553,7 +530,7 @@ function cutDays(s){const T=[];
 const typing=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)},isField=t=>/^(INPUT|TEXTAREA)$/.test(t.tagName||"");
 function datesField(hint,label){
  const f=document.createElement("textarea");f.rows=1;f.setAttribute("inputmode","numeric");f.autocomplete="off";f.setAttribute("autocorrect","off");f.spellcheck=false;f.placeholder=hint;f.setAttribute("aria-label",label);
- f.grow=()=>{const l=f.closest(".l");if(l?!l.classList.contains("open"):!f.closest("#vb"))return;if(l)l.classList.toggle("sev",f.value.indexOf("、")>=0);f.style.setProperty("--h","0px");f.style.setProperty("--h",f.scrollHeight+f.offsetHeight-f.clientHeight+"px")};
+ f.grow=()=>{if(!f.closest("#vb"))return;f.style.setProperty("--h","0px");f.style.setProperty("--h",f.scrollHeight+f.offsetHeight-f.clientHeight+"px")};
  f.atEnd=()=>setTimeout(()=>{if(document.activeElement===f)f.setSelectionRange(f.value.length,f.value.length)},0);   // only when it opens: the next one goes behind
  return f}
 function commas(f,cut){   // cut(text) = its dates
@@ -565,14 +542,13 @@ function commas(f,cut){   // cut(text) = its dates
    if(!r||l.length>=4||r.length>=4){const L=cut(l).join("、"),R=cut(r).join("、");t=v.slice(0,a)+L+(L&&R?"、":"")+R+v.slice(z);at=a+L.length}}}
  if(t!==v){f.value=t;f.setSelectionRange(at,at)}}
 function odField(i){
- const o=document.createElement("label"),f=datesField("日期","OD 預計到貨日期"),b=t=>{const e=document.createElement("i");e.textContent=t;return e},ft=document.createElement("span"),open=on=>{const l=f.closest(".l");if(l)l.classList.toggle("open",on)};o.className="od";ft.className="ft";
- const wide=()=>{f.style.setProperty("--w",Math.max(46,f.value.length*10+4)+"px");f.grow()},put=t=>{if(f.value!==t)f.value=t;wide();f.classList.toggle("set",!!t)},keep=T=>{const D=byDay(T);if(JSON.stringify(D)!==JSON.stringify(odOf(i))){const k=odKey(i);commit({[k]:odWith(val(k),i,D)})}};
- f.show=()=>{put(odOf(i).map(v=>+v.slice(0,2)+"/"+ +v.slice(2)).join("、"));ft.textContent=f.value;f.classList.remove("bad")};
- f.oninput=()=>{if(f.value.indexOf("/")<0)commas(f,cutDays);const T=cutDays(f.value);wide();
-  f.classList.toggle("set",!!f.value);f.classList.toggle("bad",T.some(t=>t.length===4&&!isDay(t)));if(T.every(isDay))keep(T)};
- f.onfocus=()=>{open(true);put(odOf(i).join("、"));f.atEnd()};
- f.onblur=()=>{const T=cutDays(f.value).map(t=>t.length===3?"0"+t:t);if(T.every(isDay))keep(T);f.show();open(false)};enter(f,()=>f.blur());
- o.append("OD",b("「"),f,ft,b("」"));return o}
+ const f=datesField("日期","OD 預計到貨日期"),put=t=>{if(f.value!==t)f.value=t;f.grow()},keep=T=>{const D=byDay(T);if(JSON.stringify(D)!==JSON.stringify(odOf(i))){const k=odKey(i);commit({[k]:odWith(val(k),i,D)})}};
+ f.show=()=>{put(odOf(i).map(slash).join("、"));f.classList.remove("bad")};
+ f.oninput=()=>{if(f.value.indexOf("/")<0)commas(f,cutDays);const T=cutDays(f.value);f.grow();
+  f.classList.toggle("bad",T.some(t=>t.length===4&&!isDay(t)));if(T.every(isDay))keep(T)};
+ f.onfocus=()=>{put(odOf(i).join("、"));f.atEnd()};
+ f.onblur=()=>{const T=cutDays(f.value).map(t=>t.length===3?"0"+t:t);if(T.every(isDay))keep(T);f.show()};enter(f,()=>f.blur());
+ return f}
 // Behind the 品名: （大翻） = all that comes down is newer than all on the floor; （翻） = otherwise more than one 效期
 // together; nothing when there is only one, one side is not known, or what comes down is all older
 function turn(k,i,D){
@@ -630,7 +606,7 @@ function sweep(){
    if(L.length&&!val(fk(p)))put(fk(p),"1",t,mineIs)}
   for(const x of Array.from(new Set(D.concat(came,Object.keys(fl))))){if(kv[x]&&kv[x].t>=t)continue;const pos=x.slice(k.length+3);
    if(x[0]==="p"&&inRecv(pos)&&pal(pos).length){put(x,val(x),t);sent[k]="?";mine[k]=true}   // put in 收發 after the clearing
-   else{let v=null;if(isFl(x)){const add=fl[x]||{};for(const i in Object.assign({},val(x),add)){const e=floor(k,i),n=e.concat((add[i]||[]).filter((d,j,a)=>a.findIndex(o=>o.slice(0,4)===d.slice(0,4))===j&&!e.some(o=>o.slice(0,4)===d.slice(0,4)))).sort();if(n.length)(v=v||{})[i]=isLast(k,i)||stay.indexOf(i)<0?[LAST].concat(n):n}}   // remembered for the next time
+   else{let v=null;if(isFl(x)){const add=fl[x]||{};for(const i in Object.assign({},val(x),add)){const e=floor(k,i),n=e.concat((add[i]||[]).filter((d,j,a)=>a.findIndex(o=>o.slice(0,4)===d.slice(0,4))===j&&!e.some(o=>o.slice(0,4)===d.slice(0,4)))).sort();if(n.length)(v=v||{})[i]=n}}   // remembered for the next time
     put(x,v,t,isFl(x)&&mineIs);for(const h of hist)delete h[x]}}}
  if(!n)return;
  jset("rack-sent",sent);jset("rack-mine",mine);hist=hist.filter(h=>Object.keys(h).length);
@@ -760,54 +736,52 @@ function drawList(P){
  const L=$("list"),S=stocked(),out=x=>!S.has(x[0]),inn=x=>S.has(x[0]),A0=linesIn(list,P),W0=byPromo(waiting(list,P)),D=downs(list,P),A=A0.filter(inn),O=byPromo(othersIn(list,D,A0.concat(W0))),W=W0.filter(inn),
   X=A0.filter(out),Y=W0.filter(out),all=A.concat(O,W,X,Y);   // （缺貨）, red then yellow, all at the very bottom until they are on a pallet
  // 待補 has the same 現場效期 as 補貨 (one record per list and item), so it goes along when the item moves up or back;
- // （翻） is only written once its pallet comes down.
- // the same lines as before are only filled in anew: a 現場效期 being typed stays under the finger
+ // （翻） is only written once its pallet comes down. The same lines as before are only filled in anew.
  const now=JSON.stringify([list,A.map(x=>x[0]),O.map(x=>x[0]),W.map(x=>x[0]),X.map(x=>x[0]),Y.map(x=>x[0])]);
  if(drawList.is!==now){drawList.is=now;L.textContent="";
-  const line=(x,s)=>{const i=x[0],l=el(L,"l");l.dataset.key=i;l.dataset.s=s;el(l,"n",itemOf(i));el(l,"nm");el(l,"tn");
-   if(out(x)){l.classList.add("no");l.appendChild(odField(i))}else{const w=document.createElement("label");w.className="fw";el(w,"k","現場");const f=floorField(list,i);w.append(f,f.ft);l.appendChild(w);el(l,"v e");el(l,"v q")}};
-  A.forEach(x=>line(x,"a"));if(O.length){el(L,"by o","同版其他").dataset.s="o";O.forEach(x=>{line(x,"o");L.lastChild.classList.add("o")})}if(W.length){el(L,"by","待補").dataset.s="w";W.forEach(x=>line(x,"w"))}
+  const line=(x,s)=>{const l=el(L,"l"+(s==="o"?" o":"")+(out(x)?" no":""));l.dataset.key=x[0];l.dataset.s=s;el(l,"nm");el(l,"tn")};
+  A.forEach(x=>line(x,"a"));if(O.length){el(L,"by o","同版其他").dataset.s="o";O.forEach(x=>line(x,"o"))}if(W.length){el(L,"by","待補").dataset.s="w";W.forEach(x=>line(x,"w"))}
   if(X.length+Y.length){el(L,"by o","缺貨").dataset.s="x";X.forEach(x=>line(x,"a"));Y.forEach(x=>line(x,"w"))}}
  const E=L.querySelectorAll(".l");
- all.forEach(([i,p],n)=>{const l=E[n],x=p?firstExp(p,i):null,f=l.querySelector(".fl"),od=l.querySelector(".od textarea"),m=l.querySelector(".nm"),t=od?"（缺貨）":n<A.length?turn(list,i,D):"",name=nameOf(i);
-  l.dataset.label=name;l.dataset.at=p?show(p):"—";if(m.textContent!==name)m.textContent=name;l.querySelector(".tn").textContent=t;
-  if(od){if(document.activeElement!==od)od.show()}
-  else{l.querySelector(".e").textContent=p?x?expOf(x):"":"—";l.querySelector(".q").textContent=x?x[2]:""}
-  if(f&&document.activeElement!==f)f.show();
-  const c=od?odOf(i).length:floor(list,i).length;l.classList.toggle("has",c>0);l.classList.toggle("two",c===2);l.classList.toggle("many",c>2);if(f)l.querySelector(".k").textContent=c&&isLast(list,i)?"上次":"現場"});
- drawView(all,D,A.length)}
-// ---- 效期 (the button): off = the list without item, 數量 and 現場. A tap on a product then opens a window with these,
-// where 現場 (or OD) is typed as in the list. Remembered on this device only.
-let info=jget("rack-info",1),view="",vf=null;   // view = the product in the window, vf = its field
-function showInfo(){$("list").classList.toggle("sum",!info);$("inf").classList.toggle("on",!!info);$("inf").setAttribute("aria-pressed",String(!!info))}
-showInfo();
-$("inf").onclick=()=>{if(typing())document.activeElement.blur();info=info?0:1;jset("rack-info",info);showInfo()};
+ all.forEach(([i],n)=>{const l=E[n],m=l.querySelector(".nm"),q=l.querySelector(".tn"),name=nameOf(i),t=n<A.length?turn(list,i,D):"";
+  l.dataset.label=name;if(m.textContent!==name)m.textContent=name;if(q.textContent!==t)q.textContent=t});
+ fitNames(E);drawView(all,D,A.length)}
+// A 品名 and its （翻） stay on one line: as big as fits, 16px at most; below 8px the 品名 is cut off instead
+function fitNames(E){
+ const L=$("list"),now=JSON.stringify([L.clientWidth,Array.from(E,l=>l.textContent)]);if(!L.clientWidth||now===fitNames.is&&!Array.from(E).some(l=>!l.dataset.fit))return;fitNames.is=now;
+ for(const l of E)l.style.fontSize="";
+ const S=Array.from(E,l=>{const q=l.lastChild,w=l.firstChild.scrollWidth+(q.textContent?q.offsetWidth-13:0);return Math.max(8,Math.min(16,Math.floor(64*l.clientWidth/w)/4))});
+ E.forEach((l,n)=>{l.dataset.fit=1;if(S[n]<16)l.style.fontSize=S[n]+"px"})}
+// ---- the window of one product, after a tap on it in the list
+let view="",vf=null;   // view = the product in the window, vf = its field
 function openView(i){view=i;vf=null;$("vb").textContent="";$("vdim").hidden=false;draw();fit()}
 function closeView(){view="";vf=null;if(typing())document.activeElement.blur();$("vdim").hidden=true}
 $("vdim").addEventListener("click",e=>{if(e.target===$("vdim"))closeView()});
 function drawView(all,D,reds){   // all, D and reds as in drawList
  if(!view)return;const n=all.findIndex(x=>x[0]===view);if(n<0){closeView();return}
- const [i,p]=all[n],x=p?firstExp(p,i):null,od=!stocked().has(i),b=$("vb"),kind=od?"od":"fl";
- $("vt").textContent=nameOf(i)+(od?"（缺貨）":n<reds?turn(list,i,D):"");$("ve").textContent=x?expOf(x):"";
+ const i=view,od=!stocked().has(i),b=$("vb"),kind=od?"od":"fl";
+ $("vi").textContent=itemOf(i);$("vt").textContent=nameOf(i)+(od?"（缺貨）":n<reds?turn(list,i,D):"");
  if(!vf||b.dataset.kind!==kind){b.dataset.kind=kind;b.textContent="";
-  const row=(k,c)=>{el(b,"k",k);el(b,c)};if(itemOf(i))row("item","vi");if(!od)row("數量","vq");
-  const l=document.createElement("label");vf=od?odField(i).querySelector("textarea"):floorField(list,i);el(l,"k vk",od?"OD":"現場");l.append(vf);b.append(l)}
- if(itemOf(i))b.querySelector(".vi").textContent=itemOf(i);
- if(!od){b.querySelector(".vq").textContent=x&&x[2]||"—";b.querySelector(".vk").textContent=isLast(list,i)?"上次":"現場"}
+  if(!od)el(b,"").id="vp";
+  const l=document.createElement("label");el(l,"k",od?"OD":"現場效期");vf=od?odField(i):floorField(list,i);l.append(vf);el(l,"ck");b.append(l)}
+ if(!od){
+  // a line for each place, those that come down first, then the earliest 效期; every 效期 in that place on the same line
+  const v=$("vp"),e=p=>firstExp(p,i)[1]||"9999",c=checked(i);v.textContent="";el(v,"k","貨架");
+  for(const p of allCells().filter(p=>pal(p).some(x=>x[0]===i)).sort((a,c)=>D.indexOf(c)>=0&&D.indexOf(a)<0?1:D.indexOf(a)>=0&&D.indexOf(c)<0?-1:e(a)<e(c)?-1:e(a)>e(c)?1:0)){
+   el(v,"pl",show(p));const q=el(v,"eq");
+   for(const x of pal(p).filter(x=>x[0]===i).sort((a,c)=>(a[1]||"9999")<(c[1]||"9999")?-1:1)){const d=el(q,"",expOf(x)||"—"),m=document.createElement("i");m.textContent=x[2]||"—";d.append(m)}}
+  b.querySelector(".ck").textContent=c&&floor(list,i).length?`（${slash(c)}盤）`:""}
  if(document.activeElement!==vf)vf.show();vf.grow()}
 // The digits typed, cut into 效期: a month alone is 01–12, everything else has four. ok = nothing half typed
 function cutExp(s){const T=[];let ok=true;
  for(const g of s.split(/\D+/))for(let r=g;r;){const n=isMonth(r.slice(0,2))?2:4,t=r.slice(0,n);r=r.slice(n);T.push(t);if(!okExp(t))ok=false}
  return {T,ok}}
 function floorField(k,i){
- const f=datesField("效期","現場效期");f.className="fl";f.ft=document.createElement("span");f.ft.className="ft";
- f.show=()=>{const v=floor(k,i).map(e=>e[4]?e.slice(2,4):e).join("、");if(f.value!==v)f.value=v;f.ft.textContent=v;wide();f.classList.remove("bad")};
- const wide=()=>{f.style.setProperty("--w",Math.max(44,f.value.length*10+f.value.split("、").length*6)+"px");f.grow()};
+ const f=datesField("效期","現場效期");f.className="fl";
+ f.show=()=>{const v=floor(k,i).map(e=>e[4]?e.slice(2,4):e).join("、");if(f.value!==v)f.value=v;f.grow();f.classList.remove("bad")};
  f.oninput=()=>{commas(f,s=>cutExp(s).T);const c=cutExp(f.value);
-  wide();f.classList.toggle("bad",c.T.some(t=>t.length===4&&!okExp(t)));if(c.ok)setFloor(k,i,c.T)};
- f.onfocus=()=>{const l=f.closest(".l");if(l)l.classList.add("open");f.grow();f.atEnd()};
- f.onblur=()=>{f.show();const l=f.closest(".l");if(l)l.classList.remove("open")};
- enter(f,()=>{const a=Array.from($("list").querySelectorAll(".fl")),n=f.closest(".l")&&a[a.indexOf(f)+1];if(n){n.closest(".l").classList.add("open");n.focus()}else f.blur()});
+  f.grow();f.classList.toggle("bad",c.T.some(t=>t.length===4&&!okExp(t)));if(c.ok)setFloor(k,i,c.T)};
+ f.onfocus=f.atEnd;f.onblur=()=>f.show();enter(f,()=>f.blur());
  return f}
 
 // ---------- a pallet's window ----------
@@ -990,8 +964,7 @@ $("sc").addEventListener("scroll",popPlace,{passive:true});
 try{if(EMBED&&parent.visualViewport)for(const n of ["resize","scroll"])parent.visualViewport.addEventListener(n,popPlace)}catch(e){}
 // ---------- 補貨 row ----------
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");
- if(l&&!info){e.preventDefault();openView(l.dataset.key);return}
- if(l&&!e.target.closest("label")){l.classList.add("open");l.querySelector(".fl,.od textarea").focus()}});   // a tap: its 現場效期, or OD
+ if(l){e.preventDefault();openView(l.dataset.key)}});   // a tap: its window
 let need="u";   // the colour of what is typed in 補貨: red, or yellow after a tap on the circle
 $("nc").onclick=()=>{need=need==="u"?"s":"u";$("nc").firstChild.className="d "+need};
 function addNeed(any){const i=$("need"),v=digits(i,7);if(v.length<5||isSun(v)||(!any&&(!known(v)||longer(v))))return;i.value="";setMark(v,need)}
