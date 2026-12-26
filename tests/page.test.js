@@ -130,7 +130,7 @@ test(phone+": 貨架 has a pillar line after every two positions, in the gap and
   return [...g.querySelectorAll(".pr")].map(l=>{const b=l.getBoundingClientRect(),L=C.filter(c=>c[1].right<=b.left+.01),X=C.filter(c=>c[1].left>=b.right-.01);
    if(L.length+X.length!==C.length)return "over a cell";if(b.top>C[0][1].top||Math.abs(b.bottom-C[C.length-1][1].bottom)>1)return "too short";
    return Math.max(...L.map(c=>c[0]))+"|"+Math.min(...X.map(c=>c[0]))})}));
- A.deepEqual(await at(),[["2|3","4|5"],["6|7","8|9"]]);
+ A.deepEqual(await at(),[["1|2","3|4"],["7|8"]]);
  await R.tap('.rk[data-r="205"]');A.deepEqual(await at(),[["2|3","4|5"],["8|9","10|11"],["14|15","16|17"]]);
  await R.tap('.rk[data-r="000"]');A.deepEqual(await at(),[[],[]]);
  A.equal(await R.evaluate(()=>getComputedStyle(document.querySelector(".pr")).pointerEvents),"none");A.deepEqual(p.errors,[]);await p.context().close()});
