@@ -72,7 +72,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
    the edges of the screen (--e), so a bit of the next position shows. Where nothing slides, a swipe changes the rack. */
 .sw{margin:0 calc(-1*var(--e));overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-left:calc(var(--e) + 18px)}
 .sw .g{width:max-content;padding-left:var(--e);padding-right:var(--e)}
-.sw .c{scroll-snap-align:start}#grid.hold .sw{scroll-snap-type:none}
+.sw .c{scroll-snap-align:start}#grid.hold .sw,.jig .sw{scroll-snap-type:none} /* what jiggles is no place to snap to: on the iPhone the rack jumped from one position to another under the finger (see align) */
 .sw.fit,.rv{touch-action:pan-y}
 .pn{display:none}.pn.on{display:block}
 @keyframes fromR{from{transform:translateX(40px);opacity:.3}}@keyframes fromL{from{transform:translateX(-40px);opacity:.3}}
@@ -761,7 +761,8 @@ function buildGrid(){
    for(const f of [1,6]){const g=el(pn,"g");g.style.gridTemplateColumns="repeat(5,minmax(0,1fr))";for(let i=0;i<5;i++){put(g,"h",String(f+i),1,i+1);cell(g,r+":A"+(f+i),2,i+1)}}
    continue}
   const z=sizeOf(r),sw=strips[r]=el(pn,"sw"),g=el(sw,"g");g.style.gridTemplateColumns=`14px repeat(${z},var(--w))`;g.style.gridTemplateRows="repeat(4,auto)";   // one grid: each level is as high as its fullest pallet
-  sw.addEventListener("scroll",()=>{if(r===cur&&sw.clientWidth)atCol[r]=sw.scrollLeft/step},{passive:true});
+  sw.addEventListener("scroll",()=>{if(r===cur&&sw.clientWidth)atCol[r]=sw.scrollLeft/step;if(jig&&!ENDS){clearTimeout(align.tm);align.tm=setTimeout(align,140)}},{passive:true});
+  if(ENDS)sw.addEventListener("scrollend",align);
   put(g,"fz",undefined,"1/1/5",2);put(g,"bm t",undefined,1,"2/2/-1");
   for(let i=1;i<=z;i++)put(g,"h",String(i),1,i+1);
   lvOf(r).forEach((l,k)=>{put(g,"lv",l,k+2,1);put(g,"bm",undefined,k+2,`2/${k+3}/-1`);for(let i=1;i<=z;i++)cell(g,r+":"+l+i,k+2,i+1)});
@@ -769,6 +770,10 @@ function buildGrid(){
  for(const r in strips)strips[r].classList.toggle("fit",sizeOf(r)<=n);
  if(was!==step)slideBack();
 }
+// While it jiggles nothing snaps: once it has come to rest and no finger is on it, it slides to the nearest position by itself
+const ENDS="onscrollend" in window;
+function align(){const s=strips[cur];if(!jig||drag||!s||!s.clientWidth)return;if(G){clearTimeout(align.tm);align.tm=setTimeout(align,140);return}
+ const x=Math.min(s.scrollWidth-s.clientWidth,Math.round(s.scrollLeft/step)*step);if(Math.abs(x-s.scrollLeft)>1.5)s.scrollTo({left:x,behavior:calm()?"auto":"smooth"})}
 // the rack on screen stands where it was left: a hidden one forgets it, and another width moves it
 function slideBack(){const s=strips[cur];if(s)s.scrollLeft=(atCol[cur]||0)*step}
 // What depends on the date (specials, OD) changes by itself when the page stays open past midnight
@@ -787,9 +792,10 @@ function draw(){
  for(const p in cellEl){const L=sorted(p),h=!!sel&&L.some(x=>x[0]===sel);if(h)hit[p.slice(0,3)]=1;
   const html=JSON.stringify([L.map(x=>[x[0],nameOf(x[0]),colour(x[0],p)]),h?sel:"",dn.has(p),!!val(fk(p))]);
   if(drawn[p]===html)continue;drawn[p]=html;
-  const c=cellEl[p];c.textContent="";c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"");
+  const c=cellEl[p],old=Array.from(c.children).filter(e=>e.tagName==="DIV");   // the lines are kept and only filled in anew: a finger on one that was removed would be lost
+  for(const e of Array.from(c.children))if(old.indexOf(e)<0||old.indexOf(e)>=L.length)e.remove();c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"");
   if(h)c.style.setProperty("--n",L.findIndex(x=>x[0]===sel));
-  for(const x of L){const on=h&&x[0]===sel,d=el(c,(colour(x[0],p)+(on?" sel":"")).trim(),on?undefined:nameOf(x[0]));d.dataset.i=x[0];if(on){const q=d.appendChild(document.createElement("span"));q.className="sq";q.textContent=nameOf(x[0])}}
+  L.forEach((x,k)=>{const on=h&&x[0]===sel,d=old[k]||el(c,"");d.className=(colour(x[0],p)+(on?" sel":"")).trim();d.textContent=on?"":nameOf(x[0]);d.style.opacity="";d.dataset.i=x[0];if(on){const q=d.appendChild(document.createElement("span"));q.className="sq";q.textContent=nameOf(x[0])}});
   if(h){const i=+p.slice(5),m=MAN.still(),l=i===sizeOf(p.slice(0,3))||inRecv(p)&&i===5;
    // half the width of the letters it squashes says how far away their middle is; a second line of the same item stays as it is
    const w=Math.min(3,Array.from(nameOf(sel)).reduce((a,x)=>a+(x<"\u0100"?.56:1),0))/2;
@@ -1032,7 +1038,8 @@ $("fx").addEventListener("mousedown",e=>e.preventDefault());
 // The button beside 尋找: 清除 while something is in the field, else 品名
 const finding=()=>!!$("find").value||!!nameFind.t.value;
 function fxSync(){const b=$("fx"),x=finding();b.textContent=x?"清除":"品名";b.classList.toggle("go",x);b.classList.toggle("on",!x&&!nameFind.t.hidden)}
-$("fx").onclick=()=>{if(finding()){nameFind.off();$("find").value="";find()}else nameFind.flip()};
+function clearFind(){nameFind.off();$("find").value="";find()}
+$("fx").onclick=()=>{if(finding())clearFind();else nameFind.flip()};
 // ---------- finding an item by its 品名 ----------
 // The number field stays as it is, with its number keypad. The button puts a field with the normal keyboard in its place
 // (two fields, as with 雜物: that changes the keyboard on every phone), under or over which floats what fits. A tap on a
@@ -1117,6 +1124,7 @@ function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&!isFie
  if(G.src&&!(c&&!pal(c.dataset.pos).length))G.tm=setTimeout(()=>lift(),jig?200:400)}
 function lift(){
  const s=G.src;if(s.kind==="item"&&!s.el.isConnected)return;
+ if(s.kind!=="row"&&(sel||toRun||finding()||!nameFind.t.hidden))clearFind();   // first the search and its figures go, then it jiggles
  drag=s;$("grid").classList.add("hold");if(typing())document.activeElement.blur();
  if(late2){flush();if(s.kind==="item")s.n=+s.el.dataset.n}
  if(s.kind!=="row")setJig(true);
@@ -1333,7 +1341,7 @@ function drop(x,y,ok){
   else if(to==="a"){if(d.from==="o")addOther(d.key);else moveLine(d.key,true)}
   else if((to==="o"&&d.from==="a")||(to==="out"&&d.from!=="o"))dropLine(d.key)}
  else if(d.kind==="cell")land(cellEl[d.pos],g);
- if(late)draw()}
+ if(late)draw();align()}
 function up(x,y,ok){if(!G)return false;clearTimeout(G.tm);const g=G;let used=false;
  if(drag){drop(x,y,ok);used=true}
  else if(ok&&g.grid&&g.swipe&&Math.abs(x-g.x)>45){const a=racks(),n=a.indexOf(cur)+(x<g.x?1:-1);if(a[n])goRack(a[n],x<g.x?"r":"l");used=true;noClick=Date.now()+60}

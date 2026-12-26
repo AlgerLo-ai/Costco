@@ -706,6 +706,23 @@ test(phone+": 貨架 like the iPhone: what another device changes while a pile i
  A.deepEqual(await m.kept("A2"),[["600001","2801","9"],y(3),["600005","2812","5",1],["600005","2811","1"]],"what was changed there stays");A.deepEqual((await m.kept("A4")).map(x=>x[0]).sort(),["600002","600004","600006","600007"]);
  A.equal((await m.all()).filter(x=>/600002/.test(x)).length,1);await m.end()});
 
+test(phone+": 貨架 like the iPhone: the search and its figures go first, the same press goes on; a swipe slides, and rests at a position",async()=>{
+ const m=await moving(phone),{p,R,wait}=m;
+ const left=()=>R.evaluate(()=>[document.querySelectorAll(".man,.sel,.hit,.has").length,document.getElementById("find").value,document.body.classList.contains("running")].join());
+ // the finger on the very line that is marked, found by its item
+ await R.fill("#find","600003");await p.until(async()=>{await p.pass(400);return await R.isVisible("#vdim")},"found");await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(600);A.notEqual((await left())[0],"0");
+ await m.hold(1,await m.mid('.c[data-pos="205:A2"] .sel'));A.equal(await left(),"0,,false");A.ok(await m.jig());
+ await m.to(1,await m.cell("A4"));A.equal(await R.$eval(".c.over",c=>c.dataset.pos),"205:A4");await m.lift(1);A.equal(await m.names("A4"),"甲乙丙丁戊","the drag went on");await wait(400);
+ // swiped while it jiggles: it moves with the finger, never by a whole position at once, and comes to rest at one
+ A.equal(await R.$eval(".pn.on .sw",s=>getComputedStyle(s).scrollSnapType),"none");const [x,y]=await m.cell("B3"),step=(await m.cell("A3"))[0]-(await m.cell("A2"))[0],at=()=>R.$eval(".pn.on .sw",s=>s.scrollLeft);
+ await R.evaluate(()=>{const s=document.querySelector(".pn.on .sw");window.L=[];(function f(){L.push(s.scrollLeft);if(L.length<400)requestAnimationFrame(f)})()});
+ await m.press(1,[x+90,y]);await m.to(1,[x+5,y],40);await wait(300);const held=await at();A.ok(held>40);await wait(300);A.ok(Math.abs(await at()-held)<1,"waits for the finger");await m.lift(1);
+ for(let i=0;i<8;i++){await p.pass(150);await wait(100)}const e=await at();A.ok(Math.abs(e/step-Math.round(e/step))<.04,"at a position: "+e/step);
+ await m.tap(1,await m.cell("C5"));A.equal(await m.jig(),false);await wait(300);A.equal(await left(),"0,,false","does not come back");A.ok(Math.abs(await at()-e)<2);
+ // the mark of a single tap goes too
+ await p.pass(600);await m.tap(1,await m.mid('.c[data-pos="205:B3"] div'));A.notEqual((await left())[0],"0");await p.pass(600);await m.hold(1,await m.cell("A4"));A.equal(await left(),"0,,false");await m.lift(1);
+ await m.end()});
+
 test(phone+": 貨架 like the iPhone, with 減少動態效果: the same moves, nothing jiggles or flies",async()=>{
  const m=await moving(phone,{calm:true}),{p,R}=m,all=await m.all();await m.hold(1,await m.cell("A2"));A.ok(await m.jig());A.equal(await R.$eval('.c[data-pos="205:A4"]',c=>getComputedStyle(c).animationName),"none");
  await m.to(1,await m.cell("A4"));await m.lift(1);A.equal(await R.$$eval(".air",a=>a.length),0);A.equal(await m.names("A4"),"甲乙丙丁戊");
