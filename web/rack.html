@@ -31,8 +31,16 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #chips .rk.has::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--bl)}#chips .rk.on.has::after{background:#fff}
 #inf{margin-left:auto}
 #need{width:84px}#find::placeholder,#need::placeholder{font-size:14px}
-#chips #fx{padding:0 5px;color:var(--bl);border-color:var(--bl);font-weight:700}#chips #fx:disabled{color:#b3b9c2;border-color:#e0e3e8;font-weight:400}#find{width:72px}
+#chips #fx{padding:0 5px;color:var(--bl);border-color:var(--bl)}#chips #fx.go{font-weight:700}#find{width:72px}
 #newr{width:48px}
+/* finding by 品名: a field for text in the place of the one for numbers, and what fits floating beside it (byName) */
+.tx{width:112px}.ad .tx{flex:1.6 1 0;width:0}.tx::placeholder{font-size:14px}
+#fx.on,#nb.on,#fb.on{background:var(--bl);color:#fff}
+#pop{position:fixed;z-index:8;box-sizing:border-box;background:#fff;border:1px solid var(--bl);border-radius:9px;box-shadow:0 6px 22px rgba(0,0,0,.32);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+#pop div{display:grid;grid-template-columns:minmax(0,1fr) 62px 88px;gap:8px;align-items:center;height:44px;padding:0 10px;box-sizing:border-box;border-bottom:1px solid #e3e6eb;font-size:16px;white-space:nowrap;cursor:pointer}
+#pop div:last-child{border-bottom:0}#pop div:active{background:#dcebfb}
+#pop b{font-weight:600;overflow:hidden;text-overflow:ellipsis}#pop b i{font-style:normal;font-weight:400;font-size:13px;color:var(--mu);margin-left:6px}
+#pop span{color:var(--mu)}#pop span:last-child{text-align:right;color:#111}
 #st{color:#b94003;font-size:13px}
 #sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 8px 130px}
 #grid{touch-action:pan-y}
@@ -132,7 +140,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .nn input{width:150px;font-weight:400;color:#111}
 #fn.tap{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 #fdel{margin-left:6px;font-size:14px;font-weight:400;color:hsl(357,70%,45%);border-color:hsl(357,60%,70%)}
-#fs{margin-left:auto;align-self:flex-start;margin-top:1px;height:32px;font-size:14px;font-weight:400;color:#111}#fs.on{color:var(--bl);font-weight:700}
+#fb{margin-left:auto}#fs{margin-left:6px}#fb,#fs{align-self:flex-start;margin-top:1px;height:32px;font-size:14px;font-weight:400;color:#111}#fb.on{color:#fff}#fs.on{color:var(--bl);font-weight:700}
 .ad{flex:none;display:flex;gap:5px}
 #fo{flex:1.6 1 0;width:0}
 #fi{width:82px}#fe{width:56px}#fq{width:52px}
@@ -181,21 +189,21 @@ input.bad{border-color:#d0021b;color:#d0021b}
 </style>
 </head>
 <body>
-<div class="k" id="chips"><div id="rks"><button type="button" id="plus" aria-label="新增貨架">＋</button><input id="newr" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><input id="find" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="尋找item" aria-label="尋找 item"><button type="button" id="fx" disabled>清除</button><span id="st" hidden>尚未同步</span><button type="button" id="undo" hidden>復原</button></div>
+<div class="k" id="chips"><div id="rks"><button type="button" id="plus" aria-label="新增貨架">＋</button><input id="newr" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><input id="find" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="尋找item" aria-label="尋找 item"><button type="button" id="fx">品名</button><span id="st" hidden>尚未同步</span><button type="button" id="undo" hidden>復原</button></div>
 <div id="sc"><div id="grid"></div>
- <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="inf">效期</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
+ <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="inf">效期</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
 </div>
-<div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt"></span><button type="button" id="take">補</button><button type="button" id="chk">待對</button></span><button type="button" id="undo2" hidden>復原</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fs">雜物</button></div>
+<div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt"></span><button type="button" id="take">補</button><button type="button" id="chk">待對</button></span><button type="button" id="undo2" hidden>復原</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fb" aria-label="用品名找 item">查品名</button><button type="button" id="fs">雜物</button></div>
  <div class="ad"><input id="fo" placeholder="雜物" autocomplete="off" enterkeyhint="next" aria-label="雜物" hidden><input id="fi" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="fe" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="效期" aria-label="效期"><input id="fq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="數量" aria-label="數量"><button type="button" id="fa">新增</button></div></div></div>
 <div class="dim" id="cdim" hidden><div class="box"><div class="hd"><span id="ct"></span></div><div class="bl sort" id="cl"></div></div></div>
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div class="bl" id="sl"></div></div></div>
 <div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vt"></span><span id="ve"></span></div><div id="vb"></div></div></div>
 <div class="dim" id="mdim" hidden><div class="box"><div class="hd"><span id="mt"></span></div><div id="ms"></div><div class="mn" id="mn"></div></div></div>
 <input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
-<div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="gh" hidden></div><div id="warn" hidden></div>
+<div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="gh" hidden></div><div id="pop" hidden></div><div id="warn" hidden></div>
 <script>
 __LOCK__LOCK.guard();
-</script>
+__ITEMS__</script>
 <script>
 // One function, not a bare { } block (Safari before 16, see layout.html).
 (function(){
@@ -345,11 +353,13 @@ function swap(a,b){const ch={["c:"+a]:val("c:"+b),["c:"+b]:val("c:"+a)};
 // ---------- 品名 (「item」tab) and the specials running now (MVM tabs) ----------
 let NAMES=liveOk?jget("rack-names",{}):{};
 let PEND=jget("rack-names-new",{});   // 品名 changes not in the「item」tab yet (kept in memory too: known() runs for every pallet)
+const setNames=n=>{NAMES=n;if(LOCK.open())jset("rack-names",n)};   // LOCK takes that copy away
+let ALSO={};   // item → its names in the MVM tabs, only to find it by
 const setPend=w=>{PEND=w;jset("rack-names-new",w)};
 // A 品名 given on 貨架 (n:, the same on every device) counts before the「item」tab, which may not have it yet; once that tab's name is changed after that, the tab counts again. base = the tab's name when ours was given.
 const nameKeys=()=>keys("n:").filter(k=>k[2]!=="0");
 let base=jget("rack-name-base",{});
-function settle(){if(liveOk&&!localStorage.getItem("rack-names"))return;let n=0;
+function settle(){if(liveOk&&!Object.keys(NAMES).length)return;let n=0;
  for(const k of nameKeys()){const i=k.slice(2),c=NAMES[i]||"",b=base[i];if(!b||b[0]!==kv[k].t||(c===kv[k].v&&b[1]!==c)){base[i]=[kv[k].t,c];n++}}
  if(n)jset("rack-name-base",base)}
 const given=i=>{const v=val("n:"+i),b=base[i];return v&&b&&b[0]===kv["n:"+i].t&&b[1]===(NAMES[i]||"")?v:""};
@@ -382,8 +392,8 @@ let readAt=0;
 async function readLive(){
  if(!liveOk||Date.now()-readAt<600000)return;readAt=Date.now();
  const [a,b]=await Promise.all([LOCK.api({action:"layout"},30000),LOCK.api({},30000)]);
- if(a&&a.names&&Object.keys(a.names).length){NAMES=a.names;jset("rack-names",NAMES);settle();again();sendNames();if(a.rack)startSync()}
- if(b&&b.sheets){const p=promosOf(b.sheets);if(p.length){PROMOS=p;jset("rack-promos",p)}}
+ if(a&&a.names&&Object.keys(a.names).length){setNames(a.names);settle();again();sendNames();if(a.rack)startSync()}
+ if(b&&b.sheets){ALSO=ITEMS.mvmNames(b.sheets);const p=promosOf(b.sheets);if(p.length){PROMOS=p;jset("rack-promos",p)}}
  if(!a||!b)readAt=0;
  draw();
 }
@@ -399,8 +409,8 @@ async function sendNames(){
  for(const i of Object.keys(wait)){
   const want=wait[i],has=NAMES[i]||"";let ok=has===want;
   if(!ok){const r=await LOCK.api({action:"endcap",item:i,name:want,op:!want?"delete":has?"rename":""},30000);
-   if(r&&r.ok&&r.names){NAMES=r.names;jset("rack-names",NAMES);ok=(NAMES[i]||"")===want}
-   else if(r&&r.names&&r.error){NAMES=r.names;jset("rack-names",NAMES);ok=true;const n=jget("rack-names-no",{});n[i]=want;jset("rack-names-no",n)}}   // refused (it has a 位置 there: deleting, or renaming while the Apps Script is an older one): the name stays ours, in n:
+   if(r&&r.ok&&r.names){setNames(r.names);ok=(NAMES[i]||"")===want}
+   else if(r&&r.names&&r.error){setNames(r.names);ok=true;const n=jget("rack-names-no",{});n[i]=want;jset("rack-names-no",n)}}   // refused (it has a 位置 there: deleting, or renaming while the Apps Script is an older one): the name stays ours, in n:
   if(ok){const w=jget("rack-names-new",{});if(w[i]===want){delete w[i];setPend(w)}}}
  sendNames.on=false;draw()}
 // Tap the blue 品名 above the 新增 row to change it, or「刪除品名」(an empty name is the same) for one typed wrong
@@ -711,7 +721,7 @@ function draw(){
   for(const x of L)el(c,(colour(x[0],p)+(h&&x[0]===sel?" sel":"")).trim(),nameOf(x[0])).dataset.i=x[0]}
  clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=D.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
  if(sel)document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("has",!!hit[b.dataset.r]));
- $("undo").hidden=$("undo2").hidden=!hist.length;$("fx").disabled=!$("find").value;
+ $("undo").hidden=$("undo2").hidden=!hist.length;fxSync();
  drawList(P);if(box)drawBox();
  sendLines();
 }
@@ -839,14 +849,14 @@ function edit(c,n,at){
 // ---- 新增: item → 效期 → 數量 → 新增
 const fi=$("fi"),fe=$("fe"),fq=$("fq"),fm=$("fm"),fo=$("fo");
 // 雜物: the item field makes room for one with the normal keyboard; after 新增 it is the item field again
-function sundry(on){fo.hidden=!on;fi.hidden=on;$("fs").classList.toggle("on",on);fo.value=fi.value="";fo.classList.remove("bad");fi.classList.remove("bad");lookItem()}
+function sundry(on){nameFi.off();fo.hidden=!on;fi.hidden=on;$("fs").classList.toggle("on",on);fo.value=fi.value="";fo.classList.remove("bad");fi.classList.remove("bad");lookItem()}
 $("fs").addEventListener("mousedown",e=>e.preventDefault());
 $("fs").onclick=()=>{const on=fo.hidden;sundry(on);(on?fo:fi).focus()};
 fo.oninput=()=>fo.classList.remove("bad");
 let naming="";   // the item whose 品名 is being changed in the 品名 box
 function clearForm(){naming="";fi.value=fe.value=fq.value=fm.value="";for(const i of [fi,fe,fq,fm])i.classList.remove("bad");$("fa").classList.remove("wait");sundry(false)}
 function lookItem(){const v=digits(fi,7),n=known(v);if(naming&&naming!==v)naming="";
- $("fn").textContent=v.length>=5&&!naming?n:"";$("fn").classList.toggle("tap",v.length>=5&&!!n&&!naming);$("fdel").hidden=!naming;$("fs").hidden=!!v;
+ $("fn").textContent=v.length>=5&&!naming?n:"";$("fn").classList.toggle("tap",v.length>=5&&!!n&&!naming);$("fdel").hidden=!naming;$("fs").hidden=$("fb").hidden=!!v;
  fm.hidden=!naming&&!(v.length>=5&&!n&&!longer(v));if(fm.hidden)fm.value="";return v}
 $("fn").onclick=()=>{const i=digits(fi,7),n=known(i);if(i.length<5||!n)return;naming=i;lookItem();fm.value=n;fm.focus();try{fm.select()}catch(e){}};
 function endName(){if(!naming)return;const i=naming,v=fm.value.trim().replace(/\s+/g," ");naming="";if(v!==known(i))setName(i,v);fm.value="";lookItem()}
@@ -872,7 +882,7 @@ enter(fo,()=>fq.focus());enter(fi,()=>(fm.hidden?fe:fm).focus());enter(fm,()=>{i
 $("fa").addEventListener("mousedown",e=>e.preventDefault());   // the keyboard stays open for the next product
 $("fa").onclick=addNow;
 // Tapping outside closes. Something typed but not added yet: 新增 lights up first, a second tap closes without it.
-$("dim").addEventListener("click",e=>{if(e.target!==$("dim"))return;
+$("dim").addEventListener("click",e=>{if(e.target!==$("dim")||popShut)return;   // that tap only closed the list of names
  if((fi.value||fo.value||fe.value||fq.value)&&!$("fa").classList.contains("wait")){$("fa").classList.add("wait");return}closeBox()});
 $("take").onclick=()=>take(box,!DN.has(box));
 $("chk").onclick=()=>{const k=fk(box);commit({[k]:val(k)?null:"1"})};
@@ -889,15 +899,70 @@ function addRack(){if($("newr").hidden)return;const v=digits($("newr"),3);$("new
  if(v.length!==3)return;const isNew=racks().indexOf(v)<0;if(isNew)commit({["r:"+v]:1});goRack(v);$("sc").scrollTop=0}
 $("newr").oninput=()=>{if(digits($("newr"),3).length===3){addRack();$("newr").blur()}};
 $("newr").onblur=addRack;enter($("newr"),addRack);
+// marks an item on the pallets ps and brings one of them into view
+function markFound(i,ps){sel=i;const here=ps.filter(p=>p.startsWith(cur));if(ps.length&&!here.length)goRack(ps[0].slice(0,3));draw();
+ const c=cellEl[here[0]||ps[0]];if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"})}
 function find(){const v=digits($("find"),7),ps=v.length>=5?allCells().filter(p=>pal(p).some(x=>x[0]===v)):[];
  sel=ps.length?v:"";$("find").classList.toggle("bad",v.length>=5&&!ps.length&&!allCells().some(p=>pal(p).some(x=>x[0].startsWith(v))));
- if(ps.length){const here=ps.filter(p=>p.startsWith(cur));if(!here.length)goRack(ps[0].slice(0,3));draw();
-  const c=cellEl[(here[0]||ps[0])];if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"});
+ if(ps.length){markFound(v,ps);
   if(!allCells().some(p=>pal(p).some(x=>x[0]!==v&&x[0].startsWith(v))))$("find").blur()}
  else draw()}
 $("find").oninput=find;$("find").onfocus=()=>setTimeout(()=>{try{$("find").setSelectionRange(0,9)}catch(e){}},0);enter($("find"),()=>{find();$("find").blur()});
 $("fx").addEventListener("mousedown",e=>e.preventDefault());
-$("fx").onclick=()=>{$("find").value="";find()};
+// The button beside 尋找: 清除 while something is in the field, else 品名
+const finding=()=>!!$("find").value||!!nameFind.t.value;
+function fxSync(){const b=$("fx"),x=finding();b.textContent=x?"清除":"品名";b.classList.toggle("go",x);b.classList.toggle("on",!x&&!nameFind.t.hidden)}
+$("fx").onclick=()=>{if(finding()){nameFind.off();$("find").value="";find()}else nameFind.flip()};
+// ---------- finding an item by its 品名 ----------
+// The number field stays as it is, with its number keypad. The button puts a field with the normal keyboard in its place
+// (two fields, as with 雜物: that changes the keyboard on every phone), under or over which floats what fits. A tap on a
+// line does what typing that item would have done.
+const pop=$("pop");let popOf=null,popShut=false;
+function itemList(){   // every item of the「item」tab, named here, or on a pallet; and where it stands
+ const at={};for(const p of allCells())for(const i of new Set(pal(p).map(x=>x[0])))(at[i]=at[i]||[]).push(p);
+ const all=new Set(Object.keys(at).concat(Object.keys(NAMES),nameKeys().map(k=>k.slice(2)).filter(i=>!isSun(i))));
+ return {at,all:Array.from(all).filter(i=>/^\d{5,7}$/.test(i)).map(i=>[i,nameOf(i),ALSO[i]])}}
+function popHide(){pop.hidden=true;popOf=null}
+function popPlace(){if(!popOf)return;   // on the side with more room, never under the keyboard
+ const f=popOf.t.getBoundingClientRect();let top=0,low=innerHeight;
+ try{const vv=parent.visualViewport;if(EMBED&&vv){const y=frameElement.getBoundingClientRect().top;top=Math.max(0,vv.offsetTop-y);low=Math.min(low,vv.offsetTop+vv.height-y)}}catch(e){}
+ const w=Math.min(innerWidth-16,400),under=low-f.bottom-10,over=f.top-top-10,h=Math.min(pop.childElementCount*44+2,5.4*44),down=under>=h||under>=over;
+ pop.style.width=w+"px";pop.style.left=Math.max(8,Math.min(innerWidth-w-8,f.right-w))+"px";
+ const H=Math.max(46,Math.min(h,down?under:over));pop.style.height=H+"px";pop.style.top=(down?f.bottom+4:f.top-4-H)+"px"}
+function byName(host,btn,label,pick){
+ const t=document.createElement("input");t.className="tx";t.hidden=true;t.autocomplete="off";t.spellcheck=false;t.enterKeyHint="search";t.placeholder="品名";t.setAttribute("autocorrect","off");t.setAttribute("autocapitalize","off");t.setAttribute("aria-label",label);host.after(t);
+ const me={t,item:"",   // item: what is marked for the name in the field (雜物 has no number to show)
+  off(){if(popOf===me)popHide();me.item=t.value="";t.classList.remove("bad");if(!t.hidden){t.hidden=true;host.hidden=false}me.sync()},
+  flip(){const on=t.hidden;if(on){host.value="";host.classList.remove("bad");host.hidden=true;t.hidden=false;me.sync();t.focus()}else{me.off();host.focus()}},
+  sync(){if(btn)btn.classList.toggle("on",!t.hidden);else fxSync()},
+  show(){const q=t.value.trim();if(!q){popHide();t.classList.remove("bad");return}
+   const {at,all}=itemList(),L=ITEMS.find(q,all);
+   if(!L.length){if(ITEMS.half(q))return;t.classList.add("bad");popHide();return}
+   t.classList.remove("bad");popOf=me;pop.textContent="";
+   for(const [i,n,a] of L.filter(x=>at[x[0]]).concat(L.filter(x=>!at[x[0]]))){const l=el(pop,""),b=document.createElement("b"),P=at[i];b.textContent=n;
+    if(a){const s=document.createElement("i");s.textContent=a;b.appendChild(s)}l.appendChild(b);
+    for(const s of [itemOf(i),P?show(P[0])+(P.length>1?" +"+(P.length-1):""):"—"])l.appendChild(document.createElement("span")).textContent=s;l.dataset.i=i}
+   pop.hidden=false;pop.scrollTop=0;popPlace()},
+  take(i){popHide();pick(i,me)}};
+ t.oninput=()=>{if(me.item){me.item="";sel="";draw()}me.show();me.sync()};
+ t.onfocus=t.onclick=()=>{if(t.value&&!me.item)me.show()};
+ t.onblur=()=>setTimeout(()=>{if(document.activeElement!==t&&!t.value&&!t.hidden)me.off()},0);   // nothing typed: the number field again
+ enter(t,()=>{if(popOf===me&&pop.childElementCount===1)me.take(pop.firstChild.dataset.i);else t.blur()});
+ if(btn){btn.addEventListener("mousedown",e=>e.preventDefault());btn.onclick=()=>me.flip()}
+ return me}
+const nameFind=byName($("find"),null,"用品名尋找",(i,me)=>{
+ if(!isSun(i)){me.off();$("find").value=i;find();$("find").blur();return}
+ me.t.value=nameOf(i);me.t.blur();me.item=i;markFound(i,allCells().filter(p=>pal(p).some(x=>x[0]===i)))});
+const nameNeed=byName($("need"),$("nb"),"用品名找欲補",(i,me)=>{me.t.blur();me.off();setMark(i,need)});
+const nameFi=byName(fi,$("fb"),"用品名找 item",i=>{
+ if(isSun(i)){sundry(true);fo.value=nameOf(i)}else{nameFi.off();fi.value=i;fi.classList.remove("bad");lookItem()}
+ fe.focus()});
+$("fb").onclick=()=>{if(!fo.hidden)sundry(false);nameFi.flip()};
+pop.addEventListener("mousedown",e=>e.preventDefault());   // the keyboard stays while the list is touched
+pop.addEventListener("click",e=>{const l=e.target.closest("[data-i]");if(l&&popOf)popOf.take(l.dataset.i)});
+document.addEventListener("pointerdown",e=>{popShut=false;if(popOf&&!pop.contains(e.target)&&e.target!==popOf.t){popShut=true;popHide()}},true);
+$("sc").addEventListener("scroll",popPlace,{passive:true});
+try{if(EMBED&&parent.visualViewport)for(const n of ["resize","scroll"])parent.visualViewport.addEventListener(n,popPlace)}catch(e){}
 // ---------- 補貨 row ----------
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");
  if(l&&!info){e.preventDefault();openView(l.dataset.key);return}
@@ -1095,8 +1160,8 @@ addEventListener("click",e=>{if(Date.now()<noClick){e.stopPropagation();e.preven
 $("grid").addEventListener("click",e=>{const c=e.target.closest(".c");if(!c)return;
  // one tap marks that item everywhere (an empty spot = no mark), at once; a second tap on the same place opens it
  if(twice("cell"+c.dataset.pos)){openBox(c.dataset.pos);return}
- if(sel&&$("find").value===sel)return;   // what 尋找 found stays marked, to open one pallet after another, until 清除
- sel=e.target.dataset.i||"";$("find").value="";$("find").classList.remove("bad");draw()});
+ if(sel&&($("find").value===sel||nameFind.item===sel))return;   // what 尋找 found stays marked, to open one pallet after another, until 清除
+ sel=e.target.dataset.i||"";$("find").value="";$("find").classList.remove("bad");nameFind.off();draw()});
 
 // ---------- 匯出 (the button at the top): 備份 / 還原 ----------
 function menu(title,text,btns){$("mt").textContent=title;$("mt").parentNode.hidden=!title;$("ms").textContent=text;$("mn").textContent="";
@@ -1132,7 +1197,7 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
 const wake=()=>{if(document.hidden)return;if(readDisk()||new Date().getDate()!==wake.d){wake.d=new Date().getDate();draw()}readLive();pull()};wake.d=new Date().getDate();
 document.addEventListener("visibilitychange",wake);addEventListener("pageshow",wake);
 addEventListener("storage",e=>{if(e.key===KEY+"-rev"&&readDisk())draw()});
-let rz;const resized=()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!drag&&$("grid").clientWidth)draw();fit()},60)};
+let rz;const resized=()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!drag&&$("grid").clientWidth)draw();fit();popPlace()},60)};
 addEventListener("resize",resized);
 try{if(EMBED&&parent.visualViewport)parent.visualViewport.addEventListener("resize",fit)}catch(e){}
 addEventListener("focusout",()=>setTimeout(()=>{if(typing())return;try{parent.scrollTo(0,0)}catch(e){}},80));
