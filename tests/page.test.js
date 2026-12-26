@@ -158,6 +158,25 @@ test(phone+": 貨架 marks the item found with a red stick figure beside its nam
  A.ok(await R.evaluate(()=>+getComputedStyle(document.querySelector(".pn.on .lv")).zIndex>+getComputedStyle(document.querySelector(".pn.on .c.hit .man")).zIndex));
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 貨架: the figures stamp only in sight and with no window open, 20 s long, then nothing moves",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};o.kv["n:600001"]={t,v:"蔘精"};o.kv["n:600002"]={t,v:"水梨"};for(const c of ["205:A3","205:A17"])o.kv["c:"+c]={t,v:[["600001","2809","1"],["600002","2809","1"]]};
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.tap('.rk[data-r="205"]');await R.waitForSelector('.pn.on .c[data-pos="205:A3"] div');
+ const go=()=>R.evaluate(()=>[...document.querySelectorAll(".c.go")].map(c=>c.dataset.pos.slice(4)).join()),live=()=>R.evaluate(()=>document.getAnimations().filter(a=>a.playState==="running").length),is=(v,m)=>p.until(async()=>(await go())===v,m),name=n=>R.tap(`.c[data-pos="205:A3"] div:nth-child(${n})`);
+ // a tap marks and starts it; the other pallet is out of sight and waits until the rack slides there
+ await name(1);await is("A3","only what is seen");A.ok(await live()>0);
+ await R.evaluate(()=>{document.querySelector(".pn.on .sw").scrollLeft=1e5});await is("A17","slid there");await R.evaluate(()=>{document.querySelector(".pn.on .sw").scrollLeft=0});await is("A3","and back");
+ // a window stops it where it is, and that time does not count
+ await p.pass(8000);await R.evaluate(()=>{document.getElementById("mdim").hidden=false});await is("","window");A.equal(await live(),0,"nothing moves under a window");const st=await R.evaluate(()=>document.querySelectorAll(".c.st").length);A.ok(st>0);
+ await p.pass(60000);await R.evaluate(()=>{document.getElementById("mdim").hidden=true});await is("A3","goes on");A.ok(await live()>0);await p.pass(8000);A.equal(await go(),"A3","20 s are not over");
+ // over: each ends its round, then stands beside the name, whose letters are as before
+ await p.pass(6000);await p.until(async()=>await live()===0,"it ends");A.equal(await R.evaluate(()=>document.querySelectorAll(".st,.go").length),0);A.equal(await R.evaluate(()=>document.querySelectorAll(".c.hit .man").length),2);
+ A.deepEqual(await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="205:A3"]'),s=getComputedStyle;return [s(c.querySelector(".sq")).transform,s(c.querySelector(".man")).translate]}),["none","none"]);
+ // a tap on it starts it again, clearing ends all of it
+ await name(1);await is("A3","again");await p.pass(1000);await R.tap("#find");await R.fill("#find","600002");await p.pass(300);await R.tap("#run",{position:{x:150,y:300}});A.equal(await live(),0);await R.evaluate(()=>document.getElementById("vdim").click());await is("A3","after the window");
+ await R.tap("#fx");A.equal(await live(),0);A.equal(await R.evaluate(()=>document.querySelectorAll(".st,.go,.man").length),0);A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 尋找 in 貨架: the figure runs to the pallet to take, a tap skips to its window, 清除 and another number stop it",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
  await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},x=(n,e,q)=>[String(n),e,q||"1"];
@@ -179,8 +198,11 @@ test(phone+": 尋找 in 貨架: the figure runs to the pallet to take, a tap ski
  // the jolt is only drawn: whenever it is stopped, everything stands where it stood
  const places=()=>R.evaluate(()=>JSON.stringify([...document.querySelectorAll('[data-r],.sw,.pn.on .c,.pn.on .h')].map(e=>{const b=e.getBoundingClientRect(),s=e.closest(".sw")?e.closest(".sw").scrollLeft:0;return [b.left+(e.matches(".sw")?0:s),b.top,b.width,b.height].map(Math.round)}))+document.querySelectorAll('[style*="translate"],[style*="transform"],.jumping').length+getComputedStyle(document.querySelector(".pn.on .h")).opacity);
  await R.tap("#fx");await R.tap('.rk[data-r="205"]');await p.pass(300);const still=await places();let jumped=0;
- for(const ms of [100,900,1250,1450,1600,1700,1900,2200,2500,2800,3050,3250]){await R.tap('.rk[data-r="311"]');await R.fill("#find","");await R.fill("#find","600001");await p.pass(60);await p.pass(ms);if(await R.isVisible("#vdim"))await shut();if(await R.$(".jumping"))jumped++;
-  await R.tap("#fx");A.equal(await running(),"false,0","清除 after "+ms);A.equal(await R.$(".c.hit"),null);await p.pass(4000);A.equal(await R.isVisible("#vdim"),false);await R.tap('.rk[data-r="205"]');await p.pass(300);A.equal(await places(),still,"all in place after "+ms)}
+ // in each of the four runs; the same one never comes twice in a row, so they take turns here
+ let was=-1;const next=k=>R.evaluate(v=>{Math.random=()=>v},([0,1,2,3].filter(i=>i!==was).indexOf(k)+.5)/(was<0?4:3)).then(()=>{was=k});await R.evaluate(()=>{Math.random=()=>0});
+ {await R.fill("#find","600001");await found(p,R);let L="";for(let i=0;i<4;i++){await R.fill("#find","");await R.fill("#find","600001");let j=0;for(let t=0;t<2600;t+=200){await p.pass(200);if(await R.$(".jumping"))j=1}L+=j;await found(p,R)}A.match(L,/^(01|10)+$/,"not twice in a row");was=L[3]==="1"?0:1;await R.tap("#fx")}
+ for(const ms of [100,1000,1250,1500,1750,1950,2150,2400,2650,2850])for(const k of [0,1,2,3]){await next(k);await R.tap('.rk[data-r="311"]');await R.fill("#find","");await R.fill("#find","600001");await p.pass(60);await p.pass(ms);if(await R.isVisible("#vdim"))await shut();if(await R.$(".jumping"))jumped++;
+  await R.tap("#fx");A.equal(await running(),"false,0","清除 after "+ms+" of run "+k);A.equal(await R.$(".c.hit"),null);await p.pass(4000);A.equal(await R.isVisible("#vdim"),false);await R.tap('.rk[data-r="205"]');await p.pass(300);A.equal(await places(),still,"all in place after "+ms+" of run "+k)}
  A.ok(jumped>1,"the numbers jump");
  // also when the page was scrolled down to the list
  await R.evaluate(()=>{document.getElementById("zone").style.minHeight="900px";document.getElementById("sc").scrollTop=400});await R.fill("#find","600001");await found(p,R);A.ok(await seen("205:C15"));await R.evaluate(()=>{document.getElementById("zone").style.minHeight=""});await R.tap("#fx");

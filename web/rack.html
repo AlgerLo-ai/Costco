@@ -31,12 +31,13 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #chips .rk{position:relative}#chips .rk.on{background:var(--bl);color:#fff}
 #chips .rk.has::after{top:-3px;right:-3px;width:16px;height:16px}
 /* the red stick figure beside what is marked (MAN.still, stickman.js): it stamps its foot and points at the name, or at the number of the rack.
-   Every 2.1 s the one on a pallet jumps onto the name and squashes it, twice (hop, flat: the same clock, --d, on both) */
+   Every 2.1 s the one on a pallet jumps onto the name and squashes it, twice (hop, flat: the same clock, --d, on both).
+   Only with .st, for 20 s, and only running with .go: see pace */
 .man{position:absolute;z-index:2;height:1.9em;width:.887em;overflow:visible;pointer-events:none;fill:none;stroke:hsl(357,82%,50%);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .man .wh{stroke:#fff;stroke-width:4}.man circle{fill:#fff}.man .br{stroke-width:1.5}
 #chips .rk.has .man{font-size:15px;top:4px;left:calc(100% - 6px)}
-.man .up,.man .hd,.man .ar,.man .ft{animation:2.1s linear var(--d,0ms) infinite}
-.man .ft{transform-origin:7.4px 28.2px;animation-name:stamp}.man .ar{transform-origin:9px 11px;animation-name:jab}.man .hd{transform-origin:9px 8.2px;animation-name:nod}.man .up{transform-origin:9.2px 18px;animation-name:sway}
+.man .ft{transform-origin:7.4px 28.2px}.man .ar{transform-origin:9px 11px}.man .hd{transform-origin:9px 8.2px}.man .up{transform-origin:9.2px 18px}
+.st .up,.st .hd,.st .ar,.st .ft{animation:2.1s linear var(--d,0ms) infinite}.st .ft{animation-name:stamp}.st .ar{animation-name:jab}.st .hd{animation-name:nod}.st .up{animation-name:sway}
 @keyframes stamp{0%,55%,63%,71%,79%,87%,95%,100%{transform:none}59%,67%,75%,83%,91%{transform:rotate(58deg) translateY(-2px)}}
 @keyframes jab{0%,56%,64%,72%,80%,88%,100%{transform:none}6%,46%{transform:rotate(62deg)}18%,38%{transform:rotate(20deg)}28%{transform:rotate(70deg)}60%,76%,92%{transform:rotate(-3deg) scaleX(1.16)}68%,84%{transform:rotate(16deg) scaleX(.6)}}
 @keyframes nod{0%,52%,100%{transform:none}18%,38%{transform:rotate(-16deg)}28%{transform:rotate(8deg)}60%,76%,92%{transform:rotate(-16deg)}68%,84%{transform:rotate(6deg)}}
@@ -96,7 +97,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .c div{width:3em;margin:0 auto;white-space:nowrap;overflow:hidden}
 /* the item marked: white on blue, the pallet itself keeps its look */
 .c.hit{position:relative;overflow:visible}
-.c.hit div.sel{background:var(--bl);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl);animation:glow 1.2s ease-in-out infinite}
+.c.hit div.sel{background:var(--bl);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl)}.c.st div.sel{animation:glow 1.2s ease-in-out infinite}
 /* the letters are on their own in it, so they can move while the blue stays */
 .c div.sel span{display:inline-block;pointer-events:none;vertical-align:top}
 /* its red or yellow stays as a line under the name */
@@ -105,10 +106,10 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .c .man{left:min(50% + 1.27em,100% - 9px);top:calc(1px + var(--n)*1.35em)}
 /* no gap behind the last position: there it stands on the left */
 .c .man.lf{left:auto;right:min(50% + 1.27em,100% - 9px);transform:scaleX(-1)}
-.c .man{animation:hop 2.1s linear var(--d,0ms) infinite;transform-origin:50% 95%}
-.sel~.sel .sq{animation:none!important}
-.c .sq{transform-origin:min(50%,1.5em) 82%;animation:flat 2.1s linear var(--d,0ms) infinite}
-.running .sq,.jig .sq,.jig .man,.jig .man *{animation:none}
+.c .man{transform-origin:50% 95%}.c.st .man{animation:hop 2.1s linear var(--d,0ms) infinite}
+.c .sq{transform-origin:min(50%,1.5em) 82%}.c.st .sq{animation:flat 2.1s linear var(--d,0ms) infinite}
+.st:not(.go) .man,.st:not(.go) .man *,.st:not(.go) .sq,.st:not(.go) .sel{animation-play-state:paused!important}
+.running .sq,.jig .sq,.jig .man,.jig .man *,.sel~.sel .sq{animation:none!important}
 @media (prefers-reduced-motion:reduce){.man,.man *,.sq,.c.hit div.sel{animation:none!important}}
 /* comes down for the chosen list (the same pallets as 下貨單); drawn on and beside the border, so nothing moves */
 .c.dn{background:#ffe3e3}.c.dn:not(.ck){border-color:hsl(0,45%,80%)}
@@ -792,9 +793,9 @@ function draw(){
   if(h){const i=+p.slice(5),m=MAN.still(),l=i===sizeOf(p.slice(0,3))||inRecv(p)&&i===5;
    // half the width of the letters it squashes says how far away their middle is; a second line of the same item stays as it is
    const w=Math.min(3,Array.from(nameOf(sel)).reduce((a,x)=>a+(x<"\u0100"?.56:1),0))/2;
-   c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--d",MAN.beat(i));if(l)m.classList.add("lf");c.append(m)}}
+   c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--d",i*170%680+"ms");if(l)m.classList.add("lf");c.append(m)}}
  clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=D.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
- if(sel)document.querySelectorAll("#chips .rk").forEach((b,n)=>{if(hit[b.dataset.r]){b.classList.add("has");b.style.setProperty("--d",MAN.beat(n+3));b.append(MAN.still())}});
+ if(sel)document.querySelectorAll("#chips .rk").forEach((b,n)=>{if(hit[b.dataset.r]){b.classList.add("has");b.style.setProperty("--d",n*170%510+"ms");b.append(MAN.still())}});pace();
  $("undo").hidden=$("undo2").hidden=!hist.length;fxSync();
  drawList(P);if(box)drawBox();
  sendLines();
@@ -979,6 +980,23 @@ const holds=(p,i)=>pal(p).some(x=>x[0]===i);
 // for something else if it can be, then level C and the smaller 數量: see earliest)
 function bestOf(i){const P=plan(list),l=linesIn(list,P).find(x=>x[0]===i),c=earliest(i,allCells()),D=downs(list,P);return l&&l[1]||c.find(p=>D.indexOf(p)>=0)||c[0]||""}
 const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+// The stamping, 20 s of it for each search or tap, and nothing moves in vain: a figure that is out of sight, under an open window
+// or on a jiggling pallet stops where it is and goes on later; when the time is up each one ends its round and stands still.
+const STAMP=20000;let stampOf="",spent=0,since=0,stampT=0;const inSight=new Set(),eyes=new Map();
+const eye=new IntersectionObserver(L=>{for(const x of L){const h=eyes.get(x.target);if(h)inSight[x.intersectionRatio>=.5?"add":"delete"](h)}pace()},{threshold:[0,.5]});
+function pace(){
+ const now=Date.now(),b=document.body.classList,H=sel?Array.from(document.querySelectorAll(".c.hit,.rk.has")):[];
+ if(since){spent+=now-since;since=0}clearTimeout(stampT);
+ if(stampOf!==sel){stampOf=sel;spent=0}
+ const seen=new Map(H.map(h=>[h.querySelector(".sel")||h,h]));
+ for(const [e,h] of Array.from(eyes))if(seen.get(e)!==h){eye.unobserve(e);eyes.delete(e);if(!H.includes(h)){inSight.delete(h);h.classList.remove("st","go")}}
+ for(const [e,h] of seen)if(!eyes.has(e)){eyes.set(e,h);eye.observe(e)}
+ const still=calm()||b.contains("running")||b.contains("jig")||!!document.querySelector(".dim:not([hidden])"),over=spent>=STAMP;let any=false;
+ for(const h of H){const c=h.classList,go=!still&&inSight.has(h);if(!over)c.add("st");else if(!go)c.remove("st");c.toggle("go",go&&c.contains("st"));any=any||go}
+ if(any&&!over){since=now;stampT=setTimeout(pace,STAMP-spent+20)}}
+function restamp(){stampOf="";document.querySelectorAll(".st").forEach(h=>h.classList.remove("st","go"));pace()}
+document.addEventListener("animationiteration",e=>{if(spent<STAMP||e.animationName!=="hop"&&e.animationName!=="stamp")return;const h=e.target.closest(".c,.rk");if(h&&(e.animationName==="hop"||!h.matches(".c")))h.classList.remove("st","go")});
+{const o=new MutationObserver(pace);document.querySelectorAll(".dim").forEach(d=>o.observe(d,{attributes:true,attributeFilter:["hidden"]}));let was="";new MutationObserver(()=>{const n=["running","jig"].filter(x=>document.body.classList.contains(x)).join();if(n!==was){was=n;pace()}}).observe(document.body,{attributes:true,attributeFilter:["class"]})}
 let toRun=null;   // the pallet it runs to
 function runEnd(){if(!toRun)return false;toRun=null;MAN.stop();$("run").hidden=true;document.body.classList.remove("running","jumping");return true}
 // that pallet in view at once
@@ -986,7 +1004,7 @@ function bring(p){goRack(p.slice(0,3));const c=cellEl[p];if(!c)return;if(!inView
 // how far the rack slides for it: two positions stay in view on its left
 const slideTo=(s,p)=>Math.max(0,Math.min(s.scrollWidth-s.clientWidth,(+p.slice(5)-3)*step));
 function showFound(i){
- runEnd();const p=bestOf(i);if(typing())document.activeElement.blur();if(p){sel=i;draw()}
+ runEnd();const p=bestOf(i);if(typing())document.activeElement.blur();if(p){sel=i;draw();restamp()}
  const show=()=>{runEnd();if(p)bring(p);openView(i,true)};
  if(!p||calm()||!$("grid").clientWidth){show();return}
  toRun=p;document.body.classList.add("running");$("run").hidden=false;$("run").onclick=show;
@@ -995,8 +1013,8 @@ function showFound(i){
   view(){let a=0,b=innerHeight;try{const vv=parent.visualViewport;if(EMBED&&vv){const y=frameElement.getBoundingClientRect().top;a=Math.max(0,vv.offsetTop-y);b=Math.min(b,vv.offsetTop+vv.height-y)}}catch(e){}return [a,b]},
   open(){goRack(p.slice(0,3));const c=cellEl[p],r=c.getBoundingClientRect(),q=S.getBoundingClientRect();s=c.closest(".sw");
    y0=S.scrollTop;const a=r.top+y0,b=r.bottom+y0;y1=b>q.bottom-12?Math.min(b-q.bottom+12,Math.max(0,a-q.top-4)):0;
-   if(s){x0=x1=s.scrollLeft;if(!inView(c))x1=slideTo(s,p)}return x1-x0},
-  slide(k){if(s&&x1!==x0)s.scrollLeft=x0+(x1-x0)*k},up(k){if(y0)S.scrollTop=y0*(1-k)},down(k){if(y1)S.scrollTop=y1*k},
+   if(s){x0=x1=s.scrollLeft;if(!inView(c))x1=slideTo(s,p)}return [x1-x0,y1-y0]},
+  scroll(k){if(y0!==y1)S.scrollTop=y0+(y1-y0)*k},slide(k){if(s&&x1!==x0)s.scrollLeft=x0+(x1-x0)*k},up(k){if(y0)S.scrollTop=y0*(1-k)},down(k){if(y1)S.scrollTop=y1*k},
   rack(){const n=panes[p.slice(0,3)];return [n.querySelector(".g"),n.querySelector(".bm.t")||n.querySelector(".h"),Array.from(n.querySelectorAll(".h"))]},hide(on){document.body.classList.toggle("jumping",on)},
   goal(){const c=cellEl[p];return [c,c.querySelector(".sel")||c]},done:show},$("run"))}
 // not slid out of the rack's window, to the left or right
@@ -1356,8 +1374,8 @@ $("grid").addEventListener("click",e=>{const c=e.target.closest(".c");if(!c)retu
  if(jig){if(pal(c.dataset.pos).length){openBox(c.dataset.pos,true);noClick=Date.now()+350}return}   // a second tap changes nothing
  // one tap marks that item everywhere (an empty spot = no mark), at once; a second tap on the same place opens it
  if(twice("cell"+c.dataset.pos)){openBox(c.dataset.pos);return}
- if(sel&&($("find").value===sel||nameFind.item===sel))return;   // what 尋找 found stays marked, to open one pallet after another, until 清除
- sel=e.target.dataset.i||"";$("find").value="";$("find").classList.remove("bad");nameFind.off();draw()});
+ if(sel&&($("find").value===sel||nameFind.item===sel)){if(e.target.dataset.i===sel)restamp();return}   // what 尋找 found stays marked, to open one pallet after another, until 清除
+ sel=e.target.dataset.i||"";$("find").value="";$("find").classList.remove("bad");nameFind.off();draw();restamp()});
 
 // ---------- 匯出 (the button at the top): 備份 / 還原 ----------
 function menu(title,text,btns){$("mt").textContent=title;$("mt").parentNode.hidden=!title;$("ms").textContent=text;$("mn").textContent="";
