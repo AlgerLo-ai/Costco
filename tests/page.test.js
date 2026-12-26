@@ -130,10 +130,50 @@ test(phone+": 貨架 has a pillar line after every two positions, in the gap and
   return [...g.querySelectorAll(".pr")].map(l=>{const b=l.getBoundingClientRect(),L=C.filter(c=>c[1].right<=b.left+.01),X=C.filter(c=>c[1].left>=b.right-.01);
    if(L.length+X.length!==C.length)return "over a cell";if(b.top>C[0][1].top||Math.abs(b.bottom-C[C.length-1][1].bottom)>1)return "too short";
    return Math.max(...L.map(c=>c[0]))+"|"+Math.min(...X.map(c=>c[0]))})}));
- A.deepEqual(await at(),[["1|2","3|4"],["7|8"]]);
- await R.tap('.rk[data-r="205"]');A.deepEqual(await at(),[["2|3","4|5"],["8|9","10|11"],["14|15","16|17"]]);
+ A.deepEqual(await at(),[["1|2","3|4","5|6","7|8"]]);
+ await R.tap('.rk[data-r="205"]');A.deepEqual(await at(),[["2|3","4|5","6|7","8|9","10|11","12|13","14|15","16|17"]]);
  await R.tap('.rk[data-r="000"]');A.deepEqual(await at(),[[],[]]);
  A.equal(await R.evaluate(()=>getComputedStyle(document.querySelector(".pr")).pointerEvents),"none");A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": 貨架 is one row of 18 that slides, A/B/C and the numbers of the racks stay",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},one=i=>[[String(i),"2809","1"]];for(let i=1;i<=9;i++)o.kv["n:60000"+i]={t,v:"商品"+i};
+  Object.assign(o.kv,{"r:402":{t,v:1},"c:205:A1":{t,v:one(600001)},"c:205:A6":{t,v:one(600006)},"c:205:C17":{t,v:one(600007)},"c:402:A9":{t,v:one(600008)},"c:205:B14":{t,v:[1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8,1,2,3,4,5,6,7,8].map(i=>["60000"+i,"2901","1"])},"m:work:600007":{t,v:"u"}});
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector('.rk[data-r="402"]');await R.tap('.rk[data-r="205"]');
+ const cdp=await p.context().newCDPSession(p),off=await (await R.frameElement()).boundingBox(),wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const T=(type,...a)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:a.map(([x,y],id)=>({x:x+off.x,y:y+off.y,id}))});
+ const look=()=>R.evaluate(()=>{const s=document.querySelector(".pn.on .sw"),q=s.getBoundingClientRect(),b=e=>e.getBoundingClientRect(),C=[...s.querySelectorAll(".c")];
+  return {left:s.scrollLeft,see:C.filter(c=>/:A/.test(c.dataset.pos)&&b(c).left>=q.left+20&&b(c).right<=q.right).map(c=>+c.dataset.pos.slice(5)),lv:[...s.querySelectorAll(".lv")].map(e=>b(e).left),
+   rows:["A","B","C"].map(l=>[...new Set(C.filter(c=>c.dataset.pos[4]===l).map(c=>Math.round(b(c).height)))]),grids:s.querySelectorAll(".g").length,zone:b(document.getElementById("zone")).top,end:q.bottom,chips:b(document.getElementById("chips")).top,wide:document.getElementById("sc").scrollWidth-document.getElementById("sc").clientWidth}});
+ const mid=pos=>R.$eval(`.c[data-pos="${pos}"]`,c=>{const b=c.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}),kv=async k=>(await p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v||null,k));
+ const swipe=async(x0,y0,x1,y1)=>{await T("touchStart",[x0,y0]);for(let i=1;i<=8;i++){await T("touchMove",[x0+(x1-x0)*i/8,y0+(y1-y0)*i/8]);await wait(16)}await T("touchEnd");await wait(700)};
+ const a=await look();A.equal(a.grids,1);A.deepEqual(a.see,[1,2,3,4,5,6]);A.ok(a.rows.every(h=>h.length===1),"a level has one height");A.ok(a.rows[1][0]>2*a.rows[0][0],"as high as its fullest pallet, out of view too");A.ok(a.zone>=a.end&&a.zone-a.end<4);A.equal(a.wide,0);await p.shot("slide-1");
+ // under each level one orange beam along the whole rack, in the gap, untouchable; blue posts; a thick line above 補貨
+ const steel=await R.evaluate(()=>{const g=document.querySelector(".pn.on .g"),b=e=>e.getBoundingClientRect(),c=p=>b(g.querySelector(`[data-pos="205:${p}"]`)),s=getComputedStyle,B=[...g.querySelectorAll(".bm")];
+  return {n:B.length,ok:["A","B","C"].every((l,k)=>{const q=b(B[k]);return Math.abs(q.height-1)<.1&&q.top>c(l+1).bottom-.1&&q.left<c(l+1).left+.1&&q.right>c(l+18).right-.1&&(k===2||q.bottom<c("ABC"[k+1]+1).top+.1)}),pe:s(B[0]).pointerEvents,beam:s(B[0]).backgroundColor,post:s(g.querySelector(".pr")).backgroundColor,floor:s(document.getElementById("zone")).borderTopWidth}});
+ A.deepEqual(steel,{n:3,ok:true,pe:"none",beam:"rgb(249, 116, 21)",post:"rgb(16, 107, 198)",floor:"4px"});
+ // a real finger: the rack slides and stops at a position, what is frozen stays, nothing else moves or opens
+ await swipe(300,150,120,152);const b=await look();A.ok(b.left>60,"slid "+b.left);A.equal(b.see.length,6);A.ok(b.see[0]>1);A.deepEqual(b.lv,a.lv);A.equal(b.zone,a.zone);A.equal(b.chips,a.chips);A.equal(await R.textContent(".rk.on"),"205");A.ok(await R.isHidden("#dim"));await p.shot("slide-2");
+ for(let i=0;i<6;i++)await swipe(330,150,40,150);const c=await look();A.deepEqual(c.see,[13,14,15,16,17,18]);A.equal(c.zone,a.zone);A.equal(await R.textContent(".rk.on"),"205");await p.shot("slide-3");
+ await swipe(200,250,202,120);A.ok(await R.$eval("#sc",e=>e.scrollTop)>50,"up and down still scrolls the page");A.equal((await look()).left,c.left);await R.$eval("#sc",e=>{e.scrollTop=0});await wait(100);
+ // each rack stays where it was left, through a new drawing too
+ await R.tap('.rk[data-r="311"]');A.equal((await look()).left,0);await R.tap('.rk[data-r="205"]');A.equal((await look()).left,c.left);
+ await R.tap('.c[data-pos="205:B14"] div');await wait(400);await p.pass(25000);A.equal((await look()).left,c.left);
+ // 尋找 brings a position into view: from this rack, from another one
+ await R.fill("#find","600006");await wait(300);A.ok((await look()).see.includes(6)||(await look()).see.includes(14));await R.fill("#find","");await R.fill("#find","600001");await wait(300);
+ await R.evaluate(()=>{document.querySelector(".pn.on .sw").scrollLeft=0});await wait(200);await R.fill("#find","");await R.fill("#find","600007");await wait(300);A.ok((await look()).see.some(i=>i===14||i===17));
+ // a pallet carried to the right edge: the rack slides on under it, and it lands on a position that was not in view
+ await R.tap("#fx");await R.evaluate(()=>{document.querySelector(".pn.on .sw").scrollLeft=0;document.getElementById("sc").scrollTop=0});await wait(300);
+ const w=await R.evaluate(()=>innerWidth),[x,y]=await mid("205:A1");await T("touchStart",[x,y]);await wait(100);await p.pass(450);await wait(100);A.ok(await R.isVisible("#gh"),"lifted");
+ for(let i=1;i<=6;i++)await T("touchMove",[x+(w-12-x)*i/6,y]);for(let i=0;i<60&&(await look()).left<700;i++){await p.pass(60);await wait(20)}await p.shot("slide-drag");
+ await T("touchMove",[w/2,y]);await wait(100);const [gx]=await mid("205:A"+(await look()).see[2]);await T("touchMove",[gx,y]);await wait(50);
+ const to=await R.evaluate(()=>document.querySelector(".c.over").dataset.pos);A.ok(+to.slice(5)>10,to);await T("touchEnd");await wait(300);A.equal((await kv("c:"+to))[0][0],"600001");A.equal(await kv("c:205:A1"),null);A.equal((await look()).see.length,6);
+ // and back to the left. Held at the edge without moving it out: nothing slides
+ const [x2,y2]=await mid(to);await T("touchStart",[x2,y2]);await wait(100);await p.pass(450);for(let i=1;i<=6;i++)await T("touchMove",[x2+(30-x2)*i/6,y2]);for(let i=0;i<90&&(await look()).left>0;i++){await p.pass(60);await wait(20)}
+ await T("touchMove",[w/2,y2]);await wait(100);const [x3,y3]=await mid("205:A2");await T("touchMove",[x3,y3]);await wait(50);await T("touchEnd");await wait(300);A.equal((await kv("c:205:A2"))[0][0],"600001");
+ const [x4,y4]=await mid("205:A6");await T("touchStart",[x4+22,y4]);await wait(100);await p.pass(450);await p.pass(900);A.ok(await R.isVisible("#gh"));A.equal((await look()).left,0);await T("touchEnd");await wait(300);
+ A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": rack data typed offline survives closing the page and a day locked",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.pass(2000);

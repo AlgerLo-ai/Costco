@@ -42,16 +42,27 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #pop b{font-weight:600;overflow:hidden;text-overflow:ellipsis}#pop b i{font-style:normal;font-weight:400;font-size:13px;color:var(--mu);margin-left:6px}
 #pop span{color:var(--mu)}#pop span:last-child{text-align:right;color:#111}
 #st{color:#b94003;font-size:13px}
-#sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 8px 130px}
-#grid{touch-action:pan-y}
+#sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 var(--e) 130px;--e:8px}
+/* a rack is one row of all its positions, as it stands there: it slides sideways, A/B/C stay at the left. The strip runs to
+   the edges of the screen (--e), so a bit of the next position shows. Where nothing slides, a swipe changes the rack. */
+.sw{margin:0 calc(-1*var(--e));overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-left:calc(var(--e) + 17px)}
+.sw .g{width:max-content;padding-left:var(--e);padding-right:var(--e)}
+.sw .c{scroll-snap-align:start}#grid.hold .sw{scroll-snap-type:none}
+.sw.fit,.rv{touch-action:pan-y}
 .pn{display:none}.pn.on{display:block}
 @keyframes fromR{from{transform:translateX(40px);opacity:.3}}@keyframes fromL{from{transform:translateX(-40px);opacity:.3}}
 .pn.r{animation:fromR .16s ease-out}.pn.l{animation:fromL .16s ease-out}
 .g{display:grid;gap:3px;padding-bottom:12px;position:relative;z-index:0}
+/* drawn like the steel rack itself, blue posts and orange beams, but as hairlines */
 /* a pillar of the rack, in the middle of the gap: out of the grid's flow, behind the cells and their frames, never touched */
-.pr{position:absolute;z-index:-1;top:3px;bottom:12px;left:-2px;width:1px;background:var(--mu);pointer-events:none}
+.pr{position:absolute;z-index:-1;top:3px;bottom:12px;left:-2px;width:1px;background:hsl(210,85%,42%);pointer-events:none}
+/* the beam a level stands on, all along the rack */
+.bm{position:absolute;z-index:-1;left:0;right:0;bottom:-2px;height:1px;background:hsl(25,95%,53%);pointer-events:none}
 .h,.lv{text-align:center;color:var(--mu);font-size:12px;line-height:16px}
-.lv{align-self:center;font-weight:700}
+.lv{display:flex;align-items:center;justify-content:center;font-weight:700}
+.lv,.fz{position:sticky;left:var(--e);z-index:2}
+/* the white behind A/B/C, over what slides under it */
+.fz{left:0;margin:0 0 -3px calc(-1*var(--e));background:#fff}
 .c{border:1px solid var(--bd);border-radius:4px;background:#f7f8fa;padding:3px 0;min-width:0;min-height:44px;overflow:hidden;box-sizing:border-box;cursor:pointer}
 /* each product one line, the width of three Chinese characters, never wrapped */
 .c div{width:3em;margin:0 auto;white-space:nowrap;overflow:hidden}
@@ -68,7 +79,8 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .c.over{border-color:var(--bl);background:#dcebfb;box-shadow:0 0 0 2px var(--bl)}
 .m,.i,.u,.s{font-weight:600}
 .m{color:hsl(216,85%,50%)}.i{color:hsl(280,65%,55%)}.u{color:hsl(357,82%,50%)}.s{color:hsl(45,92%,39%)}
-#zone{border-top:1px solid var(--bd);padding-top:8px;min-height:110px}
+/* the floor under the rack: a thick line from edge to edge */
+#zone{border-top:4px solid #2b2f36;margin:0 calc(-1*var(--e));padding:0 var(--e);padding-top:8px;min-height:110px}
 #zone .lb{font-weight:700;font-size:16px;padding:0 2px}
 #nc{border:0;background:none;padding:0 5px;margin:0 -5px 0 -2px;display:flex;align-items:center}
 #nc .d{display:block}
@@ -185,7 +197,7 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #warn{position:fixed;left:8px;right:8px;top:8px;z-index:20;background:#c00;color:#fff;font-size:16px;font-weight:700;border-radius:8px;padding:12px}
 @media (max-width:430px){#chips{gap:5px}#chips button{padding:0 8px}#zone .k{gap:4px}#zone .k button:not(#nc){padding:0 7px}}
 @media (max-width:380px){#zone .k{gap:3px;font-size:14px}#zone .k button:not(#nc){padding:0 5px}#zone .lb{padding:0;font-size:15px}#need{width:76px}}
-@media (min-width:600px){#chips{padding:10px 12px 8px}#sc{padding-left:12px;padding-right:12px}.box{width:430px;top:24px}#list{max-width:620px}#zone .k{max-width:620px}}
+@media (min-width:600px){#chips{padding:10px 12px 8px}#sc{--e:12px}.box{width:430px;top:24px}#list{max-width:620px}#zone .k{max-width:620px}}
 </style>
 </head>
 <body>
@@ -677,7 +689,7 @@ async function exchange(){
 setInterval(()=>{let on=true;try{on=!EMBED||frameElement.classList.contains("on")||frameElement.classList.contains("use")}catch(e){}if(on)pull()},20000);
 
 // ---------- draw ----------
-let cur="311",N=0,sel="",box="",drag=null,late=false;
+let cur="311",sel="",box="",drag=null,late=false;
 const panes={},cellEl={},drawn={};
 let DN=new Set();   // the framed pallets: what 補／取消 goes by
 try{const r=sessionStorage.getItem("rack-cur");if(r&&racks().indexOf(r)>=0)cur=r}catch(e){}
@@ -689,27 +701,38 @@ const colour=(i,p)=>autoRed(i,p)?"u":mark(i)||onNow[i]||"";
 const RANK={u:0,s:1,m:2,i:3},rankAt=(i,p)=>{const r=RANK[colour(i,p)];return r===undefined?4:r};
 const byColour=(L,f)=>L.map((x,n)=>[f(x[0]),n]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[1]);
 const sorted=p=>byColour(pal(p),i=>rankAt(i,p)).map(n=>pal(p)[n]);
+const strips={},atCol={};   // the sliding part of each rack, and how many positions it has slid
+let step=0;   // the width of one position with its gap
 function buildGrid(){
  const w=$("grid").clientWidth;if(!w)return;
- const n=innerWidth<600?6:9;   // pallets in a row; the rest goes on below
- const px=Math.max(10,Math.min(16,Math.floor(((w-14-n*3)/n-3)/3.05)));
- if(n!==N){N=n;$("grid").textContent="";for(const o of [panes,cellEl,drawn])for(const k in o)delete o[k]}
- $("grid").style.fontSize=px+"px";
+ const n=innerWidth<600?6:9;   // positions in view
+ const px=Math.max(10,Math.min(16,Math.floor(((w-14-n*3)/n-3)/3.05))),was=step;
+ $("grid").style.fontSize=px+"px";step=(w-14)/n;$("grid").style.setProperty("--w",step-3+"px");
  const rs=racks();
- for(const r in panes)if(rs.indexOf(r)<0){panes[r].remove();delete panes[r];for(const p of cellsOf(r)){delete cellEl[p];delete drawn[p]}}
+ for(const r in panes)if(rs.indexOf(r)<0){panes[r].remove();delete panes[r];delete strips[r];delete atCol[r];for(const p of cellsOf(r)){delete cellEl[p];delete drawn[p]}}
  for(const r of rs){if(panes[r])continue;const pn=panes[r]=el($("grid"),"pn");
-  const rv=r===RECV,m=rv||n===6&&r==="311"?5:n;   // 311 on a phone: 1–5 above, 6–9 below; 收發: always two rows of five
-  for(let f=1;f<=sizeOf(r);f+=m){const g=el(pn,"g"),z=Math.min(f+m-1,sizeOf(r));g.style.gridTemplateColumns=`${rv?"":"14px "}repeat(${m},minmax(0,1fr))`;
-   if(!rv)el(g,"h");for(let i=f;i<f+m;i++)el(g,"h",i<=z?String(i):"");
-   for(const l of lvOf(r)){if(!rv)el(g,"lv",l);for(let i=f;i<f+m;i++){if(i>z){el(g,"");continue}const p=r+":"+l+i,c=el(g,"c");c.dataset.pos=p;cellEl[p]=c}}
-   if(!rv)for(let i=f;i<z;i++)if(i%2===(r==="311"?1:0))el(g,"pr").style.gridColumn=String(i-f+3)}}   // a pillar after every two positions (2|3, 4|5 …; 311 begins with a single one: 1|2, 3|4 …); column 1 is the level
+  const put=(g,c,t,row,col)=>{const e=el(g,c,t);e.style.gridArea=row+"/"+col;return e};
+  const cell=(g,p,row,col)=>{const c=put(g,"c",undefined,row,col);c.dataset.pos=p;cellEl[p]=c};
+  if(r===RECV){pn.classList.add("rv");   // 收發: always two rows of five, no levels, nothing slides
+   for(const f of [1,6]){const g=el(pn,"g");g.style.gridTemplateColumns="repeat(5,minmax(0,1fr))";for(let i=0;i<5;i++){put(g,"h",String(f+i),1,i+1);cell(g,r+":A"+(f+i),2,i+1)}}
+   continue}
+  const z=sizeOf(r),sw=strips[r]=el(pn,"sw"),g=el(sw,"g");g.style.gridTemplateColumns=`14px repeat(${z},var(--w))`;g.style.gridTemplateRows="repeat(4,auto)";   // one grid: each level is as high as its fullest pallet
+  sw.addEventListener("scroll",()=>{if(r===cur&&sw.clientWidth)atCol[r]=sw.scrollLeft/step},{passive:true});
+  put(g,"fz",undefined,"1/1/5",2);
+  for(let i=1;i<=z;i++)put(g,"h",String(i),1,i+1);
+  lvOf(r).forEach((l,k)=>{put(g,"lv",l,k+2,1);put(g,"bm",undefined,k+2,`2/${k+3}/-1`);for(let i=1;i<=z;i++)cell(g,r+":"+l+i,k+2,i+1)});
+  for(let i=1;i<z;i++)if(i%2===(r==="311"?1:0))el(g,"pr").style.gridColumn=String(i+2)}   // a pillar after every two positions (2|3, 4|5 …; 311 begins with a single one: 1|2, 3|4 …); column 1 is the level
+ for(const r in strips)strips[r].classList.toggle("fit",sizeOf(r)<=n);
+ if(was!==step)slideBack();
 }
+// the rack on screen stands where it was left: a hidden one forgets it, and another width moves it
+function slideBack(){const s=strips[cur];if(s)s.scrollLeft=(atCol[cur]||0)*step}
 function draw(){
  if(drag){late=true;return}late=false;
  today();settle();
  const rs=racks();if(rs.indexOf(cur)<0)cur="311";
  buildGrid();
- for(const r of rs)if(panes[r])panes[r].classList.toggle("on",r===cur);
+ if(panes[cur]&&!panes[cur].classList.contains("on")){for(const r in panes)panes[r].classList.toggle("on",r===cur);slideBack()}
  const K=$("rks"),kx=K.scrollLeft;document.querySelectorAll("#chips .rk").forEach(b=>b.remove());
  for(const r of rs){const b=document.createElement("button");b.type="button";b.className="rk"+(r===cur?" on":"");b.dataset.r=r;b.textContent=rackName(r);K.insertBefore(b,$("plus"))}
  K.scrollLeft=kx;if(!draw.k&&K.clientWidth){draw.k=true;seek(false)}ends();
@@ -731,7 +754,7 @@ function ends(){const K=$("rks");K.classList.toggle("a",K.scrollLeft>4);K.classL
 $("rks").addEventListener("scroll",ends,{passive:true});
 function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-cur",r)}catch(e){}
  for(const x in panes){panes[x].classList.toggle("on",x===r);panes[x].classList.remove("l","r")}
- if(dir&&panes[r])panes[r].classList.add(dir);
+ slideBack();if(dir&&panes[r])panes[r].classList.add(dir);
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true)}
 function drawList(P){
  const L=$("list"),S=stocked(),out=x=>!S.has(x[0]),inn=x=>S.has(x[0]),A0=linesIn(list,P),W0=byPromo(waiting(list,P)),D=downs(list,P),A=A0.filter(inn),O=byPromo(othersIn(list,D,A0.concat(W0))),W=W0.filter(inn),
@@ -901,7 +924,9 @@ $("newr").oninput=()=>{if(digits($("newr"),3).length===3){addRack();$("newr").bl
 $("newr").onblur=addRack;enter($("newr"),addRack);
 // marks an item on the pallets ps and brings one of them into view
 function markFound(i,ps){sel=i;const here=ps.filter(p=>p.startsWith(cur));if(ps.length&&!here.length)goRack(ps[0].slice(0,3));draw();
- const c=cellEl[here[0]||ps[0]];if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest"})}
+ const L=(here.length?here:ps).map(p=>cellEl[p]).filter(Boolean),c=L.find(inView)||L[0];if(c)c.scrollIntoView({block:"nearest",inline:"nearest"})}
+// not slid out of the rack's window, to the left or right
+function inView(c){const s=c.closest(".sw");if(!s)return true;const a=c.getBoundingClientRect(),b=s.getBoundingClientRect();return a.right<=b.right&&a.left>=b.left+17}
 function find(){const v=digits($("find"),7),ps=v.length>=5?allCells().filter(p=>pal(p).some(x=>x[0]===v)):[];
  sel=ps.length?v:"";$("find").classList.toggle("bad",v.length>=5&&!ps.length&&!allCells().some(p=>pal(p).some(x=>x[0].startsWith(v))));
  if(ps.length){markFound(v,ps);
@@ -998,11 +1023,11 @@ $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))$("sdim").hidden=
 let G=null,noClick=0;
 const posAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest?e:null};
 function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&!isField(t)&&t.closest("#list .l"),b=t.closest&&!isField(t)&&t.closest("#bl .l");
- G={x,y,nx:x,ny:y,grid:!!(t.closest&&t.closest("#grid")),src:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:l.dataset.s,out:l.classList.contains("no")}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
+ G={x,y,nx:x,ny:y,grid:!!(t.closest&&t.closest("#grid")&&!t.closest(".sw:not(.fit)")),src:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:l.dataset.s,out:l.classList.contains("no")}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
  if(G.src&&!(c&&!pal(c.dataset.pos).length))G.tm=setTimeout(()=>lift(),400)}
 function lift(){
  const s=G.src;if(s.kind==="item"&&!s.el.isConnected)return;
- drag=s;if(typing())document.activeElement.blur();
+ drag=s;$("grid").classList.add("hold");if(typing())document.activeElement.blur();
  if(late2){flush();if(s.kind==="item")s.n=+s.el.dataset.n}
  if(s.kind==="item"){liftItem(s);return}
  $("gh").textContent=s.kind==="cell"?show(s.pos)+"  "+nameOf(sorted(s.pos)[0][0]):s.label;$("gh").hidden=false;
@@ -1109,9 +1134,13 @@ function edge(){
  // a pallet or product carried to an end of the rack numbers slides them
  if(drag&&!drag.in&&(drag.kind==="cell"||drag.live&&drag.kind==="item")){const K=$("rks"),r=K.getBoundingClientRect(),v=G.ny>r.bottom?0:G.nx<r.left+26?-6:G.nx>r.right-26?6:0,a=K.scrollLeft;if(v){K.scrollLeft=a+v;if(K.scrollLeft!==a){move(G.nx,G.ny);return}}}
  if(!drag||drag.in||!(drag.kind==="cell"||drag.live)||overDrop(G.nx,G.ny))return;const s=$("sc"),r=s.getBoundingClientRect(),low=$("drop").hidden?r.bottom:$("drop").getBoundingClientRect().top-8,y=G.ny;
+ // beside the first or last position in view the rack slides on; one lifted there has to be moved outwards first
+ const w=strips[cur],x=G.nx,x0=drag.away?drag.lx:G.x;if(Math.abs(x-x0)>40)drag.far=true;
+ if(w&&y>=r.top&&y<=low){const q=w.getBoundingClientRect(),h=y>q.bottom?0:x<q.left+40&&(drag.far||x<x0-8)?-8:x>q.right-30&&(drag.far||x>x0+8)?8:0,a=w.scrollLeft;
+  if(h){w.scrollLeft=a+h;if(w.scrollLeft!==a)move(x,y)}}
  const v=y>=r.top&&y<r.top+36?-9:y>low-44&&y<=low?9:0;if(v){const a=s.scrollTop;s.scrollTop=a+v;if(s.scrollTop!==a)move(G.nx,G.ny)}}
 function drop(x,y,ok){
- const d=drag,low=overDrop(x,y),del=overDel(x,y),to=d.kind==="row"?target(d,x,y):"";drag=null;clearInterval(d.iv);clearTimeout(d.rt);$("gh").hidden=$("drop").hidden=$("del").hidden=true;$("drop").classList.remove("over","two","up","ye","st");$("drop").style.top="";$("del").classList.remove("over");
+ const d=drag,low=overDrop(x,y),del=overDel(x,y),to=d.kind==="row"?target(d,x,y):"";drag=null;$("grid").classList.remove("hold");clearInterval(d.iv);clearTimeout(d.rt);$("gh").hidden=$("drop").hidden=$("del").hidden=true;$("drop").classList.remove("over","two","up","ye","st");$("drop").style.top="";$("del").classList.remove("over");
  if(d.to)d.to.classList.remove("over");if(d.kind==="cell")cellEl[d.pos].classList.remove("src");noClick=Date.now()+60;
  if(d.kind==="item")dropItem(d,low,ok);
  else if(ok){const e=posAt(x,y);
@@ -1131,14 +1160,14 @@ let id=0,two=null;
 const byId=(l,i)=>Array.from(l).find(t=>t.identifier===i),stop=e=>{if(e.cancelable)e.preventDefault()};
 T.addEventListener("touchstart",e=>{const t=e.changedTouches[0];
  if(e.touches.length>1){
-  if(G&&drag&&drag.kind==="item"){stop(e);if(!two)two={id:t.identifier,x:t.clientX,y:t.clientY,ly:t.clientY,pan:false}}
+  if(G&&drag&&drag.kind==="item"){stop(e);if(!two)two={id:t.identifier,x:t.clientX,y:t.clientY,lx:t.clientX,ly:t.clientY,pan:false}}
   else up(0,0,false);
   return}
  two=null;id=t.identifier;down(t.clientX,t.clientY,e.target)},{passive:false});
 T.addEventListener("touchmove",e=>{if(!G)return;
  const o=two&&byId(e.changedTouches,two.id);
  if(o){if(Math.abs(o.clientX-two.x)>12||Math.abs(o.clientY-two.y)>12)two.pan=true;   // the other finger scrolls
-  if(two.pan&&drag&&drag.away){(drag.in?$("cl"):$("sc")).scrollTop-=o.clientY-two.ly;two.ly=o.clientY}}
+  if(two.pan&&drag&&drag.away){(drag.in?$("cl"):$("sc")).scrollTop-=o.clientY-two.ly;two.ly=o.clientY;if(!drag.in&&strips[cur])strips[cur].scrollLeft-=o.clientX-two.lx;two.lx=o.clientX}}
  const t=byId(e.touches,id);if(!t)return;
  const dx=Math.abs(t.clientX-G.x),dy=Math.abs(t.clientY-G.y);
  if(!drag&&G.grid&&G.swipe===undefined&&(dx>10||dy>10))G.swipe=dx>dy*1.4;
