@@ -23,6 +23,9 @@
 :root{--blue:#005DAB;--red:#E31837;--rack:#1f4e8c;--line:#000;--beam:#f39200;--floor:#cfccc4;--ink:#1d232b;--mute:#5b6675;--hot:#f8cba8}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
+/* iPhone: without this Safari sets the size of text in anything wider than the screen itself, and keeps it after the page
+   has chosen another one (純補貨 showed about 15 where 28 was set) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 Calibri,Carlito,"Microsoft JhengHei","微軟正黑體","Noto Sans TC","PingFang TC",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 #tr{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:5;display:flex;gap:6px}
 #tr button{font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 14px;border:0;border-radius:17px;background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
@@ -94,11 +97,12 @@ body.pure #fe,body.pure #fc{display:none!important}
 .pins .ix{padding-left:1.25em}
 .pins .iph{color:#98a1ad;font-size:28px;border:2px dashed #c3c9d2;border-radius:8px;padding:2px 14px;width:max-content}
 .pure .wrb .ls.nw .ln{white-space:nowrap}.pure .wrb .ls.nw .ln.fr{white-space:normal}
-/* the line that says how wide 排面指示 and 補貨 are: dragged, never printed */
+/* the line that says how wide 排面指示 and 補貨 are: dragged, never printed. Its handle is beside the names, never on them: to
+   the right of the line or, when there is no room, up beside the date */
 .pgr{position:absolute;touch-action:none;cursor:ew-resize;z-index:3}
-.pgr::before{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:4px dashed #e06a75;margin-left:-2px}
-.pgr i{position:absolute;left:50%;top:50%;width:64px;height:92px;margin:-46px 0 0 -32px;border-radius:32px;background:#fff;border:4px solid #e06a75;color:#c93545;font:700 34px/84px sans-serif;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.25)}
-.pgr.edge i{margin-left:-58px}.pgr.on::before{border-left-style:solid;border-color:#d0021b}.pgr.on i{background:#d0021b;color:#fff;border-color:#d0021b}
+.pgr::before{content:"";position:absolute;left:20px;top:0;bottom:0;border-left:4px dashed #e06a75;margin-left:-2px}
+.pgr i{position:absolute;left:24px;top:50%;width:64px;height:92px;margin:-46px 0 0;border-radius:32px;background:#fff;border:4px solid #e06a75;color:#c93545;font:700 34px/84px sans-serif;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.pgr.edge i{left:-50px;top:2px;height:60px;line-height:52px;margin:0}.pgr.on::before{border-left-style:solid;border-color:#d0021b}.pgr.on i{background:#d0021b;color:#fff;border-color:#d0021b}
 #stage.print .pgr{display:none}
 #insd{width:min(96vw,640px)}#insd h2{margin:0 0 8px;font-size:20px;color:var(--blue)}
 #inst{display:block;width:100%;height:min(44vh,360px);font:inherit;font-size:18px;line-height:1.5;padding:8px 10px;border:1px solid #c5ccd6;border-radius:4px;resize:vertical;touch-action:pan-y;-webkit-user-select:text;user-select:text}
@@ -1365,7 +1369,7 @@ function drawPure(){
  {const F=fsOf();stage.style.setProperty("--frr",(F.fr/F.rb).toFixed(3)+"em")}   // 字體大小 of 工作清單
  box("wdate",6,0,460,62,`<b>${esc(fmtDate(work.date))}</b><i>✎</i>`);
  // 排面指示 first, then 補貨, both as wide as the line says (pw). 排面指示 may take up to half of the height. 補貨 stands in two
- // columns close together (one, when there are only a few products; another number only when that makes it clearly larger).
+ // columns close together (one, when there are only a few products; another number only when that makes it larger).
  // Every product is on one line; what was typed by hand may wrap.
  const F=work.fs||{},one=(W,min)=>{
   let y0=64;const made=[],add=(...a)=>{const e=box(...a);made.push(e);return e};pureF={pi:0,pz:0,ps:0,pw:W};
@@ -1375,11 +1379,11 @@ function drawPure(){
   const d=add("s wrb",0,y0,W,708-y0,`<h3>補貨</h3><div class="ls nw">${work.note.trim()?noteHTML():""}</div>`),ls=d.querySelector(".ls"),gap=palGap(ls,20),L=[...ls.querySelectorAll(".ln")],G=[...ls.querySelectorAll(".grp")],in1=l=>l.scrollWidth<=l.clientWidth+1;
   const set=(f,c)=>{ls.style.columnCount=c;ls.style.columnGap=gap;ls.style.fontSize=f+"px"},fits=(f,c)=>{set(f,c);return d.scrollHeight<=d.clientHeight+1&&in1(ls)&&L.every(in1)&&G.every(in1)};
   const best=c=>{for(let f=+F.pz||PB0;f>=9;f--)if(fits(f,c))return f;return 0};
-  let c=L.length>8?2:1,f=best(c);for(const k of L.length>8?[1,3,4]:[2])if(W>=k*200){const g=best(k);if(g>f*1.15){f=g;c=k}}
+  let c=L.length>8?2:1,f=best(c);for(const k of L.length>8?[1,3,4]:[2])if(W>=k*200){const g=best(k);if(g>f){f=g;c=k}}
   f=f||9;set(f,c);pureF.pz=f;
   if(f<min){made.forEach(e=>e.remove());return false}return true};
  if(F.pw)one(pwOf(F.pw),0);else if(!one(PW0,F.pz?Math.min(+F.pz,52):18))one(1000,0);
- if(!printing){const g=box("pgr"+(pureF.pw>960?" edge":"")+(wdrag&&wdrag.on?" on":""),pureF.pw-36,0,72,704,"<i>↔</i>");g.setAttribute("aria-label","拖曳調整寬度")}
+ if(!printing){const g=box("pgr"+(pureF.pw>930?" edge":"")+(wdrag&&wdrag.on?" on":""),pureF.pw-20,0,90,704,"<i>↔</i>");g.setAttribute("aria-label","拖曳調整寬度")}
  const n=Math.max(SLIP0,slip.length),top=784,h=Math.floor(650/n),X=[0,64,240,746,872,1000];
  box("wdate sd",6,722,200,56,`<b>${esc(mdOf(work.date))}</b>`);
  box("fx sh",300,716,400,64,"藥局下貨單");box("fx sh r",730,716,270,64,"辛苦了！謝謝～");
