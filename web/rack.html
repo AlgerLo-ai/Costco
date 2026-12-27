@@ -84,7 +84,6 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 #run+canvas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:6;pointer-events:none}
 .running .man{display:none}.running #find,.running #fx,.running .tx{position:relative;z-index:5}.running .sw{scroll-snap-type:none}
 .jumping .pn.on .h{opacity:0}
-#slip{margin-left:auto}
 #need{width:84px}#find::placeholder,#need::placeholder{font-size:14px}
 #chips #fx{padding:0 5px;color:var(--bl);border-color:var(--bl)}#chips #fx.go{font-weight:700}#find{width:72px}
 #newr{width:48px}
@@ -316,7 +315,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 #drop.del.over,#del.over{background:hsl(357,82%,50%);color:#fff}
 #warn{position:fixed;left:8px;right:8px;top:8px;z-index:20;background:#c00;color:#fff;font-size:16px;font-weight:700;border-radius:8px;padding:12px}
 /* ---- OTC: the two glass cabinets as they stand in the shop, side by side; they slide, the edge of the other one shows */
-/* its button stands in the 補貨 row, in the middle between 品名 and 下貨單; not while that row is under a pallet floor */
+/* its button stands in the 補貨 row, beside 下貨單, the two of them at the right edge; not while that row is under a pallet floor */
 #zone #otc{margin-left:auto;font-weight:700}#zone #otc.on{background:var(--bl);border-color:var(--bl);color:#fff}.dim #otc{visibility:hidden}
 .ow{--u:1px;margin:2px calc(-1*var(--e)) 0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}.ow::-webkit-scrollbar{display:none}
 .hold .ow{scroll-snap-type:none}
@@ -947,9 +946,10 @@ const autoRed=(i,p)=>!!p&&inRecv(p)&&carried(list,p).indexOf(i)>=0;   // red bec
 const mark=i=>isRed(list,i)?"u":val(`m:${list}:${i}`)||"";   // as it is shown
 const colour=(i,p)=>autoRed(i,p)?"u":mark(i);
 // Every pallet is shown by colour: red, 待補, then the rest, each in the order they are kept in. Only what is
-// shown is sorted, never what is kept: without its mark a product is back in its place. byColour = rows of L, first to last
+// shown is sorted, never what is kept: without its mark a product is back in its place. Rows of the same item stand together, where the
+// first of them is kept, the earliest 效期 first (none = last). byColour = rows of L, first to last
 const RANK={u:0,s:1},rankAt=(i,p)=>{const r=RANK[colour(i,p)];return r===undefined?2:r};
-const byColour=(L,f)=>L.map((x,n)=>[f(x[0]),n]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[1]);
+const byColour=(L,f)=>L.map((x,n)=>[f(x[0]),L.findIndex(y=>y[0]===x[0]),x[1]||"9999",n]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||(a[2]<b[2]?-1:a[2]>b[2]?1:a[3]-b[3])).map(x=>x[3]);
 const sorted=p=>byColour(pal(p),i=>rankAt(i,p)).map(n=>pal(p)[n]);
 const strips={},atCol={};   // the sliding part of each rack, and how many positions it has slid
 let step=0;   // the width of one position with its gap
@@ -1081,14 +1081,15 @@ function fitNames(E){
  E.forEach((l,n)=>{l.dataset.fit=1;if(S[n]<16)l.style.fontSize=S[n]+"px"})}
 // ---- the window of one product, after a tap on it in the list
 let view="",vf=null,viewAny=false;   // view = the product in the window, vf = its field, viewAny: found, so it need not be in the list
-function openView(i,any,still){if(view===i&&!$("vdim").hidden)return;if(!$("sdim").hidden)closeSlip();view=i;back=null;viewAny=!!any;vf=null;$("vb").textContent="";clearYard(YV);$("vdim").hidden=false;draw();fit();if(!still)deliver(YV)}
+// The forklift only runs when it opens over the page: from one window to another the pallets just stand there
+function openView(i,any,still){if(view===i&&!$("vdim").hidden)return;if(!$("vdim").hidden||!$("sdim").hidden)still=true;if(!$("sdim").hidden)closeSlip();view=i;back=null;viewAny=!!any;vf=null;$("vb").textContent="";clearYard(YV);$("vdim").hidden=false;draw();fit();if(!still)deliver(YV)}
 function closeView(){view="";back=null;endHaul();vf=null;if(typing())document.activeElement.blur();$("vdim").hidden=true;backZone()}
-// Opened by its name in a pallet's window: closed again, that pallet is there as it was, with 下貨單 below it if that was open
-let back=null;   // {pos, aim, top: how far its rows were scrolled, slip}
+// Opened by its name in a pallet's window: closed again, that pallet is there as it was, the product that was looked at blue in it, with 下貨單 below it if that was open
+let back=null;   // {pos, top: how far its rows were scrolled, slip}
 function openGoods(i){
  if(view===i){closeBox();return}   // that window is right below
- const b={pos:box,aim,top:$("bl").scrollTop,slip:!$("sdim").hidden};closeBox();openView(i,true);back=b;noClick=Date.now()+350}
-function leaveView(){const b=back;closeView();if(!b)return;if(b.slip)openSlip();if(pal(b.pos).length){openBox(b.pos,false,b.aim);$("bl").scrollTop=b.top}noClick=Date.now()+350}
+ const b={pos:box,top:$("bl").scrollTop,slip:!$("sdim").hidden};closeBox();openView(i,true,true);back=b;noClick=Date.now()+350}
+function leaveView(){const b=back,i=view;closeView();if(!b)return;if(b.slip)openSlip();if(pal(b.pos).length){openBox(b.pos,false,i);$("bl").scrollTop=b.top}noClick=Date.now()+350}
 $("vdim").addEventListener("click",e=>{if(e.target===$("vdim"))leaveView()});
 $("want").onclick=()=>{endHaul();viewAny=true;wantIt(view,!$("want").classList.contains("in"))};   // the window stays, also when the product leaves the list
 function drawView(all,D,reds){   // all, D and reds as in drawList
@@ -1131,24 +1132,31 @@ function fit(){   // keep the window above the keyboard (the frame itself does n
  // a question stands by itself, its middle at 40% of the height, never as if it were part of the window it is about
  if(!$("mdim").hidden){const b=$("mdim").firstElementChild;b.style.maxHeight=h-20+"px";b.style.top=Math.max(10,Math.min(h*.4-b.offsetHeight/2,h-10-b.offsetHeight))+"px"}
  for(const Y of [YV,YS])if(!Y.dim.hidden)place2(Y)}
-let aim="";   // the product under the finger when the pallet was tapped: its name is blue in the window, and nowhere else
-function openBox(pos,from,i){box=pos;aim=i||"";ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;{const e=$("bl").querySelector(".aim");if(e)e.scrollIntoView({block:"nearest"})}if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
+let aim="";   // the product looked at last: under the finger when the pallet was tapped, or in the window it was opened from. Its name is blue in the window, and nowhere else
+function openBox(pos,from,i){box=pos;order=null;aim=i||"";ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;{const e=$("bl").querySelector(".aim");if(e)e.scrollIntoView({block:"nearest"})}if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
 function closeBox(){if(jig)shrink($("dim"),box);box="";$("dim").hidden=true;if(document.activeElement)document.activeElement.blur();draw()}
 let ranks={};   // the colours when the window was opened: its rows stay where they are while the circles are tapped
 const rankIn=i=>i in ranks?ranks[i]:4;
+// A 效期 that was changed moves its row a moment later, when nobody is typing or touching: the next tap still finds the rows where they were
+let order=null;   // {key: the items in the pallet, seq: its rows as they are shown}
+function seqOf(){
+ const L=pal(box),key=box+L.map(x=>x[0]),seq=byColour(L,rankIn);clearTimeout(seqOf.tm);
+ if(!order||order.key!==key||order.seq.join()===seq.join())order={key,seq};
+ else{const go=()=>{if(!box)return;if(drag||G||typing()||late2){seqOf.tm=setTimeout(go,400);return}order=null;drawBox()};seqOf.tm=setTimeout(go,800)}
+ return order.seq}
 let boxed="";   // what the window shows now: rows are only made again when something changed, so a finger on one keeps it
 function drawBox(){
  if(drag){late=true;return}
  $("bt").textContent=show(box);const inn=DN.has(box);$("take").hidden=!pal(box).length;$("take").textContent=inn?"取消":"補";$("take").classList.toggle("in",inn);{const f=!!val(fk(box)),c=$("chk");c.hidden=$("take").hidden;c.textContent=f?"對好":"待對";c.classList.toggle("in",f)}const b=$("bl"),top=b.scrollTop;
  if(b.querySelector("input"))return;   // a 效期 / 數量 is being typed
- const now=JSON.stringify([box,aim,pal(box).map(x=>[x,known(x[0]),colour(x[0],box),val(`m:${list}:${x[0]}`)]),byColour(pal(box),rankIn)]);
+ const seq=seqOf(),now=JSON.stringify([box,aim,pal(box).map(x=>[x,known(x[0]),colour(x[0],box),val(`m:${list}:${x[0]}`)]),seq]);
  if(now===boxed)return;boxed=now;
- rows(b,pal(box),box,rankIn);for(const l of b.children)l.querySelector(".nm").classList.toggle("aim",l.x[0]===aim);
+ rows(b,pal(box),box,rankIn,seq);for(const l of b.children)l.querySelector(".nm").classList.toggle("aim",l.x[0]===aim);
  b.scrollTop=top;
 }
-function rows(b,L,pos,f){   // data-n = the place in L, data-r = the colour group
+function rows(b,L,pos,f,seq){   // data-n = the place in L, data-r = the colour group
  b.textContent="";
- byColour(L,f).forEach(k=>{const x=L[k],l=el(b,"l"),d=el(l,"dt");d.dataset.f="d";el(d,"d "+(autoRed(x[0],pos)?"u":mark(x[0])));
+ (seq||byColour(L,f)).forEach(k=>{const x=L[k],l=el(b,"l"),d=el(l,"dt");d.dataset.f="d";el(d,"d "+(autoRed(x[0],pos)?"u":mark(x[0])));
   el(l,"n",itemOf(x[0]));el(l,"nm "+colour(x[0],pos),known(x[0]));el(l,"v",expOf(x)||"—").dataset.f="e";el(l,"v",x[2]||"—").dataset.f="q";l.dataset.n=k;l.dataset.r=f(x[0]);l.x=x});
 }
 $("bl").addEventListener("click",e=>{
@@ -1358,11 +1366,15 @@ try{if(EMBED&&parent.visualViewport)for(const n of ["resize","scroll"])parent.vi
 // ---------- 補貨 row ----------
 // a tap: its window; two on a product of a pallet that comes down: 要補 ↔ 同版其他, so there the window waits for the second one
 let tapL="",tapT=0;
+// With OTC on the screen the page goes to the rack, with the pallet to take in sight, and stays there
+function fromList(i){const p=cur===OTC?bestOf(i):"",on=!$("vdim").hidden||!$("sdim").hidden;
+ if(p){if(view)closeView();if(!$("sdim").hidden)closeSlip();bring(p)}
+ openView(i,false,on)}
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");if(!l)return;e.preventDefault();
  const i=l.dataset.key,s=l.dataset.s,two=tapL===i;clearTimeout(tapT);tapL="";
- if(s!=="o"&&(s!=="a"||!canOther(plan(list),i))){openView(i);return}
+ if(s!=="o"&&(s!=="a"||!canOther(plan(list),i))){fromList(i);return}
  if(two){if(s==="o")addOther(i);else turnOff(i);return}
- tapL=i;tapT=setTimeout(()=>{tapL="";if(!drag)openView(i)},300)});
+ tapL=i;tapT=setTimeout(()=>{tapL="";if(!drag)fromList(i)},300)});
 let need="u";   // the colour of what is typed in 補貨: red, or 待補 after a tap on the circle
 $("nc").onclick=()=>{need=need==="u"?"s":"u";$("nc").firstChild.className="d "+need;$("need").placeholder=need==="u"?"欲補item":"待補item"};
 function addNeed(any){const i=$("need"),v=digits(i,7);if(v.length<5||isSun(v)||(!any&&(!known(v)||longer(v))))return;i.value="";setMark(v,need)}
@@ -1469,7 +1481,7 @@ function letGo(Y){const P=Y.press;if(!P)return null;clearTimeout(P.tm);Y.press=n
  noClick=Date.now()+60;return o}
 // The pallet's own window over the floor, which is there again when it is closed. The product's window stays, also when it is
 // taken off the list in there; the second tap of two is not one on the new window
-function openLoad(Y,e){if(Y===YV)viewAny=true;openBox(e.dataset.pos);noClick=Date.now()+350}
+function openLoad(Y,e){if(Y===YV)viewAny=true;openBox(e.dataset.pos,false,Y===YV?view:"");noClick=Date.now()+350}
 function dropLoad(Y,x,y,ok){
  const P=Y.press,b=ok&&Y.held?bayAt(Y,x,y):null,g=letGo(Y);if(!g)return;if(ok&&!P.far){Y.late=false;openLoad(Y,P.e);draw();return}   // held a little long, not moved
  const pos=P.e.dataset.pos,k=b&&b.dataset.k;
@@ -1819,7 +1831,8 @@ function putDown(d,to,at){
  const moved=d.bag.filter(k=>got.includes(k)).map(k=>({x:k.x,r:bagRank(k,to)}));if(!moved.length)return null;
  const P=rest[to]=(rest[to]||pal(to)).slice(),R=$("cl").children;
  for(const r of new Set(moved.map(m=>m.r))){const X=moved.filter(m=>m.r===r).map(m=>m.x=m.x.slice());let n=P.length;   // slice: to be found again among the same ones
-  if(at){const [a,z]=group(R,r),q=slotOf(R,r,d.slot),i=l=>P.findIndex(x=>same(x,l.x));if(q<z)n=i(R[q]);else if(z>a)n=i(R[z-1])+1||-1;if(n<0)n=P.length}
+  if(at){const [a,z]=group(R,r),q=slotOf(R,r,d.slot),i=l=>P.findIndex(x=>x[0]===l.x[0]);   // rows of one item are kept where the first of them is
+   if(q<z)n=i(R[q]);else if(z>a)n=i(R[z-1])+1||-1;if(n<0)n=P.length}
   P.splice(n,0,...X)}
  const ch={};for(const p in rest)putPallet(ch,p,rest[p]);commit(ch);return moved.map(m=>P.indexOf(m.x))}
 function dropItem(d,del,ok){
@@ -1837,8 +1850,8 @@ function dropItem(d,del,ok){
  if(!ok||JSON.stringify(L)!==d.was){land(d.el,g);return}   // changed on another device meanwhile: leave it
  const ch={};let n=d.n;if(del)L.splice(d.n,1);
  else{if(d.slot===d.v){land(d.el,g);return}   // the rows of this colour change places among themselves, the others stay as they are kept
-  const [a,z]=group(R,d.el.dataset.r),at=Array.from(R).slice(a,z).map(l=>+l.dataset.n),to=at.slice(),was=L.slice();
-  to.splice(d.slot-a,0,to.splice(d.v-a,1)[0]);at.forEach((n,k)=>{L[n]=was[to[k]]});n=at[d.slot-a]}
+  const [a,z]=group(R,d.el.dataset.r),at=Array.from(R).slice(a,z).map(l=>+l.dataset.n),to=at.slice(),by=at.slice().sort((a,b)=>a-b),was=L.slice();
+  to.splice(d.slot-a,0,to.splice(d.v-a,1)[0]);by.forEach((n,k)=>{L[n]=was[to[k]]});n=by[d.slot-a]}
  putPallet(ch,d.pos,L);commit(ch);if(del)land(null,g);else land($("bl").querySelector(`[data-n="${n}"]`),g)}
 // ---------- the movements: only what is seen, over the page (.air); what is kept has changed before they begin
 const air=()=>el(document.body,"air");

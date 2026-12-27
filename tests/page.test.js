@@ -1118,10 +1118,11 @@ test(phone+": 匯出, locked only PDF and JPG, unlocked also Excel: one file wit
  A.deepEqual(p.errors,[]);await p.context().close()});
 // a rack with made-up products, and a plain picture for each of them (w x h points)
 const OTCN={600001:"甲一",600002:"乙二",600003:"丙三",600004:"丁四",600005:"戊五",600006:"己六"};
-async function otcPage(g){const p=await device(g,phone);await p.go();if((await p.tabs()).length<8)await unlock(p);await p.tab("貨架");await p.until(async()=>!!await p.f("rack.html").$(".c"),"rack");
- await p.evaluate(([t,N])=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},x=(i,e,q)=>[String(i),e,q];for(const i in N)o.kv["n:"+i]={t,v:N[i]};
+async function otcPage(g,more){const p=await device(g,phone);await p.go();if((await p.tabs()).length<8)await unlock(p);await p.tab("貨架");await p.until(async()=>!!await p.f("rack.html").$(".c"),"rack");
+ await p.evaluate(([t,N,M])=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},x=(i,e,q)=>[String(i),e,q];for(const i in N)o.kv["n:"+i]={t,v:N[i]};
   Object.entries({"311:C5":[x(600001,"2809","120"),x(600006,"2809","5")],"205:A12":[x(600001,"2901","30")],"205:B1":[x(600002,"2901","48"),x(600002,"2905","")]}).forEach(([k,v])=>o.kv["c:"+k]={t,v});
-  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},[g.now()-60000,OTCN]);
+  for(const k in M)o.kv[k]={t,v:M[k]};
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},[g.now()-60000,OTCN,more||{}]);
  await p.go();await p.tab("貨架");await p.until(async()=>(await p.f("rack.html").$$(".c div")).length>3,"goods");const R=p.f("rack.html");
  const cd=await p.context().newCDPSession(p),off=await (await R.frameElement()).boundingBox(),T=(type,x,y)=>cd.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:x+off.x,y:y+off.y}]});
  const wait=ms=>new Promise(r=>setTimeout(r,ms)),rect=s=>R.locator(s).first().evaluate(e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width,r.height]});
@@ -1132,11 +1133,38 @@ const otcFile=async p=>p.evaluate(()=>{const pic=(w,h,c)=>{const v=document.crea
  return JSON.stringify({app:"costco-otc",v:1,shelves:{1:["600001","00000","600002"],2:["600003"],9:["600004","600005"]},pics:{600001:pic(140,190,"#a33"),600002:pic(230,150,"#3a3"),600004:pic(120,180,"#33a"),600005:pic(130,120,"#aa3")}})});
 const otcIn=async(p,R)=>{await R.setInputFiles("#file",{name:"otc.txt",mimeType:"text/plain",buffer:Buffer.from(await otcFile(p))});await p.until(async()=>(await R.$$(".opd img")).length===4,"contents in")};
 
+test(phone+": 貨架: rows of one product stand together, the earliest 效期 first; the forklift runs only for the first window, what was looked at last is blue; from OTC the list leads to the pallet",async()=>{
+ const far="205:B14",x=(n,e)=>[String(600000+n),e,"5"],g=locked(),{p,R,wait}=await otcPage(g,{["c:"+far]:[x(6,"2809"),x(5,"2907"),x(4,"2903"),x(5,""),x(5,"2904"),x(3,"2712"),x(4,"2803")],"c:205:B1":[x(2,"2901")],"m:work:600005":"s","m:work:600002":"s","m:work:600009":"s","n:600009":"沒貨"}),store=pos=>p.evaluate(k=>JSON.parse(localStorage.getItem("rack-v1")).kv["c:"+k].v,pos);
+ await p.pass(3000);
+ const was=await store(far),cell=()=>R.$$eval(`.c[data-pos="${far}"] div`,a=>a.map(d=>d.dataset.i.slice(5)).join("")),rows=()=>R.$$eval("#bl .l",a=>a.map(l=>l.querySelector(".n").textContent.slice(5)+":"+l.querySelector(".v").textContent).join()),aim=()=>R.$$eval("#bl .aim",a=>a.map(e=>e.textContent).join()),shut=w=>R.evaluate(w=>document.getElementById(w).click(),w),truck=()=>R.evaluate(()=>!!document.querySelector(".yd.busy"));
+ // 待補 first as ever; the rows of one product together where the first of them is kept, no 效期 last; what is kept stays
+ A.equal(await cell(),"5556443");A.deepEqual(await store(far),was);
+ // OTC: a product of the list leads to its pallet on the rack, and there the page stays when the window is closed
+ await R.tap("#otc");A.equal(await R.isVisible(".ow"),true);await R.locator('#list .l[data-key="600005"]').tap();await R.waitForSelector("#vdim",{state:"visible"});A.equal(await truck(),true,"the first window");await p.shot("five-otc");await p.pass(2000);await p.until(async()=>!await truck(),"gone");
+ A.equal(await R.textContent(".rk.on"),"205");await shut("vdim");const see=()=>R.evaluate(f=>{const r=document.querySelector(`.c[data-pos="${f}"]`).getBoundingClientRect(),s=document.getElementById("sc").getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=s.top&&r.bottom<=innerHeight},far);A.equal(await see(),true);A.equal(await R.isVisible(".ow"),false);A.equal(await R.$(".c.hit"),null);await p.shot("five-rack");await p.pass(500);
+ // what is on no rack stays with OTC; from one window to another product no forklift
+ await R.tap("#otc");await R.locator('#list .l[data-key="600009"]').tap();await R.waitForSelector("#vdim",{state:"visible"});await shut("vdim");A.equal(await R.isVisible(".ow"),true);await p.pass(500);
+ await R.locator('#list .l[data-key="600002"]').tap();await R.waitForSelector("#vdim",{state:"visible"});await p.pass(2000);await p.until(async()=>!await truck(),"gone");
+ await R.locator('#list .l[data-key="600005"]').tap();await p.pass(400);A.equal(await R.innerText("#vi"),"600005");A.equal(await truck(),false,"from one window to another");await shut("vdim");await p.pass(500);A.equal(await R.isVisible(".ow"),false);
+ // rack, pallet, product, back: no forklift, and the row last looked at is blue
+ await R.evaluate(f=>document.querySelector(`.c[data-pos="${f}"]`).scrollIntoView({inline:"center",block:"nearest"}),far);await wait(300);await R.tap(`.c[data-pos="${far}"] div[data-i="600006"]`);await p.pass(500);A.equal(await aim(),"己六");A.equal(await rows(),"5:2904,5:2907,5:—,6:2809,4:2803,4:2903,3:2712");
+ await R.tap('#bl .nm:text-is("丙三")');A.equal(await truck(),false);A.ok(await R.isVisible(`#vdim .ld[data-pos="${far}"]`));await p.pass(500);
+ await shut("vdim");A.equal(await aim(),"丙三");await p.pass(500);await R.locator('#bl .nm:text-is("丁四")').first().tap();A.equal(await truck(),false);await p.pass(500);await shut("vdim");A.equal(await aim(),"丁四,丁四");await p.pass(500);await p.shot("five-rows");
+ // a pallet opened from the floor has that product blue too
+ await R.locator('#bl .nm:text-is("丁四")').first().tap();await p.pass(500);await R.tap(`#vdim .ld[data-pos="${far}"]`);A.equal(await aim(),"丁四,丁四");await p.pass(500);await shut("dim");await p.pass(500);await shut("vdim");await p.pass(500);
+ // a changed 效期: the rows stay for the next tap, then the row goes to its place; the right one was changed, the others are kept
+ const line=k=>R.locator("#bl .l").nth(k);await line(1).locator('[data-f="e"]').tap();await R.fill("#bl input","2801");await R.press("#bl input","Enter");A.equal(await rows(),"5:2904,5:2801,5:—,6:2809,4:2803,4:2903,3:2712","not under the finger");
+ await line(1).locator('[data-f="q"]').tap();await R.fill("#bl input","77");await p.pass(1500);A.equal((await rows()).slice(0,6),"5:2904","while typing");await R.press("#bl input","Enter");await p.pass(1500);await p.until(async()=>await rows()==="5:2801,5:2904,5:—,6:2809,4:2803,4:2903,3:2712","sorted");
+ {const now=was.map(x=>x.slice());now[1]=["600005","2801","77"];A.deepEqual(await store(far),now)}
+ // one more of a product that is there goes to it at once
+ await R.fill("#fi","600003");await R.fill("#fe","2701");await R.fill("#fq","1");await R.press("#fq","Enter");await p.pass(300);A.ok((await rows()).endsWith("3:2701,3:2712"),await rows());await shut("dim");await p.pass(500);for(let i=0;i<3;i++)await R.tap("#undo");A.deepEqual(await store(far),was);
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": OTC: its button stands in the 補貨 row; the cabinets slide; a tap shows the product, 效期 and 數量 change there; another device has it all",async()=>{
  const g=locked(),{p,R,wait,rect,at,tag}=await otcPage(g);
  for(const w of [360,393]){await p.setViewportSize({width:w,height:640});await wait(120);
   const see=()=>R.evaluate(()=>["nb","otc","slip"].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return [Math.round(r.left),Math.round(r.right),Math.round(r.top)]})),[n,o,l]=await see();
-  A.ok(n[1]+3<=o[0]&&o[1]+3<=l[0]&&l[1]<=w-5&&o[2]===l[2],JSON.stringify([w,n,o,l]));A.ok(Math.abs(o[0]-n[1]-(l[0]-o[1]))<=6,"in the middle");A.equal(await R.$("#chips #otc"),null)}
+  A.ok(n[1]+3<=o[0]&&o[1]+3<=l[0]&&l[1]<=w-5&&o[2]===l[2],JSON.stringify([w,n,o,l]));A.ok(l[0]-o[1]<=8&&Math.abs(l[1]-(await R.$eval("#list",e=>e.getBoundingClientRect().right)))<=2,"at the right edge, beside 下貨單 "+[o,l]);A.equal(await R.$("#chips #otc"),null)}
  await R.tap("#otc");A.equal(await R.isVisible(".ow"),true);A.equal(await R.isVisible(".pn.on .c"),false);A.equal(await R.$$eval(".osh.nil .opl",b=>b.filter(e=>e.offsetWidth).length),16);A.equal(await R.$$eval("#chips .rk.on",b=>b.length),0);
  await otcIn(p,R);A.deepEqual(await at(1),["600001","00000","600002"]);A.deepEqual(await tag(600001),["150",""]);A.deepEqual(await tag(600002),["48+",""]);A.deepEqual(await tag(600003),["0","z"]);A.equal(await R.innerText('.opd[data-i="600003"] .obx'),"丙三");
  // no tag lies on another one, none is cut off
