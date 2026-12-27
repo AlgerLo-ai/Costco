@@ -232,6 +232,7 @@ function route_(p, post) {
   if (action === 'lock' && post) return lock_(p);
   if (!action) return on ? publicSheets_() : readSheets_();
   if (on && !p.who) return { ok: false, locked: true, error: '已鎖定，請重新整理網頁' };
+  if (p.who > LOCK_SLOTS) return viewOnly_(action, p);
   return action === 'mvm' ? readSheets_()
     : action === 'add' ? addSpecial_(p)
     : action === 'paid' ? setPaid_(p)
@@ -244,6 +245,54 @@ function route_(p, post) {
     : action === 'otc' ? otc_(p)
     : action === 'endcap' ? addEndcap_(p)
     : { ok: false, error: '不支援的動作' };
+}
+
+// ---------- 只能看 ----------
+// A place behind the first four (LOCK_SLOTS) may only look at MVM, 貨架 with OTC, 純補貨 and 工作清單. Everything it may ask
+// for is written here; whatever is not, reading or writing, is refused, also an action added later.
+function viewOnly_(action, p) {
+  var props = PropertiesService.getScriptProperties();
+  if (action === 'mvm') return readSheets_();
+  if (action === 'layout' && !p.op) return { ok: true, names: viewNames_(props), rack: 1, updatedAt: new Date().toISOString() };
+  if (action === 'work' && p.op === 'get') return { ok: true, lists: { work: readWork_(props, 'work') } };
+  if (action === 'otc' && p.op === 'get') return otc_(p);
+  if (action === 'rack' && p.op === 'get') {
+    var all = rack_(p);
+    if (all.kv) all.kv = viewRack_(all.kv);
+    return all;
+  }
+  return { ok: false, view: 1, error: '只能看' };
+}
+
+/** 貨架 without what belongs to 待動排面 (work2). Kept there for 貨架 are only the days 現場效期 was typed (MMDD, place 0). */
+function viewRack_(kv) {
+  var out = {};
+  Object.keys(kv).forEach(function (k) {
+    var v = kv[k][1];
+    if (v === null) return;
+    if (/^[a-z]:work2:/.test(k)) {
+      if (!/^p:work2:\d{3}:[ABC]0{1,2}$/.test(k) || typeof v !== 'object') return;
+      var days = {};
+      Object.keys(v).forEach(function (i) {
+        var d = Array.isArray(v[i]) ? v[i].filter(function (t) { return /^(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(t); }) : [];
+        if (d.length) days[i] = d;
+      });
+      if (!Object.keys(days).length) return;
+      v = days;
+    }
+    out[k] = [kv[k][0], v];
+  });
+  return out;
+}
+
+/** The 品名 of what these tabs show; the rest of the「item」tab is 預計排面 and the like. In 補貨 a line may be a name alone. */
+function viewNames_(props) {
+  var all = endcapNames_(), list = readWork_(props, 'work').data, note = '', seen = {}, out = {};
+  try { note = String(JSON.parse(list).note || ''); } catch (err) {}
+  var text = list + JSON.stringify(viewRack_(lockedRack_(props).kv)) + JSON.stringify(readSheets_().sheets);
+  (text.match(/\d+/g) || []).forEach(function (n) { if (n.length >= 5 && n.length <= 7) seen[n] = 1; });
+  Object.keys(all).forEach(function (i) { if (seen[i] || note.indexOf(all[i]) >= 0) out[i] = all[i]; });
+  return out;
 }
 
 function answer_(p, post, cb) {
@@ -262,21 +311,26 @@ function answer_(p, post, cb) {
 }
 
 // ---------- 密碼鎖 ----------
-// Four passwords: place 0 is the 管理者 (the sheet's owner), 1 to 3 are for colleagues. Kept in the script's properties, which
-// only editors of the spreadsheet can reach, so the spreadsheet itself must not be shared for editing with a link.
+// Ten passwords: place 0 is the 管理者 (the sheet's owner), 1 to 3 are for colleagues who may change everything, 4 to 9 for
+// those who may only look (viewOnly_). Kept in the script's properties, which only editors of the spreadsheet can reach, so
+// the spreadsheet itself must not be shared for editing with a link.
 //   lock    { on, salt, slots: [{ n: name, h: password hash, c: hash of an unused 邀請碼, x: when that code ends } | null, …] }
 //   lock_s  the unlocked devices [{ h: hash of the token, d: hash of the device's own number, s: place, e: when it ends }, …];
 //           ended ones stay for a while, because a device that was unlocked before is counted apart (see tries_)
 //   lock_f  wrong tries of devices never unlocked here, all together: { p: [n, since], c: [n, since] }
 // A token works for a day. Only hashes are kept: neither a password nor a token can be read back from here.
-var LOCK_DAY = 24 * 3600 * 1000, LOCK_SLOTS = 4;
+var LOCK_DAY = 24 * 3600 * 1000, LOCK_SLOTS = 4, LOCK_VIEWERS = 6;
 var LOCK_TRIES = 3, LOCK_WAIT = 600;               // the third wrong try stops a device for ten minutes (seconds)
 var LOCK_ALL = 30, LOCK_ALL_WAIT = 3600 * 1000;    // unknown devices together: so many wrong tries in an hour
 var CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';   // without I, O, l, o
 
 function getJson_(k) { var t = PropertiesService.getScriptProperties().getProperty(k); return t ? JSON.parse(t) : null; }
 function setJson_(k, v) { PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(v)); }
-function lockData_() { return getJson_('lock') || { on: 0, salt: random_(), slots: [null, null, null, null] }; }
+function lockData_() {
+  var L = getJson_('lock') || { on: 0, salt: random_(), slots: [] };
+  while (L.slots.length < LOCK_SLOTS + LOCK_VIEWERS) L.slots.push(null);
+  return L;
+}
 function lockOn_() { var L = getJson_('lock'); return !!(L && L.on); }
 function random_() { return sha256Hex_(Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid()); }
 function underLock_(f) {
@@ -306,7 +360,7 @@ function newCode_() {
   }
 }
 
-/** The place (1 to 4) a token belongs to, 0 = none: unknown, ended, or its password is gone. */
+/** The place (1 to 10, behind LOCK_SLOTS = 只能看) a token belongs to, 0 = none: unknown, ended, or its password is gone. */
 function session_(token) {
   if (!/^[0-9a-f]{64}$/.test(String(token || ''))) return 0;
   var h = sha256Hex_(token), s = (getJson_('lock_s') || []).filter(function (x) { return x.h === h && x.e > Date.now(); })[0];
@@ -358,7 +412,7 @@ function letIn_(place, dev, kind) {
   S.push({ h: sha256Hex_(token), d: d, s: place, e: now + LOCK_DAY });
   S.sort(function (a, b) { return b.e - a.e; });
   setJson_('lock_s', S.slice(0, 40));
-  return { ok: true, on: 1, token: token, left: LOCK_DAY, name: L.slots[place].n, admin: place === 0 };
+  return { ok: true, on: 1, token: token, left: LOCK_DAY, name: L.slots[place].n, admin: place === 0, view: place >= LOCK_SLOTS };
 }
 
 /** POST { action: 'lock', op: state | open | join | close | change | list | invite | remove, … } */
@@ -420,7 +474,7 @@ function lock_(p) {
 
   if (who !== 1) return { ok: false, error: '只有管理者可以管理密碼' };
   var at = Number(p.at);
-  if (op !== 'list' && !(at >= 1 && at < LOCK_SLOTS && at === Math.floor(at))) return { ok: false, error: '資料錯誤' };
+  if (op !== 'list' && !(at >= 1 && at < LOCK_SLOTS + LOCK_VIEWERS && at === Math.floor(at))) return { ok: false, error: '資料錯誤' };
   return underLock_(function () {
     L = lockData_();
     var res = { ok: true };
@@ -728,7 +782,7 @@ function mvmSheets_() {
 
 // ---------- add ----------
 
-/** Unlocked = may change everything. Only while 密碼鎖 is off the old MVM password is still asked for. */
+/** Unlocked = may change everything (只能看 never gets here, see route_). Only while 密碼鎖 is off the old MVM password is still asked for. */
 function pwOk_(p) { return !!p.who || (!lockOn_() && sha256Hex_(String(p.pw || '').trim()) === PW_SHA256); }
 
 function addSpecial_(p) {

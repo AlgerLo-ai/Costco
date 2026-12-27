@@ -92,7 +92,7 @@ test("change one's own password: old needed, other devices out, new one in",()=>
  A.equal(L(g,"open",{pw:PW,dev:dev(1)}).ok,false);A.ok(L(g,"open",{pw:"newp1234",dev:dev(1)}).ok)});
 test("remove a colleague: out at once, password dead, others stay; the admin's own place cannot be removed",()=>{const g=locked(),c=L(g,"invite",{at:3,name:"丙",token:g.tok}).code,j=L(g,"join",{code:c,pw:"cccc1111",dev:dev(3)});
  A.ok(g.post({action:"layout",token:j.token}).ok);A.ok(L(g,"remove",{at:3,token:g.tok}).ok);A.equal(g.post({action:"layout",token:j.token}).locked,true);A.equal(L(g,"open",{pw:"cccc1111",dev:dev(3)}).ok,false);A.ok(g.post({action:"layout",token:g.tok}).ok);
- for(const at of [0,4,-1,1.5,"x","length"])A.equal(L(g,"remove",{at,token:g.tok}).ok,false);A.equal(L(g,"list",{token:g.tok}).slots.length,4)});
+ for(const at of [0,10,-1,1.5,"x","length"])A.equal(L(g,"remove",{at,token:g.tok}).ok,false);A.equal(L(g,"list",{token:g.tok}).slots.length,10)});
 test("forgotten admin password: menu on a computer, or the tab 密碼 from the phone app",()=>{const g=locked();const t=g.ss.insertSheet("密碼"),cell=t.getRange(1,1);cell.setValue("重設");g.gs.onEdit({range:cell});
  const c=cell.getValue();A.match(c,/^[A-Za-z]{5}$/);A.ok(L(g,"open",{pw:PW,dev:dev(1)}).ok,"the old one works until then");const r=L(g,"join",{code:c,pw:"reset123",dev:dev(9)});A.ok(r.ok&&r.admin);
  A.equal(L(g,"open",{pw:PW,dev:dev(1)}).ok,false);cell.setValue("");g.gs.onEdit({range:cell});A.equal(cell.getValue(),"");A.doesNotMatch(g.get(),new RegExp(c));A.equal(g.held(),false)});
@@ -107,3 +107,32 @@ test("OTC photos: only unlocked, a hidden tab of their own, the newer one stays,
  A.ok(o({op:"put",item:"600001",t:9,d:pic("c")}).ok);A.deepEqual(o({op:"get",items:"600001,600009"}).pics,{600001:[9,pic("c")]});A.equal(g.ss.getSheetByName("OTC照片").getLastRow(),3);
  for(const bad of [{item:"12"},{t:0},{d:"x"},{d:"=IMPORTDATA(1)"},{d:pic("x".repeat(50000))},{d:"data:text/html;base64,AAAA"}])A.equal(o({op:"put",item:"600003",t:1,d:pic("z"),...bad}).ok,false,JSON.stringify(bad).slice(0,40));
  A.equal(o({op:"x"}).ok,false);A.equal(g.held(),false);A.deepEqual(Object.keys(g.post({action:"mvm",token:g.tok}).sheets).filter(n=>!/^FY/.test(n)),[])});
+// ---- 只能看: the places behind the first four
+const viewer=(g,at,pw,d)=>{const i=L(g,"invite",{at,name:"看"+at,token:g.tok});A.ok(i.ok,W(i));return L(g,"join",{code:i.code,pw,dev:dev(d)})};
+const b64=o=>Buffer.from(JSON.stringify(o)).toString("base64"),snapOf=g=>W([g.ss.getSheets().map(s=>[s.getName(),s.getDataRange().getDisplayValues()]),Object.keys(g.SP._m).filter(k=>!/^lock/.test(k)).sort().map(k=>[k,g.SP._m[k]])]);
+// what the tabs a viewer has do not show is called 機密 (names) or 5550xx (items); what they do show is 6000xx
+function filled(){const g=locked(),ok=r=>A.ok(r.ok,W(r)),it=g.ss.getSheetByName("item");it.getRange(it.getLastRow()+1,1,2,3).setValues([["","600001","薑黃"],["","600002","水梨"]]);
+ const put=(k,n)=>{const d=b64({date:"2026-12-21",note:n,rows:[]});ok(g.post({action:"work",op:"put",k,ts:"5",id:"a",i:"0",n:"1",d,token:g.tok}))};put("work","600001 可以看");put("work2","機密清單");
+ ok(g.post({action:"rack",op:"put",token:g.tok,d:b64({"c:311:A1":[5,[["600001","2805","12"]]],"c:311:A2":[5,[["600002","2806",""]]],"c:001:A1":[5,[["600001","",""]]],"m:work:600001":[5,"u"],"m:work2:555002":[5,"u"],"p:work2:311:A2":[5,1],
+  "p:work2:001:A0":[5,{600001:["1224"],555001:["2805"]}],"p:work2:002:A0":[5,{555003:["2805m"]}],"c:311:A3":[5,null]})}));
+ ok(g.post({action:"otc",op:"put",item:"600001",t:5,d:"data:image/jpeg;base64,AAAA",token:g.tok}));return g}
+test("只能看: reads its four tabs, gets nothing of the others",()=>{const g=filled(),v=viewer(g,4,"look1234",40);A.ok(v.ok);A.equal(v.view,true);A.equal(v.admin,false);
+ const t={token:v.token};A.match(W(g.post({action:"mvm",...t})),/281301/);A.doesNotMatch(W(g.post({action:"mvm",...t})),/機密|5550/);
+ const l=g.post({action:"layout",...t});A.ok(l.ok&&l.rack);A.deepEqual(Object.keys(l).sort(),["names","ok","rack","updatedAt"]);A.equal(l.names[600001],"薑黃");A.equal(l.names[600002],"水梨");A.doesNotMatch(W(l),/機密|5550/);
+ const w=g.post({action:"work",op:"get",...t});A.deepEqual(Object.keys(w.lists),["work"]);A.match(w.lists.work.data,/可以看/);
+ const r=g.post({action:"rack",op:"get",since:0,...t});A.ok(r.ok&&r.rev);A.deepEqual(Object.keys(r.kv).sort(),["c:001:A1","c:311:A1","c:311:A2","m:work:600001","p:work2:001:A0"]);A.deepEqual(r.kv["p:work2:001:A0"][1],{600001:["1224"]});
+ A.equal(g.post({action:"rack",op:"get",since:r.rev,...t}).kv,undefined);A.deepEqual(g.post({action:"otc",op:"get",...t}).v,{600001:5});A.deepEqual(Object.keys(g.post({action:"otc",op:"get",items:"600001",...t}).pics),["600001"]);
+ // the same as ever for one who may change everything
+ A.match(W(g.post({action:"layout",token:g.tok})),/機密甲/);A.match(W(g.post({action:"work",op:"get",token:g.tok})),/work2/);A.match(W(g.post({action:"rack",op:"get",token:g.tok})),/m:work2:555002/)});
+test("只能看: every change is refused, and so is every other action",()=>{const g=filled(),v=viewer(g,9,"look1234",40),was=snapOf(g),READ=[W({action:"mvm"}),W({action:"layout"}),W({action:"work",op:"get"}),W({action:"rack",op:"get"})];let n=0;
+ const more=[{action:"otc",op:"put",item:"600002",t:9,d:"data:image/jpeg;base64,AAAA"},{action:"otc"},{action:"otc",op:"x"},{action:"rack"},{action:"rack",op:"PUT"},{action:"work"},{action:"work",op:"x"},{action:"rack",op:"put",d:b64({"c:311:A9":[9,[["600001","",""]]]})},{action:"layout",op:"get"},{action:"layout2",b:"lay"},{action:"xyz"},{action:"toString"},{action:["layout"],op:["add"]},{action:"layout",op:["add"],slot:"A1",item:"1"}];
+ for(const a of ALL.concat(more)){if(READ.includes(W(a)))continue;for(const x of [{},{who:1},{who:1,admin:1,view:0},{pw:PW},{pw:"look1234"}]){n++;const r=g.post({...a,...x,token:v.token});A.equal(r.ok,false,W(a));A.equal(r.view,1,W(a));A.doesNotMatch(W(r),/機密|5550|281301/)}}
+ A.ok(n>150);A.equal(snapOf(g),was);A.equal(g.held(),false);
+ for(const op of ["list","invite","remove"])A.match(L(g,op,{at:4,name:"x",token:v.token}).error,/只有管理者/)});
+test("只能看: six places, each with its own password, which stays 只能看 when it is opened again or changed",()=>{const g=locked();
+ for(let i=4;i<10;i++){const v=viewer(g,i,"look000"+i,40+i);A.ok(v.ok&&v.view)}A.equal(L(g,"invite",{at:10,name:"x",token:g.tok}).error,"資料錯誤");A.equal(L(g,"list",{token:g.tok}).slots.length,10);
+ let v=L(g,"open",{pw:"look0004",dev:dev(44)});A.equal(v.view,true);const c=L(g,"change",{old:"look0004",pw:"look4444",dev:dev(44),token:v.token});A.ok(c.ok&&c.view);A.equal(g.post({action:"layout2",b:"lay",token:c.token}).view,1);
+ for(let i=1;i<4;i++){const f=viewer(g,i,"full000"+i,60+i);A.ok(f.ok);A.equal(f.view,false);A.ok(g.post({action:"layout",token:f.token}).layout)}A.equal(L(g,"open",{pw:PW,dev:dev(2)}).view,false);
+ A.ok(L(g,"remove",{at:4,token:g.tok}).ok);A.equal(g.post({action:"rack",op:"get",token:c.token}).locked,true);A.ok(L(g,"close",{token:L(g,"open",{pw:"look0005",dev:dev(45)}).token}))});
+test("只能看: passwords made before there was such a thing keep everything",()=>{const g=locked(),o=JSON.parse(g.SP._m.lock);o.slots=o.slots.slice(0,4);g.SP._m.lock=JSON.stringify(o);
+ A.ok(g.post({action:"layout",token:g.tok}).layout);const r=L(g,"open",{pw:PW,dev:dev(2)});A.ok(r.ok&&r.admin);A.equal(r.view,false);A.ok(viewer(g,4,"look1234",40).view)});

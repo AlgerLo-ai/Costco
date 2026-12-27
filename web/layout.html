@@ -275,6 +275,9 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 #df textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:17px;line-height:1.35;padding:6px 10px;margin:0 0 10px;border:1px solid #c5ccd6;border-radius:4px;resize:vertical}
 #df input{display:block;width:100%;height:40px;font-size:17px;padding:4px 10px;margin:0 0 10px;border:1px solid #c5ccd6;border-radius:4px}
 
+/* 只能看 (VIEW): no button and no mark that is there to change something */
+body.view :is(#fe,#fc,#fk,#pb,#pt,#qf,#qp,#qr,.fsb,.pgr,.hint,.wdate i,#ql button.x){display:none!important}
+body.view :is(.wdate,.wrb,.pins,.tbox,#ql li){cursor:inherit}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -311,6 +314,8 @@ __BOOK__
 // Apps Script web app (apps-script/Code.gs): the「排面」tab, Layout and the work lists.
 const LIVE_URL="__LIVE_URL__";
 const liveOk=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(LIVE_URL)&&!/claude|anthropic/.test(location.hostname);
+const VIEW=LOCK.view();   // 只能看: only 純補貨 and 工作清單, and nothing can be changed (LOCK.guard loads the page anew when that changes)
+document.body.classList.toggle("view",VIEW);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -403,7 +408,7 @@ function takeRows(r,live){
  if(b&&Array.isArray(b.lay)&&Array.isArray(b.boss)){boards.lay=b.lay;boards.boss=b.boss;if(live)editable.lay=editable.boss=true}
  else if(!editable.lay){boards.lay=bdCopy_(boards.main);boards.boss=bdCopy_(boards.main.filter(r=>bdIsEnd_(bdSlot_(r))))}
  useBoard(board);
- if(live)try{localStorage.setItem(LS_LAY,JSON.stringify(boards.main));if(b)localStorage.setItem(LS_BOARDS,JSON.stringify({lay:boards.lay,boss:boards.boss}))}catch(e){}
+ if(live&&!VIEW)try{localStorage.setItem(LS_LAY,JSON.stringify(boards.main));if(b)localStorage.setItem(LS_BOARDS,JSON.stringify({lay:boards.lay,boss:boards.boss}))}catch(e){}
 }
 // A change on one board shows on the other at once: 排面 → Layout everything, Layout → 排面 the 端架 only (as the server does)
 function mirror(bd,before){
@@ -649,13 +654,14 @@ vp.addEventListener("pointerdown",e=>{
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;start=snapStart();stage.classList.remove("anim");
  clearTimeout(hold);hold=null;fdrag=null;
  tdrag=null;if(wdrag)dropWidth(false);
- if(isPure()&&pts.size===1&&e.target.closest&&e.target.closest(".pgr")){downAt=null;try{vp.setPointerCapture(e.pointerId)}catch(x){}   // the line under the finger is drawn anew all the time
+ if(!VIEW&&isPure()&&pts.size===1&&e.target.closest&&e.target.closest(".pgr")){downAt=null;try{vp.setPointerCapture(e.pointerId)}catch(x){}   // the line under the finger is drawn anew all the time
   wdrag={x:e.clientX,w:pureF.pw,fs:work.fs,on:false,raf:0};return}
- const tb=isW()&&pts.size===1&&e.target.closest&&e.target.closest(".tbox");
+ const tb=!VIEW&&isW()&&pts.size===1&&e.target.closest&&e.target.closest(".tbox");
  if(tb){const b=(work.boxes||[]).find(b=>b.id===tb.dataset.box);downAt={x:e.clientX,y:e.clientY,t:Date.now(),bay:null};if(b){tdrag={b,el:tb,x:b.x,y:b.y};return}}
  if(pts.size===1){downAt={x:e.clientX,y:e.clientY,t:Date.now(),bay:bayAt(e.clientX,e.clientY)};
   const S=downAt.bay&&SLOT[downAt.bay.dataset.slot];
   if(fenceEdit&&S&&S.bay){fdrag={el:downAt.bay,b:{...S.bay},g:{...S.bay},resize:!!e.target.closest(".rh")};return}
+  if(VIEW)return;   // nothing is picked up
   const li=isW()&&!fenceEdit&&e.target.closest&&e.target.closest(".wrb .ln[data-i]");
   if(li)hold=setTimeout(()=>{hold=null;if(!moved&&pts.size===1&&li.isConnected)liftLine(li,downAt.x,downAt.y)},450);
   else if(downAt.bay&&!downAt.bay.classList.contains("wrb"))hold=setTimeout(()=>{hold=null;if(!moved&&pts.size===1)pickUp(downAt.bay,downAt.x,downAt.y)},450)}
@@ -701,12 +707,14 @@ vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientR
 function tap(x,y){
  const el=document.elementFromPoint(x,y),s=bayAt(x,y),rk=el&&el.closest&&el.closest(".rack");
  const slot=s&&s.dataset.slot,now=Date.now();
+ if(!VIEW){
  if(isPure()&&tool){lastTap=null;if(tool==="mk")markLine(el);return}
  if(isW()&&el&&el.closest&&el.closest(".fsb")&&!fenceEdit){lastTap=null;openFs();return}
  if(isPure()&&el&&el.closest&&el.closest(".pins")){lastTap=null;editIns();return}
  if(isW()){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
+ }
  // double tap: second tap close to the first one (the first tap may have zoomed the map in between)
- if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;quiet={t:now+700,x,y};openQuad(k);return}
+ if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;if(k==="RB")return;quiet={t:now+700,x,y};openQuad(k);return}
  lastTap=slot?{slot,t:now,x,y}:null;
  const id=slot?SLOT[slot].rack.id:rk?rk.dataset.rack:null;
  if(fenceEdit&&!slot&&id==="C"){fenceAdd(x,y);return}
@@ -791,6 +799,7 @@ async function swapBays(a,b){
 let saving=Promise.resolve(),pending=0;
 let failed="";
 function commit(params,local){
+ if(VIEW)return;
  const bd=board,before=bdCopy_(layRows),to=bd==="main"?{action:"layout"}:{action:"layout2",b:bd};
  local();boards[bd]=layRows;mirror(bd,before);draw();if(quad.open)renderQuad();
  pending++;status("儲存中…");
@@ -966,6 +975,7 @@ $("qw").addEventListener("click",e=>{
 });
 // the rows at the top of the window: E8：X（不動）1 2 ／ E9：X（不動）2 3 4 5 (one part: only the second row)
 function renderPos(){const slot=curSlot,box8=$("qp");
+ if(VIEW){$("qw").hidden=true;return null}   // its products stand in a row as in any other bay
  const S=SLOT[slot];if(!isPos(slot)||!S||!(S.h<60)){box8.hidden=true;$("qw").hidden=true;$("qr").hidden=true;return null}
  const list=isW()?wItems(slot):items(slot),p=posOf(slot,list);box8.hidden=false;$("qr").hidden=!p.n9&&(!p.two||p.e8===2);const nm=v=>v==="X"?"X（不動）":v;
  const qw=$("qw");qw.hidden=!p.n9;
@@ -1033,7 +1043,7 @@ function renderQuad(){
  if(fb){
   const cur=fb.label?null:placeOf(fb);$("qgw").hidden=fb.label;
   $("qg").innerHTML=(cur?"":`<option value="">（未指定）</option>`)+places().map(L=>`<option value="${L.id}"${cur&&cur.id===L.id?" selected":""}>${esc(L.name||L.id)}</option>`).join("")+`<option value="__new">＋新增陳列位置…</option>`}
- $("ql").innerHTML=list.length?list.map((x,i)=>strip&&!(i===one||isNote(x))?"":`<li${W?` class="ed" data-e="${i}"`:""}><b>${isNote(x)?`<span style="color:#d0021b">備註</span><span class="of">${esc(noteOf(x,list))}</span>`:esc(x.item)}</b><div class="nm"${isNote(x)?' style="white-space:pre-line;color:#d0021b;font-weight:700"':""}>${esc(isNote(x)?noteTxt(x):nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
+ $("ql").innerHTML=list.length?list.map((x,i)=>strip&&!(i===one||isNote(x))?"":`<li${W&&!VIEW?` class="ed" data-e="${i}"`:""}><b>${isNote(x)?`<span style="color:#d0021b">備註</span><span class="of">${esc(noteOf(x,list))}</span>`:esc(x.item)}</b><div class="nm"${isNote(x)?' style="white-space:pre-line;color:#d0021b;font-weight:700"':""}>${esc(isNote(x)?noteTxt(x):nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
   :`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
 }
 $("qc").onclick=()=>quad.close();
@@ -1147,7 +1157,7 @@ $("qa").onclick=async()=>{
  add(slot,item,name,place);if(at<0)quad.close();
 };
 // A 品名 typed for an item the「item」tab doesn't have is added there (a row with no 位置), so it is found next time.
-function addEndcap(item,name){if(!/^\d+$/.test(item)||!name||ENDCAP[item])return;ENDCAP[item]=name;namesVer++;
+function addEndcap(item,name){if(VIEW||!/^\d+$/.test(item)||!name||ENDCAP[item])return;ENDCAP[item]=name;namesVer++;
  if(liveOk)LOCK.api({action:"endcap",item,name}).then(r=>{if(r&&takeNames(r.names))draw()})}
 function add(slot,item,name,place){commit({op:"add",slot,item,name},()=>layRows.push([slot,item,name,"",""]));place?place():syncPos(slot)}
 
@@ -1172,13 +1182,15 @@ const oldBoxes=w=>{const out=Array.isArray(w.boxes)?w.boxes.filter(b=>b&&b.id&&b
 const normList=w=>w&&Array.isArray(w.rows)&&unMerge(w)?{date:w.date||today(),boxes:oldBoxes(w),rows:noteRows(w.rows),note:String(w.note||""),pos:w.pos&&typeof w.pos==="object"?w.pos:{},fs:w.fs&&typeof w.fs==="object"?w.fs:{},...(w.rk&&typeof w.rk==="object"?{rk:w.rk}:{}),...(+w.cl?{cl:+w.cl}:{}),...(Array.isArray(w.out)&&w.out.length?{out:w.out.map(String)}:{}),...(typeof w.ins==="string"&&w.ins.trim()?{ins:w.ins}:{}),...(w.mk&&typeof w.mk==="object"&&Object.keys(w.mk).length?{mk:w.mk}:{}),free:Array.isArray(w.free)&&w.free.some(b=>b&&b.rb)?w.free:[RB0()],ts:+w.ts||0}:null;
 function loadList(k){let v=null;try{v=normList(JSON.parse(localStorage.getItem(LISTS[k])||"null"))}catch(e){}
  return v||{date:today(),rows:[],note:"",pos:{},fs:{},boxes:[],free:[RB0()],ts:0}}
+// 只能看: a copy of its own, so what this device has not sent yet stays as it is (LOCK takes the copy away)
+if(VIEW)for(const k in LISTS)LISTS[k]=k==="work"?"worklist-view":"";
 const lists={work:loadList("work"),work2:loadList("work2")};
 let wk="work",work=lists.work;
 const useList=k=>{if(k==="pure")k="work";if(LISTS[k]){wk=k;work=lists[k]}};
 const wName=()=>wk==="work2"?"待動排面":"工作清單";
-const storeList=k=>{try{localStorage.setItem(LISTS[k],JSON.stringify(lists[k]))}catch(e){}tellSeq()};
+const storeList=k=>{if(LISTS[k])try{localStorage.setItem(LISTS[k],JSON.stringify(lists[k]))}catch(e){}tellSeq()};
 // every change: kept on this device at once, sent to the spreadsheet's server a moment later (see 工作清單 sync)
-const saveList=k=>{lists[k].ts=Date.now();storeList(k);pushSoon(k)};
+const saveList=k=>{if(VIEW)return;lists[k].ts=Date.now();storeList(k);pushSoon(k)};
 const saveWork=()=>{lists[wk]=work;saveList(wk)};
 const wItems=slot=>work.rows.filter(r=>r.slot===slot).map(r=>({item:r.item,stored:r.name,note:!!r.note,of:r.of||""}));
 // a product taken out of a list bay takes its 備註 with it
@@ -1375,7 +1387,7 @@ function drawPure(){
  // Every product is on one line; what was typed by hand may wrap.
  const F=work.fs||{},one=(W,min)=>{
   let y0=64;const made=[],add=(...a)=>{const e=box(...a);made.push(e);return e};pureF={pi:0,pz:0,ps:0,pw:W};
-  if(work.ins||!printing){const q=add("pins",6,y0,W-12,40,work.ins?insHTML():`<div class="iph">＋ 排面指示</div>`);q.style.height="auto";
+  if(work.ins||!printing&&!VIEW){const q=add("pins",6,y0,W-12,40,work.ins?insHTML():`<div class="iph">＋ 排面指示</div>`);q.style.height="auto";
    if(work.ins)for(let f=+F.pi||34;f>=12;f--){q.style.fontSize=f+"px";pureF.pi=f;if(q.offsetHeight<=330)break}
    y0+=q.offsetHeight+10;q.style.height=q.offsetHeight+"px"}
   const d=add("s wrb",0,y0,W,708-y0,`<h3>補貨</h3><div class="ls nw">${work.note.trim()?noteHTML():""}</div>`),ls=d.querySelector(".ls"),gap=palGap(ls,20),L=[...ls.querySelectorAll(".ln")],G=[...ls.querySelectorAll(".grp")],in1=l=>l.scrollWidth<=l.clientWidth+1;
@@ -1385,7 +1397,7 @@ function drawPure(){
   f=f||9;set(f,c);pureF.pz=f;
   if(f<min){made.forEach(e=>e.remove());return false}return true};
  if(F.pw)one(pwOf(F.pw),0);else if(!one(PW0,F.pz?Math.min(+F.pz,52):18))one(1000,0);
- if(!printing){const g=box("pgr"+(pureF.pw>930?" edge":"")+(wdrag&&wdrag.on?" on":""),pureF.pw-20,0,90,704,"<i>↔</i>");g.setAttribute("aria-label","拖曳調整寬度")}
+ if(!printing&&!VIEW){const g=box("pgr"+(pureF.pw>930?" edge":"")+(wdrag&&wdrag.on?" on":""),pureF.pw-20,0,90,704,"<i>↔</i>");g.setAttribute("aria-label","拖曳調整寬度")}
  const n=Math.max(SLIP0,slip.length),top=784,h=Math.floor(650/n),X=[0,64,240,746,872,1000];
  box("wdate sd",6,722,200,56,`<b>${esc(mdOf(work.date))}</b>`);
  box("fx sh",300,716,400,64,"藥局下貨單");box("fx sh r",730,716,270,64,"辛苦了！謝謝～");
@@ -1416,14 +1428,15 @@ $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]"
 // Inside the 藥局專用 page (index.html, ?embed): its top bar has the tabs and 匯出, so this page hides its own
 // and takes the commands from there; it says which tab it is on when a drag turns the page.
 const EMBED=window.parent!==window&&/[?&]embed\b/.test(location.search);
+const pageHere=m=>m==="pure"||!!LISTS[m]||isBoard(m)&&!VIEW;
 const tellTop=()=>{if(EMBED)parent.postMessage({from:"layout",mode},"*")};
 if(EMBED){document.documentElement.classList.add("embed");
  addEventListener("message",e=>{if(e.source!==parent||!e.data)return;const c=e.data.cmd;
   if(c==="order"&&Array.isArray(e.data.o)){const o=e.data.o.filter(m=>ORDER.includes(m));if(o.length===ORDER.length&&new Set(o).size===o.length){ORDER=o;if(pick)showFlip()}}
-  else if(c==="mode"&&(isBoard(e.data.m)||LISTS[e.data.m]||e.data.m==="pure"))setMode(e.data.m);
+  else if(c==="mode"&&pageHere(e.data.m))setMode(e.data.m);
   else if(c==="export")$("ex").click();
   else if(c==="rack-slip"){slip=(Array.isArray(e.data.rows)?e.data.rows:[]).filter(Array.isArray);for(const k in LISTS){fresh[k]=((e.data.fresh||{})[k]||[]).filter(Array.isArray);pals[k]=((e.data.pals||{})[k]||[]).filter(Array.isArray)}tellSeq();if(isW())draw()}
-  else if(/^rack-(lines|names)$/.test(c)&&!LOCK.open())return;   // 貨架 sends them again
+  else if(/^rack-(lines|names)$/.test(c)&&(VIEW||!LOCK.open()))return;   // 貨架 sends them again
   else if(c==="rack-hello")firstPull.then(()=>{rackOn=true;seqSent="";tellRack();tellSeq()});else if(c==="rack-lines")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackLines(e.data)).catch(()=>{});else if(c==="rack-names")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackNames(e.data)).catch(()=>{})})}
 // 貨架 (rack.html, in the frame next to this one; index.html passes the messages on): what is marked there for a list is
 // written into that list's 補貨, 品名 only; a product already there keeps its line. rk = what each device's 貨架 has there
@@ -1616,7 +1629,7 @@ async function bookSheets(){
  await shooting;
  const was=[mode,wk,board],out=[],rows=[],Z=stage.style.transform,go=m=>{mode=m;useList(m);useBoard(m)};
  stage.classList.remove("anim");stage.classList.add("print");stage.style.transform="none";printing=true;
- try{for(const m of ["main","pure","work","work2","lay","boss"]){go(m);render();out.push({key:m,...gridSheet(pageName(),collectCells())});if(m!=="pure")rows.push(...listRows())}}
+ try{for(const m of ["main","pure","work","work2","lay","boss"].filter(pageHere)){go(m);render();out.push({key:m,...gridSheet(pageName(),collectCells())});if(m!=="pure")rows.push(...listRows())}}
  finally{printing=false;stage.classList.remove("print");stage.style.transform=Z;useList(was[1]);useBoard(was[2]);mode=was[0];draw(true);
   if(zoomed)document.querySelectorAll(".rack").forEach(k=>k.classList.toggle("dim",k.dataset.rack!==zoomed));apply()}
  const hd={b:true,sz:12,fill:"DFE9F5"},td={sz:12};
@@ -1684,10 +1697,10 @@ function status(t){$("st").textContent=t}
 // the lists are read again every 30 s and whenever the page comes back on screen. The newest change wins, whole list.
 const SYNC={on:liveOk,t:{},busy:{},dirty:{}};
 let firstPull=Promise.resolve();   // 貨架 waits for it: a change on a list not read yet would replace a newer one
-function pushSoon(k){if(!SYNC.on)return;SYNC.dirty[k]=true;clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>pushList(k),1000)}
+function pushSoon(k){if(!SYNC.on||VIEW)return;SYNC.dirty[k]=true;clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>pushList(k),1000)}
 const toB64=s=>btoa(unescape(encodeURIComponent(s)));
 async function pushList(k){
- if(!SYNC.on)return;
+ if(!SYNC.on||VIEW)return;
  if(SYNC.busy[k]){clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>pushList(k),800);return}
  SYNC.busy[k]=true;SYNC.dirty[k]=false;
  const L=lists[k],d=toB64(JSON.stringify(L)),id=Math.random().toString(36).slice(2,10),N=1500,n=Math.max(1,Math.ceil(d.length/N));
@@ -1705,8 +1718,8 @@ async function pullLists(){
  live|=2;let changed=false;
  for(const k of ["work","work2"]){const sv=r.lists[k]||{},L=lists[k],sts=+sv.ts||0;
   if(SYNC.dirty[k]||SYNC.busy[k])continue;
-  if(!sv.data){if(L.rows.length||L.note.trim()){if(!L.ts)L.ts=Date.now();storeList(k);pushSoon(k)}continue}  // first time: this device's list goes up
-  if(sts>(L.ts||0)){
+  if(!sv.data){if(VIEW)continue;if(L.rows.length||L.note.trim()){if(!L.ts)L.ts=Date.now();storeList(k);pushSoon(k)}continue}  // first time: this device's list goes up
+  if(VIEW?sts!==L.ts:sts>(L.ts||0)){
    if(pick||fdrag||ldrag||quad.open||rbd.open||dlg.open)continue;   // not under a finger or an open window: next time
    let v=null;try{v=normList(JSON.parse(sv.data))}catch(e){}if(!v)continue;
    v.ts=sts;lists[k]=v;storeList(k);if(wk===k)work=v;changed=true}
@@ -1718,6 +1731,7 @@ const oldServer=()=>{const old=!isW()&&!canEdit&&editable.main;if(old)status(`${
 async function loadLayout(again){
  const p=await LOCK.api({action:"layout"},30000);
  if(p)takeNames(p.names);
+ if(p&&p.ok&&VIEW){live|=1;draw();status("");return}   // it gets no boards
  if(p&&Array.isArray(p.layout)){live|=1;takeRows(p,true);draw();
   if(oldServer())return;
   const at=new Date(p.updatedAt||Date.now());status(`${BOARDS[board]} ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);return}
@@ -1726,11 +1740,11 @@ async function loadLayout(again){
 }
 
 // ---------- start ----------
-if(liveOk){
+if(liveOk&&!VIEW){
  try{const c=JSON.parse(localStorage.getItem(LS_LAY)||"null");if(Array.isArray(c))boards.main=c}catch(e){}
 }
-{let b=null;if(liveOk)try{b=JSON.parse(localStorage.getItem(LS_BOARDS)||"null")}catch(e){}takeRows({boards:b},false)}
-if(views.mode!=="main"&&(isBoard(views.mode)||LISTS[views.mode]||views.mode==="pure"))setMode(views.mode);else draw();
+{let b=null;if(liveOk&&!VIEW)try{b=JSON.parse(localStorage.getItem(LS_BOARDS)||"null")}catch(e){}takeRows({boards:b},false)}
+if(views.mode!=="main"&&pageHere(views.mode))setMode(views.mode);else if(VIEW)setMode("work");else draw();
 viewReady=true;restoreView();
 status(liveOk?"讀取中…":"備份資料（只能看）");
 if(liveOk){loadLayout();firstPull=Promise.all([pullLists(),named]);

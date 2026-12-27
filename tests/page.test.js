@@ -45,7 +45,7 @@ test(phone+": first start with the lock off, set the first password, change, inv
  await join(p,"ABCDE","密碼abcd12");A.equal(await p.textContent(".er"),"只能用半形英數字和符號");await join(p,"ABCDE",PW,"abcd1235");A.equal(await p.textContent(".er"),"兩次不一樣");await p.shot("rules");
  await join(p,"ABCDE",PW);await p.until(async()=>/邀請碼錯誤/.test(await p.textContent(".er")),"wrong code");
  await join(p,code(g),PW);await p.until(async()=>await p.isHidden("#lk"),"joined");A.deepEqual(await p.tabs(),ALL);
- await p.tap("#key");await p.waitForSelector("#sls .sl");A.equal((await p.$$("#sls .sl")).length,3);await p.shot("admin");
+ await p.tap("#key");await p.waitForSelector("#sls .sl");A.equal((await p.$$("#sls .sl")).length,4);await p.shot("admin");
  await p.tap('[data-add="1"]');await p.fill("#nm","小明");await p.tap("#card .go");await p.waitForSelector(".big");const inv=await p.textContent(".big");A.match(inv,/^[A-Za-z]{5}$/);await p.shot("invite");
  // the colleague, on a phone of their own
  const q=await device(g,phone);await q.go();await q.until(async()=>/27050/.test(await mvmText(q)),"public MVM");A.deepEqual(await q.tabs(),TWO);await q.tab("密碼");await q.shot("locked");await q.tap('[data-v="join"]');await join(q,inv,"mingming1");
@@ -1116,6 +1116,104 @@ test(phone+": 匯出, locked only PDF and JPG, unlocked also Excel: one file wit
  await ask(M);await p.evaluate(()=>LOCK.shut());await p.until(async()=>(await p.tabs()).length===2,"locked");A.equal(await M.$$eval("dialog[open] .ch",b=>b.filter(x=>x.textContent==="Excel").length),0);
  await p.until(async()=>!await M.$("dialog[open]"),"closed");A.deepEqual(await ask(M),["PDF","JPG"]);
  A.deepEqual(p.errors,[]);await p.context().close()});
+// ---- 只能看. What its four tabs do not show is called 機密 (or 5550xx) on the server, what they show 6000xx
+const VIEWT=["MVM","純補貨","工作清單","貨架"],b64v=o=>Buffer.from(JSON.stringify(o)).toString("base64"),PLAIN="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFoAAACWAQAAAAB2+aJgAAAAF0lEQVR4nGNgGAWjYBSMglEwCkbB4AIAB54AAZHFt7YAAAAASUVORK5CYII=";
+function viewServer(){const g=locked(),t=g.now()-60000,ok=r=>A.ok(r.ok,JSON.stringify(r)),it=g.ss.getSheetByName("item"),N={600001:"薑黃",600002:"水梨",600003:"蔘精",600004:"枇杷糖漿"};
+ it.getRange(it.getLastRow()+1,1,4,3).setValues(Object.entries(N).map(([i,n])=>["",i,n]));
+ ok(g.post({action:"rack",op:"put",token:g.tok,d:b64v({"c:311:A2":[t,[["600001","2805","12"],["600002","2806","3"]]],"c:311:B3":[t,[["600002","2901","48"]]],"c:205:C18":[t,[["600003","2803","7"]]],"r:402":[t,1],"m:work:600001":[t,"u"],"m:work:600003":[t,"s"],"m:work:600004":[t,"u"],
+  "m:work2:555002":[t,"u"],"c:001:A1":[t,[["600001","",""],["00000","",""]]]})}));
+ ok(g.post({action:"rack",op:"put",token:g.tok,d:b64v({"p:work:001:A0":[t,{600001:["2801"]}],"p:work2:001:A0":[t,{600001:["1224"],555001:["2805"]}]})}));
+ ok(g.post({action:"otc",op:"put",item:"600001",t,d:PLAIN,token:g.tok}));
+ const wk=(k,name,note)=>ok(g.post({action:"work",op:"put",token:g.tok,k,ts:t,id:"abcd1234",i:0,n:1,d:b64v({date:"2026-12-28",rows:[{slot:"D1",item:"600002",name},{slot:"E1",item:"600003",name:"蔘精"}],note,ts:t})}));wk("work","水梨","手寫一行");wk("work2","機密乙","機密清單");
+ const c=g.post({action:"lock",op:"invite",at:4,name:"小華",token:g.tok}).code;ok(g.post({action:"lock",op:"join",code:c,pw:"look1234",dev:"e".repeat(32)}));
+ g.state=()=>JSON.stringify([g.ss.getSheets().map(s=>[s.getName(),s.getDataRange().getDisplayValues()]),Object.keys(g.SP._m).filter(k=>!/^lock/.test(k)).sort().map(k=>[k,g.SP._m[k]])]);
+ g.asked=()=>g.log.map(x=>JSON.parse(x.b)).filter(x=>x.action&&x.action!=="lock");return g}
+async function look(p,pw){await p.tab("密碼");await p.fill("#p1",pw||"look1234");await p.tap("#card .go");await p.until(async()=>(await p.tabs()).length===4,"unlocked, 只能看")}
+const readsOnly=L=>{for(const x of L)A.ok(x.action==="mvm"||x.action==="layout"&&!x.op||["work","rack","otc"].includes(x.action)&&x.op==="get","only reading: "+JSON.stringify(x))};
+// every element of a page a finger could type in or that reads as a button to change something
+const controls=f=>f.evaluate(()=>[...document.querySelectorAll("input,textarea,button,.ops,.omi,.opd.no,.pgr,[contenteditable]")].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility==="visible"&&s.display!=="none"}).map(e=>e.id||e.className||e.textContent));
+async function finger(p){const c=await p.context().newCDPSession(p),T=(type,...a)=>c.send("Input.dispatchTouchEvent",{type,touchPoints:a.map(([x,y])=>({x,y}))}),wait=ms=>new Promise(r=>setTimeout(r,ms));
+ const mid=async(f,e)=>{const h=typeof e==="string"?await f.waitForSelector(e):e;await h.scrollIntoViewIfNeeded();const b=await h.boundingBox();return [b.x+b.width/2,b.y+b.height/2]};
+ return {mid,async drag([x,y],[a,b]){await T("touchStart",[x,y]);await wait(60);await p.pass(700);await wait(60);for(let i=1;i<=6;i++){await T("touchMove",[x+(a-x)*i/6,y+(b-y)*i/6]);await wait(15)}await p.pass(200);await T("touchEnd");await wait(60);await p.pass(500);await wait(700)}}}   // the next tap would only stop what still slides
+test(phone+": 只能看: four tabs, everything can be looked up, nothing can be changed",async()=>{
+ const g=viewServer(),was=g.state(),p=await device(g,phone);await p.go();await look(p);A.deepEqual(await p.tabs(),VIEWT);await p.pass(4000);const F=await finger(p);
+ A.equal(await p.textContent("#tabs .on"),"MVM");
+ // its card: name, 只能看, own password and lock, no places
+ await p.tap("#key");await p.waitForSelector("#card h2 small");A.equal(await p.textContent("#card h2"),"小華 只能看");await p.pass(1000);A.equal((await p.$$("#sls .sl")).length,0);await p.shot("view-card");await p.tap(".x");
+ // MVM: all periods, no editing
+ const M=p.f("mvm.html");await pick(p,"27","P7");await M.waitForSelector("text=品2707A");A.ok(!await M.evaluate(()=>document.body.classList.contains("edit")));await pick(p,"27","P5");
+ {const c=await M.$("#tb tr[data-pi] td:nth-child(3)");for(let i=0;i<2;i++)await c.tap();await p.pass(600);A.equal(await M.$("#ce input"),null);await F.drag(await F.mid(M,c),[200,500]);A.equal(await M.$("#ce input"),null)}await p.shot("view-mvm");
+ // 工作清單 and 純補貨
+ const Y=p.f("layout.html"),stage=()=>Y.evaluate(()=>document.getElementById("stage").textContent);
+ await p.tab("工作清單");await p.until(async()=>/手寫一行/.test(await stage()),"工作清單");await p.pass(1500);await p.shot("view-work");A.deepEqual(await controls(Y),[]);A.match(await stage(),/水梨/);
+ const same=await stage();
+ for(const s of await Y.$$(".wdate,.wrb,[data-slot]")){const b=await s.boundingBox();if(!b||b.x<0||b.y<60||b.x+b.width>390)continue;const x=b.x+b.width/2,y=b.y+Math.min(b.height/2,30);await p.touchscreen.tap(x,y);await p.touchscreen.tap(x,y);await p.pass(500);A.deepEqual((await controls(Y)).filter(c=>!/^(qc|qz)$/.test(c)),[],"after two taps on "+await s.evaluate(e=>e.className.baseVal||e.className));
+  await Y.evaluate(()=>document.querySelectorAll("dialog[open]").forEach(d=>d.close()))}
+ for(const q of [".wdate",".wrb"]){const e=await Y.$(q);if(e&&await e.isVisible())await F.drag(await F.mid(Y,e),[200,400])}
+ A.equal(await stage(),same,"the list is as it was");
+ await p.tab("純補貨");await p.until(async()=>/藥局下貨單/.test(await stage()),"純補貨");await p.pass(1500);await p.shot("view-pure");A.deepEqual(await controls(Y),[]);A.doesNotMatch(await stage(),/排面指示/);
+ // 貨架: looks like ever, without what is there to change it
+ await p.tab("貨架");const R=p.f("rack.html");await p.until(async()=>(await R.$$(".pn.on .c div")).length>=3,"the racks");await p.pass(1500);await p.shot("view-rack");A.deepEqual((await controls(R)).filter(c=>!/^rk/.test(c)),["find","fx","otc","slip"]);
+ A.deepEqual(await R.$$eval(".rk",b=>b.map(x=>x.dataset.r)),["311","205","000","402"]);A.equal(await R.isHidden("#st"),true);
+ // held and dragged: nothing is picked up
+ for(const q of ['.c[data-pos="311:A2"]',"#list .l"]){const [x,y]=await F.mid(R,q);await F.drag([x,y],[x+60,y+90]);A.ok(!await R.evaluate(()=>document.body.classList.contains("jig")));for(const h of ["#gh","#drop","#del"])A.equal(await R.isHidden(h),true)}
+ // a pallet, from it a product, and back; an empty place opens nothing
+ await R.tap('.c[data-pos="311:A5"]');await p.pass(500);A.equal(await R.isVisible("#dim"),false);
+ await R.tap('.c[data-pos="311:A2"]');await p.pass(500);A.equal(await R.isVisible("#dim"),true);A.deepEqual((await controls(R)).filter(c=>!/^rk|^(find|fx|otc|slip)$/.test(c)),[]);await p.shot("view-pallet");
+ await R.tap("#bl .l:nth-child(1) .v");await p.pass(500);A.equal(await R.isVisible("#vdim"),true);A.match(await R.innerText("#vdim .box"),/薑黃[\s\S]*2805/);A.equal(await R.inputValue("#vb textarea"),"2801");A.equal(await R.isVisible("#want"),false);await p.pass(4000);await p.shot("view-goods");
+ // the floor under it: a tap opens the pallet, it can't be dragged
+ {const [x,y]=await F.mid(R,"#vdim .ld");await F.drag([x,y],[x,y+200]);A.equal(await R.isHidden("#gh"),true);A.equal(await R.isVisible("#vdim .bays"),false)}
+ if(!await R.isVisible("#dim")){await R.tap("#vdim .ld");await p.pass(500)}A.equal(await R.isVisible("#dim"),true);await R.evaluate(()=>{document.getElementById("dim").click()});await p.pass(500);await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(500);await R.evaluate(()=>{const d=document.getElementById("dim");if(!d.hidden)d.click()});await p.pass(500);
+ // 補貨: one tap is the window, two change nothing; 缺貨 has no field either
+ for(const i of ["600001","600002","600003","600004"]){const l=await R.$(`#list .l[data-key="${i}"]`);A.ok(l,i);await l.tap();await p.pass(500);A.equal(await R.isVisible("#vdim"),true,i);A.ok(await R.evaluate(()=>[...document.querySelectorAll("#vb textarea")].every(t=>t.readOnly)));if(i==="600004")await p.shot("view-out");await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(500)}
+ // 尋找 by number and by name; 下貨單 without a question
+ await R.fill("#find","600003");A.match(await found(p,R),/蔘精/);await R.tap("#fx");await R.tap("#fx");await R.fill(".tx:not([hidden])","水梨");await p.until(()=>R.isVisible("#pop"),"names");A.doesNotMatch(await R.innerText("#pop"),/機密/);await R.tap("#pop [data-i]");A.match(await found(p,R),/水梨/);await R.tap("#fx");
+ await R.tap("#slip");await p.pass(4000);A.equal(await R.isVisible("#sdim"),true);A.equal(await R.isVisible("#mdim"),false);A.match(await R.innerText("#sl"),/薑黃/);await p.shot("view-slip");await R.evaluate(()=>document.getElementById("sdim").click());
+ // OTC: the photo, the card with its places, nothing to add or type
+ await R.tap("#otc");await p.until(()=>R.evaluate(()=>!!document.querySelector(".opd img")),"the photo comes");await p.pass(500);await p.shot("view-otc");A.deepEqual((await controls(R)).filter(c=>!/^rk/.test(c)),["find","fx","otc","slip"]);
+ {const e=await R.$('.opd[data-i="600001"]');const [x,y]=await F.mid(R,e);await F.drag([x,y],[x+60,y+60]);A.equal(await R.isHidden("#ob"),true)}
+ if(!await R.isVisible("#oi"))await (await R.$('.opd[data-i="600001"]')).tap();await p.pass(500);A.equal(await R.isVisible("#oi"),true);await p.shot("view-otc-card");await R.tap("#rowsO [data-f]");A.equal(await R.$("#oi input"),null);A.equal(await R.isVisible("#oi .wt"),false);
+ {const [x,y]=await F.mid(R,await R.$('.opd[data-i="600001"]'));await p.touchscreen.tap(x+40,y)}await p.pass(500);A.equal(await R.isVisible("#adim"),false);
+ // from the list to the rack its pallet is on
+ await (await R.$('#list .l[data-key="600001"]')).tap();await p.pass(4000);A.equal(await R.isVisible("#vdim"),true);A.match(await R.innerText("#vdim .box"),/2805/);await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(500);A.equal(await R.$eval(".rk.on",b=>b.dataset.r),"311");
+ // nothing went out but questions, nothing waits here, nothing of the other tabs is anywhere
+ await p.pass(130000);await new Promise(r=>setTimeout(r,500));readsOnly(g.asked());A.equal(g.state(),was);A.equal(g.held(),false);
+ const kept=await p.evaluate(()=>({...localStorage,...sessionStorage}));A.doesNotMatch((await p.all()).join("")+JSON.stringify(kept),/機密|55500/);for(const k in kept)A.ok(/^(lock-|mvm-|shell-|rack-(names|promos|view|cur)$|worklist-view$|layout-(view|names)|view-v1$|book)/.test(k),"kept: "+k);
+ // the day ends: all of it is gone
+ await p.pass(24*HOUR);await p.until(async()=>(await p.tabs()).length===2,"locked");A.ok(!await p.evaluate(()=>["rack-view","worklist-view","rack-names"].some(k=>localStorage.getItem(k))));
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": 只能看: Excel holds the four tabs only, 貨架 offers no 備份 or 還原",async()=>{
+ const g=viewServer(),p=await device(g,phone);
+ await p.context().addInitScript(()=>{const put=async f=>{top.saved=Array.from(new Uint8Array(await f.arrayBuffer()))};
+  if(/iPhone/.test(navigator.userAgent)){navigator.canShare=()=>true;navigator.share=d=>put(d.files[0])}else{const c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(!this.download)return c.call(this);fetch(this.href).then(r=>r.blob()).then(put)}}});
+ await p.go();await look(p);await p.tab("貨架");await p.until(async()=>(await p.f("rack.html").$$(".pn.on .c div")).length>=3,"racks");const R=p.f("rack.html");await p.pass(3000);
+ await p.tap("#ex");await R.waitForSelector("#mn button");A.deepEqual(await R.$$eval("#mn button",b=>b.map(x=>x.textContent)),["Excel"]);await p.shot("view-export");await p.pass(1500);
+ await p.until(async()=>{if(await p.evaluate(()=>!!window.saved))return true;const b=await R.$('#mdim:not([hidden]) button:text-is("Excel")');if(b)await b.tap().catch(()=>{});return false},"the file");
+ const z=unzip(Buffer.from(await p.evaluate(()=>window.saved))),all=Object.values(z).join(""),names=[...z["xl/workbook.xml"].matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]);
+ A.deepEqual(names,["FY27 MVM","FY26 MVM","純補貨","工作清單","貨架","OTC","清單","貨架明細"]);A.doesNotMatch(all,/機密|55500/);for(const re of [/手寫一行/,/薑黃/,/蔘精/,/P13W3W4/])A.match(all,re);
+ readsOnly(g.asked());A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": the admin invites one who may only look; both kinds on one device, one after the other",async()=>{
+ const g=viewServer(),p=await device(g,phone);await p.go();await unlock(p);await p.tap("#key");await p.waitForSelector("#sls h3");A.deepEqual(await p.$$eval("#sls h3",h=>h.map(x=>x.textContent)),["可修改","只能看"]);A.deepEqual(await p.$$eval("#sls .sl span",h=>h.map(x=>x.textContent)),["空位","空位","空位","小華","空位"]);await p.shot("view-admin");
+ await p.tap('[data-add="5"]');A.match(await p.textContent("#card h2"),/只能看/);await p.fill("#nm","小美");await p.tap("#card .go");await p.waitForSelector(".big");const inv=await p.textContent(".big");await p.shot("view-invite");await p.tap(".x");
+ // full: a pallet typed without a network, and the device is handed on, locked by hand
+ await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");let R=p.f("rack.html");await p.until(async()=>(await R.$$(".pn.on .c div")).length>=3,"racks");await p.pass(3000);
+ g.down=true;await R.tap('.c[data-pos="311:A5"]');await p.pass(500);await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","600004");await R.fill("#fe","2809");await R.fill("#fq","9");await R.press("#fq","Enter");await p.until(async()=>/2809/.test(await p.evaluate(()=>localStorage.getItem("rack-v1"))),"kept");await R.evaluate(()=>document.getElementById("dim").click());await p.pass(3000);await new Promise(r=>setTimeout(r,500));
+ const kept=()=>p.evaluate(()=>["rack-v1","worklist-v1","worklist-v2","rack-synced"].map(k=>localStorage.getItem(k))),mine=await kept();await p.evaluate(()=>LOCK.shut());await p.until(async()=>(await p.tabs()).length===2,"locked");g.down=false;const was=g.state();
+ // 只能看 on it: a password of one's own, the four tabs, the racks of the server and not the pallet that waits here
+ g.log.length=0;await p.tab("密碼").catch(()=>{});await p.tap('[data-v="join"]');await join(p,inv,"meimei12");await p.until(async()=>(await p.tabs()).length===4,"in, 只能看");A.deepEqual(await p.tabs(),VIEWT);
+ await p.tab("貨架");const racks=async()=>{try{R=p.f("rack.html");return (await R.$$(".pn.on .c div")).length>=3}catch(e){return false}};await p.until(racks,"racks, 只能看");await p.pass(3000);A.equal(await R.$('.c[data-pos="311:A5"] div'),null);A.equal(await R.isVisible("#need"),false);await p.shot("view-switched");
+ for(const t of ["工作清單","純補貨","MVM"]){await p.tab(t);await p.pass(31000)}await p.reload();await p.waitForSelector("#tabs");A.deepEqual(await p.tabs(),VIEWT);await p.pass(30000);await new Promise(r=>setTimeout(r,500));
+ readsOnly(g.asked());A.equal(g.state(),was,"what waits is not sent by one who may only look");A.deepEqual(await kept(),mine,"and it stays");
+ // back: the pallet goes up now, everything can be changed
+ await p.tap("#key");await p.tap('[data-do="shut"]');await p.until(async()=>(await p.tabs()).length===2,"locked again");await p.tab("密碼").catch(()=>{});await p.fill("#p1",PW);await p.tap("#card .go");await p.until(async()=>(await p.tabs()).length===8,"full again");A.deepEqual(await p.tabs(),ALL);
+ await p.tab("貨架");await p.until(racks,"racks, full");await p.until(()=>/2809/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"the pallet arrives");A.equal(await R.isVisible("#need"),true);await p.tab("預計排面");await p.until(async()=>/機密甲/.test(await p.f("layout.html").evaluate(()=>document.body.innerText)),"排面 is there again");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": with the Apps Script from before 只能看 everything is as it was",async()=>{
+ const g=locked(),p=await device(g,phone),post=g.post;g.post=q=>{const r=post(q);if(r&&typeof r==="object"){delete r.view;if(Array.isArray(r.slots))r.slots=r.slots.slice(0,4)}return r};
+ await p.go();await unlock(p);A.deepEqual(await p.tabs(),ALL);await p.tap("#key");await p.waitForSelector("#sls .sl");A.equal((await p.$$("#sls .sl")).length,3);A.equal((await p.$$("#sls h3")).length,0);A.doesNotMatch(await p.textContent("#card"),/只能看/);A.deepEqual(p.errors,[]);await p.context().close()});
 // a rack with made-up products, and a plain picture for each of them (w x h points)
 const OTCN={600001:"甲一",600002:"乙二",600003:"丙三",600004:"丁四",600005:"戊五",600006:"己六"};
 async function otcPage(g,more){const p=await device(g,phone);await p.go();if((await p.tabs()).length<8)await unlock(p);await p.tab("貨架");await p.until(async()=>!!await p.f("rack.html").$(".c"),"rack");
