@@ -351,16 +351,16 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 /* the product, where the red doors are */
 #oi{margin:0 calc(-1*var(--e));padding:8px 8px 10px;background:linear-gradient(#c3191f,#a81318)}
 .ic{max-width:560px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:8px;padding:8px 12px 7px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.oh{display:flex;align-items:center;gap:9px;min-height:42px;padding-bottom:6px;font-size:19px;line-height:1.2;font-weight:700}.oh span{flex:none}.oh b{flex:1;min-width:0;overflow-wrap:anywhere}
-.oh .wt{flex:none;width:84px;height:40px;background:var(--bl);border-color:var(--bl);color:#fff;font-size:18px;font-weight:700}.oh .wt.in{background:#fff;color:#111;border:2px solid #111}
+.oh{display:flex;align-items:center;gap:7px;min-height:42px;padding-bottom:6px;font-size:19px;line-height:1.2;font-weight:700}.oh span{flex:none}.oh b{flex:1;min-width:0;overflow-wrap:anywhere}
+.oh i{flex:none;font-style:normal;font-weight:400;font-size:15px;color:var(--mu)}.oh .wt{flex:none;width:72px;height:40px;background:var(--bl);border-color:var(--bl);color:#fff;font-size:18px;font-weight:700}.oh .wt.in{background:#fff;color:#111;border:2px solid #111}
 #chips~* .ph,.dim .ph{flex:none;width:42px;height:42px;padding:0;overflow:hidden;border:1px solid var(--bd);background:#f3f5f8 center/contain no-repeat;color:#6b7280}.ph svg{display:block;margin:auto;width:24px;height:24px}
-.or{display:grid;grid-template-columns:44px minmax(0,1fr) 74px 62px;gap:8px;align-items:center;min-height:39px;font-size:17px}
-.or .a{color:var(--mu);font-size:15px}.or .p{height:39px;line-height:39px;white-space:nowrap;cursor:pointer}.or .p b{font-weight:600}.or .p[data-open]::after{content:" ›";color:#9aa3ad}
-.or .f{height:33px;line-height:33px;border-radius:6px;background:#eef1f5;text-align:center;cursor:pointer}.or .f input{width:100%;height:33px;text-align:center;padding:0 2px;display:block;font-size:17px}
-.or.o{border-top:1px solid #e3e6eb;padding-top:4px;margin-top:2px;align-items:start}#rowsO{border-top:1px solid #e3e6eb;padding-top:2px}
-.or textarea{grid-column:3/5;display:block;box-sizing:border-box;width:100%;height:var(--h,35px);min-height:35px;margin:0;padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:#fff;font:inherit;line-height:23px;color:inherit;resize:none;outline:0;overflow:hidden;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
-.or.o .a,.or.o .p{height:35px;line-height:35px}
-.or textarea:focus{border-color:var(--bl)}.or textarea.bad{border-color:#d0021b;color:#d0021b}.or textarea::placeholder{color:#8d94a0;font-size:15px}
+/* one line per pallet: place, 效期, 數量. 現場效期 stands once, right of the first line */
+.ol{display:flex;gap:8px;align-items:flex-start;border-top:1px solid #e3e6eb;padding-top:5px}#rowsO{flex:none;display:grid;gap:5px}
+.or{display:grid;grid-template-columns:80px 54px 46px;gap:6px;align-items:center;font-size:17px}
+.or .p{height:38px;line-height:38px;white-space:nowrap;cursor:pointer}.or .p b{font-weight:600}.or .p[data-open]::after{content:" ›";color:#9aa3ad}.or .p.none{grid-column:1/4;color:var(--mu);cursor:default}
+.or .f{height:38px;line-height:38px;border-radius:6px;background:#eef1f5;text-align:center;cursor:pointer}.or .f input{width:100%;height:38px;text-align:center;padding:0 2px;display:block;font-size:17px}
+.ol textarea{flex:1;min-width:0;display:block;box-sizing:border-box;height:var(--h,38px);min-height:38px;margin:0;padding:6px 7px;border:1px solid var(--bd);border-radius:6px;background:#fff;font:inherit;font-size:17px;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+.ol textarea:focus{border-color:var(--bl)}.ol textarea.bad{border-color:#d0021b;color:#d0021b}.ol textarea::placeholder{color:#8d94a0;font-size:15px}
 #al{margin-top:3px;color:var(--mu);font-size:15px;line-height:1.35}#al:empty{display:none}
 #sc.ty{padding-bottom:70vh}
 .oa{display:flex;gap:9px;align-items:center;padding-top:4px}.oa>div{flex:1;min-width:0;display:grid;gap:7px}.oa input{width:100%;height:40px}.dim .oa .ph{width:74px;height:87px}.dim .oa .ph svg{width:34px;height:34px}.oa #ag{width:74px;height:87px;border-color:var(--bl);color:var(--bl);font-size:17px;font-weight:700}
@@ -1579,19 +1579,18 @@ function drawCard(P){
  const b=$("oi"),i=ov;if(!i||!inOtc(i).length){ov="";b.hidden=true;b.textContent="";of=null;return}
  if(b.dataset.i!==i||!b.firstChild){b.dataset.i=i;b.textContent="";const c=el(b,"ic"),h=el(c,"oh");
   const p=document.createElement("button");p.type="button";p.className="ph";p.setAttribute("aria-label","照片");p.onclick=()=>askPic(d=>newPic(i,d));h.append(p);
-  h.append(document.createElement("span"),document.createElement("b"));const w=document.createElement("button");w.type="button";w.className="wt";w.onclick=()=>wantIt(i,!w.classList.contains("in"));h.append(w);
-  el(c,"").id="rowsO";const l=el(c,"or o");el(l,"a",OTC);el(l,"p");of=floorField(list,i);of.placeholder="現場效期";l.append(of)}
+  h.append(document.createElement("span"),document.createElement("b"));el(h,"").outerHTML="<i>OTC</i>";const w=document.createElement("button");w.type="button";w.className="wt";w.onclick=()=>wantIt(i,!w.classList.contains("in"));h.append(w);
+  const l=el(c,"ol");el(l,"").id="rowsO";of=floorField(list,i);of.placeholder="現場效期";l.append(of)}
  b.hidden=false;
  const D=downs(list,P),q=s=>b.querySelector(s),w=q(".wt"),on=isRed(list,i)||linesIn(list,P).some(x=>x[0]===i),pic=PIC[i]?PIC[i].d:"";
  if(b.pic!==pic||!q(".ph").firstChild&&!pic){b.pic=pic;thumb(q(".ph"),pic)}
  q(".oh span").textContent=i;q(".oh b").textContent=known(i);w.textContent=on?"取消":"補";w.classList.toggle("in",on);
- q(".o .p").textContent="";inOtc(i).forEach((n,k)=>{const [a,z]=placeOf(n).split(" "),t=q(".o .p");t.append((k?"、":"")+a+" ");t.appendChild(document.createElement("b")).textContent=z});
  if(document.activeElement!==of)of.show();
  const r=$("rowsO");if(r.querySelector("input"))return;r.textContent="";   // a 效期 / 數量 is being typed
  const e=x=>x[1]||"9999",L=allCells().flatMap(p=>pal(p).map((x,n)=>({p,x,n}))).filter(o=>o.x[0]===i).sort((a,b)=>D.includes(b.p)-D.includes(a.p)||(e(a.x)<e(b.x)?-1:e(a.x)>e(b.x)?1:0));
- L.forEach((o,k)=>{const l=el(r,"or");l.dataset.pos=o.p;l.dataset.n=o.n;el(l,"a",k?"":"貨架");const t=el(l,"p"),s=show(o.p).split(" ");t.dataset.open=1;t.append(s[0]+" ");t.appendChild(document.createElement("b")).textContent=s[1];
+ L.forEach(o=>{const l=el(r,"or");l.dataset.pos=o.p;l.dataset.n=o.n;const t=el(l,"p"),s=show(o.p).split(" ");t.dataset.open=1;t.append(s[0]+" ");t.appendChild(document.createElement("b")).textContent=s[1];
   el(l,"f",expOf(o.x)||"—").dataset.f="e";el(l,"f",o.x[2]||"—").dataset.f="q"});
- if(!L.length){const l=el(r,"or");el(l,"a","貨架");el(l,"p","沒有").style.cursor="default"}}
+ if(!L.length){const l=el(r,"or");el(l,"p none","貨架沒有")}}
 $("oi").addEventListener("click",e=>{
  const f=e.target.closest("[data-f]"),p=e.target.closest("[data-open]");
  if(p){flush();openBox(p.parentNode.dataset.pos,false,ov);noClick=Date.now()+350}

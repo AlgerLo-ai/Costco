@@ -1141,7 +1141,12 @@ test(phone+": OTC: its button stands in the 補貨 row; the cabinets slide; a ta
  await otcIn(p,R);A.deepEqual(await at(1),["600001","00000","600002"]);A.deepEqual(await tag(600001),["150",""]);A.deepEqual(await tag(600002),["48+",""]);A.deepEqual(await tag(600003),["0","z"]);A.equal(await R.innerText('.opd[data-i="600003"] .obx'),"丙三");
  // no tag lies on another one, none is cut off
  A.deepEqual(await R.evaluate(()=>{const B=[];for(const s of document.querySelectorAll(".osh")){const q=s.getBoundingClientRect(),T=Array.from(s.querySelectorAll(".otg"),e=>e.getBoundingClientRect());T.forEach((r,k)=>{if(r.left<q.left-.5||r.right>q.right+.5||k&&r.left<T[k-1].right)B.push([s.dataset.n,k])})}return B}),[]);
- await p.shot("otc");await R.tap('.opd[data-i="600001"]');await p.pass(400);A.match((await R.innerText("#oi")).replace(/\s+/g," "),/600001 甲一 補 貨架 311 C5 › ?2809 120 205 A12 › ?2901 30 OTC 左櫃 第1層|600001 甲一 補 貨架 311 C5 2809 120 205 A12 2901 30 OTC 左櫃 第1層/);
+ await p.shot("otc");await R.tap('.opd[data-i="600001"]');await p.pass(400);A.match((await R.innerText("#oi")).replace(/\s+/g," "),/^600001 甲一 OTC 補 311 C5( ›)? 2809 120 205 A12( ›)? 2901 30 ?$/);
+ // one line per pallet, 現場效期 once beside the first; nothing cut off or on top of another at 360 points, two dates fit in one line
+ await R.fill("#oi textarea","28052809");for(const w of [360,393]){await p.setViewportSize({width:w,height:640});await wait(150);A.deepEqual(await R.evaluate(()=>{const q=s=>document.querySelector("#oi "+s),B=e=>e.getBoundingClientRect(),bad=[],f=B(q("textarea")),c=B(q(".ic")),L=[...document.querySelectorAll("#rowsO .or")];
+  if(Math.abs(f.top-B(L[0]).top)>1||f.height>39||f.right>c.right-8||f.width<100)bad.push("field "+[f.top,f.height,f.width]);for(const l of L){const k=[...l.children];if(k.some(e=>B(e).height<38||e.scrollWidth>e.offsetWidth||B(e).right>f.left-3))bad.push(l.textContent)}
+  const h=[...q(".oh").children].map(B);h.forEach((r,i)=>{if(i&&r.left<h[i-1].right)bad.push("head "+i)});return bad}),[],"at "+w)}
+ A.equal(await R.inputValue("#oi textarea"),"2805、2809");await p.shot("otc-card");await R.fill("#oi textarea","");await R.evaluate(()=>document.activeElement.blur());await p.pass(400);await wait(200);
  const kv=async k=>p.evaluate(k=>JSON.parse(localStorage["rack-v1"]).kv[k].v,k);
  await R.tap('#rowsO [data-f="q"]');await R.fill("#rowsO input","96");await R.press("#rowsO input","Enter");await p.pass(400);A.deepEqual((await kv("c:311:C5"))[0],["600001","2809","96"]);A.deepEqual(await tag(600001),["126",""]);
  await R.tap('#rowsO .or:nth-child(2) [data-f="e"]');await R.locator("#rowsO input").pressSequentially("07");await p.pass(400);A.deepEqual((await kv("c:205:A12"))[0].slice(0,2),["600001","2807"],"the year of its other pallet");
@@ -1153,7 +1158,7 @@ test(phone+": OTC: its button stands in the 補貨 row; the cabinets slide; a ta
  // the place opens the pallet, and closes back to the cabinets
  await R.tap("#rowsO [data-open]");await R.waitForSelector("#dim",{state:"visible"});A.equal(await R.innerText("#bt"),"205 A12");await p.pass(500);await R.evaluate(()=>document.getElementById("dim").click());A.equal(await R.isVisible("#oi"),true);
  // the same product again closes the card; the other cabinet by a search
- await R.tap('.opd[data-i="600001"]');A.equal(await R.isVisible("#oi"),false);await p.pass(500);await R.fill("#find","600005");await p.until(async()=>await R.isVisible("#oi"),"found");A.match(await R.innerText("#oi"),/戊五[\s\S]*沒有[\s\S]*右櫃/);
+ await R.tap('.opd[data-i="600001"]');A.equal(await R.isVisible("#oi"),false);await p.pass(500);await R.fill("#find","600005");await p.until(async()=>await R.isVisible("#oi"),"found");A.match(await R.innerText("#oi"),/戊五[\s\S]*貨架沒有/);await R.fill("#oi textarea","2806");await R.evaluate(()=>document.activeElement.blur());await p.pass(400);await wait(200);A.match(await p.evaluate(()=>localStorage["rack-v1"]),/600005[^}]{0,12}2806/);
  await p.until(async()=>R.evaluate(()=>{const r=document.querySelector('.opd[data-i="600005"]').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}),"slid there");await R.tap("#fx");A.equal(await R.isVisible("#oi"),false);
  // the product's window on the racks says where it is in the cabinets; a rack closes them
  await R.tap("#rks .rk");A.equal(await R.isVisible(".ow"),false);A.equal(await R.isVisible(".pn.on .c"),true);await R.tap("#list .l");await p.pass(500);A.match(await R.innerText("#vp"),/OTC\s*左櫃 第1層/);await p.pass(1500);await R.evaluate(()=>document.getElementById("vdim").click());
