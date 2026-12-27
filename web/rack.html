@@ -639,7 +639,7 @@ function othersIn(k,D,shown){const S=new Set(shown.map(x=>x[0])),at={},ids=[];
 // one of them restocked too (a double tap, or dragged up): red, from that very pallet, no other one comes down for it
 function addOther(i){const P=plan(list),D=downs(list,P),o=othersIn(list,D,linesIn(list,P).concat(waiting(list,P))).find(x=>x[0]===i);if(o)addPallet(i,o[1],true)}
 // and back (see turnOff): no longer restocked, its mark goes, but every pallet that comes down still does, also with nothing
-// left to restock on it: 取消 or 移除 is what sends a pallet back. What lies in 收發 is always restocked, and what no pallet
+// left to restock on it: 取消 or 不補 is what sends a pallet back. What lies in 收發 is always restocked, and what no pallet
 // brings would be on none of them: these stay as they are.
 const canOther=(P,i)=>!recvReds(list).has(i)&&linesIn(list,P).some(x=>x[0]===i&&x[1]);
 function toOther(i){
@@ -1328,14 +1328,15 @@ $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))closeSlip()});
 // Under the window of a product and under 下貨單 the page is a light grey floor. A forklift brings the pallets to the user:
 // those that hold the product, or those that come down. It carries the first one, the others stand there as it backs out.
 // Each has a sign with its place. One is dragged onto a bay at the bottom: 補貨, 待補 (that pallet; the product, when no
-// other one of its pallets comes down), 移除 = it does not come down; what is on it is never touched.
+// other one of its pallets comes down), 不補 = it does not come down; what is on it is never touched. Under a product every pallet with it stays there,
+// only its look says whether it comes down; under 下貨單 there are only those that do.
 // dim: the window, y: the floor, in: what slides in it, b: the bays, L: the pallets on it, E: place → element,
-// gone: taken away since it was opened, press: the finger on one, held: it is in the hand
+// press: the finger on one, held: it is in the hand
 function yard(id,bays,close){const dim=$(id),y=el(dim,"yd"),b=el(dim,"bays");for(const [k,t] of bays)el(b,"bay "+k,t).dataset.k=k;
- return {dim,y,b,close,in:el(y,"lane"),L:[],E:new Map(),gone:new Set(),press:null,held:false,late:false}}
-const YV=yard("vdim",[["a","補貨"],["w","待補"],["out","移除"]],closeView),YS=yard("sdim",[["out","移除"]],closeSlip);
+ return {dim,y,b,close,in:el(y,"lane"),L:[],E:new Map(),press:null,held:false,late:false}}
+const YV=yard("vdim",[["a","補貨"],["w","待補"],["out","不補"]],closeView),YS=yard("sdim",[["out","不補"]],closeSlip);
 let hauling=null;
-function clearYard(Y){endHaul();letGo(Y);Y.in.textContent="";Y.E.clear();Y.gone.clear();Y.L=[];Y.y.scrollLeft=Y.y.scrollTop=0}
+function clearYard(Y){endHaul();letGo(Y);Y.in.textContent="";Y.E.clear();Y.L=[];Y.y.scrollLeft=Y.y.scrollTop=0}
 // A pallet for the floor: its sign, and the products as its place on the rack shows them, the one whose window it is (i) marked.
 // dn: it comes down, pale red; not said under 下貨單, where all of them do
 const loadOf=(p,dn,i)=>({pos:p,sign:show(p),dn,ck:!!val(fk(p)),goods:sorted(p).map(x=>[nameOf(x[0]),colour(x[0],p),x[0]===i])});
@@ -1345,7 +1346,6 @@ const emsOf=n=>{PEN.font="600 100px "+getComputedStyle(document.body).fontFamily
 // The pallets L that stand there now. Under a product they keep the places they had when it was opened
 function park(Y,L){
  if(Y.held){Y.late=true;return}
- L=L.filter(x=>!Y.gone.has(x.pos));
  if(Y===YV){const at=Y.L.map(x=>x.pos),n=x=>{const k=at.indexOf(x.pos);return k<0?99:k};L=L.map((x,k)=>[x,k]).sort((a,b)=>n(a[0])-n(b[0])||a[1]-b[1]).map(x=>x[0])}
  Y.L=L;for(const [p,e] of Y.E)if(!L.some(x=>x.pos===p)){e.remove();Y.E.delete(p)}
  for(const x of L){let e=Y.E.get(x.pos);const is=JSON.stringify(x);if(!e){e=el(Y.in,"ld");e.dataset.pos=x.pos;Y.E.set(x.pos,e)}
@@ -1403,9 +1403,9 @@ function dropLoad(Y,x,y,ok){
  const P=Y.press,b=ok&&Y.held?bayAt(Y,x,y):null,g=letGo(Y);if(!g)return;if(ok&&!P.far){Y.late=false;openLoad(Y,P.e);draw();return}   // held a little long, not moved
  const pos=P.e.dataset.pos,k=b&&b.dataset.k;
  if(k==="a")addPallet(view,pos);else if(k==="w")waitPallet(view,pos);
- else if(k==="out"){if(Y===YV)Y.gone.add(pos);if(DN.has(pos))take(pos,false)}
+ else if(k==="out"){if(Y===YV)viewAny=true;if(DN.has(pos))take(pos,false)}
  Y.late=false;draw();
- if(k==="out"){land(b,g,true);return}
+ if(k==="out"&&!Y.E.has(pos)){land(b,g,true);return}
  if(b&&!calm())b.animate([{scale:1},{scale:1.06},{scale:1}],{duration:260,easing:"ease-out"});
  if(Y.E.has(pos))land(Y.E.get(pos),g)}
 for(const Y of [YV,YS]){
