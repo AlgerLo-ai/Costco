@@ -230,6 +230,10 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .x div:nth-child(3){justify-content:flex-start;padding:0 5px}
 /* the floor (concrete) and what stands on it (yard): as far down as the rack goes, 補貨 under it stays in sight; its lower edge is the line above 補貨 */
 .yd,.bays{display:none}.dim.fld{background:linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px) 50% 0/132px 100%,radial-gradient(60% 40% at 20% 75%,rgba(255,255,255,.35),transparent),radial-gradient(50% 35% at 85% 60%,rgba(90,95,100,.08),transparent),linear-gradient(#d3d5d6,#dfe0e0);bottom:auto;box-sizing:border-box;border-bottom:4px solid #2b2f36}.fld .yd{display:block}
+.under #sc{position:fixed;left:0;right:0;bottom:0;background:#fff;overscroll-behavior:contain}   /* top: zoneTo */
+/* the rack is kept as it is, out of sight and out of what slides; the line on top is the floor's */
+.under #grid{position:fixed;left:var(--e);right:var(--e);top:0;visibility:hidden;pointer-events:none}
+.under #zone{border-top:0;padding-top:0}.under #zone>.k{position:sticky;top:0;z-index:3;background:#fff;padding:8px 0 4px}
 .fld .box{box-shadow:0 2px 8px rgba(0,0,0,.2)}#vdim.fld .box{overflow:hidden;border-top:5px solid var(--bl);border-radius:6px}
 .yd{position:absolute;left:0;right:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}.yd::-webkit-scrollbar{display:none}.yd.busy{overflow:visible}.yd.busy.pany{overflow:hidden}   /* what the forklift holds up may reach over the edge */
 .lane{position:relative}
@@ -242,7 +246,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 /* a pallet, as wide as a place on the rack and drawn like it: the sign like a price card (blue on top, red when the pallet comes down), what is on it, the wood */
 .ld{position:absolute;display:flex;flex-direction:column;box-sizing:border-box;transform-origin:50% 100%;cursor:pointer;transition:left .25s,top .25s}
 .ld *{pointer-events:none}.ld.src{opacity:.25}.busy .ld{transition:none}
-.ld.new{animation:stand .3s cubic-bezier(.3,1.5,.5,1) both}@keyframes stand{from{opacity:0;transform:translateY(-16px) scale(.8)}}
+.ld.new{animation:stand .09s cubic-bezier(.3,1.5,.5,1) both}@keyframes stand{from{opacity:0;transform:translateY(-16px) scale(.8)}}
 .sg{flex:none;box-sizing:border-box;margin-bottom:4px;padding:1px 0 2px;border-top:4px solid var(--bl);border-radius:2px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);color:#000;text-align:center;white-space:nowrap;line-height:1.05}
 .ld.dn .sg{border-top-color:var(--re)}
 .sg i{font-style:normal;font-size:calc(var(--w)*.2);font-weight:800;margin-right:.18em}.sg b{font-size:calc(var(--w)*.34);font-weight:900;letter-spacing:-.03em}
@@ -1329,24 +1333,26 @@ function place2(Y){
  const most=Math.min(innerHeight,Math.max(innerHeight*.72+4,n?top+rest+Math.min(6,m)*(row?18.9:21.6)+20:0))-4-top,room=most-16;
  const f=(n,H)=>Math.max(row?6:12,Math.min(16,(H-rest)/n/1.35)),h=Math.max(rest+m*f(m,room)*1.35,Math.min(room,rest+5*21.6));
  const per=row?Math.max(1,n):Math.min(n,Math.floor((W-16+g)/(w+g)))||1,lines=Math.ceil(n/per),all=Math.max(24,lines*(h+12)-12),H=Math.min(most,all+16),wide=per*(w+g)-g,x0=wide+16>W?8:(W-wide)/2,y0=6,over=all+16>H+1;
- Y.dim.style.height=top+H+4+"px";Y.y.style.top=top+"px";Y.y.style.height=H+"px";zoneTo(top+H);
+ Y.dim.style.height=top+H+4+"px";Y.y.style.top=top+"px";Y.y.style.height=H+"px";zoneTo(top+H+4);
  Y.in.style.width=Math.max(W,x0*2+wide)+"px";Y.in.style.height=(over?all+20:H)+"px";
  Y.L.forEach((x,k)=>{const e=E[k];e.style.cssText=`${e.dataset.d||""}left:${x0+k%per*(w+g)}px;top:${y0+Math.floor(k/per)*(h+12)}px;width:${w}px;height:${h}px;--w:${w}px;--f:${f(x.goods.length||1,h)}px`});
  Y.pan=wide+16>W?"x":over?"y":"";Y.y.classList.toggle("pany",Y.pan==="y");Y.y.style.touchAction=Y.pan?"pan-"+Y.pan:"none"}
-// 補貨 begins where the floor ends: it is slid there (y), with room made above or below it when the page is too short for that, and
-// back when the window closes. Once the user has slid it, it stays where it is.
-let zoneWas=null;   // how far it had been slid, how far it is then, the room made above
-function zoneTo(y){const S=$("sc"),off=()=>$("zone").getBoundingClientRect().top-y;if(zoneWas&&S.scrollTop!==zoneWas[1]||Math.abs(off())<1)return;
- const a=zoneWas?zoneWas[0]:S.scrollTop;S.style.paddingTop=S.style.paddingBottom="";S.scrollTop+=off();let d=off();
- if(d>1){S.style.paddingBottom=130+d+"px";S.scrollTop+=d;d=0}else if(d<-1)S.style.paddingTop=-d+"px";
- zoneWas=[a,S.scrollTop,Math.max(0,-d)]}
-function backZone(){if(!zoneWas)return;const S=$("sc"),[a,b,more]=zoneWas,now=S.scrollTop;zoneWas=null;S.style.paddingTop=S.style.paddingBottom="";S.scrollTop=now===b?a:now-more}
+// While there is a floor only 補貨 slides, under it (y = its lower edge): the head stays, the rack is not there. The product
+// tapped stays in sight. When the window closes the page is as it was.
+let zoneWas=null;   // how far the page had been slid
+function zoneTo(y){const S=$("sc"),z=$("zone"),box=e=>e.getBoundingClientRect(),first=zoneWas===null;
+ if(first){const t=box(S).top-box(z).top;zoneWas=S.scrollTop;document.body.classList.add("under");S.scrollTop=Math.max(0,t)}
+ S.style.top=y+"px";
+ if(first&&view){const l=Array.from($("list").querySelectorAll(".l")).find(l=>l.dataset.key===view);if(l){const q=box(l),a=y+box(z.firstElementChild).height+8,b=innerHeight-12;if(q.top<a)S.scrollTop-=a-q.top;else if(q.bottom>b)S.scrollTop+=q.bottom-b}}}
+function backZone(){if(zoneWas===null)return;const S=$("sc");document.body.classList.remove("under");S.style.top="";S.scrollTop=zoneWas;zoneWas=null}
+// where the list begins on the screen
+const listTop=()=>$(zoneWas===null?"zone":"sc").getBoundingClientRect().top;
 function deliver(Y){
  if(calm()||!Y.L.length||!Y.dim.classList.contains("fld")||!Y.dim.clientWidth)return;
  const E=Y.L.map(x=>Y.E.get(x.pos)),f=E[0],q=Y.y.getBoundingClientRect(),right=e=>q.left+e.offsetLeft+e.offsetWidth,T=MAN.HAUL;
  hauling=Y;Y.y.classList.add("busy");f.style.zIndex=1;
  // each of the others when the forklift has backed out past it
- E.slice(1).forEach((e,k)=>{const d=T.down+Math.min(.62,.1+.6*Math.max(0,Math.min(1,(right(e)-right(f))/innerWidth))+.04*Math.floor((k+1)/3));e.dataset.d=`animation-delay:${d.toFixed(2)}s;`;e.style.animationDelay=d+"s";e.classList.add("new")});
+ E.slice(1).forEach((e,k)=>{const d=(T.down+Math.min(.62,.1+.6*Math.max(0,Math.min(1,(right(e)-right(f))/innerWidth))+.04*Math.floor((k+1)/3)))/T.fast;e.dataset.d=`animation-delay:${d.toFixed(3)}s;`;e.style.animationDelay=d+"s";e.classList.add("new")});
  MAN.haul({load:f,at(){const q=Y.y.getBoundingClientRect(),left=q.left+f.offsetLeft-Y.y.scrollLeft,top=q.top+f.offsetTop-Y.y.scrollTop;return {left,right:left+f.offsetWidth,bottom:top+f.offsetHeight,height:f.offsetHeight}},done:endHaul},Y.b)}
 function endHaul(){if(!hauling)return;const Y=hauling;hauling=null;MAN.stop();Y.y.classList.remove("busy");for(const e of Y.E.values()){e.classList.remove("new");delete e.dataset.d;e.style.animationDelay=e.style.zIndex=""}}
 const bayAt=(Y,x,y)=>{const P=Y.press;if(Math.hypot(x-P.x,y-P.y)<60||y<Y.b.getBoundingClientRect().top-6)return null;return Array.from(Y.b.children).find(b=>x<=b.getBoundingClientRect().right+4)||Y.b.lastChild};
@@ -1410,7 +1416,7 @@ function target(d,x,y){if(!moved(x,y))return "";d.live=true;   // still where it
  // a bar in its usual place reaches to the end of the screen; one that was moved is only as big as it looks, with nothing behind it
  if(d.from==="a"){if(d.fb?y<=b.bottom+6:y>=b.top-6)return d.fb?y>=b.top-3?"w":y>=q.top-6?"o":"":y>=q.top-3?"o":"w"}
  else if(d.fb?on(b):y<=b.bottom+6)return "a";
- if(y<=$("zone").getBoundingClientRect().top)return "out";
+ if(y<=listTop())return "out";
  let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.getBoundingClientRect().top<=y)s=h.dataset.s;return s===d.from||s==="x"||d.from==="o"&&s==="a"?"":s}   // 同版其他 goes up on the bar 補貨 only
 // What is held has to go this far before letting go does anything
 const moved=(x,y)=>Math.hypot(x-G.x,y-G.y)>=60;
