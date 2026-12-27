@@ -187,7 +187,10 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .hd button{font-size:14px;font-weight:400}
 .tt{display:flex;align-items:center}
 .hd #take{margin-left:14px;min-width:64px;font-size:16px;font-weight:700;color:var(--bl);border-color:var(--bl)}
-.hd #take.in{color:#111;border:2px solid #111}
+/* the same in both windows: 補 in full blue, 取消 only framed; each for what its title names, the pallet or the product */
+.hd #take:not(.in),.hd #want:not(.in){background:var(--bl);border-color:var(--bl);color:#fff}
+.hd #take.in,.hd #want.in{color:#111;border:2px solid #111}
+#vdim .hd #want{flex:none;align-self:center;margin-left:auto;width:92px;height:42px;font-size:18px;font-weight:700}
 .hd #chk{margin-left:8px;min-width:60px;font-size:16px;font-weight:700;color:var(--bl);border-color:var(--bl)}
 .hd #chk.in{color:#111;border:2px dashed #111}
 .bl{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:42px;border-top:1px solid #e3e6eb}
@@ -318,7 +321,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
  <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
 </div>
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div class="bl" id="sl"></div></div></div>
-<div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span></div><div id="vb"></div></div></div>
+<div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span><button type="button" id="want">補</button></div><div id="vb"></div></div></div>
 <div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt"></span><button type="button" id="take">補</button><button type="button" id="chk">待對</button></span><button type="button" id="undo2" hidden>復原</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fs">雜物</button></div>
  <div class="ad"><input id="fo" placeholder="雜物" autocomplete="off" enterkeyhint="next" aria-label="雜物" hidden><input id="fi" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="fe" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="效期" aria-label="效期"><input id="fq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="數量" aria-label="數量"><button type="button" id="fa">新增</button></div></div></div>
 <div class="dim" id="cdim" hidden><div class="box"><div class="hd"><span id="ct"></span></div><div class="bl sort" id="cl"></div></div></div>
@@ -635,6 +638,14 @@ function toOther(i){
  if(val(`m:${list}:${i}`))ch[`m:${list}:${i}`]=null;hold(ch,list,i,false);
  for(const p of picks(list))if(!inRecv(p)&&carriedAll(list,p).includes(i)){const k=`p:${list}:${p}`,v=val(k);ch[k]=isOnly(v)?lessItem(v,i):(v===1?[]:v).concat([i])}
  keepDowns(ch);commit(ch)}
+// The button in a product's window: 補 = restocked, as if its item had been typed; from the pallet it already comes down with, or
+// lies on in 收發, if there is one. 取消 takes that back: a pallet that came down only for it stays up again (dropLine).
+function wantIt(i,on){
+ if(!on){dropLine(i);return}
+ const P=plan(list),r=cellsOf(RECV).find(p=>holds(p,i)&&val(`p:${list}:${p}`));
+ if(r)addPallet(i,r);
+ else if(othersIn(list,downs(list,P),linesIn(list,P).concat(waiting(list,P))).some(x=>x[0]===i))addOther(i);
+ else setMark(i,"u")}
 // A line taken out: the mark goes, and no pallet brings the item in again; a pallet with nothing left in the list goes too
 function dropLine(i){
  const ch={};if(val(`m:${list}:${i}`))ch[`m:${list}:${i}`]=null;
@@ -997,12 +1008,14 @@ function fitNames(E){
 // ---- the window of one product, after a tap on it in the list
 let view="",vf=null,viewAny=false;   // view = the product in the window, vf = its field, viewAny: found, so it need not be in the list
 function openView(i,any,still){if(view===i&&!$("vdim").hidden)return;if(!$("sdim").hidden)closeSlip();view=i;viewAny=!!any;vf=null;$("vb").textContent="";clearYard(YV);$("vdim").hidden=false;draw();fit();if(!still)deliver(YV)}
-function closeView(){view="";endHaul();vf=null;if(typing())document.activeElement.blur();$("vdim").hidden=true;backZone()}
+function closeView(){view="";endHaul();vf=null;if(typing())document.activeElement.blur();$("vdim").hidden=true;backZone();if(moveOn){moveOn=false;restart(true)}}
 $("vdim").addEventListener("click",e=>{if(e.target===$("vdim"))closeView()});
+$("want").onclick=()=>{endHaul();viewAny=true;wantIt(view,!$("want").classList.contains("in"))};   // the window stays, also when the product leaves the list
 function drawView(all,D,reds){   // all, D and reds as in drawList
  if(!view)return;const n=all.findIndex(x=>x[0]===view);if(n<0&&!viewAny){closeView();return}
  const i=view,none=!stocked().has(i),od=none&&n>=0,b=$("vb"),kind=od?"od":"fl";let loads=[];
  $("vi").textContent=itemOf(i);$("vt").textContent=nameOf(i)+(od?"（缺貨）":n>=0&&n<reds?turn(list,i,D):"");
+ {const on=n>=0&&n<reds||isRed(list,i),w=$("want");w.textContent=on?"取消":"補";w.classList.toggle("in",on)}
  if(!vf||b.dataset.kind!==kind){b.dataset.kind=kind;b.textContent="";
   if(!od)el(b,"").id="vp";
   const l=document.createElement("label");el(l,"k",od?"OD":"現場效期");vf=od?odField(i):floorField(list,i);l.append(vf);el(l,"ck");b.append(l)}
@@ -1054,8 +1067,6 @@ function rows(b,L,pos,f){   // data-n = the place in L, data-r = the colour grou
  byColour(L,f).forEach(k=>{const x=L[k],l=el(b,"l"),d=el(l,"dt");d.dataset.f="d";el(d,"d "+(autoRed(x[0],pos)?"u":mark(x[0])));
   el(l,"n",itemOf(x[0]));el(l,"nm "+colour(x[0],pos),known(x[0]));el(l,"v",expOf(x)||"—").dataset.f="e";el(l,"v",x[2]||"—").dataset.f="q";l.dataset.n=k;l.dataset.r=f(x[0]);l.x=x});
 }
-let tapped={k:"",t:0};
-const twice=k=>{const n=Date.now(),y=tapped.k===k&&n-tapped.t<450;tapped=y?{k:"",t:0}:{k,t:n};return y};
 $("bl").addEventListener("click",e=>{
  const c=e.target.closest("[data-f]"),l=e.target.closest(".l");if(!c||!l)return;
  const n=+l.dataset.n,x=pal(box)[n],f=c.dataset.f;if(!x)return;
@@ -1066,7 +1077,7 @@ $("bl").addEventListener("click",e=>{
    if(autoRed(x[0],box)||isRed(list,x[0])){ch[k]=out.concat([x[0]]);if(isRed(list,x[0]))ch[`m:${list}:${x[0]}`]=null}else ch[k]=out.length?out:1;
    hold(ch,list,x[0],false);commit(ch);return}
   setMark(x[0],!m?"s":m==="s"?"u":null);return}
- if(!(f==="q"&&!x[2])&&!twice(box+n+f))return;   // an empty 數量 opens at once
+ if(jig)return;   // there a tap is only for −
  edit(c,n,f==="e"?1:2)});
 const isMonth=v=>/^(0[1-9]|1[0-2])$/.test(v),okExp=v=>v===""||isMonth(v)||/^\d\d(0[1-9]|1[0-2])$/.test(v);
 // 效期 as typed: YYMM, or only a month 01–12 (no year starts like that). A month alone is always shown as those two
@@ -1135,10 +1146,9 @@ $("chk").onclick=()=>{const k=fk(box);commit({[k]:val(k)?null:"1"})};
 $("undo").onclick=$("undo2").onclick=undo;
 
 // ---------- top row ----------
-let chipTap="";
-$("chips").addEventListener("click",e=>{const b=e.target.closest(".rk");if(!b)return;const r=b.dataset.r,was=chipTap===r;chipTap=r;
- // an added rack with nothing on it goes away with a double tap (a wrong number); 復原 brings it back
- if(twice("rk"+r)&&was&&val("r:"+r)&&!cellsOf(r).some(p=>pal(p).length)){cur="311";commit({["r:"+r]:null});return}
+$("chips").addEventListener("click",e=>{const b=e.target.closest(".rk");if(!b)return;const r=b.dataset.r;
+ // the added rack on screen, with nothing on it (a wrong number): a tap on its number offers to take it away; 復原 brings it back
+ if(r===cur&&val("r:"+r)&&!cellsOf(r).some(p=>pal(p).length)){menu(rackName(r),"",[["移除",()=>{cur="311";commit({["r:"+r]:null})}]]);return}
  goRack(r)});
 $("plus").onclick=()=>{$("plus").hidden=true;$("newr").hidden=false;$("newr").value="";$("newr").focus();$("rks").scrollLeft=1e6};
 function addRack(){if($("newr").hidden)return;const v=digits($("newr"),3);$("newr").hidden=true;$("plus").hidden=false;
@@ -1179,7 +1189,7 @@ function bring(p){goRack(p.slice(0,3));const c=cellEl[p];if(!c)return;if(!inView
 // how far the rack slides for it: two positions stay in view on its left
 const slideTo=(s,p)=>Math.max(0,Math.min(s.scrollWidth-s.clientWidth,(+p.slice(5)-3)*step));
 function showFound(i){
- clearTimeout(marking); runEnd();const p=bestOf(i);if(typing())document.activeElement.blur();if(p){sel=i;draw();restart(false)}
+ runEnd();const p=bestOf(i);if(typing())document.activeElement.blur();if(p){sel=i;draw();restart(false)}
  const show=cut=>{runEnd();if(p)bring(p);openView(i,true,!!cut)};   // cut = by a tap: no second run either, the pallets just stand there
  if(!p||calm()||!$("grid").clientWidth){show();return}
  toRun=p;document.body.classList.add("running");$("run").hidden=false;$("run").onclick=show;
@@ -1204,11 +1214,11 @@ $("find").oninput=()=>find();enter($("find"),()=>{find(true);$("find").blur()});
 $("find").onfocus=()=>{runEnd();setTimeout(()=>{try{$("find").setSelectionRange(0,9)}catch(e){}},0)};
 $("find").onblur=()=>setTimeout(()=>{if(!typing()&&$("find").value&&$("find").value!==shown)find(true)},0);
 $("fx").addEventListener("mousedown",e=>e.preventDefault());
-// The button beside 尋找: 清除 while something is in the field, else 品名
+// The button beside 尋找: 清除 while something is in the field or marked, else 品名
 const finding=()=>!!$("find").value||!!nameFind.t.value;
-function fxSync(){const b=$("fx"),x=finding();b.textContent=x?"清除":"品名";b.classList.toggle("go",x);b.classList.toggle("on",!x&&!nameFind.t.hidden)}
-function clearFind(){clearTimeout(marking);nameFind.off();$("find").value="";find()}
-$("fx").onclick=()=>{if(finding())clearFind();else nameFind.flip()};
+function fxSync(){const b=$("fx"),x=finding()||!!sel;b.textContent=x?"清除":"品名";b.classList.toggle("go",x);b.classList.toggle("on",!x&&!nameFind.t.hidden)}
+function clearFind(){nameFind.off();$("find").value="";find()}
+$("fx").onclick=()=>{if(finding()||sel)clearFind();else nameFind.flip()};
 // ---------- finding an item by its 品名 ----------
 // The number field stays as it is, with its number keypad. The button puts a field with the normal keyboard in its place
 // (two fields, as with 雜物: that changes the keyboard on every phone), under or over which floats what fits. A tap on a
@@ -1666,15 +1676,18 @@ addEventListener("blur",()=>{if(drag)up(0,0,false)});
 T.addEventListener("contextmenu",e=>{if(!isField(e.target))e.preventDefault()});
 addEventListener("click",e=>{if(Date.now()<noClick){e.stopPropagation();e.preventDefault()}},true);
 $("grid").addEventListener("click",e=>{const c=e.target.closest(".c");if(!c)return;
- if(jig){clearTimeout(marking);if(pal(c.dataset.pos).length){openBox(c.dataset.pos,true);noClick=Date.now()+350}return}   // a second tap changes nothing
- // one tap marks that item everywhere (an empty spot = no mark), a moment later: a second tap opens the pallet instead and marks nothing
- if(twice("cell"+c.dataset.pos)){clearTimeout(marking);if(wasSel){sel=wasSel.sel;wasSel=null;draw();for(const h of document.querySelectorAll(".c.hit,.rk.has"))done.set(spot(h),DONE);pace()}openBox(c.dataset.pos);return}
- clearTimeout(marking);wasSel=null;const i=e.target.dataset.i||"";marking=setTimeout(()=>markItem(i),320)});
-let marking=0,wasSel=null;   // wasSel: what a slow second tap (320 to 450 ms) goes back to
-function markItem(i){
- if(jig||toRun||!$("vdim").hidden||box)return;
- if(sel&&($("find").value===sel||nameFind.item===sel)){if(i===sel)restart(true);return}   // what 尋找 found stays marked, to open one pallet after another, until 清除
- const was=sel;sel=i;$("find").value="";$("find").classList.remove("bad");nameFind.off();draw();restart(true);wasSel={sel:was};setTimeout(()=>{wasSel=null},150)}
+ if(jig){if(pal(c.dataset.pos).length){openBox(c.dataset.pos,true);noClick=Date.now()+350}return}   // a second tap changes nothing
+ // One tap is all there is: on a product its window, as in the list, and it is marked everywhere; on the rest of the pallet, or an
+ // empty place, the pallet's window. The second tap of two is not one on the window that just opened.
+ const i=lineAt(c,e);if(i)openGoods(i);else openBox(c.dataset.pos);noClick=Date.now()+350});
+// the product at that height, also a little beside its name
+function lineAt(c,e){if(e.target.dataset.i)return e.target.dataset.i;const d=Array.from(c.querySelectorAll("div[data-i]")).find(d=>{const r=d.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<r.bottom});return d?d.dataset.i:""}
+let moveOn=false;   // the figures at what was tapped begin when its window is closed
+function openGoods(i){
+ if(toRun||view||box)return;
+ if(sel&&($("find").value===sel||nameFind.item===sel))moveOn=i===sel;   // what 尋找 found stays marked, to open one pallet after another, until 清除
+ else{sel=i;$("find").value="";$("find").classList.remove("bad");nameFind.off();moveOn=true}
+ openView(i,true)}
 
 // ---------- 匯出 (the button at the top): 備份 / 還原 ----------
 function menu(title,text,btns){$("mt").textContent=title;$("mt").parentNode.hidden=!title;$("ms").textContent=text;$("mn").textContent="";
