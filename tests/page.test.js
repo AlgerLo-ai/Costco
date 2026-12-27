@@ -682,13 +682,14 @@ test(phone+": 貨架 like the iPhone: a long press makes the pallets jiggle, the
  const m=await moving(phone),{p,R,wait}=m,all=await m.all();
  const turn=()=>R.$$eval('.pn.on .c[data-pos="205:A2"],.pn.on .c[data-pos="205:A4"],.pn.on .c[data-pos="205:A5"]',a=>a.map(c=>getComputedStyle(c).animationName));
  A.deepEqual(await turn(),["none","none","none"]);await m.hold(1,await m.cell("A2"));A.ok(await m.jig());A.deepEqual(await turn(),["none","jig","none"],"what is held and empty places stay still");
- A.ok(await R.isVisible("#ok"));A.equal(await R.isVisible("#find"),false);
+ A.ok(await R.isVisible("#ok"));A.equal(await R.isVisible("#find"),false);await wait(450);
+ const tick=()=>R.$eval("#ok",o=>{const b=o.getBoundingClientRect(),u=document.getElementById("undo").getBoundingClientRect();return [Math.round(innerWidth-b.right),b.width>=54,u.right<=b.left]}),end=await tick();A.deepEqual(end,[8,true,true],"✓ at the right end");
  // it is the pallet itself that follows the finger, as far as the finger goes, a little larger
  const g0=await R.$eval("#gh .c",c=>{const b=c.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width/c.offsetWidth]});await wait(300);
  const a=await m.cell("A4");await m.to(1,a);const g1=await R.$eval("#gh .c",c=>{const b=c.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width/c.offsetWidth]});
  A.ok(Math.abs(g1[2]-1.12)<.01,"larger "+g1[2]);A.ok(Math.abs(g1[0]-a[0])<6&&Math.abs(g1[1]-a[1])<6,g0+" "+g1);A.equal(await R.$eval(".c.over",c=>c.dataset.pos),"205:A4");await p.shot("jig-pallet");
  // occupied: the two change places, the others stay
- await m.lift(1);A.equal(await m.names("A4"),"甲乙丙丁戊");A.equal(await m.names("A2"),"己庚");A.equal(await m.names("B3"),"辛");A.ok(await m.jig(),"goes on");await wait(400);
+ await m.lift(1);A.equal(await m.names("A4"),"甲乙丙丁戊");A.equal(await m.names("A2"),"己庚");A.equal(await m.names("B3"),"辛");A.ok(await m.jig(),"goes on");await wait(400);A.deepEqual(await tick(),end,"it stays there when 復原 comes");await p.shot("tick");
  await R.tap("#undo");A.equal(await m.names("A2"),"甲乙丙丁戊");A.deepEqual(await m.all(),all);A.ok(await m.jig());
  // while it goes on: the rack slides under a quick finger, a tap opens a pallet (a double tap too), a tap beside ends it
  const [x,y]=await m.cell("B3");await m.press(1,[x+90,y]);await m.to(1,[x-90,y],8);await m.lift(1);await wait(600);A.ok(await R.$eval(".pn.on .sw",s=>s.scrollLeft)>80,"slides");A.equal(await R.isVisible("#gh"),false);await R.$eval(".pn.on .sw",s=>{s.scrollLeft=0});await wait(200);
