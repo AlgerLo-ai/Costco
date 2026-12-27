@@ -720,6 +720,64 @@ test(phone+": 補貨 of 純補貨 on paper is as large as the number says; wider
   A.equal(m.cut,0,pw+" cut");A.equal(m.under,0,pw+" under the handle");A.equal(m.out,false,pw+" handle off the sheet");if(pw>=460)A.equal(says,28);if([350,460,1000].includes(pw))await p.shot("pure-w"+pw)}
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 工作清單 with single taps: a bay opens at once, 移動, 復原, the places of E9, what stands on 預計排面; the boards as before",async()=>{
+ const T=tabs();T.item.values.push(["B1","555004","機密丁","",""],["E9","555003","機密丙","",""]);const g=locked(T),p=await device(g,phone);await p.go();await unlock(p);
+ const free=[{id:"RB",ux:0,uy:0,uw:4,uh:12,name:"",label:false,rb:true}],L0={date:"2026-12-29",rows:[{slot:"B2",item:"600002",name:"乙"},{slot:"B2",item:"",name:"5月",note:true,of:"600002"},{slot:"E9",item:"600009",name:"壬"}],note:"維骨力\n手寫 2箱",pos:{E9:"排位 2/3 |600009|||"},fs:{},boxes:[{id:"T1",x:250,y:30,t:"請處理",to:"D1"}],free,ts:g.now()-1000};
+ await p.evaluate(l=>{for(const k of ["worklist-v1","worklist2-v1"])localStorage.setItem(k,JSON.stringify(l))},L0);await p.go();await p.tab("工作清單");const Y=p.f("layout.html");await Y.waitForSelector('.s[data-slot="B2"]');await p.pass(2500);
+ const at=async q=>{const b=await (await Y.waitForSelector(q)).boundingBox();return [b.x+b.width/2,b.y+b.height/2]};
+ const calm=async()=>{for(let a="",b;;a=b){b=JSON.stringify(await (await Y.$("#stage")).boundingBox());if(a===b)return;await new Promise(r=>setTimeout(r,80))}};   // the map glides in real time
+ const hit=async(q,n=1)=>{await calm();const a=await at(q);for(let i=0;i<n;i++){await p.touchscreen.tap(...a);await p.pass(60)}await p.pass(600)};
+ const page=async(t,has)=>{await p.tab(t);await p.until(async()=>{await p.pass(200);return await Y.evaluate(h=>!!document.querySelector(h),has[0])===has[1]},t);await p.pass(600)};   // the page inside follows a moment later
+ const raw=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")));
+ const rows=async(s,k="worklist-v1")=>(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k)).rows.filter(r=>r.slot===s).map(r=>r.item||r.name).join();
+ const open=()=>Y.evaluate(()=>document.getElementById("quad").open),bay=()=>Y.$eval("#qt",e=>e.textContent.split(" ")[0]),focus=()=>Y.evaluate(()=>document.activeElement.id),shut=async()=>{await Y.tap("#qc");await p.pass(800)};
+ A.equal(await Y.isVisible("#fu"),false);
+ // one tap; someone used to two gets the same; the cursor is ready only where there is nothing yet, and stays there
+ await hit('.s[data-slot="B2"]');A.equal(await open(),true);A.equal(await bay(),"B2");A.notEqual(await focus(),"qi");await p.shot("work-tap");await shut();A.equal(await open(),false);
+ await hit('.s[data-slot="B2"]',2);A.equal(await open(),true,"a double tap leaves it open");await shut();
+ await hit('.s[data-slot="B3"]',2);A.equal(await bay(),"B3");A.equal(await focus(),"qi");await Y.fill("#qi","555001");A.equal(await Y.inputValue("#qm"),"機密甲");await Y.tap("#qa");await p.pass(800);A.equal(await open(),false);A.equal(await rows("B3"),"555001");
+ // 復原 on the floor, then nothing is left to take back
+ A.equal(await Y.isVisible("#fu"),true);await p.shot("work-undo");await Y.tap("#fu");A.equal(await rows("B3"),"");A.equal(await Y.isVisible("#fu"),false);
+ // × and its 復原 in the window, the 備註 comes back too
+ await hit('.s[data-slot="B2"]');await Y.tap("#ql .x");A.equal(await rows("B2"),"");await Y.tap("#qu");A.equal(await rows("B2"),"600002,5月");A.equal(await Y.isVisible("#qu"),false);
+ // 移動: the next bay tapped; 取消; onto 補貨
+ await Y.tap("#qmv");await p.pass(600);A.match(await Y.textContent("#mvt"),/^乙/);await p.shot("work-move");await Y.tap("#mvx");A.equal(await rows("B2"),"600002,5月");
+ await hit('.s[data-slot="B2"]');await Y.tap("#qmv");await p.pass(600);await hit('.s[data-slot="B4"]');A.equal(await open(),false);A.equal(await rows("B4"),"600002,5月");A.equal(await rows("B2"),"");
+ await hit('.s[data-slot="B4"]');await Y.tap("#qmv");await p.pass(600);await hit(".wrb .ls");A.match((await raw()).note,/^維骨力\n手寫 2箱\n乙/);A.equal(await rows("B4"),"");
+ await Y.tap("#fu");A.equal((await raw()).note,L0.note);A.equal(await rows("B4"),"600002,5月");await Y.tap("#fu");A.equal(await rows("B2"),"600002,5月");
+ // what 預計排面 has in the bay
+ await hit('.s[data-slot="B1"]');A.deepEqual(await Y.$$eval("#qo button",b=>b.map(x=>x.textContent)),["＋ 機密丁"]);await p.shot("work-chip");await Y.tap("#qo button");A.equal(await rows("B1"),"555004");A.equal(await Y.isVisible("#qo"),false);await Y.tap("#qu");A.equal(await rows("B1"),"");await shut();
+ // the 陳列方式 box: one tap
+ await hit(".tbox");A.equal(await Y.isVisible("#dlg"),true);A.equal(await Y.inputValue("#f_t"),"請處理");await Y.tap("#dn");await p.pass(600);
+ // E9: the first empty place is ready; one after another; a tap on a product = its card and ◀ ▶, which can be pressed again
+ const cells=async()=>/ ([^ ]*)$/.exec((await raw()).pos.E9)[1];
+ await reach(p,Y,"E9");await hit('.s[data-slot="E9"]');A.equal(await bay(),"E9");await p.shot("work-e9");
+ A.equal(await Y.isVisible("#qf"),true);A.equal((await Y.$$("#qw .tip")).length,0);await Y.fill("#qi","555002");await Y.tap("#qa");A.equal(await cells(),"555002|600009|||");A.equal(await open(),true);A.equal(await Y.inputValue("#qi"),"");
+ await Y.fill("#qi","600007");await Y.fill("#qm","庚");await Y.tap("#qa");A.equal(await cells(),"555002|600009|600007||");
+ await p.pass(600);await hit('#qs .c[data-i="0"]');A.equal((await Y.$$("#ql li")).length,1);await p.shot("work-e9-card");
+ await Y.tap('.mvbar button[data-d="1"]');await Y.tap('.mvbar button[data-d="1"]');A.equal(await cells(),"600009|600007|555002||");await Y.tap("#ql .x");A.equal(await cells(),"600009|600007|||");
+ for(let i=0;i<5;i++)await Y.tap("#qu");A.equal(await cells(),"|600009|||");A.equal(await rows("E9"),"600009");A.equal(await Y.isVisible("#qu"),false);
+ await hit('#qs .c[data-i="4"]');A.equal(await focus(),"qi");await Y.tap("#qo button");A.match(await cells(),/^\|600009\|\|\|55500[13]$/);await Y.tap("#qu");await shut();
+ // another device changed the same thing since: that is not taken back
+ await p.pass(3000);await reach(p,Y,"B3");await hit('.s[data-slot="B3"]');await Y.fill("#qi","555001");await Y.tap("#qa");await p.pass(5000);A.equal(await Y.isVisible("#fu"),true);
+ const o={...await raw(),ts:g.now()};o.rows=o.rows.concat({slot:"B5",item:"600005",name:"戊"});A.ok(g.post({action:"work",op:"put",k:"work",ts:o.ts,id:"abcdefgh",i:0,n:1,d:Buffer.from(JSON.stringify(o)).toString("base64"),token:g.tok}).ok);
+ await p.until(async()=>{await p.pass(5000);return await rows("B5")==="600005"},"the other device's list");A.equal(await Y.isVisible("#fu"),false);A.equal(await rows("B3"),"555001");
+ // 待動排面 is the same and on its own; 預計排面 keeps its double tap
+ await page("待動排面",['.s[data-slot="B3"] .p',false]);await hit(`.s[data-slot="B2"]`);A.equal(await open(),true);console.log("W2",JSON.stringify(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist2-v1")).rows)),"SEEN",await Y.$$eval(".s:not(.wrb) .p",a=>a.map(x=>x.parentNode.dataset.slot+x.textContent).join()));A.equal(await bay(),"B2");await Y.tap("#ql .x");A.equal(await rows("B2","worklist2-v1"),"");await shut();A.equal(await rows("B2"),"600002,5月");await Y.tap("#fu");A.equal(await rows("B2","worklist2-v1"),"600002,5月");
+ await page("預計排面",[".wrb",false]);A.equal(await Y.isVisible("#fu"),false);await reach(p,Y,"D1");await hit('.s[data-slot="D1"]');A.equal(await open(),false);await hit('.s[data-slot="D1"]',2);A.equal(await open(),true);A.equal(await Y.isVisible("#qmv"),false);A.equal(await Y.isVisible("#qo"),false);await shut();
+ // 清空清單 cannot be taken back, nor what was done before it
+ await page("待動排面",['.s[data-slot="B3"] .p',false]);await hit('.s[data-slot="B2"]');await Y.tap("#ql .x");await shut();A.equal(await Y.isVisible("#fu"),true);await Y.tap("#fc");await Y.tap("#dy");await p.pass(600);A.equal(await rows("E9","worklist2-v1"),"");A.equal(await Y.isVisible("#fu"),false);
+ // the phone on its side: bays too small for a finger, the first tap brings the rack closer
+ await page("工作清單",[".wrb",true]);await p.setViewportSize({width:700,height:330});await p.pass(800);await new Promise(r=>setTimeout(r,300));await calm();
+ const o0=await (await (await Y.frameElement()).boundingBox()),fl=await Y.evaluate(()=>{for(let y=40;y<innerHeight-60;y+=6)for(let x=20;x<innerWidth-20;x+=6)if([[0,0],[5,0],[-5,0],[0,5],[0,-5]].every(d=>document.elementFromPoint(x+d[0],y+d[1])===document.getElementById("stage")))return [x,y]});
+ const b=async()=>(await (await Y.$('.s[data-slot="E11"]')).boundingBox()).height;await p.touchscreen.tap(o0.x+fl[0],o0.y+fl[1]);await p.until(async()=>await b()<16,"all of the map");
+ await hit('.s[data-slot="E11"]');A.equal(await open(),false);await p.until(async()=>await b()>22,"closer");await hit('.s[data-slot="E11"]');A.equal(await open(),true);A.equal(await bay(),"E11");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+// slides the map sideways until this bay is on the screen
+const reach=async(p,Y,slot)=>{for(let i=0;i<12;i++){const b=await (await Y.$(`.s[data-slot="${slot}"]`)).boundingBox(),W=p.viewportSize().width;if(b.x>=0&&b.x+b.width<=W)return;const d=Math.max(-250,Math.min(250,W/2-b.x-b.width/2));
+ await Y.evaluate(d=>{const v=document.getElementById("vp"),e=(t,x)=>v.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:9,isPrimary:true,pointerType:"touch",clientX:x,clientY:200}));e("pointerdown",200);e("pointermove",200+d/2);e("pointermove",200+d);e("pointerup",200+d)},d);await p.pass(500)}throw Error("not reached "+slot)};
+
 test(phone+": no 全貌 button; a tap on the empty floor shows everything again, also after zooming with two fingers",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("預計排面");const Y=p.f("layout.html");await p.until(async()=>/機密甲/.test(await Y.evaluate(()=>document.body.innerText)),"排面");
  A.equal(await p.evaluate(()=>[...document.querySelectorAll("#tr button")].filter(b=>b.offsetWidth).length),2);A.doesNotMatch((await p.all()).join(""),/>全貌</);await p.pass(1000);await p.shot("no-all");

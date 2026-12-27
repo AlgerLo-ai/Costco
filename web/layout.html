@@ -173,7 +173,18 @@ body.work #fc{display:block}
 /* 排面, 規劃自由區域: 複製到工作清單 next to 完成 */
 #fk{position:fixed;right:calc(max(8px,env(safe-area-inset-right)) + 70px);bottom:max(8px,env(safe-area-inset-bottom));z-index:5;font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 14px;border:0;border-radius:17px;background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer;display:none}
 body.fedit:not(.work) #fk{display:block}
-body.fedit #fc{display:none}
+body.fedit #fc,body.mv #fe,body.mv #fc,body.mv #fu{display:none!important}
+/* 工作清單: 復原 left of 清空清單, only while there is something to take back; the bay of the open window (or being moved) has a blue
+   edge, which fades out after the window closed */
+#fu{position:fixed;right:calc(max(8px,env(safe-area-inset-right)) + 220px);bottom:max(8px,env(safe-area-inset-bottom));z-index:5;font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 14px;border:0;border-radius:17px;background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+.s.cur::after,.s.was::after{content:"";position:absolute;inset:0;border:3px solid var(--blue);pointer-events:none;z-index:2}
+.s.was::after{opacity:0;animation:was .7s ease-out}@keyframes was{from{opacity:1}}
+#mvb{position:fixed;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 16px);height:44px;padding:0 6px 0 16px;border-radius:22px;background:var(--blue);color:#fff;font-weight:700;font-size:16px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#mvb span{overflow:hidden;text-overflow:ellipsis}#mvb button{flex:none;font:inherit;font-size:14px;height:32px;padding:0 14px;border:0;border-radius:16px;background:#fff;color:var(--blue)}
+body.work .gname{pointer-events:auto;cursor:zoom-in}body.work .gname::before{content:"";position:absolute;inset:-14px -14px 0 -3px}
+#qo{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 12px;font-size:14px;color:var(--mute)}
+#qo button{font-size:15px;min-height:36px;padding:4px 12px;border-radius:18px;background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+#quad .bt #qmv{margin-right:auto;background:#fff;color:var(--blue);border:1.5px solid var(--blue)}#quad .bt #qu{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
 #qx{display:flex;gap:8px;align-items:center;flex-wrap:nowrap;margin:6px 0 4px}
 #qx button{margin-left:auto;white-space:nowrap;flex:0 0 auto}
 #qx input{font:inherit;font-size:15px;height:34px;padding:2px 8px;border:1px solid #c5ccd6;border-radius:4px;flex:1 1 120px;min-width:0}
@@ -276,7 +287,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 #df input{display:block;width:100%;height:40px;font-size:17px;padding:4px 10px;margin:0 0 10px;border:1px solid #c5ccd6;border-radius:4px}
 
 /* 只能看 (VIEW): no button and no mark that is there to change something */
-body.view :is(#fe,#fc,#fk,#pb,#pt,#qf,#qp,#qr,.fsb,.pgr,.hint,.wdate i,#ql button.x){display:none!important}
+body.view :is(#fe,#fc,#fu,#fk,#qmv,#qu,#qo,#pb,#pt,#qf,#qp,#qr,.fsb,.pgr,.hint,.wdate i,#ql button.x){display:none!important}
 body.view :is(.wdate,.wrb,.pins,.tbox,#ql li){cursor:inherit}
 [hidden]{display:none!important}
 </style>
@@ -284,9 +295,10 @@ body.view :is(.wdate,.wrb,.pins,.tbox,#ql li){cursor:inherit}
 <body>
 <div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="pure">純補貨</button><button type="button" data-m="work">工作清單</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button><button type="button" data-m="boss">Layout老闆</button></div>
 <div id="tr"><button type="button" id="ex">匯出</button></div>
-<button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fk">複製到工作清單</button><div id="pb"><button type="button" id="pbc">清空清單</button><button type="button" id="pbf">Aa 字體大小</button><button type="button" id="pbm">標註</button></div><div id="pt"></div>
+<button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fu" hidden>復原</button><button type="button" id="fk">複製到工作清單</button><div id="pb"><button type="button" id="pbc">清空清單</button><button type="button" id="pbf">Aa 字體大小</button><button type="button" id="pbm">標註</button></div><div id="pt"></div>
 <div id="st"></div>
 <div id="flip" class="r" hidden></div><div id="flip2" class="l" hidden></div>
+<div id="mvb" hidden><span id="mvt"></span><button type="button" id="mvx">取消</button></div>
 <div id="vp"><div id="stage"></div></div>
 
 <dialog id="quad">
@@ -295,8 +307,9 @@ body.view :is(.wdate,.wrb,.pins,.tbox,#ql li){cursor:inherit}
  <div id="qw" hidden><div id="qs"></div></div>
  <div id="qx" hidden><label id="qgw">陳列位置 <select id="qg" aria-label="陳列位置"></select></label><button type="button" id="qd">刪除這格</button></div>
  <ul id="ql"></ul>
+ <div id="qo" hidden></div>
  <div id="qf"><b id="qfb">＋ 新增商品</b><div class="row"><input id="qi" type="search" inputmode="numeric" enterkeyhint="next" placeholder="item" aria-label="item" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><input id="qm" type="search" enterkeyhint="done" placeholder="品名" aria-label="品名" autocomplete="off" autocorrect="off" spellcheck="false"><textarea id="qv" rows="1" placeholder="備註（可以換行）" aria-label="備註" autocomplete="off" autocorrect="off" spellcheck="false"></textarea><select id="qk" aria-label="格子或文字標籤"><option value="">格子</option><option value="標籤">文字標籤</option></select><button type="button" id="qa">加入</button><button type="button" id="qb" hidden>➜ 指向箭頭</button></div><div id="qh"></div></div>
- <div class="bt"><button type="button" class="no" id="qr" hidden>清除</button><button type="button" class="no" id="qc">關閉</button></div>
+ <div class="bt"><button type="button" id="qmv" hidden>移動</button><button type="button" id="qu" hidden>復原</button><button type="button" class="no" id="qr" hidden>清除</button><button type="button" class="no" id="qc">關閉</button></div>
 </dialog>
 <dialog id="rbd"><h2>補貨</h2><textarea id="rbt" placeholder="一行一個商品&#10;只打 item 按換行會自動換成品名"></textarea><div class="bt"><span id="rbs"></span><button type="button" id="rbc">完成</button></div></dialog>
 <dialog id="insd"><h2>排面指示</h2><div id="insk"><button type="button" data-k="t">標題框</button><button type="button" data-k="▲">▲ 項目</button><button type="button" data-k="n">①② 小項</button><button type="button" data-k="0">一般</button></div><textarea id="inst" placeholder="一行一個指示&#10;先點上面的按鈕，再打字"></textarea><div class="bt"><button type="button" id="insc">完成</button></div></dialog>
@@ -467,8 +480,9 @@ let drawnKey="",drawLater=false,namesVer=0,printing=false;
 function draw(force){
  if(force!==true&&(pick||pts.size)){drawLater=true;return}
  const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),JSON.stringify(work.free),JSON.stringify(work.pos),JSON.stringify(work.fs),JSON.stringify(work.boxes),work.note,work.date,JSON.stringify([work.out||0,work.mk||0,work.ins||0]),isW()?JSON.stringify([fresh[wk],pals[wk]]):"",isPure()?JSON.stringify(slip):""].join("\u0001");
+ showUndo();
  if(!force&&key===drawnKey)return;
- drawnKey=key;drawLater=false;render();
+ drawnKey=key;drawLater=false;render();if(isW())showCur();
 }
 function render(){
  const W=isW(),fit=[];
@@ -482,7 +496,7 @@ function render(){
   if(W&&WORK_HIDE.has(r.id))continue;
   const [x,y,w,h]=r.box;
   const rk=box("rack"+(r.id==="Z"?" park":r.id==="C"?" park fz"+(fenceEdit?" edit":""):""),x-3,y-3,w+6,h+6);rk.dataset.rack=r.id;
-  const nm=box("gname",x-3,y-17,0,14,esc(r.id+" "+r.name));nm.style.width="auto";nm.style.height="14px";
+  const nm=box("gname",x-3,y-17,0,14,esc(r.id+" "+r.name));nm.dataset.rack=r.id;nm.style.width="auto";nm.style.height="14px";
   for(const s of r.slots){
    if(s[5]==="rb"){drawRB(SLOT[s[0]]);continue}
    const S=SLOT[s[0]],all=W?wItems(S.id):items(S.id),notes=all.filter(isNote),list=all.filter(x=>!isNote(x));
@@ -554,7 +568,7 @@ function freeSpot(to,w,h){
   for(const [x,y] of cand)if(ok(Math.round(x),Math.round(y)))return [Math.round(x),Math.round(y)];cand.length=0}
  return [Math.max(4,Math.min(STW()-w-4,T.x+T.w/2-w/2)),Math.min(896-h,T.y+T.h+4)];
 }
-let tdrag=null,boxTap=null;
+let tdrag=null;
 async function editBox(id){const b=(work.boxes||[]).find(b=>b.id===id);if(!b)return;
  const r=await ask("陳列方式",`<button type="button" class="sw" data-v="note">改回備註（放進 ${esc(b.to)}）</button>`,"儲存",{fields:[{id:"t",ph:"內容（可以換行）",v:b.t,area:true}],del:"刪除"});if(!r)return;
  // 改回備註: the text goes back into its bay as a 備註 (under the product it came from, if that is still there), the box is gone
@@ -693,8 +707,8 @@ const up=e=>{
  if(wdrag){dropWidth(e.type==="pointerup");start=snapStart();return}
  if(fdrag&&moved){fenceDrop();start=snapStart();return}
  if(tdrag){const t=tdrag;tdrag=null;if(moved){saveWork();draw(true);start=snapStart();return}
-  // a double tap on a text box changes it
-  const now=Date.now();if(boxTap&&boxTap.id===t.b.id&&now-boxTap.t<450){boxTap=null;lastTap=null;editBox(t.b.id)}else boxTap={id:t.b.id,t:now};start=snapStart();return}
+  // a tap on a text box changes it
+  start=snapStart();if(e.type==="pointerup"&&!moving){still(e.clientX,e.clientY);editBox(t.b.id)}return}
  fdrag=null;
  if(was===1&&!moved&&downAt&&Date.now()-downAt.t<450&&e.type==="pointerup")tap(e.clientX,e.clientY);
  // (no page turn on a sideways swipe: the tabs at the top change the page)
@@ -709,10 +723,11 @@ function tap(x,y){
  const slot=s&&s.dataset.slot,now=Date.now();
  if(!VIEW){
  if(isPure()&&tool){lastTap=null;if(tool==="mk")markLine(el);return}
- if(isW()&&el&&el.closest&&el.closest(".fsb")&&!fenceEdit){lastTap=null;openFs();return}
+ if(isW()&&el&&el.closest&&el.closest(".fsb")&&!fenceEdit&&!moving){lastTap=null;openFs();return}
  if(isPure()&&el&&el.closest&&el.closest(".pins")){lastTap=null;editIns();return}
- if(isW()){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
+ if(isW()){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&moving&&w.classList.contains("wrb")){lastTap=null;moveTo(w);return}if(w&&moving)return;if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
  }
+ if(isW()){lastTap=null;if(tapWork(s,rk,el))return}
  // double tap: second tap close to the first one (the first tap may have zoomed the map in between)
  if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;if(k==="RB")return;quiet={t:now+700,x,y};openQuad(k);return}
  lastTap=slot?{slot,t:now,x,y}:null;
@@ -721,6 +736,34 @@ function tap(x,y){
  if(!id){if(!fenceEdit&&(zoomed||cam.s>wholeScale()*1.01))fitAll(true);return}
  if(zoomed!==id)zoomTo(id);
 }
+// 工作清單 and 待動排面: ONE tap on a bay opens it, wherever the map stands (2026-12-28; the boards keep their double tap). The second
+// tap of someone used to two does nothing. Where the bays are too small for a finger (the whole map on a phone held sideways) the
+// first tap brings the rack closer; so does its blue name, always. true = dealt with
+const FINGER=22;
+const still=(x,y)=>{quiet={t:Date.now()+450,x,y,all:true}};
+function tapWork(s,rk,el){
+ const nm=el&&el.closest&&el.closest(".gname"),id=s?SLOT[s.dataset.slot].rack.id:"";
+ if(nm&&!fenceEdit){zoomTo(nm.dataset.rack);return true}
+ if(!s||s.classList.contains("wrb"))return false;
+ const b=s.getBoundingClientRect();if(!fenceEdit&&zoomed!==id&&Math.min(b.width,b.height)<FINGER){zoomTo(id);return true}
+ if(moving){moveTo(s);return true}
+ still(downAt.x,downAt.y);openQuad(s.dataset.slot);
+ // nothing in it yet: there is only one thing to do here
+ if(!VIEW&&!wItems(curSlot).length&&!$("qf").hidden&&!qi.hidden)qi.focus({preventScroll:true});
+ return true}
+// 移動 in the window = the long press for who doesn't know it: the next bay tapped changes places with this one (補貨: its products
+// go there as lines)
+let moving=null;
+function setMoving(id){moving=id;document.body.classList.toggle("mv",!!id);$("mvb").hidden=!id;
+ if(id)$("mvt").textContent=(wItems(id).filter(x=>!x.note).map(nameOf).join("、")||id)+"：移到？";showCur()}
+function moveTo(s){const from=moving,to=s.dataset.slot;setMoving(null);if(to===from)return;
+ if(s.classList.contains("wrb")){noteAdd(wItems(from));work.rows=work.rows.filter(r=>r.slot!==from);saveWork();draw();status(`已加到補貨：${from}`);return}
+ swapWork(from,to);showCur(to)}
+$("mvx").onclick=()=>setMoving(null);
+// the blue edge: the bay of the open window or the one being moved; was = the one that just closed
+function showCur(was){const on=moving||(quad.open?curSlot:null);
+ stage.querySelectorAll(".s.cur,.s.was").forEach(d=>d.classList.remove("cur","was"));
+ const d=(on||was)&&stage.querySelector(`.s[data-slot="${on||was}"]:not(.wrb)`);if(d)d.classList.add(on?"cur":"was")}
 // ---- long-press: move / swap bays ----
 let ghost=null,edge=null,over=null;
 let pickFrom="main",tabHover=null,flipLock=false;
@@ -741,6 +784,7 @@ function showFlip(){const R=$("flip"),L=$("flip2");R.hidden=L.hidden=true;if(!pi
  const next=d=>{let j=i+d;while(ORDER[j]&&noDrop(ORDER[j]))j+=d;return ORDER[j]},a=next(1),b=next(-1);
  set(R,a,nm[a]+"›");set(L,b,"‹"+nm[b])}
 function pickUp(bay,x,y){
+ if(moving)setMoving(null);
  // the finger is followed by the map itself: the bay it started on is gone once the page turns to a list
  try{vp.setPointerCapture([...pts.keys()][0])}catch(e){}
  pick=bay.dataset.slot;pickFrom=mode;flipLock=false;showFlip();bay.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
@@ -776,7 +820,7 @@ function drop(x,y){
  // from 排面 the products are copied; from a list to the other list they are moved
  const sl=isBoard(pickFrom)?null:lists[pickFrom];
  const src=sl?sl.rows.filter(r=>r.slot===from).map(r=>({item:r.item,stored:r.name,note:!!r.note,of:r.of||""})):items(from);
- const takeOut=()=>{if(!sl)return;sl.rows=sl.rows.filter(r=>r.slot!==from);saveList(pickFrom)};
+ const takeOut=()=>{if(!sl)return;sl.rows=sl.rows.filter(r=>r.slot!==from);saveList(pickFrom,true)};
  if(tb&&!isBoard(tb.dataset.m)){const m=tb.dataset.m;
   if(!sl){useList(m);toWork(from,src)}
   else if(m!==pickFrom&&src.length){useList(m);if(/^W\d/.test(from))noteAdd(src);else{const t=isPos(from)&&(sl.pos||{})[from];if(t&&!(work.pos||{})[from]){work.pos=work.pos||{};work.pos[from]=t}wAdd(from,src)}takeOut();status(`已移到${wName()} ${from}`)}
@@ -929,7 +973,7 @@ $("fk").onclick=async()=>{
  const hit=g=>free.some(b=>!(b.ux>=g.ux+g.uw||g.ux>=b.ux+b.uw||b.uy>=g.uy+g.uh||g.uy>=b.uy+b.uh));
  let rb={...(L.free.find(b=>b.rb)||RB0())};
  if(hit(rb)){const m=Math.max(0,...free.map(b=>b.ux+b.uw));rb={...rb,ux:Math.min(m,WCOLS-1),uy:0,uw:Math.max(1,WCOLS-m),uh:FENCE.rows}}
- free.push(rb);L.free=free;L.rows=rows;saveList(k);
+ free.push(rb);L.free=free;L.rows=rows;saveList(k,true);
  setFenceEdit(false);setMode(k);draw(true);status(`已複製到${nm}`);
 };
 // 清空清單: only the list on the screen when it is tapped (工作清單2 → 2 only; the other list is never touched). 純補貨 is
@@ -966,11 +1010,14 @@ let qs={i:-1,act:"",at:-1,t:0};
 async function posMove(d){const slot=curSlot,i=qs.i;
  if(!isW()&&!canEdit){await noEdit();return}
  const p=posOf(slot,isW()?wItems(slot):items(slot)),j=i+d;if(!p||!p.n9||i<0||j<0||j>=p.cells.length)return;
- [p.cells[i],p.cells[j]]=[p.cells[j],p.cells[i]];qs={i:j,act:"",at:-1,t:0};setPos(slot,p);draw();renderQuad()}
+ [p.cells[i],p.cells[j]]=[p.cells[j],p.cells[i]];qs=isW()?{i:j,act:"card",at:j,t:0}:{i:j,act:"",at:-1,t:0};setPos(slot,p);draw();renderQuad()}
+const emptyForm=()=>{for(const k of ["qi","qm","qv"])$(k).value="";$("qv").style.height="";$("qm").className="";$("qh").textContent="";qmAuto=""};
 $("qw").addEventListener("click",e=>{
  const mv=e.target.closest(".mvbar button");if(mv){posMove(+mv.dataset.d);return}
- const c=e.target.closest("#qs .c[data-i]");if(!c)return;const i=+c.dataset.i,now=Date.now(),dbl=qs.i===i&&now-qs.t<450;
- if(dbl){const has=c.hasAttribute("data-k");qs={i,act:has?"card":"add",at:i,t:0};renderQuad();if(!has){$("qi").value="";$("qm").value="";$("qv").value="";$("qv").style.height="";$("qm").className="";$("qh").textContent="";$("qi").focus()}return}
+ const c=e.target.closest("#qs .c[data-i]");if(!c)return;const i=+c.dataset.i;
+ if(isW()){const has=c.hasAttribute("data-k");qs={i,act:has?"card":"add",at:i,t:0};if(!has)emptyForm();renderQuad();if(!has)qi.focus();return}
+ const now=Date.now(),dbl=qs.i===i&&now-qs.t<450;
+ if(dbl){const has=c.hasAttribute("data-k");qs={i,act:has?"card":"add",at:i,t:0};renderQuad();if(!has){emptyForm();$("qi").focus()}return}
  qs={i,act:"",at:-1,t:now};renderQuad();
 });
 // the rows at the top of the window: E8：X（不動）1 2 ／ E9：X（不動）2 3 4 5 (one part: only the second row)
@@ -982,14 +1029,16 @@ function renderPos(){const slot=curSlot,box8=$("qp");
  if(p.n9){if(qs.i>=p.cells.length)qs={i:-1,act:"",at:-1,t:0};
   if(qs.act==="add"&&p.cells[qs.at])qs={i:-1,act:"",at:-1,t:0};
   if(qs.act==="card"&&!p.cells[qs.at])qs={i:-1,act:"",at:-1,t:0};
+  // in the lists the first empty place is ready for a product
+  if(isW()&&!qs.act){const i=p.cells.indexOf("");qs=i<0?{i:-1,act:"",at:-1,t:0}:{i,act:"add",at:i,t:0}}
   // a product's 備註 shows in its place, under the name, so it is clear whose it is
   const nts=list.filter(isNote),nIn=k=>nts.filter(n=>n.of===k).map(n=>`<span class="n2">${esc(noteTxt(n))}</span>`).join("");
   const qsEl=$("qs");qsEl.innerHTML=`<div class="ps">${posHTML(slot,p,list,qs.i,nIn)}</div>`;
   qw.querySelectorAll(".mvbar,.tip").forEach(x=>x.remove());
   const c=qsEl.querySelector(".c.sel");
-  if(c){const n=p.cells.length,i=qs.i,r=c.getBoundingClientRect(),R=qw.getBoundingClientRect(),w=Math.max(r.width,64),l=Math.min(Math.max(0,r.left-R.left+(r.width-w)/2),R.width-w);
+  if(c&&!(isW()&&qs.act==="add")){const n=p.cells.length,i=qs.i,r=c.getBoundingClientRect(),R=qw.getBoundingClientRect(),w=Math.max(r.width,64),l=Math.min(Math.max(0,r.left-R.left+(r.width-w)/2),R.width-w);
    qw.insertAdjacentHTML("beforeend",`<div class="mvbar" style="left:${l}px;width:${w}px">${i>0?`<button type="button" data-d="-1" aria-label="往左">◀</button>`:""}${i<n-1?`<button type="button" data-d="1" aria-label="往右">▶</button>`:""}</div>`)}
-  else if(!qs.act)qw.insertAdjacentHTML("beforeend",`<div class="tip">點一下移位置・點兩下 X 加商品・點兩下商品可移除</div>`);
+  else if(!qs.act&&!isW())qw.insertAdjacentHTML("beforeend",`<div class="tip">點一下移位置・點兩下 X 加商品・點兩下商品可移除</div>`);
   fitText([qsEl])}
  box8.innerHTML=(p.two?`<div><b>${POS8[slot]}：</b>${["X",1,2].map(v=>`<button type="button" data-e8="${v}" class="${p.e8===v?"on":""}">${nm(v)}</button>`).join("")}</div>`:"")
   +`<div><b>${slot}：</b>${["X",2,3,4,5].map(v=>`<button type="button" data-n9="${v}" class="${p.n9===v?"on":""}">${nm(v)}</button>`).join("")}</div>`;
@@ -1028,8 +1077,8 @@ async function posFull(slot){const p=posOf(slot,isW()?wItems(slot):items(slot));
 
 // ---------- Quad ----------
 const quad=$("quad");let curSlot=null;
-function openQuad(id){resetTouch();curSlot=id;qs={i:-1,act:"",at:-1,t:0};const fb=fenceBays().find(b=>b.id===id&&!b.rb);
- $("qk").value=fb&&fb.label?"標籤":"";$("qi").value="";$("qm").value=fb&&fb.label?fb.name:"";$("qm").className="";$("qv").value="";$("qv").style.height="";$("qh").textContent="";renderQuad();formMode();if(!quad.open)quad.showModal();$("qt").focus()}
+function openQuad(id){resetTouch();curSlot=id;undoAt=undos.length;qs={i:-1,act:"",at:-1,t:0};const fb=fenceBays().find(b=>b.id===id&&!b.rb);
+ $("qk").value=fb&&fb.label?"標籤":"";$("qi").value="";$("qm").value=fb&&fb.label?fb.name:"";$("qm").className="";$("qv").value="";$("qv").style.height="";$("qh").textContent="";renderQuad();formMode();if(!quad.open)quad.showModal();$("qt").focus();if(isW())showCur()}
 function renderQuad(){
  const W=isW(),S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
  const fl=W?"":flagOf(curSlot);
@@ -1044,8 +1093,18 @@ function renderQuad(){
   const cur=fb.label?null:placeOf(fb);$("qgw").hidden=fb.label;
   $("qg").innerHTML=(cur?"":`<option value="">（未指定）</option>`)+places().map(L=>`<option value="${L.id}"${cur&&cur.id===L.id?" selected":""}>${esc(L.name||L.id)}</option>`).join("")+`<option value="__new">＋新增陳列位置…</option>`}
  $("ql").innerHTML=list.length?list.map((x,i)=>strip&&!(i===one||isNote(x))?"":`<li${W&&!VIEW?` class="ed" data-e="${i}"`:""}><b>${isNote(x)?`<span style="color:#d0021b">備註</span><span class="of">${esc(noteOf(x,list))}</span>`:esc(x.item)}</b><div class="nm"${isNote(x)?' style="white-space:pre-line;color:#d0021b;font-weight:700"':""}>${esc(isNote(x)?noteTxt(x):nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
-  :`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
+  :W&&!VIEW?"":`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
+ if(W&&!VIEW&&!list.length)$("ql").hidden=true;
+ $("qmv").hidden=VIEW||!W||!list.length;$("qu").hidden=VIEW||!W||undos.length<=undoAt||!lastUndo();
+ // what stands in this bay on 預計排面 and is not in the list yet: one tap adds it (the visible way of dragging it over)
+ const O=W&&!VIEW&&!fb&&!$("qf").hidden?boards.main.filter(r=>String(r[0]).toUpperCase()===curSlot&&!isGeo(r)&&(String(r[1]||"").trim()||String(r[2]||"").trim()&&!String(r[3]||"").trim())).map(r=>{const item=String(r[1]||"").trim();return {item,stored:ENDCAP[item]||String(r[2]||"").trim()}}).filter(x=>!list.some(y=>!y.note&&pkey(y)===pkey(x))):[];
+ $("qo").hidden=!O.length;$("qo").innerHTML=O.length?BOARDS.main+O.map(x=>`<button type="button" data-k="${esc(pkey(x))}">＋ ${esc(x.stored||x.item)}</button>`).join(""):"";$("qo").list=O;
 }
+$("qo").addEventListener("click",async e=>{const b=e.target.closest("button[data-k]"),x=b&&($("qo").list||[]).find(x=>pkey(x)===b.dataset.k);if(!x||!isW())return;
+ const slot=curSlot,P=qs.act==="add"&&isPos(slot)?posOf(slot,wItems(slot)):null,at=P&&P.n9&&!P.cells[qs.at]?qs.at:-1;if(at<0&&await posFull(slot))return;
+ wAdd(slot,[x]);if(at>=0){P.cells[at]=pkey(x);qs={i:-1,act:"",at:-1,t:0};setPos(slot,P)}else syncPos(slot);draw();renderQuad()});
+$("qmv").onclick=()=>{const id=curSlot;setMoving(id);quad.close()};
+$("qu").onclick=()=>undo();$("fu").onclick=()=>undo();
 $("qc").onclick=()=>quad.close();
 // 清除: back to no 排位 (E8 2, E9 not chosen): the bay shows its products side by side again, nothing is removed
 $("qr").onclick=async()=>{const slot=curSlot;if(!isPos(slot))return;if(!isW()&&!canEdit){await noEdit();return}
@@ -1080,8 +1139,10 @@ $("qt").addEventListener("click",async e=>{
 // on the backdrop (closing the window again) or on a button in it. Clicks right after opening are ignored.
 // Only that one click (same spot, right after) is dropped; any other tap works at once.
 let quiet=null;
-document.addEventListener("click",e=>{if(quiet&&Date.now()<quiet.t&&Math.hypot(e.clientX-quiet.x,e.clientY-quiet.y)<30){quiet=null;e.preventDefault();e.stopPropagation()}},true);
-quad.addEventListener("close",resetTouch);
+// (all: also a second tap there, and it does not take the cursor away either)
+const hush=e=>{if(quiet&&Date.now()<quiet.t&&Math.hypot(e.clientX-quiet.x,e.clientY-quiet.y)<30&&(quiet.all||e.type==="click")){if(!quiet.all)quiet=null;e.preventDefault();e.stopPropagation()}};
+document.addEventListener("click",hush,true);document.addEventListener("mousedown",hush,true);
+quad.addEventListener("close",()=>{resetTouch();if(isW()&&!moving)showCur(curSlot)});
 quad.addEventListener("click",e=>{if(e.target!==quad)return;const r=quad.getBoundingClientRect();
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)quad.close()});
 $("ql").addEventListener("click",async e=>{
@@ -1145,7 +1206,7 @@ $("qa").onclick=async()=>{
  const P=qs.act==="add"&&isPos(slot)?posOf(slot,isW()?wItems(slot):items(slot)):null,at=P&&P.n9&&!P.cells[qs.at]?qs.at:-1;
  if(at<0&&await posFull(slot))return;
  const name=text,typed=item&&!(nameFor(item)||layName(item)),key=item||"~"+name;
- const place=()=>{if(at<0){syncPos(slot);return}P.cells=P.cells.map(k=>k===key?"":k);P.cells[at]=key;qs={i:-1,act:"",at:-1,t:0};setPos(slot,P);renderQuad()};
+ const place=()=>{if(at<0){syncPos(slot);return}P.cells=P.cells.map(k=>k===key?"":k);P.cells[at]=key;qs={i:-1,act:"",at:-1,t:0};if(isW())emptyForm();setPos(slot,P);renderQuad();if(isW()&&qs.act==="add")qi.focus()};
  if(isW()){
   wAdd(slot,[{item,stored:name}].concat(sugRow));if(typed)addEndcap(item,name);
   if(b&&b.label)saveBay(b.id,b,b.name,false);
@@ -1188,10 +1249,31 @@ const lists={work:loadList("work"),work2:loadList("work2")};
 let wk="work",work=lists.work;
 const useList=k=>{if(k==="pure")k="work";if(LISTS[k]){wk=k;work=lists[k]}};
 const wName=()=>wk==="work2"?"待動排面":"工作清單";
-const storeList=k=>{if(LISTS[k])try{localStorage.setItem(LISTS[k],JSON.stringify(lists[k]))}catch(e){}tellSeq()};
+const storeList=k=>{if(LISTS[k])try{localStorage.setItem(LISTS[k],JSON.stringify(lists[k]))}catch(e){}known[k]=partsOf(k);tellSeq()};
 // every change: kept on this device at once, sent to the spreadsheet's server a moment later (see 工作清單 sync)
-const saveList=k=>{if(VIEW)return;lists[k].ts=Date.now();storeList(k);pushSoon(k)};
-const saveWork=()=>{lists[wk]=work;saveList(wk)};
+const saveList=(k,mine)=>{if(VIEW)return;lists[k].ts=Date.now();if(mine)keepStep(k);storeList(k);pushSoon(k)};
+const saveWork=()=>{lists[wk]=work;saveList(wk,!isPure())};
+// ---- 復原: what was changed by hand on 工作清單 and 待動排面 can be taken back, the last change first. A step holds only the parts of a
+// list that changed, before and after, and is dropped once one of them was changed since by something else (貨架, another device,
+// 純補貨): nothing of theirs is ever undone. Not 清空清單, nor anything before it (cl): it asks first, and 貨架 is emptied with it. Kept until the page closes.
+const PARTS={rows:L=>L.rows,note:L=>[L.note,L.rk||0],pos:L=>L.pos||{},boxes:L=>L.boxes||[],free:L=>L.free,date:L=>L.date,fs:L=>L.fs||{},out:L=>L.out||0};
+const partsOf=k=>{const o={};for(const p in PARTS)o[p]=JSON.stringify(PARTS[p](lists[k]));return o};
+let undos=[],undoAt=0,step=null;const known={work:partsOf("work"),work2:partsOf("work2")};
+function keepStep(k){const now=partsOf(k),was=known[k];
+ for(const p in now)if(now[p]!==was[p]){
+  // everything saved in one go is one step
+  if(!step){step=[];undos.push(step);if(undos.length>30)undos.shift();setTimeout(()=>{step=null},0)}
+  const c=step.find(c=>c.k===k&&c.p===p);if(c)c.b=now[p];else step.push({k,p,a:was[p],b:now[p],cl:lists[k].cl||0})}}
+function lastUndo(k=wk){
+ for(let i=undos.length-1;i>=0;i--){const u=undos[i];if(!u.some(c=>c.k===k))continue;
+  if(u.every(c=>(lists[c.k].cl||0)===c.cl&&JSON.stringify(PARTS[c.p](lists[c.k]))===c.b))return u;undos.splice(i,1)}
+ return null}
+function undo(){const u=lastUndo();if(!u||!isW())return;undos.splice(undos.indexOf(u),1);
+ for(const c of u){const L=lists[c.k],v=JSON.parse(c.a);if(c.p==="note"){L.note=v[0];if(v[1])L.rk=v[1];else delete L.rk}else if(c.p==="out"&&!v)delete L.out;else L[c.p]=v}
+ for(const k of new Set(u.map(c=>c.k)))saveList(k);
+ if(u.some(c=>c.p==="date"))tellRack();
+ draw(true);if(quad.open){if(SLOT[curSlot])renderQuad();else quad.close()}}
+function showUndo(){$("fu").hidden=!isW()||isPure()||!lastUndo()}
 const wItems=slot=>work.rows.filter(r=>r.slot===slot).map(r=>({item:r.item,stored:r.name,note:!!r.note,of:r.of||""}));
 // a product taken out of a list bay takes its 備註 with it
 const dropNotes=(slot,k)=>{work.rows=work.rows.filter(r=>!(r.slot===slot&&r.note&&r.of===k))};
@@ -1416,6 +1498,7 @@ function setMode(m,keepCam,anim){
  if(anim){vp.classList.remove("inL","inR");void vp.offsetWidth;vp.classList.add(anim);setTimeout(()=>vp.classList.remove(anim),300)}
  if(fenceEdit)setFenceEdit(false);
  if(tool)setTool("");
+ if(moving)setMoving(null);
  mode=m;useList(m);useBoard(m);document.body.classList.toggle("work",isW());document.body.classList.toggle("pure",isPure());
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
  $("fe").textContent="規劃自由區域";
