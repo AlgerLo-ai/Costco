@@ -1175,7 +1175,7 @@ const lists={work:loadList("work"),work2:loadList("work2")};
 let wk="work",work=lists.work;
 const useList=k=>{if(k==="pure")k="work";if(LISTS[k]){wk=k;work=lists[k]}};
 const wName=()=>wk==="work2"?"待動排面":"工作清單";
-const storeList=k=>{try{localStorage.setItem(LISTS[k],JSON.stringify(lists[k]))}catch(e){}};
+const storeList=k=>{try{localStorage.setItem(LISTS[k],JSON.stringify(lists[k]))}catch(e){}tellSeq()};
 // every change: kept on this device at once, sent to the spreadsheet's server a moment later (see 工作清單 sync)
 const saveList=k=>{lists[k].ts=Date.now();storeList(k);pushSoon(k)};
 const saveWork=()=>{lists[wk]=work;saveList(wk)};
@@ -1279,9 +1279,9 @@ function drawWork(){
 // it (out: its item, kept with the list, gone with 清空清單) and back. Only drawn: the text of 補貨 stays as it is.
 let fresh={work:[],work2:[]},pals={};   // pals: [item, 品名, pallet it comes from] of what 貨架 restocks
 const FRESH=["新到貨","可能翻"];
-function noteParts(){
- const F=fresh[wk]||[],Q=pals[wk]||[],lines=work.note.split("\n").map(l=>l.trim()),g=[],o=[];if(!F.length&&!Q.length&&!isPure())return {g,o:lines.map(l=>({l}))};
- const S=new Set(F.map(f=>f[0])),out=new Set(work.out||[]),rk=[].concat(...Object.values(work.rk||{}).filter(Array.isArray)).map(rkUnit);
+function noteParts(k=wk,L=work){
+ const F=fresh[k]||[],Q=pals[k]||[],lines=L.note.split("\n").map(l=>l.trim()),g=[],o=[];if(!F.length&&!Q.length&&!isPure())return {g,o:lines.map(l=>({l}))};
+ const S=new Set(F.map(f=>f[0])),out=new Set(L.out||[]),rk=[].concat(...Object.values(L.rk||{}).filter(Array.isArray)).map(rkUnit);
  const read=lineReader(rk.filter(u=>u.item),F.concat(Q).map(f=>({item:f[0],n:f[1]}))),on=new Map(Q.map(q=>[q[0],q[2]]));
  for(const l of lines){const x=l&&read(l),i=x&&S.has(x.key)?x.key:"";(i&&!out.has(i)?g:o).push({l,i,p:x&&on.get(x.key)||"",m:x?x.key:"="+l.replace(TURN,"")})}
  while(g.length&&o.length&&!o[0].l)o.shift();
@@ -1421,9 +1421,9 @@ if(EMBED){document.documentElement.classList.add("embed");
   if(c==="order"&&Array.isArray(e.data.o)){const o=e.data.o.filter(m=>ORDER.includes(m));if(o.length===ORDER.length&&new Set(o).size===o.length){ORDER=o;if(pick)showFlip()}}
   else if(c==="mode"&&(isBoard(e.data.m)||LISTS[e.data.m]||e.data.m==="pure"))setMode(e.data.m);
   else if(c==="export")$("ex").click();
-  else if(c==="rack-slip"){slip=(Array.isArray(e.data.rows)?e.data.rows:[]).filter(Array.isArray);for(const k in LISTS){fresh[k]=((e.data.fresh||{})[k]||[]).filter(Array.isArray);pals[k]=((e.data.pals||{})[k]||[]).filter(Array.isArray)}if(isW())draw()}
+  else if(c==="rack-slip"){slip=(Array.isArray(e.data.rows)?e.data.rows:[]).filter(Array.isArray);for(const k in LISTS){fresh[k]=((e.data.fresh||{})[k]||[]).filter(Array.isArray);pals[k]=((e.data.pals||{})[k]||[]).filter(Array.isArray)}tellSeq();if(isW())draw()}
   else if(/^rack-(lines|names)$/.test(c)&&!LOCK.open())return;   // 貨架 sends them again
-  else if(c==="rack-hello")firstPull.then(()=>{rackOn=true;tellRack()});else if(c==="rack-lines")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackLines(e.data)).catch(()=>{});else if(c==="rack-names")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackNames(e.data)).catch(()=>{})})}
+  else if(c==="rack-hello")firstPull.then(()=>{rackOn=true;seqSent="";tellRack();tellSeq()});else if(c==="rack-lines")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackLines(e.data)).catch(()=>{});else if(c==="rack-names")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackNames(e.data)).catch(()=>{})})}
 // 貨架 (rack.html, in the frame next to this one; index.html passes the messages on): what is marked there for a list is
 // written into that list's 補貨, 品名 only; a product already there keeps its line. rk = what each device's 貨架 has there
 // (rkUnit), so only its own lines are ever taken out again; what was typed by hand stays, and a line deleted by hand is not
@@ -1431,6 +1431,12 @@ if(EMBED){document.documentElement.classList.add("embed");
 // The lists are read again first (one change after another), so another device's newer list is not replaced.
 let rackOn=false,rackQ=Promise.resolve();
 const tellRack=()=>{if(EMBED&&rackOn)parent.postMessage({from:"layout",mode,rack:{cmd:"cleared",cl:{work:lists.work.cl||0,work2:lists.work2.cl||0},date:{work:lists.work.date,work2:lists.work2.date}}},"*")};
+// 貨架 shows its 補貨 in the order it has here in 工作清單 and 純補貨: the items, from
+// top to bottom, and which of them are in the bracket 新到貨可能翻
+let seqSent="",seqT=0;
+function tellSeq(){if(!EMBED)return;clearTimeout(seqT);seqT=setTimeout(()=>{if(!rackOn)return;
+ const {g,o}=noteParts("work",lists.work),items=L=>L.map(x=>x.m).filter(m=>m&&m[0]!=="="),first=items(g),seq=first.concat(items(o)),s=JSON.stringify([seq,first]);
+ if(s!==seqSent){seqSent=s;parent.postMessage({from:"layout",mode,rack:{cmd:"seq",seq,fresh:first}},"*")}},0)}
 function rackLines(d){
  const k=d.k,dev=String(d.dev||""),old=String(d.old||"");if(!LISTS[k]||!dev||!Array.isArray(d.want))return;
  if(rbd.open&&wk===k)closeNote();

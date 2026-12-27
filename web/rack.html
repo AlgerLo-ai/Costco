@@ -126,9 +126,12 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #nc .d{display:block}
 /* Four products a row in all parts: only the 品名 with （翻） right behind it, on one line; what is too long gets smaller
    (fitNames). Everything else is in the window a tap opens (#vdim) */
-#list{margin-top:2px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:8px}
-#list .l{display:flex;gap:0;min-height:42px;font-size:16px;line-height:1.3;white-space:nowrap}
+#list{margin-top:2px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:3px}
+#list .l{position:relative;margin-left:9px;display:flex;gap:0;min-height:42px;font-size:16px;line-height:1.3;white-space:nowrap}
 #list .nm{flex:0 1 auto;min-width:0;font-weight:600}
+/* ［ in front of the products of one pallet, as in 工作清單: pa its first line, pz its last */
+#list .pb::before{content:"";position:absolute;left:-8px;top:0;bottom:-1px;width:5px;box-sizing:border-box;border-left:2px solid #000}
+#list .pa::before{top:9px;border-top:2px solid #000}#list .pz::before{bottom:8px;border-bottom:2px solid #000}
 #list .tn{flex:none;margin:0 -.42em;font-weight:700}
 #list .by{grid-column:1/-1;margin-top:14px;padding:4px 0 3px;border-bottom:2px solid var(--wf);font-size:14px;font-weight:700;color:var(--wd)}
 /* 缺貨 with an OD: red from the day before it */
@@ -685,6 +688,7 @@ addEventListener("message",e=>{if(e.source!==parent||!e.data||!EMBED)return;cons
  else if(d.cmd==="cleared"){DATES=d.date||{};slipSent="";cleared(d.cl)}
  else if(d.cmd==="lines-ok"&&(d.dev===DEV||d.dev==="sync")){sent[d.k]=JSON.stringify(d.want);jset("rack-sent",sent);sendLines()}
  else if(d.cmd==="names-ok"){for(const i in d.ren)if(JSON.stringify(REN[i])===JSON.stringify(d.ren[i]))delete REN[i];jset("rack-renames",REN)}
+ else if(d.cmd==="seq"&&Array.isArray(d.seq)){SEQ={o:d.seq.map(String),g:(d.fresh||[]).map(String)};jset("rack-seq",SEQ);draw()}
  else if(d.cmd==="shown")pull()});
 
 // ---------- sync: the same racks on every device (apps-script/Code.gs, action=rack) ----------
@@ -814,8 +818,29 @@ function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-
  for(const x in panes){panes[x].classList.toggle("on",x===r);panes[x].classList.remove("l","r")}
  slideBack();if(dir&&panes[r])panes[r].classList.add(dir);
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true)}
+// 補貨 stands in the order of 工作清單 and 純補貨, top to bottom. layout.html, which draws them, says which order that is
+// (SEQ: o its items, g those of them in the bracket 新到貨可能翻). What is not in there yet goes where it will stand:
+// 新到貨 first, then the products of one pallet together.
+let SEQ=jget("rack-seq",{o:[],g:[]});
+const byPallet=L=>{const R=[];for(const x of L)if(!R.includes(x))R.push(...(x[1]?L.filter(y=>y[1]===x[1]):[x]));return R};
+function asListed(A,D){
+ const at=new Map(SEQ.o.map((i,n)=>[i,n])),f=new Set(freshOf(list,D).map(x=>x[0])),fresh=x=>f.has(x[0])&&(!at.has(x[0])||SEQ.g.includes(x[0]));
+ const own=A.filter(fresh).concat(byPallet(A.filter(x=>!fresh(x)))),R=own.filter(x=>at.has(x[0])).sort((a,b)=>at.get(a[0])-at.get(b[0]));
+ own.forEach((x,n)=>{if(!at.has(x[0]))R.splice(n?R.indexOf(own[n-1])+1:0,0,x)});
+ return [R,R.map((x,n)=>fresh(x)?"":x[1]||"")]}
+// A part of the list runs down its four columns, one after the other, as low as it can be. from = for each line the pallet
+// it comes from ("" = none): neighbours from the same one have the bracket ［ of 工作清單 and stay in one column, only
+// more than six may run on in the next, with a bracket there too. lines = its lines, top = its first row; returns the next.
+const COLS=4;
+function columns(lines,from,top){
+ const n=lines.length,size=[];from.forEach((p,k)=>{if(k&&p&&p===from[k-1])size[size.length-1]++;else size.push(1)});
+ for(let h=Math.max(Math.ceil(n/COLS),Math.min(6,Math.max(0,...size)));;h++){
+  const at=[];let c=0,r=0;for(const g of size){if(g<=h&&r+g>h){c++;r=0}for(let k=0;k<g;k++){if(r===h){c++;r=0}at.push([c,r++,g>1&&(!k||r===1),g>1&&(k===g-1||r===h),g>1])}}
+  if(c>=COLS)continue;
+  lines.forEach((l,k)=>{const [c,r,a,z,b]=at[k];l.style.gridArea=`${top+r}/${c+1}`;l.classList.toggle("pb",b);l.classList.toggle("pa",a);l.classList.toggle("pz",z)});
+  return top+(n?h:0)}}
 function drawList(P){
- const L=$("list"),S=stocked(),out=x=>!S.has(x[0]),inn=x=>S.has(x[0]),A0=linesIn(list,P),W0=byPromo(waiting(list,P)),D=downs(list,P),A=A0.filter(inn),O=byPromo(othersIn(list,D,A0.concat(W0))),W=W0.filter(inn),
+ const L=$("list"),S=stocked(),out=x=>!S.has(x[0]),inn=x=>S.has(x[0]),A0=linesIn(list,P),W0=byPromo(waiting(list,P)),D=downs(list,P),[A,from]=asListed(A0.filter(inn),D),O=byPallet(byPromo(othersIn(list,D,A0.concat(W0)))),W=byPallet(W0.filter(inn)),
   X=A0.filter(out),Y=W0.filter(out),all=A.concat(O,W,X,Y);   // （缺貨）, red then 待補, all at the very bottom until they are on a pallet
  // 待補 has the same 現場效期 as 補貨 (one record per list and item), so it goes along when the item moves up or back;
  // （翻） is only written once its pallet comes down. The same lines as before are only filled in anew.
@@ -824,7 +849,10 @@ function drawList(P){
   const line=(x,s)=>{const l=el(L,"l"+(s==="o"?" o":"")+(out(x)?" no":""));l.dataset.key=x[0];l.dataset.s=s;el(l,"nm");el(l,"tn")};
   A.forEach(x=>line(x,"a"));if(O.length){el(L,"by o","同版其他").dataset.s="o";O.forEach(x=>line(x,"o"))}if(W.length){el(L,"by","待補").dataset.s="w";W.forEach(x=>line(x,"w"))}
   if(X.length+Y.length){el(L,"by o","缺貨").dataset.s="x";X.forEach(x=>line(x,"a"));Y.forEach(x=>line(x,"w"))}}
- const E=L.querySelectorAll(".l");
+ const E=L.querySelectorAll(".l"),pals=B=>B.map(x=>x[1]||"");let row=1,k=0;
+ for(const [s,f] of [["a",from],["o",pals(O)],["w",pals(W)],["x",X.concat(Y).map(()=>"")]]){if(!f.length)continue;
+  if(s!=="a")L.querySelector(`.by[data-s="${s}"]`).style.gridRow=row++;
+  row=columns(Array.from(E).slice(k,k+f.length),f,row);k+=f.length}
  all.forEach(([i],n)=>{const l=E[n],m=l.querySelector(".nm"),q=l.querySelector(".tn"),name=nameOf(i),t=n<A.length?turn(list,i,D):"";
   l.dataset.label=name;l.classList.toggle("due",n>=all.length-X.length-Y.length&&isDue(i));if(m.textContent!==name)m.textContent=name;if(q.textContent!==t)q.textContent=t});
  fitNames(E);drawView(all,D,A.length)}
@@ -1105,8 +1133,7 @@ let slipSent="";
 function sendSlip(){if(!linked)return;const m={cmd:"slip",rows:slipOf("work"),fresh:{work:freshOf("work")},pals:{work:linesIn("work",plan("work")).filter(x=>x[1]).map(([i,p])=>[i,lineName(i),p])}},s=JSON.stringify(m);if(s!==slipSent){slipSent=s;tell(m)}}
 // 新到貨可能翻: what a list restocks from 收發, as [item, 品名], as long as it can't be told whether it is （翻）: no
 // 現場效期 typed, or no 效期 on a row in 收發. Once turn() can tell, only its note is shown.
-function freshOf(k){
- const D=downs(k,plan(k));
+function freshOf(k,D=downs(k,plan(k))){
  return Array.from(recvReds(k)).filter(i=>!turn(k,i,D)&&(!floor(k,i).length||D.some(p=>inRecv(p)&&pal(p).some(x=>x[0]===i&&!x[1])))).map(i=>[i,lineName(i)])}
 let DATES={};   // the dates of the two lists (from layout.html)
 $("slip").onclick=()=>{const all=slipOf(list),s=$("sl"),d=/^\d+-(\d+)-(\d+)$/.exec(DATES[list]||""),n=new Date();
