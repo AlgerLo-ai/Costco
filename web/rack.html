@@ -29,18 +29,18 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #undo[hidden]{display:block!important;visibility:hidden}
 /* filled = the rack on screen, and nothing else is; a stick figure = the marked item is on that rack too */
 #chips .rk{position:relative}#chips .rk.on{background:var(--bl);color:#fff}
-#chips .rk.has::after{top:-3px;right:-3px;width:16px;height:16px}
+#chips .rk .sq{display:inline-block;pointer-events:none}#chips .rk.has::after{top:-3px;right:-3px;width:16px;height:16px}
 /* the red stick figure beside what is marked (MAN.still, stickman.js): it points at the name, or at the number of the rack.
-   Three times 2 s it does something about it, on a pallet one of: a0 jumps onto the name and squashes it, twice; a1 squats and flips
-   it over, a full turn in the air; a2 kicks it askew, hops about holding its foot and puts it straight. At a number only a0's stamping.
-   Only with .st and only running with .go, every part on the same clock --d (.r = not the first round): see pace */
+Three times 2 s they do something about it, all the same: a0 jumps onto the name and squashes it, twice; a1 squats, gets both hands
+   under it and throws it over; a2 kicks it askew, hops about holding its foot and puts it straight. The numbers of the racks join in,
+   but for a0 the figure there only stamps beside it. Only with .st and only running with .go: see pace */
 .man{position:absolute;z-index:2;height:1.9em;width:.887em;overflow:visible;pointer-events:none;fill:none;stroke:hsl(357,82%,50%);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .man .wh{stroke:#fff;stroke-width:4}.man circle{fill:#fff}.man .br{stroke-width:1.5}
 #chips .rk.has .man{font-size:15px;top:4px;left:calc(100% - 6px)}
 .man .ft{transform-origin:7.4px 28.2px}.man .ar{transform-origin:9px 11px}.man .hd{transform-origin:9px 8.2px}.man .up{transform-origin:9.2px 18px}
-.man .p1,.man .p2,.man .p3{opacity:0}.r{--d:0ms!important}
-.a0 .up,.a0 .hd,.a0 .ar,.a0 .ft{animation:2s linear var(--d,0ms)}.a0 .ft{animation-name:stamp}.a0 .ar{animation-name:jab}.a0 .hd{animation-name:nod}.a0 .up{animation-name:sway}
-.st .man{animation:tick 2s linear var(--d,0ms)}
+.man .p1,.man .p2,.man .p3,.man .p4,.man .p5,.man .h1,.man .h2,.man .sw1{opacity:0}
+.a0 .up,.a0 .hd,.a0 .ar,.a0 .ft{animation:2s linear}.a0 .ft{animation-name:stamp}.a0 .ar{animation-name:jab}.a0 .hd{animation-name:nod}.a0 .up{animation-name:sway}
+.st .man{animation:tick 2s linear}
 /* one round of it, for pace */
 @keyframes tick{to{opacity:1}}
 @keyframes stamp{0%,55%,63%,71%,79%,87%,95%,100%{transform:none}59%,67%,75%,83%,91%{transform:rotate(58deg) translateY(-2px)}}
@@ -53,18 +53,26 @@ input.bad{border-color:#d0021b;color:#d0021b}
  27.5%{translate:var(--x) -2.15em;scale:.92 1.1;animation-timing-function:cubic-bezier(.6,0,.9,.4)}34%{translate:var(--x) -1.5em;scale:.95 1.08}36.5%,41%{translate:var(--x) -.85em;scale:1.25 .7;animation-timing-function:cubic-bezier(.1,.7,.4,1)}
  46%{translate:calc(var(--x)*.45) -1.9em;scale:.95 1.06;animation-timing-function:cubic-bezier(.5,0,.9,.5)}51%{translate:0 0;scale:1.12 .82}}
 @keyframes flat{0%,14%,34%,56%,100%{transform:none}16.5%,21%,36.5%,41%{transform:scale(1.22,.24)}25%,45%{transform:scale(.9,1.28)}28.5%,48.5%{transform:scale(1.05,.9)}31.5%,52%{transform:scale(.98,1.06)}}
-/* a1: down, hands under it, up with it; --m = -1 where it stands on the left */
-.a1 .up,.a1 .hd,.a1 .ar{animation:2s linear var(--d,0ms)}.a1 .up{animation-name:f-up}.a1 .hd{animation-name:f-hd}.a1 .ar{animation-name:f-ar}
-.a1 .p0{animation:f-p0 2s step-end var(--d,0ms)}.a1 .p1{animation:f-p1 2s step-end var(--d,0ms)}
-@keyframes f-p0{0%{opacity:1}8%{opacity:0}28%{opacity:1}}@keyframes f-p1{0%{opacity:0}8%{opacity:1}28%{opacity:0}}
-@keyframes f-up{0%,34%,100%{transform:none}8%,27%{transform:translateY(5px) rotate(-16deg)}31%{transform:translateY(-1.5px) rotate(8deg)}78%{transform:none}82%{transform:rotate(-8deg)}90%{transform:none}}
-@keyframes f-ar{0%,100%{transform:none}8%,26%{transform:rotate(-28deg) scaleX(1.1)}32%,70%{transform:rotate(48deg) scaleX(1.1)}80%{transform:rotate(-8deg)}}
-@keyframes f-hd{0%,28%,80%,100%{transform:none}34%,66%{transform:rotate(24deg)}}
-@keyframes flip{0%,22%{translate:0 0;rotate:0deg;scale:1 1}28%{translate:0 -.2em;rotate:calc(-14deg*var(--m,1))}35%{translate:0 -.8em;rotate:calc(-70deg*var(--m,1))}42%{translate:0 -1.25em;rotate:calc(-125deg*var(--m,1))}50%{translate:0 -1.4em;rotate:calc(-190deg*var(--m,1))}
- 58%{translate:0 -1.25em;rotate:calc(-255deg*var(--m,1))}65%{translate:0 -.8em;rotate:calc(-310deg*var(--m,1))}72%{translate:0 0;rotate:calc(-360deg*var(--m,1));scale:1 1}76%{scale:1.12 .72}82%{scale:.97 1.1}88%,100%{translate:0 0;rotate:calc(-360deg*var(--m,1));scale:1 1}}
+/* a1, heavy: down, both hands under it, up with one edge (it slips back once), under it and over with it; the hands (h1, h2) stay on the
+   edge until it goes. Worked out from the angle of the line: it turns on its far corner until 50%. --m = -1 where he stands on the left */
+.a1 .up,.a1 .hd,.a1 .h1,.a1 .h2{animation:2s linear}.a1 .up{animation-name:f-up}.a1 .hd{animation-name:f-hd}
+.a1 .h1{animation-name:f-h1,f-on}.a1 .h2{animation-name:f-h2,f-on}.a1 .ar,.a1 .hp{animation:f-off 2s linear}
+.a1 .p0,.a1 .p1,.a1 .p4,.a1 .p5,.a1 .sw1{animation:2s step-end}.a1 .p0{animation-name:f-p0}.a1 .p1{animation-name:f-p1}.a1 .p4{animation-name:f-p4}.a1 .p5{animation-name:f-p5}.a1 .sw1{animation-name:f-sw}
+@keyframes f-on{0%,100%{opacity:1}}@keyframes f-off{0%,100%{opacity:0}}
+@keyframes f-p0{0%{opacity:1}6%{opacity:0}56%{opacity:1}}@keyframes f-p1{0%{opacity:0}6%{opacity:1}28%{opacity:0}}@keyframes f-p4{0%{opacity:0}28%{opacity:1}38%{opacity:0}}@keyframes f-p5{0%{opacity:0}38%{opacity:1}56%{opacity:0}}
+@keyframes f-sw{0%{opacity:0}13%{opacity:1}17%{opacity:0}20%{opacity:1}25%{opacity:0}29%{opacity:1}34%{opacity:0}37%{opacity:1}44%{opacity:0}}
+@keyframes f-hd{0%,8%,50%,78%,100%{transform:none}13%,19%,30%{transform:rotate(-14deg)}16%,23%,37%{transform:rotate(10deg)}58%,70%{transform:rotate(22deg)}}
+@keyframes f-up{0%,100%{transform:none}8%{transform:translateY(5px) rotate(-14deg)}13%{transform:translateY(5.4px) rotate(-16deg)}19%{transform:translateY(4.6px) rotate(-8deg)}23%{transform:translateY(5px) rotate(-12deg)}30%{transform:translateY(3.2px) rotate(-6deg)}37%{transform:translateY(1.5px) rotate(-4deg)}42%{transform:translateY(0.5px) rotate(-10deg)}46%{transform:translateY(0px) rotate(-14deg)}50%{transform:translateY(0px) rotate(-16deg)}56%,72%{transform:rotate(6deg)}80%,92%{transform:rotate(-6deg)}}
+@keyframes f-man{0%,30%{translate:0 0}30%{translate:calc(-0.05em*var(--m,1)) 0em}37%{translate:calc(-0.2em*var(--m,1)) 0em}42%{translate:calc(-0.6em*var(--m,1)) 0em}46%{translate:calc(-1.05em*var(--m,1)) -.05em}50%{translate:calc(-1.45em*var(--m,1)) -.25em}54%{translate:calc(-1.35em*var(--m,1)) 0}70%,76%{translate:0 0}78.5%{translate:0 -.18em}81%,100%{translate:0 0}}
+@keyframes f-h1{0%{transform:translate(9px,11px) rotate(6deg) scaleX(.76)}8%{transform:translate(7.3px,16.3px) rotate(-61deg) scaleX(.77)}13%{transform:translate(7.1px,16.7px) rotate(-61deg) scaleX(.72)}19%{transform:translate(8px,15.7px) rotate(-27deg) scaleX(.52)}23%{transform:translate(7.5px,16.2px) rotate(-47deg) scaleX(.59)}30%{transform:translate(8.3px,14.3px) rotate(9deg) scaleX(.58)}37%{transform:translate(8.5px,12.5px) rotate(39deg) scaleX(.91)}42%{transform:translate(7.8px,11.6px) rotate(55deg) scaleX(1.2)}46%{transform:translate(7.3px,11.3px) rotate(54deg) scaleX(1.51)}50%{transform:translate(7.1px,11.3px) rotate(39deg) scaleX(1.66)}56%,70%{transform:translate(9.7px,11px) rotate(53deg) scaleX(1.13)}80%,88%{transform:translate(8.3px,11.1px) rotate(67deg) scaleX(.92)}84%,92%{transform:translate(8.3px,11.1px) rotate(92deg) scaleX(.95)}100%{transform:translate(9px,11px) rotate(6deg) scaleX(.76)}}
+@keyframes f-h2{0%{transform:translate(9px,11px) rotate(-92deg) scaleX(.75)}8%{transform:translate(7.3px,16.3px) rotate(-39deg) scaleX(1.08)}13%{transform:translate(7.1px,16.7px) rotate(-37deg) scaleX(1.03)}19%{transform:translate(8px,15.7px) rotate(-17deg) scaleX(.98)}23%{transform:translate(7.5px,16.2px) rotate(-28deg) scaleX(.99)}30%{transform:translate(8.3px,14.3px) rotate(-deg) scaleX(1.03)}37%{transform:translate(8.5px,12.5px) rotate(19deg) scaleX(1.22)}42%{transform:translate(7.8px,11.6px) rotate(34deg) scaleX(1.32)}46%{transform:translate(7.3px,11.3px) rotate(36deg) scaleX(1.52)}50%{transform:translate(7.1px,11.3px) rotate(22deg) scaleX(1.66)}56%,70%{transform:translate(9.7px,11px) rotate(117deg) scaleX(.95)}80%,92%{transform:translate(8.3px,11.1px) rotate(-99deg) scaleX(.7)}100%{transform:translate(9px,11px) rotate(-92deg) scaleX(.75)}}
+@keyframes flip{0%,13%{translate:0 0;rotate:0deg;scale:1 1}19%{translate:calc(-.08em*var(--m,1)) -.15em;rotate:calc(-6deg*var(--m,1))}23%{translate:calc(-.04em*var(--m,1)) -.08em;rotate:calc(-3deg*var(--m,1))}30%{translate:calc(-.17em*var(--m,1)) -.3em;rotate:calc(-12deg*var(--m,1))}37%{translate:calc(-.34em*var(--m,1)) -.49em;rotate:calc(-21deg*var(--m,1))}42%{translate:calc(-.56em*var(--m,1)) -.68em;rotate:calc(-31deg*var(--m,1))}46%{translate:calc(-.89em*var(--m,1)) -.85em;rotate:calc(-44deg*var(--m,1))}50%{translate:calc(-1.33em*var(--m,1)) -.96em;rotate:calc(-60deg*var(--m,1))}55%{translate:calc(-1.13em*var(--m,1)) -1.3em;rotate:calc(-110deg*var(--m,1));scale:1 1}60%{translate:calc(-.83em*var(--m,1)) -1.5em;rotate:calc(-168deg*var(--m,1));scale:1 1}65%{translate:calc(-.51em*var(--m,1)) -1.35em;rotate:calc(-232deg*var(--m,1));scale:1 1}70%{translate:calc(-.23em*var(--m,1)) -.9em;rotate:calc(-296deg*var(--m,1));scale:1 1}76%{translate:calc(0em*var(--m,1)) 0em;rotate:calc(-360deg*var(--m,1));scale:1 1}79%{scale:1.14 .66}84%{scale:.97 1.1}89%,100%{translate:0 0;rotate:calc(-360deg*var(--m,1));scale:1 1}}
+/* the number of a rack turns in its button */
+@keyframes flipn{0%,13%{rotate:0deg;scale:1 1}19%{rotate:calc(-6deg*var(--m,1))}23%{rotate:calc(-3deg*var(--m,1))}30%{rotate:calc(-12deg*var(--m,1))}37%{rotate:calc(-21deg*var(--m,1))}42%{rotate:calc(-31deg*var(--m,1))}46%{rotate:calc(-44deg*var(--m,1))}50%{rotate:calc(-60deg*var(--m,1))}55%{rotate:calc(-110deg*var(--m,1));scale:1 1}60%{rotate:calc(-168deg*var(--m,1));scale:1 1}65%{rotate:calc(-232deg*var(--m,1));scale:1 1}70%{rotate:calc(-296deg*var(--m,1));scale:1 1}76%{rotate:calc(-360deg*var(--m,1));scale:1 1}79%{scale:1.14 .66}84%{scale:.97 1.1}89%,100%{rotate:calc(-360deg*var(--m,1));scale:1 1}}
+.rk.a1 .man{animation-name:tick!important}.rk.a1 .sq{animation-name:flipn!important}
 /* a2: the kick, two hops with the foot in its hands, the push */
-.a2 .up,.a2 .ar{animation:2s linear var(--d,0ms)}.a2 .up{animation-name:k-up}.a2 .ar{animation-name:k-ar}
-.a2 .p0{animation:k-p0 2s step-end var(--d,0ms)}.a2 .p2{animation:k-p2 2s step-end var(--d,0ms)}.a2 .p3{animation:k-p3 2s step-end var(--d,0ms)}.a2 .ar,.a2 .hp{animation:k-ar 2s linear var(--d,0ms)}.a2 .hp{animation-name:k-hp;animation-timing-function:step-end}
+.a2 .up,.a2 .ar{animation:2s linear}.a2 .up{animation-name:k-up}.a2 .ar{animation-name:k-ar}
+.a2 .p0{animation:k-p0 2s step-end}.a2 .p2{animation:k-p2 2s step-end}.a2 .p3{animation:k-p3 2s step-end}.a2 .ar,.a2 .hp{animation:k-ar 2s linear}.a2 .hp{animation-name:k-hp;animation-timing-function:step-end}
 @keyframes k-p0{0%{opacity:1}8%{opacity:0}23%{opacity:0}66%{opacity:1}}@keyframes k-p2{0%{opacity:0}8%{opacity:1}23%{opacity:0}}@keyframes k-p3{0%{opacity:0}23%{opacity:1}66%{opacity:0}}@keyframes k-hp{0%{opacity:1}23%{opacity:0}66%{opacity:1}}
 @keyframes k-up{0%,23%,66%,90%,100%{transform:none}6%{transform:rotate(-10deg)}10%,20%{transform:rotate(14deg)}24%,65%{transform:rotate(-6deg)}76%,84%{transform:rotate(-14deg)}}
 @keyframes k-ar{0%,8%,100%{transform:none;opacity:1}10%,22.9%{transform:rotate(30deg);opacity:1}23%,65.9%{transform:rotate(50deg);opacity:0}66%{transform:rotate(50deg);opacity:1}78%,86%{transform:rotate(-4deg) scaleX(1.1);opacity:1}}
@@ -128,12 +136,12 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .c .man{left:min(50% + 1.27em,100% - 9px);top:calc(1px + var(--n)*1.35em)}
 /* no gap behind the last position: there it stands on the left */
 .c .man.lf{left:auto;right:min(50% + 1.27em,100% - 9px);transform:scaleX(-1)}
-.c .man{transform-origin:50% 95%}.c.a0 .man{animation:tick 2s linear var(--d,0ms),hop 2s linear var(--d,0ms)}.c.a2 .man{animation:tick 2s linear var(--d,0ms),k-hop 2s linear var(--d,0ms)}
-.c .sq{transform-origin:min(50%,1.5em) 82%}.c.a0 .sq{animation:flat 2s linear var(--d,0ms)}
+.c .man{transform-origin:50% 95%}.c.a0 .man{animation:tick 2s linear,hop 2s linear}.st.a1 .man{animation:tick 2s linear,f-man 2s linear}.st.a2 .man{animation:tick 2s linear,k-hop 2s linear}
+.c .sq{transform-origin:min(50%,1.5em) 82%}.c.a0 .sq{animation:flat 2s linear}
 /* here the whole blue line moves, and leaves its place empty; what is tapped stays where it was */
 .c.a1 div.sel:not(.sel~.sel),.c.a2 div.sel:not(.sel~.sel){background:none;box-shadow:none;animation:none;overflow:visible}
 .c.a1 div.sel:not(.sel~.sel) .sq,.c.a2 div.sel:not(.sel~.sel) .sq{position:relative;z-index:1;width:100%;overflow:hidden;background:var(--g);border-radius:2px;box-shadow:0 0 0 2px var(--bl)}
-.c.a1 .sq{transform-origin:50% 50%;animation:flip 2s linear var(--d,0ms)}.c.a2 .sq{transform-origin:calc(50% - 50%*var(--m,1)) 100%;animation:tilt 2s linear var(--d,0ms)}
+.st.a1 .sq{transform-origin:50% 50%;animation:flip 2s linear}.st.a2 .sq{transform-origin:calc(50% - 50%*var(--m,1)) 100%;animation:tilt 2s linear}
 .st:not(.go) .man,.st:not(.go) .man *,.st:not(.go) .sq,.st:not(.go) .sel{animation-play-state:paused!important}
 .running .sq,.jig .sq,.jig .man,.jig .man *,.sel~.sel .sq{animation:none!important}
 @media (prefers-reduced-motion:reduce){.man,.man *,.sq,.c.hit div.sel{animation:none!important}}
@@ -829,9 +837,9 @@ function draw(){
   if(h){const i=+p.slice(5),m=MAN.still(),l=i===sizeOf(p.slice(0,3))||inRecv(p)&&i===5;
    // half the width of the letters it squashes says how far away their middle is; a second line of the same item stays as it is
    const w=Math.min(3,Array.from(nameOf(sel)).reduce((a,x)=>a+(x<"\u0100"?.56:1),0))/2;
-   c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--d",i*170%680+"ms");c.style.setProperty("--m",l?-1:1);if(l)m.classList.add("lf");c.append(m)}}
+   c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--m",l?-1:1);if(l)m.classList.add("lf");c.append(m)}}
  clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=D.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
- if(sel)document.querySelectorAll("#chips .rk").forEach((b,n)=>{if(hit[b.dataset.r]){b.classList.add("has");b.style.setProperty("--d",n*170%510+"ms");b.append(MAN.still())}});pace();
+ if(sel)document.querySelectorAll("#chips .rk").forEach(b=>{if(hit[b.dataset.r]){b.classList.add("has");const q=document.createElement("span");q.className="sq";q.textContent=b.textContent;b.textContent="";b.append(q,MAN.still())}});pace();
  $("undo").hidden=$("undo2").hidden=!hist.length;fxSync();
  drawList(P);if(box)drawBox();
  sendLines();
@@ -843,7 +851,7 @@ $("rks").addEventListener("scroll",ends,{passive:true});
 function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-cur",r)}catch(e){}
  for(const x in panes){panes[x].classList.toggle("on",x===r);panes[x].classList.remove("l","r")}
  slideBack();if(dir&&panes[r])panes[r].classList.add(dir);
- document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true)}
+ document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true);if(sel)restart(tapped1)}
 // 補貨 stands in the order of 工作清單 and 純補貨, top to bottom. layout.html, which draws them, says which order that is
 // (SEQ: o its items, g those of them in the bracket 新到貨可能翻). What is not in there yet goes where it will stand:
 // 新到貨 first, then the products of one pallet together.
@@ -1042,10 +1050,10 @@ function bestOf(i){const P=plan(list),l=linesIn(list,P).find(x=>x[0]===i),c=earl
 const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 // What the figures do, three rounds for each search or tap, and nothing moves in vain: under an open window one stops where it is and
 // goes on later; out of sight too when it was searched for (it still has its rounds when it is seen), but after a tap it is over then.
-// Each round is one of the three at random, not the same twice in a row; at last it stands still beside the name.
-const ROUNDS=3,DONE=9;let actOf="",tapped1=false;const inSight=new Set(),eyes=new Map(),done=new Map(),act=new Map(),spot=h=>h.dataset.pos||h.dataset.r;
+// All of them do the same, together, three times, and then stand still beside the name; a new search, tap or rack picks another action.
+const ROUNDS=3,DONE=9;let actOf="",tapped1=false,act=Math.floor(Math.random()*3);const inSight=new Set(),eyes=new Map(),done=new Map(),spot=h=>h.dataset.pos||h.dataset.r;
 const eye=new IntersectionObserver(L=>{for(const x of L){const h=eyes.get(x.target);if(!h)continue;const on=x.intersectionRatio>=.5;inSight[on?"add":"delete"](h);if(!on&&tapped1)done.set(spot(h),DONE)}pace()},{threshold:[0,.5]});
-const stand=h=>h.classList.remove("st","go","r","a0","a1","a2");
+const stand=h=>h.classList.remove("st","go","a0","a1","a2");
 function pace(){
  const b=document.body.classList,H=sel?Array.from(document.querySelectorAll(".c.hit,.rk.has")):[];
  if(actOf!==sel){actOf=sel;done.clear()}
@@ -1055,10 +1063,10 @@ function pace(){
  const still=calm()||b.contains("running")||b.contains("jig")||!!document.querySelector(".dim:not([hidden])");
  for(const h of H){const c=h.classList,k=spot(h),n=done.get(k)||0,go=!still&&inSight.has(h)&&n<ROUNDS;
   if(n>=ROUNDS)stand(h);
-  else if(go&&!c.contains("st")){let a=0;if(h.matches(".c")){const o=[0,1,2].filter(x=>x!==act.get(k));a=o[Math.floor(Math.random()*o.length)];act.set(k,a)}c.add("st","a"+a);c.toggle("r",n>0)}
+  else if(go&&!c.contains("st"))c.add("st","a"+act)
   c.toggle("go",go)}}
-// tap = true: by a tap on a product, false: by 尋找
-function restart(tap){tapped1=tap;actOf="";document.querySelectorAll(".st").forEach(stand);eye.disconnect();eyes.clear();inSight.clear();pace()}
+// A new action for all of them, not the one before. tap = true: by a tap on a product, false: by 尋找; another rack goes on as it was started
+function restart(tap){const o=[0,1,2].filter(x=>x!==act);act=o[Math.floor(Math.random()*o.length)];tapped1=tap;actOf="";document.querySelectorAll(".st").forEach(stand);eye.disconnect();eyes.clear();inSight.clear();pace()}
 document.addEventListener("animationend",e=>{if(e.animationName!=="tick")return;const h=e.target.closest(".c,.rk");if(!h)return;done.set(spot(h),(done.get(spot(h))||0)+1);stand(h);void h.offsetWidth;pace()});
 {const o=new MutationObserver(pace);document.querySelectorAll(".dim").forEach(d=>o.observe(d,{attributes:true,attributeFilter:["hidden"]}));let was="";new MutationObserver(()=>{const n=["running","jig"].filter(x=>document.body.classList.contains(x)).join();if(n!==was){was=n;pace()}}).observe(document.body,{attributes:true,attributeFilter:["class"]})}
 let toRun=null;   // the pallet it runs to
