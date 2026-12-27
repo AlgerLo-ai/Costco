@@ -547,14 +547,14 @@ let ce=null;const jobs=[];   // the open cell box; changes being saved, oldest f
 // While a cell is open or a change is on its way, an answer from before it is not shown; it is read again afterwards.
 let missed=false;
 const editBusy=()=>!!ce||jobs.length>0;
-const unlocked=()=>LOCK.open()&&!!LOCK.token();
+const unlocked=()=>LOCK.open()&&!!LOCK.token()&&!LOCK.view();   // may change it
 function setEdit(on,every){edit=on;all=every;$("add").classList.toggle("on",on);document.body.classList.toggle("edit",on)}
 async function loadLive(){
  if(!liveOk)return;
  if(editBusy()){missed=true;return}
  const full=LOCK.open(),may=unlocked(),p=await LOCK.api(full?{action:"mvm"}:{},30000);
  if(editBusy()){missed=true;return}
- if(LOCK.open()!==full){lockChanged();return}   // locked or unlocked meanwhile
+ if(LOCK.open()!==full||unlocked()!==may){lockChanged();return}   // locked or unlocked meanwhile
  if(p&&p.sheets)setEdit(may,full);
  if(applyLive(p,false)){try{localStorage.setItem(full?LS_KEY:LS_PUB,JSON.stringify(p))}catch(e){}return}
  status(source==="live"?"暫時無法更新，顯示上次讀到的資料":"暫時無法讀取試算表，顯示備份資料");
@@ -921,7 +921,7 @@ if(liveOk){
  fillDate("sy","sm","sd");fillDate("ey","em","ed");
  const own=LOCK.open()&&stored(LS_KEY);
  if(own){setEdit(unlocked(),true);applyLive(own,true)}else if(!LOCK.open())applyLive(stored(LS_PUB),true);
- LOCK.watch(open=>{if(!open)forgetNames();lockChanged()});
+ LOCK.watch(()=>{forgetNames();lockChanged()});
  // Start after the page has loaded, so the browser does not keep "loading" while Apps Script answers.
  if(document.readyState==="complete")loadLive();else addEventListener("load",()=>loadLive());
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadLive()});

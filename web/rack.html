@@ -368,6 +368,13 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 @media (max-width:430px){#chips{gap:5px}#chips button{padding:0 8px}#zone .k{gap:4px}#zone .k button:not(#nc){padding:0 7px}}
 @media (max-width:380px){#zone .k{gap:3px;font-size:14px}#zone .k button:not(#nc){padding:0 5px}#zone .lb{padding:0;font-size:15px}#need{width:76px}}
 @media (min-width:600px){#chips{padding:10px 12px 8px}#sc{--e:12px}.box{width:430px;top:24px}#list{max-width:620px}#zone .k{max-width:620px}}
+/* 只能看 (VIEW): no button that is there to change something, and what is typed elsewhere stands as plain text */
+body.view :is(#plus,#nc,#need,#nb,#want,#take,#chk,.nn,.ad,.opl,.omi,.wt),body.view .ph:has(svg){display:none!important}
+body.view #zone #slip{margin-left:0}
+body.view .dt .d:not(.u,.s){visibility:hidden}
+body.view :is(.dt,.v,.or .f,.osh,.ph){cursor:inherit}body.view .or .f{background:none}
+body.view :is(#vb,.ol) textarea{border-color:transparent;background:none;pointer-events:none}
+body.view .ol textarea:placeholder-shown{visibility:hidden}
 </style>
 </head>
 <body>
@@ -396,8 +403,12 @@ const $=id=>document.getElementById(id);
 const el=(p,c,t)=>{const e=document.createElement("div");e.className=c;if(t!==undefined)e.textContent=t;p.appendChild(e);return e};
 const digits=(i,n)=>{const v=i.value.replace(/\D/g,"").slice(0,n);if(v!==i.value)i.value=v;return v};
 const pad=n=>String(n).padStart(2,"0");
-const jget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||"null");return v===null?d:v}catch(e){return d}};
-const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+// 只能看: the page only shows what the server sends. What this device keeps for the other kind of password (changes that are not
+// sent yet) is neither read nor written then: only the three copies LOCK takes away (LOCK.guard loads the page anew at a change).
+const VIEW=LOCK.view(),mayKeep=k=>!VIEW||/^rack-(names|promos|view)$/.test(k);
+document.body.classList.toggle("view",VIEW);
+const jget=(k,d)=>{if(!mayKeep(k))return d;try{const v=JSON.parse(localStorage.getItem(k)||"null");return v===null?d:v}catch(e){return d}};
+const jset=(k,v)=>{if(!mayKeep(k))return false;try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 
 // ---------- data ----------
 // 貨架 goes with one list, 工作清單 (work, and 純補貨, which shows the same one). Until 2026-12-25 待動排面 (work2) had marks
@@ -438,10 +449,11 @@ const keys=pre=>Object.keys(kv).filter(k=>kv[k].v!==null&&k.startsWith(pre));
 function join(o){let n=0;for(const k in o||{}){const x=o[k];if(!KRE.test(k)||!x||!(x.t>0)||!okVal(k,x.v))continue;
   if(!kv[k]||x.t>kv[k].t){kv[k]={t:x.t,v:x.v};if(x.t>last)last=x.t;n++}}return n}
 // Another tab of this page may have saved meanwhile: take that in first, never write over it.
-function readDisk(){const r=+(localStorage.getItem(KEY+"-rev")||0);if(r===rev)return 0;
+function readDisk(){if(VIEW)return 0;const r=+(localStorage.getItem(KEY+"-rev")||0);if(r===rev)return 0;
  const raw=localStorage.getItem(KEY);rev=r;if(!raw)return 0;
  try{return join(JSON.parse(raw).kv)}catch(e){try{localStorage.setItem(KEY+"-bad",raw)}catch(e2){}return 0}}
 function save(){
+ if(VIEW){if(LOCK.open())jset("rack-view",kv);return}
  const o={v:1,rev:Math.max(Date.now(),rev+1),kv};
  try{localStorage.setItem(KEY,JSON.stringify(o));localStorage.setItem(KEY+"-rev",String(o.rev));rev=o.rev;$("warn").hidden=true}
  catch(e){$("warn").textContent="這台裝置存不進去，請先按右上「匯出」備份";$("warn").hidden=false}
@@ -506,6 +518,7 @@ function take(pos,on,all){const ch={},k=`p:${list}:${pos}`,G=pal(pos);
 // One step of the user = one commit = one 復原 (loose: the one of 清空清單, see undo)
 let loose=null;
 function commit(ch,noUndo){
+ if(VIEW)return;
  readDisk();if(!noUndo){recvRules(ch);arrived(ch);for(const k of Object.keys(ch)){const f=k[0]==="c"&&!ch[k]?fk(k.slice(2)):"";if(f&&!(f in ch)&&val(f))ch[f]=null}}
  const old={},t=stamp();let n=0;
  for(const k in ch){const b=val(k);if(JSON.stringify(b)===JSON.stringify(ch[k]))continue;old[k]=[b,ch[k]];kv[k]={t,v:ch[k]};n++}
@@ -588,10 +601,10 @@ async function readLive(){
 // deleted there too ("" = delete; only for an item with no 位置 there). Tried again later when
 // offline, or while the Apps Script is the older one without op=rename／delete.
 // a refused rename is asked for once more each time the names are read, as long as ours still counts
-function again(){const no=jget("rack-names-no",{}),w=jget("rack-names-new",{});jset("rack-names-no",{});
+function again(){if(VIEW)return;const no=jget("rack-names-no",{}),w=jget("rack-names-new",{});jset("rack-names-no",{});
  for(const i in no)if(no[i]&&!(i in w)&&given(i)===no[i]&&NAMES[i]!==no[i])w[i]=no[i];setPend(w)}
 async function sendNames(){
- if(!liveOk||sendNames.on)return;sendNames.on=true;
+ if(!liveOk||VIEW||sendNames.on)return;sendNames.on=true;
  const wait=jget("rack-names-new",{});
  for(const i of Object.keys(wait)){
   const want=wait[i],has=NAMES[i]||"";let ok=has===want;
@@ -604,6 +617,7 @@ async function sendNames(){
 let REN=jget("rack-renames",{});   // renames still to be made in the lines of both work lists: item → {from: [old names], to}
 function renamed(i,from,to){const o=REN[i]?REN[i].from:[];REN[i]={from:Array.from(new Set(o.concat(from))).filter(n=>n&&n!==to),to};jset("rack-renames",REN)}
 function setName(i,name){
+ if(VIEW)return;
  const w=jget("rack-names-new",{});if(name)renamed(i,[known(i),NAMES[i]],name);w[i]=name;setPend(w);
  commit({["n:"+i]:name||null},true);sendNames();draw()}
 
@@ -802,6 +816,7 @@ function cutDays(s){const T=[];
 const typing=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)},isField=t=>/^(INPUT|TEXTAREA)$/.test(t.tagName||"");
 function datesField(hint,label){
  const f=document.createElement("textarea");f.rows=1;f.setAttribute("inputmode","numeric");f.autocomplete="off";f.setAttribute("autocorrect","off");f.spellcheck=false;f.placeholder=hint;f.setAttribute("aria-label",label);
+ if(VIEW){f.readOnly=true;f.tabIndex=-1;f.placeholder="—"}
  f.grow=()=>{if(!f.closest("#vb,#oi"))return;f.style.setProperty("--h","0px");f.style.setProperty("--h",f.scrollHeight+f.offsetHeight-f.clientHeight+"px")};
  f.atEnd=()=>setTimeout(()=>{if(document.activeElement===f)f.setSelectionRange(f.value.length,f.value.length)},0);   // only when it opens: the next one goes behind
  return f}
@@ -846,7 +861,7 @@ const tell=m=>{if(EMBED)parent.postMessage(Object.assign({from:"rack"},m),"*")};
 function upgrade(){
  if(!jget("rack-names-v",0)&&(!liveOk||localStorage.getItem("rack-names"))){jset("rack-names-v",1);for(const k of nameKeys()){const i=k.slice(2);if(NAMES[i]&&NAMES[i]!==val(k)&&given(i))renamed(i,[NAMES[i]],val(k))}}
  if(jget("rack-lines-v",1)>5)return;jset("rack-lines-v",6);today();for(const k of LK)if((picks(k).length||marks(k).length)&&sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
-function sendLines(){if(!linked||liveOk&&!Object.keys(NAMES).length)return;if(Object.keys(REN).length)tell({cmd:"names",ren:REN});for(const k of LK){if(!mine[k]||due(k).length)continue;const w=linesOf(k);if(sent[k]===JSON.stringify(w)){delete mine[k];jset("rack-mine",mine)}else tell({cmd:"lines",k,dev:sync.on?"sync":DEV,old:DEV,want:w})}}
+function sendLines(){if(VIEW||!linked||liveOk&&!Object.keys(NAMES).length)return;if(Object.keys(REN).length)tell({cmd:"names",ren:REN});for(const k of LK){if(!mine[k]||due(k).length)continue;const w=linesOf(k);if(sent[k]===JSON.stringify(w)){delete mine[k];jset("rack-mine",mine)}else tell({cmd:"lines",k,dev:sync.on?"sync":DEV,old:DEV,want:w})}}
 // 清空清單 (cl = when that list was last emptied): only what was restocked goes: the added pallets and the marks, red or
 // 待補, of what came down or stood in 收發. What nothing brought (（缺貨）, its pallet cancelled, 待補) stays with its
 // 現場效期, and red is written into the emptied list again. What was on
@@ -858,6 +873,7 @@ const SINCE=1798108345000;   // clearings from before this rule blank nothing
 let CL={},upto=0;
 const due=k=>CL[k]?keys(`m:${k}:`).concat(keys(`p:${k}:`)).filter(x=>kv[x].t<=CL[k]&&!(x[0]==="m"&&val(x)==="s")):[];
 function cleared(cl){CL={};for(const k of LK)CL[k]=+(cl||{})[k]||0;linked=true;readDisk();
+ if(VIEW){draw();return}   // a device that may change it does that
  if(sync.on&&LK.some(k=>due(k).length))syncNow();else sweep();draw()}
 function sweep(){
  readDisk();const here=jget("rack-clear-here",{}),old={};let n=0;
@@ -896,7 +912,7 @@ addEventListener("message",e=>{if(e.source!==parent||!e.data||!EMBED)return;cons
 // Starts when the script says it keeps 貨架; until then, and without a network, everything stays on this device as before.
 // synced = key → t of what the server has. Whatever is newer here goes up in small independent pieces; what is newer there
 // comes down. Both sides join key by key (join), so nothing recorded is wiped by a device with less or older data.
-const sync={on:liveOk&&jget("rack-sync",0)===1,rev:0,busy:false,again:false,timer:0};
+const sync={on:liveOk&&(VIEW||jget("rack-sync",0)===1),rev:0,busy:false,again:false,timer:0};
 let synced=jget("rack-synced",{});
 const unsent=()=>Object.keys(kv).filter(k=>!(synced[k]>=kv[k].t));
 const b64=s=>btoa(unescape(encodeURIComponent(s)));
@@ -905,17 +921,18 @@ function startSync(){if(sync.on)return;sync.on=true;jset("rack-sync",1);
  jset("rack-mine",mine);pull()}
 function pushSoon(){if(!sync.on)return;clearTimeout(sync.timer);sync.timer=setTimeout(syncNow,700)}
 const pull=()=>{if(sync.on&&!document.hidden)syncNow()};
-function note(ok){$("st").hidden=ok||!unsent().length}
+function note(ok){$("st").hidden=ok||VIEW||!unsent().length}
 async function syncNow(){
  if(!sync.on)return;if(sync.busy){sync.again=true;return}
  sync.busy=true;sync.again=false;let ok=false;
  try{ok=await exchange()}catch(e){}
- sync.busy=false;note(ok);sync.ok=ok;if(ok){sweep();ensureRecv();upgrade();sendLines()}
+ sync.busy=false;note(ok);sync.ok=ok;if(ok&&!VIEW){sweep();ensureRecv();upgrade();sendLines()}
  if(sync.again)pushSoon();else if(!ok){clearTimeout(sync.timer);sync.timer=setTimeout(pull,15000)}
 }
 async function exchange(){
  const r=await LOCK.api({action:"rack",op:"get",since:sync.rev},20000);
  if(!r||!r.ok)return false;
+ if(VIEW){if(r.kv){const srv={};for(const k in r.kv)srv[k]={t:r.kv[k][0],v:r.kv[k][1]};kv={};join(srv);sync.rev=r.rev;save();draw()}return true}   // nothing of its own to join
  if(r.kv){
   readDisk();
   // the first time this device meets the shared racks: what was here is kept as it was, beside the joined table
@@ -1132,7 +1149,7 @@ function fit(){   // keep the window above the keyboard (the frame itself does n
  if(!$("mdim").hidden){const b=$("mdim").firstElementChild;b.style.maxHeight=h-20+"px";b.style.top=Math.max(10,Math.min(h*.4-b.offsetHeight/2,h-10-b.offsetHeight))+"px"}
  for(const Y of [YV,YS])if(!Y.dim.hidden)place2(Y)}
 let aim="";   // the product under the finger when the pallet was tapped: its name is blue in the window, and nowhere else
-function openBox(pos,from,i){box=pos;aim=i||"";ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;{const e=$("bl").querySelector(".aim");if(e)e.scrollIntoView({block:"nearest"})}if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
+function openBox(pos,from,i){if(VIEW&&!pal(pos).length)return;box=pos;aim=i||"";ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;{const e=$("bl").querySelector(".aim");if(e)e.scrollIntoView({block:"nearest"})}if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
 function closeBox(){if(jig)shrink($("dim"),box);box="";$("dim").hidden=true;if(document.activeElement)document.activeElement.blur();draw()}
 let ranks={};   // the colours when the window was opened: its rows stay where they are while the circles are tapped
 const rankIn=i=>i in ranks?ranks[i]:4;
@@ -1153,6 +1170,7 @@ function rows(b,L,pos,f){   // data-n = the place in L, data-r = the colour grou
 }
 $("bl").addEventListener("click",e=>{
  const c=e.target.closest("[data-f]"),l=e.target.closest(".l");if(!l)return;
+ if(VIEW){const x=pal(box)[+l.dataset.n];if(x)openGoods(x[0]);return}
  if(!c){   // on its name: the window of the product. What is being typed comes first, as with a tap outside
   const i=b=>b.querySelector("input"),x=pal(box)[+l.dataset.n];if(jig||!x)return;
   if(late2||i($("bl"))){if(i($("bl")))i($("bl")).blur();flush();return}
@@ -1237,7 +1255,7 @@ $("undo").onclick=$("undo2").onclick=undo;
 // ---------- top row ----------
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".rk");if(!b)return;const r=b.dataset.r;
  // the added rack on screen, with nothing on it (a wrong number): a tap on its number offers to take it away; 復原 brings it back
- if(r===cur&&val("r:"+r)&&!cellsOf(r).some(p=>pal(p).length)){menu(rackName(r),"",[["移除",()=>{cur="311";commit({["r:"+r]:null})}]]);return}
+ if(!VIEW&&r===cur&&val("r:"+r)&&!cellsOf(r).some(p=>pal(p).length)){menu(rackName(r),"",[["移除",()=>{cur="311";commit({["r:"+r]:null})}]]);return}
  goRack(r)});
 $("plus").onclick=()=>{$("plus").hidden=true;$("newr").hidden=false;$("newr").value="";$("newr").focus();$("rks").scrollLeft=1e6};
 function addRack(){if($("newr").hidden)return;const v=digits($("newr"),3);$("newr").hidden=true;$("plus").hidden=false;
@@ -1359,7 +1377,7 @@ try{if(EMBED&&parent.visualViewport)for(const n of ["resize","scroll"])parent.vi
 // a tap: its window; two on a product of a pallet that comes down: 要補 ↔ 同版其他, so there the window waits for the second one
 let tapL="",tapT=0;
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");if(!l)return;e.preventDefault();
- const i=l.dataset.key,s=l.dataset.s,two=tapL===i;clearTimeout(tapT);tapL="";
+ const i=l.dataset.key,s=l.dataset.s,two=tapL===i;if(VIEW){openView(i);return}clearTimeout(tapT);tapL="";
  if(s!=="o"&&(s!=="a"||!canOther(plan(list),i))){openView(i);return}
  if(two){if(s==="o")addOther(i);else turnOff(i);return}
  tapL=i;tapT=setTimeout(()=>{tapL="";if(!drag)openView(i)},300)});
@@ -1391,7 +1409,7 @@ function drawSlip(){const all=slipPals(list),s=$("sl"),d=/^\d+-(\d+)-(\d+)$/.exe
  for(const c of s.querySelectorAll(".x div:nth-child(3)"))if(c.scrollWidth>c.clientWidth)c.style.fontSize=Math.max(8,Math.floor(parseFloat(s.style.fontSize)*(c.clientWidth-10)/(c.scrollWidth-5)*2)/2)+"px";
  park(YS,all.map(x=>loadOf(x.pos,false)))}
 function openSlip(){if(view)closeView();clearYard(YS);$("sdim").classList.add("fld");$("sdim").hidden=false;drawSlip();$("sl").scrollTop=0;fit()}
-$("slip").onclick=()=>{openSlip();deliver(YS);askMissed(missed(list))};
+$("slip").onclick=()=>{openSlip();deliver(YS);if(!VIEW)askMissed(missed(list))};
 function closeSlip(){endHaul();$("sdim").hidden=true;backZone()}
 $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))closeSlip()});
 
@@ -1480,7 +1498,7 @@ function dropLoad(Y,x,y,ok){
  if(b&&!calm())b.animate([{scale:1},{scale:1.06},{scale:1}],{duration:260,easing:"ease-out"});
  if(Y.E.has(pos))land(Y.E.get(pos),g)}
 for(const Y of [YV,YS]){
- Y.y.addEventListener("pointerdown",e=>{const l=e.target.closest(".ld");if(!l||Y.press||e.button>0)return;Y.press={id:e.pointerId,e:l,x:e.clientX,y:e.clientY,nx:e.clientX,ny:e.clientY,tm:setTimeout(()=>pickLoad(Y),250)}});
+ Y.y.addEventListener("pointerdown",e=>{const l=e.target.closest(".ld");if(!l||VIEW||Y.press||e.button>0)return;Y.press={id:e.pointerId,e:l,x:e.clientX,y:e.clientY,nx:e.clientX,ny:e.clientY,tm:setTimeout(()=>pickLoad(Y),250)}});
  addEventListener("pointermove",e=>{const P=Y.press;if(!P||e.pointerId!==P.id)return;P.nx=e.clientX;P.ny=e.clientY;if(Math.hypot(P.nx-P.x,P.ny-P.y)>10)P.far=true;
   if(!Y.held){const dx=Math.abs(P.nx-P.x),dy=Math.abs(P.ny-P.y);if(Math.max(dx,dy)<=10)return;
    if(Y.pan==="x"&&dx>=dy||Y.pan==="y"&&dy>=dx){letGo(Y);return}   // the floor slides
@@ -1507,10 +1525,10 @@ const PX=.322;let PIC={};
 function picDb(f){return new Promise(res=>{try{const q=indexedDB.open("otc",1);q.onupgradeneeded=()=>q.result.createObjectStore("s");q.onerror=()=>res(null);
  q.onsuccess=()=>{const db=q.result,x=db.transaction("s","readwrite"),r=f(x.objectStore("s"));x.oncomplete=()=>{db.close();res(r?r.result:null)};x.onerror=x.onabort=()=>{db.close();res(null)}}}catch(e){res(null)}})}
 const sized=d=>new Promise(res=>{const m=new Image();m.onload=()=>res([m.naturalWidth,m.naturalHeight]);m.onerror=()=>res(null);m.src=d});
-async function picPut(i,t,d,sent){const z=await sized(d);if(!z||PIC[i]&&PIC[i].t>t||!LOCK.open())return;PIC[i]={t,d,sent,w:z[0],h:z[1]};await picDb(s=>{s.put({t,d,sent},i)})}
+async function picPut(i,t,d,sent){const z=await sized(d);if(!z||PIC[i]&&PIC[i].t>t||!LOCK.open())return;PIC[i]={t,d,sent,w:z[0],h:z[1]};await picDb(s=>{const old=s.get(i);old.onsuccess=()=>{if(!(VIEW&&old.result&&!old.result.sent))s.put({t,d,sent},i)}})}
 async function picLoad(){
  if(!LOCK.open())return;let K=[];const V=await picDb(s=>{const k=s.getAllKeys();k.onsuccess=()=>{K=k.result};return s.getAll()});
- for(let n=0;n<K.length;n++){const v=V[n],z=v&&await sized(v.d);if(z&&LOCK.open()&&!(PIC[K[n]]&&PIC[K[n]].t>=v.t))PIC[K[n]]={...v,w:z[0],h:z[1]}}
+ for(let n=0;n<K.length;n++){const v=V[n],z=v&&!(VIEW&&!v.sent)&&await sized(v.d);if(z&&LOCK.open()&&!(PIC[K[n]]&&PIC[K[n]].t>=v.t))PIC[K[n]]={...v,w:z[0],h:z[1]}}
  drawOtc();picSync()}
 let picsAt=0;
 async function picSync(){   // what the spreadsheet does not have goes up, what is newer there comes down
@@ -1578,7 +1596,7 @@ let of=null;   // its field 現場效期
 function drawCard(P){
  const b=$("oi"),i=ov;if(!i||!inOtc(i).length){ov="";b.hidden=true;b.textContent="";of=null;return}
  if(b.dataset.i!==i||!b.firstChild){b.dataset.i=i;b.textContent="";const c=el(b,"ic"),h=el(c,"oh");
-  const p=document.createElement("button");p.type="button";p.className="ph";p.setAttribute("aria-label","照片");p.onclick=()=>askPic(d=>newPic(i,d));h.append(p);
+  const p=document.createElement("button");p.type="button";p.className="ph";p.setAttribute("aria-label","照片");if(!VIEW)p.onclick=()=>askPic(d=>newPic(i,d));h.append(p);
   h.append(document.createElement("span"),document.createElement("b"));el(h,"").outerHTML="<i>OTC</i>";const w=document.createElement("button");w.type="button";w.className="wt";w.onclick=()=>wantIt(i,!w.classList.contains("in"));h.append(w);
   const l=el(c,"ol");el(l,"").id="rowsO";of=floorField(list,i);of.placeholder="現場效期";l.append(of)}
  b.hidden=false;
@@ -1594,7 +1612,7 @@ function drawCard(P){
 $("oi").addEventListener("click",e=>{
  const f=e.target.closest("[data-f]"),p=e.target.closest("[data-open]");
  if(p){flush();openBox(p.parentNode.dataset.pos,false,ov);noClick=Date.now()+350}
- else if(f){raise(f);edit(f,+f.parentNode.dataset.n,f.dataset.f==="e"?1:2)}});
+ else if(f&&!VIEW){raise(f);edit(f,+f.parentNode.dataset.n,f.dataset.f==="e"?1:2)}});
 // While something is typed in the card it stands above the keyboard, and goes back after that
 let low0=null;
 function raise(f){
@@ -1615,7 +1633,7 @@ function tapOtc(e){
  let p=e.target.closest(".opd");
  if(s&&e.target.closest(".opl")){openAdd(+s.dataset.n,pal(shelf(s.dataset.n)).length,false);return}
  if(s&&!p)p=Array.from(s.querySelectorAll(".opd")).map(p=>{const r=p.getBoundingClientRect();return [Math.max(r.left-e.clientX,e.clientX-r.right),p]}).filter(x=>x[0]<12).sort((a,b)=>a[0]-b[0]).map(x=>x[1])[0];
- if(p&&p.dataset.i===EMPTY){openAdd(+s.dataset.n,+p.dataset.k,true);return}
+ if(p&&p.dataset.i===EMPTY){if(!VIEW)openAdd(+s.dataset.n,+p.dataset.k,true);return}
  if(jig)return;
  flush();ov=p&&p.dataset.i!==ov?p.dataset.i:"";if(typing())document.activeElement.blur();drawOtc();if(ov)seeOtc(ov)}
 $("otc").onclick=()=>{goRack(OTC);$("sc").scrollTop=0};
@@ -1681,6 +1699,7 @@ let G=null,noClick=0;
 const posAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest?e:null};
 function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&!isField(t)&&t.closest("#list .l"),b=t.closest&&!isField(t)&&t.closest("#bl .l"),o=t.closest&&!t.closest(".omi")&&t.closest("#grid .opd");
  G={x,y,nx:x,ny:y,grid:!!(cur!==OTC&&t.closest&&t.closest("#grid")&&!t.closest(".sw:not(.fit)")),src:o?{kind:"otc",el:o}:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:l.dataset.s,out:l.classList.contains("no")}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
+ if(VIEW)G.src=null;   // nothing is picked up, the racks still turn
  if(G.src&&!(c&&!pal(c.dataset.pos).length))G.tm=setTimeout(()=>lift(),jig?200:400)}
 function lift(){
  const s=G.src;if((s.kind==="item"||s.kind==="otc")&&!s.el.isConnected)return;
@@ -1969,7 +1988,7 @@ function menu(title,text,btns){$("mt").textContent=title;$("mt").parentNode.hidd
  $("mdim").hidden=false;fit()}
 $("mdim").addEventListener("click",e=>{if(e.target===$("mdim"))$("mdim").hidden=true});
 const countOf=o=>{const n={};for(const k in o)if(k[0]==="c"&&!isOd(k)&&!isOt(k)&&o[k].v)n[k.slice(2,5)]=(n[k.slice(2,5)]||0)+1;return Object.keys(n).map(r=>`${rackName(r)}：${n[r]} 版`).join("、")||"沒有商品"};
-function openMenu(){if(box)return;readDisk();menu("貨架備份",countOf(kv),[...BOOK.choice().map(([t])=>[t,excel]),["備份",backup],["還原",()=>{$("file").value="";$("file").click()}]])}
+function openMenu(){if(box)return;if(VIEW){menu("匯出格式","",BOOK.choice().map(([t])=>[t,excel]));return}readDisk();menu("貨架備份",countOf(kv),[...BOOK.choice().map(([t])=>[t,excel]),["備份",backup],["還原",()=>{$("file").value="";$("file").click()}]])}
 // Excel: the whole workbook (web/book.js)
 const askMenu=(msg,x,y,o)=>new Promise(r=>menu(msg,"",o?o.choices.map(([t,v])=>[t,()=>r(v)]):[["關閉",()=>r(false)]]));
 async function excel(){const B=await BOOK.take(askMenu,IOS);if(B)hand(B.blob,B.name)}
@@ -2020,10 +2039,11 @@ $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new File
 // ---------- start ----------
 readDisk();settle();today();
 {const u=jget("rack-undo",null);if(u&&Date.now()-u.at<7200000)hist.push(loose=u.o)}   // 清空清單 can be taken back after a reload too
-if(!localStorage.getItem("rack-mine")){for(const k of LK)if(sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
-if(!sync.on){ensureRecv();upgrade()}
+if(VIEW)join(jget("rack-view",{}));
+else if(!localStorage.getItem("rack-mine")){for(const k of LK)if(sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
+if(!sync.on&&!VIEW){ensureRecv();upgrade()}
 draw();
-idb("get").then(o=>{if(o&&join(o.kv)){save();draw()}else if(Object.keys(kv).length&&(!o||o.rev!==rev))idb("put",{v:1,rev,kv})});
+if(!VIEW)idb("get").then(o=>{if(o&&join(o.kv)){save();draw()}else if(Object.keys(kv).length&&(!o||o.rev!==rev))idb("put",{v:1,rev,kv})});
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 const wake=()=>{if(document.hidden)return;if(readDisk())draw();newDay();readLive();pull();picSync()};
 document.addEventListener("visibilitychange",wake);addEventListener("pageshow",wake);
