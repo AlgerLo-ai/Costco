@@ -469,7 +469,7 @@ test(phone+": 補貨, several 現場效期 or OD: all seen while typing, the cur
 test(phone+": 補貨 is 品名 only in four columns, on one line each; a tap opens item, places, 效期, 數量 and 現場效期 with the day it was typed",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
  await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};
-  [["600001","鈣鎂鋅"],["600002","葉黃素"],["600003","魚油"],["600004","口罩"],["600005","琥金薑黃膠囊"],["600006","KS UCII"],["012345","膠膜"]].forEach(([i,v])=>{o.kv["n:"+i]={t,v}});
+  [["600001","鈣鎂鋅"],["600002","葉黃素"],["600003","魚油"],["600004","口罩"],["600005","琥金薑黃膠囊"],["600006","KS UCII"],["012345","KS超級無敵維他命咀嚼錠"]].forEach(([i,v])=>{o.kv["n:"+i]={t,v}});
   Object.assign(o.kv,{"c:311:C9":{t,v:[["600001","2904","126"],["600002","2808","460"],["600001","2812","60"]]},"c:205:A10":{t,v:[["600001","2811","300"],["600002","2809","7"]]},"c:205:B18":{t,v:[["600001","3001",""]]},"c:311:C8":{t,v:[["600003","2809","6"]]},"c:311:C7":{t,v:[["600005","2901","5"],["600006","2901","5"],["012345","",""]]}});
   ["600001","600005","600006","012345","600004"].forEach((i,n)=>{o.kv["m:work:"+i]={t:t+n,v:"u"}});o.kv["m:work:600003"]={t,v:"s"};
   // from before: 「上次」, without a day; and a 效期 left over from 待動排面 is no day
@@ -478,10 +478,10 @@ test(phone+": 補貨 is 品名 only in four columns, on one line each; a tap ope
  let R;const start=async()=>{await p.go();await p.tab("貨架");await p.pass(3000);R=p.f("rack.html");await R.waitForSelector("#list .l");await R.$eval("#zone",e=>e.scrollIntoView())};await start();
  const L=i=>R.locator(`#list .l[data-key="${i}"]`),text=i=>L(i).textContent(),kv=k=>p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v,k),body=async()=>(await R.locator("#vb").innerText()).split(/\s+/).filter(Boolean).join(),shut=()=>R.locator("#vdim").tap({position:{x:20,y:500}});
  A.equal(await R.$("#inf"),null);
- const fits=async w=>{const B=await R.$$eval("#list .l",a=>a.map(l=>{const r=l.getBoundingClientRect(),m=l.querySelector(".nm"),q=l.querySelector(".tn").getBoundingClientRect();return {k:l.dataset.key,x:Math.round(r.x),y:r.y,h:r.height,over:m.scrollWidth-m.clientWidth,right:q.width?q.right-r.right:0,s:parseFloat(getComputedStyle(l).fontSize)}}));
-  const W=await R.$eval("#list",e=>{const r=e.getBoundingClientRect();return [r.left,(r.width+3)/4]});A.ok(B.every(b=>{const c=(b.x-9-W[0])/W[1];return Math.abs(c-Math.round(c))<.05&&c<3.1}),"four columns");A.ok(B.every(b=>b.h===B[0].h&&b.over<=0&&b.right<8),w+": one line, nothing cut "+JSON.stringify(B));return B};
+ const fits=async w=>{const B=await R.$$eval("#list .l",a=>a.map(l=>{const r=l.getBoundingClientRect(),m=l.querySelector(".nm"),q=l.querySelector(".tn").getBoundingClientRect();return {k:l.dataset.key,x:Math.round(r.x),y:r.y,h:r.height,over:m.scrollWidth-m.clientWidth,tag:q.width?[q.right-r.right,r.bottom-q.bottom,q.top-m.getBoundingClientRect().bottom+(m.offsetHeight-parseFloat(getComputedStyle(m).fontSize))/2]:null,s:parseFloat(getComputedStyle(l).fontSize)}}));
+  const W=await R.$eval("#list",e=>{const r=e.getBoundingClientRect();return [r.left,(r.width+3)/4]});A.ok(B.every(b=>{const c=(b.x-9-W[0])/W[1];return Math.abs(c-Math.round(c))<.05&&c<3.1}),"four columns");A.ok(B.every(b=>b.h===B[0].h&&b.over<=0),w+": one line, nothing cut "+JSON.stringify(B));A.ok(B.filter(b=>b.tag).length===2&&B.every(b=>!b.tag||Math.abs(b.tag[0])<.5&&b.tag[1]>=1&&b.tag[2]>=0),"翻 under the name, above the line "+JSON.stringify(B));return B};
  let B=await fits("phone");A.equal(B.find(b=>b.k==="600006").s,16);A.ok(B.find(b=>b.k==="600005").s<16,"smaller by itself");
- A.deepEqual(await Promise.all([600001,600005,600006,600003,600004,600002].map(text)),["鈣鎂鋅（翻）","琥金薑黃膠囊（大翻）","KS UCII","魚油","口罩","葉黃素"].map(x=>x));await p.shot("four");
+ A.deepEqual(await Promise.all([600001,600005,600006,600003,600004,600002].map(text)),["鈣鎂鋅翻","琥金薑黃膠囊大翻","KS UCII","魚油","口罩","葉黃素"].map(x=>x));await p.shot("four");
  const size=p.viewportSize();await p.setViewportSize({width:360,height:size.height});await p.pass(200);await p.until(async()=>await fits("360"),"360");await p.shot("four-360");
  // the window: the pallet that comes down first, a line for each place, no keyboard by itself, no made-up day
  await L(600001).tap();await R.waitForSelector("#vdim",{state:"visible"});await p.shot("window-360");await p.setViewportSize(size);await p.pass(200);await p.shot("window");
@@ -492,7 +492,7 @@ test(phone+": 補貨 is 品名 only in four columns, on one line each; a tap ope
  const day=await p.evaluate(()=>{const d=new Date();return [d.getMonth()+1,d.getDate()]}),md=day.map(n=>String(n).padStart(2,"0")).join("");
  await R.tap("#vb textarea");await R.fill("#vb textarea","2810");await p.until(async()=>(await kv("p:work:001:A0"))[600001].join()==="2810","kept");A.deepEqual(await kv("p:work2:001:A0"),{600001:[md]});A.equal(await R.innerText("#vt"),"鈣鎂鋅（大翻）");A.match(await body(),new RegExp(`現場效期,（${day.join("/")}盤）$`));await p.shot("window-day");
  await R.press("#vb textarea","Enter");A.equal(await R.isVisible("#vdim"),true);A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
- await shut();A.equal(await R.isVisible("#vdim"),false);A.equal(await text(600001),"鈣鎂鋅（大翻）");
+ await shut();A.equal(await R.isVisible("#vdim"),false);A.equal(await text(600001),"鈣鎂鋅大翻");
  await R.tap("#undo");A.deepEqual((await kv("p:work:001:A0"))[600001].slice(-2),["2810","2904"]);A.deepEqual(await kv("p:work2:001:A0"),{600001:["2801"]});
  // emptied: no 效期, no day
  await L(600005).tap();await R.fill("#vb textarea","2802");A.match(await body(),/盤/);await R.fill("#vb textarea","");A.doesNotMatch(await body(),/盤/);A.equal(await kv("p:work2:005:A0"),null);await R.fill("#vb textarea","2803");await shut();
@@ -683,13 +683,14 @@ test(phone+": 貨架 like the iPhone: a long press makes the pallets jiggle, the
  const m=await moving(phone),{p,R,wait}=m,all=await m.all();
  const turn=()=>R.$$eval('.pn.on .c[data-pos="205:A2"],.pn.on .c[data-pos="205:A4"],.pn.on .c[data-pos="205:A5"]',a=>a.map(c=>getComputedStyle(c).animationName));
  A.deepEqual(await turn(),["none","none","none"]);await m.hold(1,await m.cell("A2"));A.ok(await m.jig());A.deepEqual(await turn(),["none","jig","none"],"what is held and empty places stay still");
- A.ok(await R.isVisible("#ok"));A.equal(await R.isVisible("#find"),false);
+ A.ok(await R.isVisible("#ok"));A.equal(await R.isVisible("#find"),false);await wait(450);
+ const tick=()=>R.$eval("#ok",o=>{const b=o.getBoundingClientRect(),u=document.getElementById("undo").getBoundingClientRect();return [Math.round(innerWidth-b.right),b.width>=54,u.right<=b.left]}),end=await tick();A.deepEqual(end,[8,true,true],"✓ at the right end");
  // it is the pallet itself that follows the finger, as far as the finger goes, a little larger
  const g0=await R.$eval("#gh .c",c=>{const b=c.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width/c.offsetWidth]});await wait(300);
  const a=await m.cell("A4");await m.to(1,a);const g1=await R.$eval("#gh .c",c=>{const b=c.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,b.width/c.offsetWidth]});
  A.ok(Math.abs(g1[2]-1.12)<.01,"larger "+g1[2]);A.ok(Math.abs(g1[0]-a[0])<6&&Math.abs(g1[1]-a[1])<6,g0+" "+g1);A.equal(await R.$eval(".c.over",c=>c.dataset.pos),"205:A4");await p.shot("jig-pallet");
  // occupied: the two change places, the others stay
- await m.lift(1);A.equal(await m.names("A4"),"甲乙丙丁戊");A.equal(await m.names("A2"),"己庚");A.equal(await m.names("B3"),"辛");A.ok(await m.jig(),"goes on");await wait(400);
+ await m.lift(1);A.equal(await m.names("A4"),"甲乙丙丁戊");A.equal(await m.names("A2"),"己庚");A.equal(await m.names("B3"),"辛");A.ok(await m.jig(),"goes on");await wait(400);A.deepEqual(await tick(),end,"it stays there when 復原 comes");await p.shot("tick");
  await R.tap("#undo");A.equal(await m.names("A2"),"甲乙丙丁戊");A.deepEqual(await m.all(),all);A.ok(await m.jig());
  // while it goes on: the rack slides under a quick finger, a tap opens a pallet (a double tap too), a tap beside ends it
  const [x,y]=await m.cell("B3");await m.press(1,[x+90,y]);await m.to(1,[x-90,y],8);await m.lift(1);await wait(600);A.ok(await R.$eval(".pn.on .sw",s=>s.scrollLeft)>80,"slides");A.equal(await R.isVisible("#gh"),false);await R.$eval(".pn.on .sw",s=>{s.scrollLeft=0});await wait(200);
