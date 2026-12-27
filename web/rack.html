@@ -196,6 +196,9 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .bl{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:42px;border-top:1px solid #e3e6eb}
 .bl .l{grid-template-columns:30px 62px minmax(0,1fr) 56px 44px;font-size:16px;min-height:42px}
 .bl .v,.bl .n,.bl .nm{line-height:42px}
+/* behind a name is the product's window */
+#bl .nm{position:relative;justify-self:start;max-width:100%;padding-right:14px}#bl .nm::after{content:"›";position:absolute;right:2px;top:-1px;color:#9aa3ad;font-weight:400}.jig #bl .nm::after{content:none}
+#bl .nm.aim{align-self:center;line-height:30px;margin-left:-6px;padding-left:6px;background:var(--bl);color:#fff;border-radius:3px}#bl .nm.aim::after{color:#fff}#bl .nm.aim.u{box-shadow:inset 0 -3px var(--re)}#bl .nm.aim.s{box-shadow:inset 0 -3px #ffc61a}
 .bl .l input{width:100%;text-align:right;padding:0 3px}
 .d{width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);box-sizing:border-box;background-clip:content-box}
 .dt{height:42px;display:flex;align-items:center;cursor:pointer}
@@ -963,7 +966,7 @@ $("rks").addEventListener("scroll",ends,{passive:true});
 function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-cur",r)}catch(e){}
  for(const x in panes){panes[x].classList.toggle("on",x===r);panes[x].classList.remove("l","r")}
  slideBack();if(dir&&panes[r])panes[r].classList.add(dir);
- document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true);if(sel)restart(tapped1)}
+ document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true);if(sel)restart()}
 // 補貨 stands in the order of 工作清單 and 純補貨, top to bottom. layout.html, which draws them, says which order that is
 // (SEQ: o its items, g those of them in the bracket 新到貨可能翻). What is not in there yet goes where it will stand:
 // 新到貨 first, then the products of one pallet together.
@@ -1025,9 +1028,15 @@ function fitNames(E){
  E.forEach((l,n)=>{l.dataset.fit=1;if(S[n]<16)l.style.fontSize=S[n]+"px"})}
 // ---- the window of one product, after a tap on it in the list
 let view="",vf=null,viewAny=false;   // view = the product in the window, vf = its field, viewAny: found, so it need not be in the list
-function openView(i,any,still){if(view===i&&!$("vdim").hidden)return;if(!$("sdim").hidden)closeSlip();view=i;viewAny=!!any;vf=null;$("vb").textContent="";clearYard(YV);$("vdim").hidden=false;draw();fit();if(!still)deliver(YV)}
-function closeView(){view="";endHaul();vf=null;if(typing())document.activeElement.blur();$("vdim").hidden=true;backZone();if(moveOn){moveOn=false;restart(true)}}
-$("vdim").addEventListener("click",e=>{if(e.target===$("vdim"))closeView()});
+function openView(i,any,still){if(view===i&&!$("vdim").hidden)return;if(!$("sdim").hidden)closeSlip();view=i;back=null;viewAny=!!any;vf=null;$("vb").textContent="";clearYard(YV);$("vdim").hidden=false;draw();fit();if(!still)deliver(YV)}
+function closeView(){view="";back=null;endHaul();vf=null;if(typing())document.activeElement.blur();$("vdim").hidden=true;backZone()}
+// Opened by its name in a pallet's window: closed again, that pallet is there as it was, with 下貨單 below it if that was open
+let back=null;   // {pos, aim, top: how far its rows were scrolled, slip}
+function openGoods(i){
+ if(view===i){closeBox();return}   // that window is right below
+ const b={pos:box,aim,top:$("bl").scrollTop,slip:!$("sdim").hidden};closeBox();openView(i,true);back=b;noClick=Date.now()+350}
+function leaveView(){const b=back;closeView();if(!b)return;if(b.slip)openSlip();if(pal(b.pos).length){openBox(b.pos,false,b.aim);$("bl").scrollTop=b.top}noClick=Date.now()+350}
+$("vdim").addEventListener("click",e=>{if(e.target===$("vdim"))leaveView()});
 $("want").onclick=()=>{endHaul();viewAny=true;wantIt(view,!$("want").classList.contains("in"))};   // the window stays, also when the product leaves the list
 function drawView(all,D,reds){   // all, D and reds as in drawList
  if(!view)return;const n=all.findIndex(x=>x[0]===view);if(n<0&&!viewAny){closeView();return}
@@ -1068,7 +1077,8 @@ function fit(){   // keep the window above the keyboard (the frame itself does n
  // a question stands by itself, its middle at 40% of the height, never as if it were part of the window it is about
  if(!$("mdim").hidden){const b=$("mdim").firstElementChild;b.style.maxHeight=h-20+"px";b.style.top=Math.max(10,Math.min(h*.4-b.offsetHeight/2,h-10-b.offsetHeight))+"px"}
  for(const Y of [YV,YS])if(!Y.dim.hidden)place2(Y)}
-function openBox(pos,from){box=pos;ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
+let aim="";   // the product under the finger when the pallet was tapped: its name is blue in the window, and nowhere else
+function openBox(pos,from,i){box=pos;aim=i||"";ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;{const e=$("bl").querySelector(".aim");if(e)e.scrollIntoView({block:"nearest"})}if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
 function closeBox(){if(jig)shrink($("dim"),box);box="";$("dim").hidden=true;if(document.activeElement)document.activeElement.blur();draw()}
 let ranks={};   // the colours when the window was opened: its rows stay where they are while the circles are tapped
 const rankIn=i=>i in ranks?ranks[i]:4;
@@ -1077,9 +1087,9 @@ function drawBox(){
  if(drag){late=true;return}
  $("bt").textContent=show(box);const inn=DN.has(box);$("take").hidden=!pal(box).length;$("take").textContent=inn?"取消":"補";$("take").classList.toggle("in",inn);{const f=!!val(fk(box)),c=$("chk");c.hidden=$("take").hidden;c.textContent=f?"對好":"待對";c.classList.toggle("in",f)}const b=$("bl"),top=b.scrollTop;
  if(b.querySelector("input"))return;   // a 效期 / 數量 is being typed
- const now=JSON.stringify([box,pal(box).map(x=>[x,known(x[0]),colour(x[0],box),val(`m:${list}:${x[0]}`)]),byColour(pal(box),rankIn)]);
+ const now=JSON.stringify([box,aim,pal(box).map(x=>[x,known(x[0]),colour(x[0],box),val(`m:${list}:${x[0]}`)]),byColour(pal(box),rankIn)]);
  if(now===boxed)return;boxed=now;
- rows(b,pal(box),box,rankIn);
+ rows(b,pal(box),box,rankIn);for(const l of b.children)l.querySelector(".nm").classList.toggle("aim",l.x[0]===aim);
  b.scrollTop=top;
 }
 function rows(b,L,pos,f){   // data-n = the place in L, data-r = the colour group
@@ -1088,7 +1098,11 @@ function rows(b,L,pos,f){   // data-n = the place in L, data-r = the colour grou
   el(l,"n",itemOf(x[0]));el(l,"nm "+colour(x[0],pos),known(x[0]));el(l,"v",expOf(x)||"—").dataset.f="e";el(l,"v",x[2]||"—").dataset.f="q";l.dataset.n=k;l.dataset.r=f(x[0]);l.x=x});
 }
 $("bl").addEventListener("click",e=>{
- const c=e.target.closest("[data-f]"),l=e.target.closest(".l");if(!c||!l)return;
+ const c=e.target.closest("[data-f]"),l=e.target.closest(".l");if(!l)return;
+ if(!c){   // on its name: the window of the product. What is being typed comes first, as with a tap outside
+  const i=b=>b.querySelector("input"),x=pal(box)[+l.dataset.n];if(jig||!x)return;
+  if(late2||i($("bl"))){if(i($("bl")))i($("bl")).blur();flush();return}
+  if(!halfTyped())openGoods(x[0]);return}
  const n=+l.dataset.n,x=pal(box)[n],f=c.dataset.f;if(!x)return;
  if(jig&&f==="d"){if(JSON.stringify(l.x)!==JSON.stringify(x))return;   // −
   const L=pal(box).slice(),ch={};L.splice(n,1);putPallet(ch,box,L);land(l,null);slide($("bl"),()=>commit(ch));return}
@@ -1160,7 +1174,8 @@ $("fa").addEventListener("mousedown",e=>e.preventDefault());   // the keyboard s
 $("fa").onclick=addNow;
 // Tapping outside closes. Something typed but not added yet: 新增 lights up first, a second tap closes without it.
 $("dim").addEventListener("click",e=>{if(e.target!==$("dim")||popShut)return;   // that tap only closed the list of names
- if((fi.value||fo.value||fe.value||fq.value)&&!$("fa").classList.contains("wait")){$("fa").classList.add("wait");return}closeBox()});
+ if(!halfTyped())closeBox()});
+function halfTyped(){if(!(fi.value||fo.value||fe.value||fq.value)||$("fa").classList.contains("wait"))return false;$("fa").classList.add("wait");return true}
 $("take").onclick=()=>take(box,!DN.has(box));
 $("chk").onclick=()=>{const k=fk(box);commit({[k]:val(k)?null:"1"})};
 $("undo").onclick=$("undo2").onclick=undo;
@@ -1181,11 +1196,11 @@ const holds=(p,i)=>pal(p).some(x=>x[0]===i);
 // for something else if it can be, then level C and the smaller 數量: see earliest)
 function bestOf(i){const P=plan(list),l=linesIn(list,P).find(x=>x[0]===i),c=earliest(i,allCells()),D=downs(list,P);return l&&l[1]||c.find(p=>D.indexOf(p)>=0)||c[0]||""}
 const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
-// What the figures do, three rounds for each search or tap, and nothing moves in vain: under an open window one stops where it is and
-// goes on later; out of sight too when it was searched for (it still has its rounds when it is seen), but after a tap it is over then.
-// All of them do the same, together, three times, and then stand still beside the name; a new search, tap or rack picks another action.
-const ROUNDS=3,DONE=9;let actOf="",tapped1=false,act=Math.floor(Math.random()*3);const inSight=new Set(),eyes=new Map(),done=new Map(),spot=h=>h.dataset.pos||h.dataset.r;
-const eye=new IntersectionObserver(L=>{for(const x of L){const h=eyes.get(x.target);if(!h)continue;const on=x.intersectionRatio>=.5;inSight[on?"add":"delete"](h);if(!on&&tapped1)done.set(spot(h),DONE)}pace()},{threshold:[0,.5]});
+// What the figures do, three rounds for each search, and nothing moves in vain: under an open window one stops where it is and
+// goes on later; out of sight too (it still has its rounds when it is seen).
+// All of them do the same, together, three times, and then stand still beside the name; a new search or rack picks another action.
+const ROUNDS=3;let actOf="",act=Math.floor(Math.random()*3);const inSight=new Set(),eyes=new Map(),done=new Map(),spot=h=>h.dataset.pos||h.dataset.r;
+const eye=new IntersectionObserver(L=>{for(const x of L){const h=eyes.get(x.target);if(!h)continue;const on=x.intersectionRatio>=.5;inSight[on?"add":"delete"](h);}pace()},{threshold:[0,.5]});
 const stand=h=>h.classList.remove("st","go","a0","a1","a2");
 function pace(){
  const b=document.body.classList,H=sel?Array.from(document.querySelectorAll(".c.hit,.rk.has")):[];
@@ -1198,8 +1213,8 @@ function pace(){
   if(n>=ROUNDS)stand(h);
   else if(go&&!c.contains("st"))c.add("st","a"+act)
   c.toggle("go",go)}}
-// A new action for all of them, not the one before. tap = true: by a tap on a product, false: by 尋找; another rack goes on as it was started
-function restart(tap){const o=[0,1,2].filter(x=>x!==act);act=o[Math.floor(Math.random()*o.length)];tapped1=tap;actOf="";document.querySelectorAll(".st").forEach(stand);eye.disconnect();eyes.clear();inSight.clear();pace()}
+// A new action for all of them, not the one before
+function restart(){const o=[0,1,2].filter(x=>x!==act);act=o[Math.floor(Math.random()*o.length)];actOf="";document.querySelectorAll(".st").forEach(stand);eye.disconnect();eyes.clear();inSight.clear();pace()}
 document.addEventListener("animationend",e=>{if(e.animationName!=="tick")return;const h=e.target.closest(".c,.rk");if(!h)return;done.set(spot(h),(done.get(spot(h))||0)+1);stand(h);void h.offsetWidth;pace()});
 {const o=new MutationObserver(pace);document.querySelectorAll(".dim").forEach(d=>o.observe(d,{attributes:true,attributeFilter:["hidden"]}));let was="";new MutationObserver(()=>{const n=["running","jig"].filter(x=>document.body.classList.contains(x)).join();if(n!==was){was=n;pace()}}).observe(document.body,{attributes:true,attributeFilter:["class"]})}
 let toRun=null;   // the pallet it runs to
@@ -1209,7 +1224,7 @@ function bring(p){goRack(p.slice(0,3));const c=cellEl[p];if(!c)return;if(!inView
 // how far the rack slides for it: two positions stay in view on its left
 const slideTo=(s,p)=>Math.max(0,Math.min(s.scrollWidth-s.clientWidth,(+p.slice(5)-3)*step));
 function showFound(i){
- runEnd();const p=bestOf(i);if(typing())document.activeElement.blur();if(p){sel=i;draw();restart(false)}
+ runEnd();const p=bestOf(i);if(typing())document.activeElement.blur();if(p){sel=i;draw();restart()}
  const show=cut=>{runEnd();if(p)bring(p);openView(i,true,!!cut)};   // cut = by a tap: no second run either, the pallets just stand there
  if(!p||calm()||!$("grid").clientWidth){show();return}
  toRun=p;document.body.classList.add("running");$("run").hidden=false;$("run").onclick=show;
@@ -1320,7 +1335,8 @@ function drawSlip(){const all=slipPals(list),s=$("sl"),d=/^\d+-(\d+)-(\d+)$/.exe
  s.textContent="";for(let i=0;i<z;i++){const x=el(s,"x");[i+1].concat(all[i]?all[i].row:["","","",""]).forEach(t=>el(x,"",t))}
  for(const c of s.querySelectorAll(".x div:nth-child(3)"))if(c.scrollWidth>c.clientWidth)c.style.fontSize=Math.max(8,Math.floor(parseFloat(s.style.fontSize)*(c.clientWidth-10)/(c.scrollWidth-5)*2)/2)+"px";
  park(YS,all.map(x=>loadOf(x.pos,false)))}
-$("slip").onclick=()=>{if(view)closeView();clearYard(YS);$("sdim").classList.add("fld");$("sdim").hidden=false;drawSlip();$("sl").scrollTop=0;fit();deliver(YS);askMissed(missed(list))};
+function openSlip(){if(view)closeView();clearYard(YS);$("sdim").classList.add("fld");$("sdim").hidden=false;drawSlip();$("sl").scrollTop=0;fit()}
+$("slip").onclick=()=>{openSlip();deliver(YS);askMissed(missed(list))};
 function closeSlip(){endHaul();$("sdim").hidden=true;backZone()}
 $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))closeSlip()});
 
@@ -1334,7 +1350,7 @@ $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))closeSlip()});
 // press: the finger on one, held: it is in the hand
 function yard(id,bays,close){const dim=$(id),y=el(dim,"yd"),b=el(dim,"bays");for(const [k,t] of bays)el(b,"bay "+k,t).dataset.k=k;
  return {dim,y,b,close,in:el(y,"lane"),L:[],E:new Map(),press:null,held:false,late:false}}
-const YV=yard("vdim",[["a","補貨"],["w","待補"],["out","不補"]],closeView),YS=yard("sdim",[["out","不補"]],closeSlip);
+const YV=yard("vdim",[["a","補貨"],["w","待補"],["out","不補"]],leaveView),YS=yard("sdim",[["out","不補"]],closeSlip);
 let hauling=null;
 function clearYard(Y){endHaul();letGo(Y);Y.in.textContent="";Y.E.clear();Y.L=[];Y.y.scrollLeft=Y.y.scrollTop=0}
 // A pallet for the floor: its sign, and the products as its place on the rack shows them, the one whose window it is (i) marked.
@@ -1697,19 +1713,13 @@ T.addEventListener("contextmenu",e=>{if(!isField(e.target))e.preventDefault()});
 addEventListener("click",e=>{if(Date.now()<noClick){e.stopPropagation();e.preventDefault()}},true);
 $("grid").addEventListener("click",e=>{const c=e.target.closest(".c");if(!c)return;
  if(jig){if(pal(c.dataset.pos).length){openBox(c.dataset.pos,true);noClick=Date.now()+350}return}   // a second tap changes nothing
- // One tap is all there is: on a product its window, as in the list, and it is marked everywhere; on the rest of the pallet, or an
- // empty place, the pallet's window. The second tap of two is not one on the window that just opened.
- // While something is marked, a tap on what is blank only ends that, wherever it is.
- const i=lineAt(c,e);if(i)openGoods(i);else if(sel)clearFind();else openBox(c.dataset.pos);noClick=Date.now()+350});
+ // One tap, wherever it is on a pallet or an empty place, opens the pallet's window: most pallets are full of names, and it is the pallet
+ // that is wanted. A product's own window is behind its name there. The second tap of two is not one on the window that just opened.
+ // The name that was under the finger is blue in there, so one more tap is the product. While 尋找 marks something, a tap on what is blank only ends that.
+ const i=lineAt(c,e);if(sel&&!i)clearFind();else openBox(c.dataset.pos,false,i);noClick=Date.now()+350});
 $("sc").addEventListener("click",e=>{if(sel&&!jig&&!view&&!e.target.closest(".c,.l,button,input"))clearFind()});
 // the product at that height, also a little beside its name
 function lineAt(c,e){if(e.target.dataset.i)return e.target.dataset.i;const d=Array.from(c.querySelectorAll("div[data-i]")).find(d=>{const r=d.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<r.bottom});return d?d.dataset.i:""}
-let moveOn=false;   // the figures at what was tapped begin when its window is closed
-function openGoods(i){
- if(toRun||view||box)return;
- if(sel&&($("find").value===sel||nameFind.item===sel))moveOn=i===sel;   // what 尋找 found stays marked, to open one pallet after another, until 清除 or a tap on what is blank
- else{sel=i;$("find").value="";$("find").classList.remove("bad");nameFind.off();moveOn=true}
- openView(i,true)}
 
 // ---------- 匯出 (the button at the top): 備份 / 還原 ----------
 function menu(title,text,btns){$("mt").textContent=title;$("mt").parentNode.hidden=!title;$("ms").textContent=text;$("mn").textContent="";
