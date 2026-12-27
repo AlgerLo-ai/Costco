@@ -340,9 +340,9 @@ test(phone+": 貨架 with single taps only, as someone new would: a product open
  // 待補 that waits: 補 makes it red and its pallet comes down
  await R.locator('#list .l[data-key="600007"]').tap();await p.pass(3000);await press("補");A.match(await kv(),/"m:work:600007","u"/);A.equal(await down(),"000:A1,311:A2");await press("取消");A.doesNotMatch(await kv(),/m:work:600007/);A.equal(await down(),"000:A1");await R.evaluate(()=>document.getElementById("vdim").click());for(const i of [1,2])await R.tap("#undo");A.equal(await kv(),k0);
  // beside the name is the name; a quick second tap closes nothing
- {const b=await R.locator('.c[data-pos="311:A1"]').boundingBox(),l=await R.locator('.c[data-pos="311:A1"] div >> nth=1').boundingBox(),q=[b.x+2,l.y+l.height/2];await p.touchscreen.tap(...q);A.equal(await R.innerText("#vt"),"水梨");await p.pass(100);await p.touchscreen.tap(...q);A.ok(await R.isVisible("#vdim"));await p.pass(3000);await shut();
+ {const b=await R.locator('.c[data-pos="311:A1"]').boundingBox(),l=await R.locator('.c[data-pos="311:A1"] div >> nth=1').boundingBox(),q=[b.x+2,l.y+l.height/2];await p.touchscreen.tap(...q);await R.waitForSelector("#vdim",{state:"visible"});A.equal(await R.innerText("#vt"),"水梨");await p.pass(100);await p.touchscreen.tap(...q);await new Promise(r=>setTimeout(r,100));A.ok(await R.isVisible("#vdim"));await p.pass(3000);await shut();
  // the blank part of the pallet opens the pallet, a quick second tap changes nothing; an empty place is ready for typing
-  const w=[b.x+b.width/2,b.y+b.height-6];await p.touchscreen.tap(...w);A.ok(await R.isVisible("#dim"));A.equal(await R.innerText("#bt"),"311 A1");await p.pass(100);await p.touchscreen.tap(...w);A.ok(await R.isVisible("#dim"));await p.pass(500);await p.shot("tap-pallet")}
+  const w=[b.x+b.width/2,b.y+b.height-6];await p.touchscreen.tap(...w);await R.waitForSelector("#dim",{state:"visible"});A.equal(await R.innerText("#bt"),"311 A1");await p.pass(100);await p.touchscreen.tap(...w);await new Promise(r=>setTimeout(r,100));A.ok(await R.isVisible("#dim"));await p.pass(500);await p.shot("tap-pallet")}
  // one tap on 效期 or 數量 changes it
  await R.locator('#bl [data-f="q"]').first().tap();await R.fill("#bl input","8");await R.press("#bl input","Enter");A.match(await p.evaluate(()=>localStorage.getItem("rack-v1")),/"600001","2809","8"/);await R.evaluate(()=>document.getElementById("dim").click());
  await R.tap('.c[data-pos="311:C3"]');A.ok(await R.isVisible("#dim"));A.equal(await R.evaluate(()=>document.activeElement.id),"fi");await p.pass(500);await R.evaluate(()=>document.getElementById("dim").click());
@@ -574,7 +574,8 @@ test(phone+": 補貨 is 品名 only in four columns, on one line each; a tap ope
  A.equal(await R.inputValue("#vb textarea"),"2810、2904");A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
  // typed anew: today is the day; 復原 brings both back
  const day=await p.evaluate(()=>{const d=new Date();return [d.getMonth()+1,d.getDate()]}),md=day.map(n=>String(n).padStart(2,"0")).join("");
- await R.tap("#vb textarea");await R.fill("#vb textarea","2810");await p.until(async()=>(await kv("p:work:001:A0"))[600001].join()==="2810","kept");A.deepEqual(await kv("p:work2:001:A0"),{600001:[md]});A.equal(await R.innerText("#vt"),"鈣鎂鋅（大翻）");A.match(await body(),new RegExp(`現場效期,（${day.join("/")}盤）$`));await p.shot("window-day");
+ await R.tap("#vb textarea");await p.pass(50);await new Promise(r=>setTimeout(r,50));   /* the cursor goes to the end a moment after the tap */
+ await R.fill("#vb textarea","2810");await p.until(async()=>(await kv("p:work:001:A0"))[600001].join()==="2810","kept");A.deepEqual(await kv("p:work2:001:A0"),{600001:[md]});A.equal(await R.innerText("#vt"),"鈣鎂鋅（大翻）");A.match(await body(),new RegExp(`現場效期,（${day.join("/")}盤）$`));await p.shot("window-day");
  await R.press("#vb textarea","Enter");A.equal(await R.isVisible("#vdim"),true);A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
  await shut();A.equal(await R.isVisible("#vdim"),false);A.equal(await text(600001),"鈣鎂鋅大翻");
  await R.tap("#undo");A.deepEqual((await kv("p:work:001:A0"))[600001].slice(-2),["2810","2904"]);A.deepEqual(await kv("p:work2:001:A0"),{600001:["2801"]});

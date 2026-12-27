@@ -1397,8 +1397,8 @@ for(const Y of [YV,YS]){
   haulTo(Y,P.nx,P.ny)});
  for(const n of ["pointerup","pointercancel"])addEventListener(n,e=>{if(Y.press&&e.pointerId===Y.press.id)dropLoad(Y,e.clientX,e.clientY,n==="pointerup")});
  Y.y.addEventListener("touchmove",e=>{if(Y.held&&e.cancelable)e.preventDefault()},{passive:false});
- // a tap: during the run everything stands there at once; after it, on a pallet, it opens that one, beside them it closes the window
- Y.y.addEventListener("click",e=>{if(hauling)endHaul();else{const l=e.target.closest(".ld");if(l)openLoad(Y,l);else Y.close()}});
+ // a tap on a pallet opens it, also on the one the forklift is bringing; beside them it closes the window, but during the run only ends that
+ Y.y.addEventListener("click",e=>{const l=e.target.closest(".ld"),run=!!hauling,seen=l&&!l.classList.contains("new");endHaul();if(l&&(seen||!run))openLoad(Y,l);else if(!run)Y.close()});
  Y.b.addEventListener("click",()=>endHaul())}
 
 // ---------- fingers: tap, long-press drag, swipe to the next rack ----------
