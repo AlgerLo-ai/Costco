@@ -1118,7 +1118,7 @@ try{if(EMBED&&parent.visualViewport)for(const n of ["resize","scroll"])parent.vi
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");
  if(l){e.preventDefault();openView(l.dataset.key)}});   // a tap: its window
 let need="u";   // the colour of what is typed in 補貨: red, or 待補 after a tap on the circle
-$("nc").onclick=()=>{need=need==="u"?"s":"u";$("nc").firstChild.className="d "+need};
+$("nc").onclick=()=>{need=need==="u"?"s":"u";$("nc").firstChild.className="d "+need;$("need").placeholder=need==="u"?"欲補item":"待補item"};
 function addNeed(any){const i=$("need"),v=digits(i,7);if(v.length<5||isSun(v)||(!any&&(!known(v)||longer(v))))return;i.value="";setMark(v,need)}
 $("need").oninput=()=>addNeed(false);enter($("need"),()=>addNeed(true));
 // 下貨單: a row for each pallet, those in 收發 first, then the racks in walking order: [the first item to restock from it, the 品名 of the first two (those marked red first, then 待補,

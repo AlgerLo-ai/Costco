@@ -792,8 +792,8 @@ test(phone+": 貨架 finds an item by its 品名, in 尋找 and in 欲補",async
  await R.tap("#fs");await p.shot("sundry-on");await R.fill("#fo","菌膜");await R.tap("#fa");A.deepEqual((await kv("c:311:A1"))[1].slice(0,1),["085937"]);await R.evaluate(()=>document.getElementById("dim").click());
  // 欲補
  const D='[aria-label="用品名找欲補"].tx';await R.tap("#nb");A.equal(await act(),"用品名找欲補");await R.fill(D,"兒童");await inside();await p.shot("name-need");await tapLine("600013");A.equal(await kv("m:work:600013"),"u");A.equal(await R.isVisible("#need"),true);A.equal(await R.isVisible(D),false);
- await R.tap("#nc");await R.tap("#nb");await R.fill(D,"KS");await tapLine("600012");A.equal(await kv("m:work:600012"),"s","待補");
- await R.tap("#nc");await R.fill("#need","");await R.locator("#need").pressSequentially("600014");A.equal(await kv("m:work:600014"),"u","by number as before");
+ const grey=()=>R.getAttribute("#need","placeholder");A.equal(await grey(),"欲補item");await R.tap("#nc");A.equal(await grey(),"待補item");await p.shot("need-yellow");await R.tap("#nb");await R.fill(D,"KS");await tapLine("600012");A.equal(await kv("m:work:600012"),"s","待補");
+ await R.tap("#nc");A.equal(await grey(),"欲補item");await R.fill("#need","");await R.locator("#need").pressSequentially("600014");A.equal(await kv("m:work:600014"),"u","by number as before");
  for(const h of [330,400]){await p.setViewportSize({width:390,height:h});await p.pass(300);await R.tap("#nb");await R.fill(D,"菌");await inside();await p.shot("kb-need-"+h);await R.fill(D,"");await R.tap("#nb");
   await R.tap("#fx");await R.fill(F,"菌");await inside();await R.tap("#fx")}   // as little room as over a keyboard
  for(const s of [390,360]){await p.setViewportSize({width:s,height:660});await p.pass(300);A.ok(await R.evaluate(()=>[...document.querySelectorAll("#chips>*,#zone .k>*")].every(e=>{const b=e.getBoundingClientRect();return !b.width||b.right<=innerWidth})),"fits "+s);A.ok(await R.evaluate(()=>{const b=[...document.querySelectorAll("#zone .k>*")].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().top+e.offsetHeight/2);return Math.max(...b)-Math.min(...b)<8}),"one row "+s)}
