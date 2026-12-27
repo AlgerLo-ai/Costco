@@ -976,7 +976,7 @@ function fitNames(E){
  E.forEach((l,n)=>{l.dataset.fit=1;if(S[n]<16)l.style.fontSize=S[n]+"px"})}
 // ---- the window of one product, after a tap on it in the list
 let view="",vf=null,viewAny=false;   // view = the product in the window, vf = its field, viewAny: found, so it need not be in the list
-function openView(i,any,still){if(view===i&&!$("vdim").hidden)return;if(!$("sdim").hidden)closeSlip();if($("vdim").hidden)showZone();view=i;viewAny=!!any;vf=null;$("vb").textContent="";clearYard(YV);$("vdim").hidden=false;draw();fit();if(!still)deliver(YV)}
+function openView(i,any,still){if(view===i&&!$("vdim").hidden)return;if(!$("sdim").hidden)closeSlip();view=i;viewAny=!!any;vf=null;$("vb").textContent="";clearYard(YV);$("vdim").hidden=false;draw();fit();if(!still)deliver(YV)}
 function closeView(){view="";endHaul();vf=null;if(typing())document.activeElement.blur();$("vdim").hidden=true;backZone()}
 $("vdim").addEventListener("click",e=>{if(e.target===$("vdim"))closeView()});
 function drawView(all,D,reds){   // all, D and reds as in drawList
@@ -1259,13 +1259,13 @@ function freshOf(k,D=downs(k,plan(k))){
  return Array.from(recvReds(k)).filter(i=>!turn(k,i,D)&&(!floor(k,i).length||D.some(p=>inRecv(p)&&pal(p).some(x=>x[0]===i&&!x[1])))).map(i=>[i,lineName(i)])}
 let DATES={};   // the dates of the two lists (from layout.html)
 // The paper form in the upper half of the screen, all 14 lines of it; on the floor below it the same pallets in the same order
-function drawSlip(){const all=slipPals(list),s=$("sl"),d=/^\d+-(\d+)-(\d+)$/.exec(DATES[list]||""),n=new Date(),z=Math.max(14,all.length),h=Math.max(16,Math.min(28,(lineAt()-232)/z));
+function drawSlip(){const all=slipPals(list),s=$("sl"),d=/^\d+-(\d+)-(\d+)$/.exec(DATES[list]||""),n=new Date(),z=Math.max(14,all.length),h=Math.max(16,Math.min(28,(innerHeight*.72-228)/z));
  $("sd").textContent=d?`${+d[1]}/${+d[2]}`:`${n.getMonth()+1}/${n.getDate()}`;
  s.style.setProperty("--h",h+"px");s.style.fontSize=Math.min(17,h*.68)+"px";
  s.textContent="";for(let i=0;i<z;i++){const x=el(s,"x");[i+1].concat(all[i]?all[i].row:["","","",""]).forEach(t=>el(x,"",t))}
  for(const c of s.querySelectorAll(".x div:nth-child(3)"))if(c.scrollWidth>c.clientWidth)c.style.fontSize=Math.max(8,Math.floor(parseFloat(s.style.fontSize)*(c.clientWidth-10)/(c.scrollWidth-5)*2)/2)+"px";
  park(YS,all.map(x=>loadOf(x.pos,false)))}
-$("slip").onclick=()=>{if(view)closeView();if($("sdim").hidden)showZone();clearYard(YS);$("sdim").classList.add("fld");$("sdim").hidden=false;drawSlip();$("sl").scrollTop=0;fit();deliver(YS);askMissed(missed(list))};
+$("slip").onclick=()=>{if(view)closeView();clearYard(YS);$("sdim").classList.add("fld");$("sdim").hidden=false;drawSlip();$("sl").scrollTop=0;fit();deliver(YS);askMissed(missed(list))};
 function closeSlip(){endHaul();$("sdim").hidden=true;backZone()}
 $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))closeSlip()});
 
@@ -1299,27 +1299,27 @@ function park(Y,L){
   const c=el(e,"gd");for(const [n,k,me] of x.goods){const t=el(c,`tg ${k}${me?" me":""}`,n);t.style.setProperty("--z",emsOf(n))}
   el(e,"wd")}
  place2(Y)}
-// how far down the floor goes: the line above 補貨, or two thirds when that is somewhere else
-function lineAt(){const z=$("zone").getBoundingClientRect().top,h=innerHeight;return z>h*.6&&z<h*.85?z+4:h*.7}
 // Where they stand: as wide as the places of the rack, five in a row, in the middle; under 下貨單 one row that slides
 function place2(Y){
- const b=Y.dim.querySelector(".box"),W=Y.dim.clientWidth,n=Y.L.length;if(!W)return;if(!Y.dim.classList.contains("fld")){Y.dim.style.height="";return}
+ const b=Y.dim.querySelector(".box"),W=Y.dim.clientWidth,n=Y.L.length;if(!W)return;if(!Y.dim.classList.contains("fld")){Y.dim.style.height="";backZone();return}
  const E=Y.L.map(x=>Y.E.get(x.pos)),g=10,row=Y===YS,w=Math.min(72,step+2);for(const e of E)e.style.setProperty("--w",w+"px");
  const m=Math.max(1,...Y.L.map(x=>x.goods.length)),rest=Math.max(0,...E.map(e=>e.firstChild.offsetHeight+e.lastChild.offsetHeight))+20,top=b.offsetTop+b.offsetHeight+8;
- // down to the line above 補貨; further down only when a pallet with six products would not fit
- const low=Math.min(innerHeight,Math.max(lineAt(),n?top+rest+Math.min(6,m)*(row?18.9:21.6)+(row?6:14):0));Y.dim.style.height=low+"px";
- const H=low-4-top,room=H-8;Y.y.style.top=top+"px";Y.y.style.height=H+"px";
+ // The floor is as high as what stands on it, at most to 72% of the screen (more only for one pallet with six products); then it slides
+ const most=Math.min(innerHeight,Math.max(innerHeight*.72+4,n?top+rest+Math.min(6,m)*(row?18.9:21.6)+20:0))-4-top,room=most-16;
  const f=(n,H)=>Math.max(row?6:12,Math.min(16,(H-rest)/n/1.35)),h=Math.max(rest+m*f(m,room)*1.35,Math.min(room,rest+5*21.6));
- const per=row?Math.max(1,n):Math.min(n,Math.floor((W-16+g)/(w+g)))||1,lines=Math.ceil(n/per),all=lines*(h+12)-12,wide=per*(w+g)-g,x0=wide+16>W?8:(W-wide)/2,y0=Math.max(4,(H-all)/2);
- Y.in.style.width=Math.max(W,x0*2+wide)+"px";Y.in.style.height=(all+8>H?all+20:H)+"px";
+ const per=row?Math.max(1,n):Math.min(n,Math.floor((W-16+g)/(w+g)))||1,lines=Math.ceil(n/per),all=Math.max(24,lines*(h+12)-12),H=Math.min(most,all+16),wide=per*(w+g)-g,x0=wide+16>W?8:(W-wide)/2,y0=6,over=all+16>H+1;
+ Y.dim.style.height=top+H+4+"px";Y.y.style.top=top+"px";Y.y.style.height=H+"px";zoneTo(top+H);
+ Y.in.style.width=Math.max(W,x0*2+wide)+"px";Y.in.style.height=(over?all+20:H)+"px";
  Y.L.forEach((x,k)=>{const e=E[k];e.style.cssText=`${e.dataset.d||""}left:${x0+k%per*(w+g)}px;top:${y0+Math.floor(k/per)*(h+12)}px;width:${w}px;height:${h}px;--w:${w}px;--f:${f(x.goods.length||1,h)}px`});
- Y.pan=wide+16>W?"x":all+8>H?"y":"";Y.y.classList.toggle("pany",Y.pan==="y");Y.y.style.touchAction=Y.pan?"pan-"+Y.pan:"none"}
-// 補貨 goes to the lower edge of the floor when the rack before it is so long or so short that it would be out of sight, and
-// back when the window closes
-let zoneWas=null;   // how far it had been scrolled, how far it is then, the room made on top
-function showZone(){const S=$("sc"),at=()=>$("zone").getBoundingClientRect().top,h=innerHeight,z=at(),a=S.scrollTop;if(z>=h*.6&&z<=h*.85)return;
- S.scrollTop=a+z-h*.72;const more=Math.max(0,h*.72-at());if(more>1)S.style.paddingTop=more+"px";zoneWas=[a,S.scrollTop,more]}
-function backZone(){if(!zoneWas)return;const S=$("sc"),[a,b,more]=zoneWas,now=S.scrollTop;zoneWas=null;S.style.paddingTop="";S.scrollTop=now===b?a:now-more}
+ Y.pan=wide+16>W?"x":over?"y":"";Y.y.classList.toggle("pany",Y.pan==="y");Y.y.style.touchAction=Y.pan?"pan-"+Y.pan:"none"}
+// 補貨 begins where the floor ends: it is slid there (y), with room made above or below it when the page is too short for that, and
+// back when the window closes. Once the user has slid it, it stays where it is.
+let zoneWas=null;   // how far it had been slid, how far it is then, the room made above
+function zoneTo(y){const S=$("sc"),off=()=>$("zone").getBoundingClientRect().top-y;if(zoneWas&&S.scrollTop!==zoneWas[1]||Math.abs(off())<1)return;
+ const a=zoneWas?zoneWas[0]:S.scrollTop;S.style.paddingTop=S.style.paddingBottom="";S.scrollTop+=off();let d=off();
+ if(d>1){S.style.paddingBottom=130+d+"px";S.scrollTop+=d;d=0}else if(d<-1)S.style.paddingTop=-d+"px";
+ zoneWas=[a,S.scrollTop,Math.max(0,-d)]}
+function backZone(){if(!zoneWas)return;const S=$("sc"),[a,b,more]=zoneWas,now=S.scrollTop;zoneWas=null;S.style.paddingTop=S.style.paddingBottom="";S.scrollTop=now===b?a:now-more}
 function deliver(Y){
  if(calm()||!Y.L.length||!Y.dim.classList.contains("fld")||!Y.dim.clientWidth)return;
  const E=Y.L.map(x=>Y.E.get(x.pos)),f=E[0],q=Y.y.getBoundingClientRect(),right=e=>q.left+e.offsetLeft+e.offsetWidth,T=MAN.HAUL;
