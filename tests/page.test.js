@@ -93,7 +93,7 @@ test(phone+": editing after one unlock, tab order, the end of the day with chang
  await p.tab("預計排面");const Y=p.f("layout.html");await p.until(async()=>/機密甲/.test(await Y.evaluate(()=>document.body.innerText)),"排面");
  // 貨架: write to rack-v1 the way the page does, then the server has it
  await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack frame");const R=p.f("rack.html");await R.waitForSelector(".c");
- await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A1"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});
+ await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A1"]');c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await p.pass(400);
  if(!await R.isVisible("#fi")){const c=await R.$('.c[data-pos="311:A1"]');await c.tap();await c.tap()}
  await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","555001");await R.fill("#fe","2805");await R.fill("#fq","12");await R.press("#fq","Enter");
  await p.until(()=>/555001/.test(JSON.stringify(g.post({action:"rack",op:"get",token:g.tok}))),"pallet on the server");await p.shot("rack");
@@ -118,10 +118,10 @@ test(phone+": 貨架 fills only the number of the rack on screen, whatever item 
   return [f(k=>s(k).backgroundColor==="rgb(0, 93, 171)"&&s(k).color==="rgb(255, 255, 255)"),f(k=>k.querySelector(".man")),f(k=>s(k).boxShadow!=="none"),document.querySelector(".pn.on .c").dataset.pos.slice(0,3)]});
  const go=async(r,dots)=>{await R.tap(`.rk[data-r="${r}"]`);await p.pass(500);A.deepEqual(await look(),[r,dots,"",r])};
  for(const r of ["311","205","402","000"])await go(r,"");
- await go("205","");await R.tap('.c[data-pos="205:A4"] div');await p.pass(500);A.deepEqual(await look(),["205","000,205,402","","205"]);
+ await go("205","");await R.tap('.c[data-pos="205:A4"] div');await p.pass(500);await R.evaluate(()=>document.getElementById("vdim").click());A.deepEqual(await look(),["205","000,205,402","","205"]);
  for(const r of ["311","402","000","205","311"]){await go(r,"000,205,402");await p.shot("number-"+r)}
  // the window opened and closed, then another rack
- await go("205","000,205,402");await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="205:A4"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});A.equal(await R.isVisible("#dim"),true);
+ await go("205","000,205,402");await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="205:A4"]');c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await p.pass(400);A.equal(await R.isVisible("#dim"),true);
  await R.evaluate(()=>document.getElementById("dim").click());await R.tap('.rk[data-r="311"]');await p.pass(500);const l=await look();A.equal(l[0],"311");A.equal(l[2],"");A.equal(l[3],"311");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
@@ -157,40 +157,36 @@ test(phone+": 貨架 marks the item found with a red stick figure beside its nam
  await R.tap("#fx");await R.fill("#find","600003");A.ok(await R.isVisible("#vdim"));A.equal(await R.$("canvas"),null);await R.evaluate(()=>document.getElementById("vdim").click());await p.emulateMedia({reducedMotion:"no-preference"});
  await R.tap("#fx");await p.pass(500);A.deepEqual(await men(),[]);A.equal(await R.evaluate(()=>document.querySelectorAll(".rk.has,.man").length),0);
  // a single tap marks in the same way, without a run; slid under A/B/C the figure stays behind the letters
- await R.evaluate(()=>{Math.random=()=>.99});await R.tap('.c[data-pos="205:A3"] div:nth-child(1)');A.equal(await R.isVisible("#run"),false);await p.pass(500);A.deepEqual((await men()).map(x=>x[0]+x[1]),["205:A3true","205:A4true"]);await p.shot("tapped");
+ await R.evaluate(()=>{Math.random=()=>.99});await R.tap('.c[data-pos="205:A3"] div:nth-child(1)');A.equal(await R.isVisible("#run"),false);await p.pass(500);await R.evaluate(()=>document.getElementById("vdim").click());A.deepEqual((await men()).map(x=>x[0]+x[1]),["205:A3true","205:A4true"]);await p.shot("tapped");
  A.ok(await R.evaluate(()=>+getComputedStyle(document.querySelector(".pn.on .lv")).zIndex>+getComputedStyle(document.querySelector(".pn.on .c.hit .man")).zIndex));
  A.deepEqual(p.errors,[]);await p.context().close()});
 
-test(phone+": 貨架: what the figures do is done three times, only in sight and with no window open; a double tap only opens",async()=>{
+test(phone+": 貨架: what the figures do is done three times, only in sight and with no window open; a tap opens the window first",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
  await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};o.kv["n:600001"]={t,v:"蔘精"};o.kv["n:600002"]={t,v:"水梨"};for(const c of ["205:A3","205:A17"])o.kv["c:"+c]={t,v:[["600001","2809","1"],["600002","2809","1"]]};
   o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
  await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.tap('.rk[data-r="205"]');await R.waitForSelector('.pn.on .c[data-pos="205:A3"] div');
- const go=()=>R.evaluate(()=>[...document.querySelectorAll(".c.go")].map(c=>c.dataset.pos.slice(4)).join()),live=()=>R.evaluate(()=>document.getAnimations().filter(a=>a.playState==="running").length),is=(v,m)=>p.until(async()=>(await go())===v,m),name=async n=>{await p.pass(500);await R.tap(`.c[data-pos="205:A3"] div:nth-child(${n})`);await p.pass(400)};
+ const go=()=>R.evaluate(()=>[...document.querySelectorAll(".c.go")].map(c=>c.dataset.pos.slice(4)).join()),live=()=>R.evaluate(()=>document.getAnimations().filter(a=>a.playState==="running").length),is=(v,m)=>p.until(async()=>(await go())===v,m),name=async n=>{await p.pass(500);await R.tap(`.c[data-pos="205:A3"] div:nth-child(${n})`);await p.pass(400);A.ok(await R.isVisible("#vdim"));A.equal(await live0(),0,"not under the window");await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(100)},live0=()=>R.evaluate(()=>document.querySelectorAll(".c.go,.rk.go").length);
  const slide=x=>R.evaluate(x=>{document.querySelector(".pn.on .sw").scrollLeft=x},x),dim=v=>R.evaluate(v=>{document.getElementById("mdim").hidden=v},v),marks=()=>R.evaluate(()=>document.querySelectorAll(".c.hit,.man,.has").length);
  // what each figure does, from now on; and one round done at once
  await R.evaluate(()=>{window.did=[];document.addEventListener("animationstart",e=>{if(e.animationName==="tick"){const h=e.target.closest(".c,.rk");did.push((h.dataset.pos||h.dataset.r).slice(4)+[...h.classList].find(c=>/^a\d$/.test(c)))}})});
  const did=q=>R.evaluate(q=>{const a=did.filter(x=>x.startsWith(q)&&x!=="a0").map(x=>x.slice(q.length));return a},q),skip=()=>R.evaluate(()=>document.getAnimations().filter(a=>a.playState==="running").forEach(a=>{a.currentTime=a.effect.getComputedTiming().endTime-1})),end=async()=>{let n=0;await p.until(async()=>{await skip();n=await live()===0&&!await R.$(".st.go")?n+1:0;await new Promise(r=>setTimeout(r,40));return n>2},"it ends")};
- // a double tap opens the pallet and marks nothing, not even for a moment; a slow one leaves no mark either
- await R.evaluate(()=>{window.hits=0;new MutationObserver(()=>{if(document.querySelector(".hit,.man"))hits++}).observe(document.getElementById("grid"),{subtree:true,childList:true,attributes:true})});
- const tap=()=>R.tap('.c[data-pos="205:A3"] div:nth-child(1)'),shut=()=>R.evaluate(()=>document.getElementById("dim").click());
- await tap();await p.pass(100);await tap();A.ok(await R.isVisible("#dim"));await p.pass(1000);await shut();A.equal(await R.isVisible("#dim"),false);await p.pass(1000);A.equal(await marks(),0);A.equal(await R.evaluate(()=>hits),0);
- await tap();await p.pass(340);await tap();A.ok(await R.isVisible("#dim"));await shut();await p.pass(1000);A.equal(await marks(),0);
+ const shut=()=>R.evaluate(()=>document.getElementById("dim").click());
  // a tap marks and starts it: three rounds, each one of the three and not twice the same in a row; then it is over, also for what comes into sight
- await R.evaluate(()=>{did.length=0});await name(1);await is("A3","only what is seen");A.ok(await live()>0);await end();let D=await did("A3");A.equal(D.length,3);const one=async m=>{const a=await R.evaluate(()=>did.map(x=>x.slice(-2)));A.ok(/^a[012]$/.test(a[0])&&a.every(x=>x===a[0]),m+" "+a);return a[0]};await one("all the same");A.equal(await R.evaluate(()=>document.querySelectorAll(".st,.go").length),0);A.equal(await R.evaluate(()=>document.querySelectorAll(".c.hit .man").length),2);
+ await R.evaluate(()=>{did.length=0});await name(1);await is("A3","only what is seen");A.ok(await live()>0);await end();let D=await did("A3");A.equal(D.length,3);const one=async m=>{const a=await R.evaluate(()=>did.map(x=>x.slice(-2)));A.ok(/^a[012]$/.test(a[0])&&a.every(x=>x===a[0]),m+" "+a);return a[0]};await one("all the same");A.deepEqual(await R.evaluate(()=>[...document.querySelectorAll(".st,.c.go,.rk.go")].map(e=>e.className)),[]);A.equal(await R.evaluate(()=>document.querySelectorAll(".c.hit .man").length),2);
  A.deepEqual(await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="205:A3"]'),s=getComputedStyle,q=s(c.querySelector(".sq")),m=s(c.querySelector(".man"));return [q.transform,q.translate,q.rotate,m.translate]}),["none","none","none","none"]);
  await slide(1e5);await new Promise(r=>setTimeout(r,300));await slide(0);await new Promise(r=>setTimeout(r,300));await dim(false);await dim(true);await new Promise(r=>setTimeout(r,200));A.equal(await live(),0,"nothing is added later");A.equal((await did("A17")).length,0);
  // another rack and back: three rounds again, of another action
  {await R.evaluate(()=>{did.length=0});await R.tap('.rk[data-r="311"]');await p.until(()=>R.evaluate(()=>did.length>0),"311");await p.pass(500);await end();await R.evaluate(()=>{did.length=0});const h=()=>one("one rack");await R.tap('.rk[data-r="205"]');await is("A3","205");await end();const x=await h();A.equal((await did("A3")).length,3);await R.evaluate(()=>{did.length=0});await R.tap('.rk[data-r="311"]');await p.until(()=>R.evaluate(()=>did.length>0),"311");await end();A.notEqual(await h(),x,"another action")}
  await R.tap('.rk[data-r="205"]');await is("A3","205 again");await end();
- // a double tap leaves an older mark as it is
- await p.pass(1000);await R.evaluate(()=>document.querySelector('.c[data-pos="205:A5"]').scrollIntoView({inline:"nearest"}));await R.tap('.c[data-pos="205:A5"]');await p.pass(60);await R.tap('.c[data-pos="205:A5"]');A.ok(await R.isVisible("#dim"));await shut();await p.pass(1000);A.equal(await R.$$eval(".c.hit",a=>a.length),2);A.equal(await live(),0);
+ // opening a pallet leaves the mark as it is
+ await p.pass(1000);await R.evaluate(()=>document.querySelector('.c[data-pos="205:A5"]').scrollIntoView({inline:"nearest"}));await R.tap('.c[data-pos="205:A5"]');A.ok(await R.isVisible("#dim"));await p.pass(400);await shut();await p.pass(1000);A.equal(await R.$$eval(".c.hit",a=>a.length),2);A.equal(await live(),0);
  // a tap on it starts it again; a window stops it where it is, and it goes on after it
  await name(1);await is("A3","again");await dim(false);await is("","window");A.equal(await live(),0,"nothing moves under a window");A.ok(await R.$(".c.st"));await dim(true);await is("A3","goes on");A.ok(await live()>0);
  // 尋找: what is out of sight stands still, and has its three rounds once when it is seen
  await R.evaluate(()=>{did.length=0});await p.pass(500);await R.tap("#find");await R.fill("#find","600001");await p.pass(300);await R.tap("#run",{position:{x:150,y:300}});A.equal(await live(),0);await R.evaluate(()=>document.getElementById("vdim").click());await is("A3","after the window");await R.evaluate(()=>{did.length=0});
  await slide(1e5);await is("A17","slid there");await end();A.equal((await did("A17")).length,3);await slide(0);await is("A3","and back");await end();await one("also what comes later");await slide(1e5);await new Promise(r=>setTimeout(r,300));A.equal(await live(),0);await slide(0);
- await R.tap("#fx");A.equal(await live(),0);A.equal(await R.evaluate(()=>document.querySelectorAll(".st,.go,.man").length),0);A.deepEqual(p.errors,[]);await p.context().close()});
+ await R.tap("#fx");A.equal(await live(),0);A.equal(await R.evaluate(()=>document.querySelectorAll(".st,.c.go,.rk.go,.man").length),0);A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": 尋找 in 貨架: the figure runs to the pallet to take, a tap skips to its window, 清除 and another number stop it",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
@@ -205,7 +201,7 @@ test(phone+": 尋找 in 貨架: the figure runs to the pallet to take, a tap ski
  const kv=()=>p.evaluate(()=>localStorage.getItem("rack-v1")),k0=await kv();
  await R.tap("#find");await p.pass(50);await new Promise(r=>setTimeout(r,100));   // what is in the field is selected first
  await R.locator("#find").pressSequentially("600001");A.equal(await R.inputValue("#find"),"600001");A.equal(await running(),"true,1");A.equal(await R.evaluate(()=>document.activeElement.id),"");A.equal(await on(),"311");
- A.match(await found(p,R),/600001\s*蔘精\s*貨架\s*205 A15\s*2808\s*50\s*205 C15\s*2808\s*90\s*311 A1\s*2809\s*50\s*現場效期/);A.equal(await running(),"false,0");A.equal(await on(),"205");A.ok(await seen("205:C15"));A.equal(await kv(),k0);
+ A.match(await found(p,R),/600001\s*蔘精\s*補\s*貨架\s*205 A15\s*2808\s*50\s*205 C15\s*2808\s*90\s*311 A1\s*2809\s*50\s*現場效期/);A.equal(await running(),"false,0");A.equal(await on(),"205");A.ok(await seen("205:C15"));A.equal(await kv(),k0);
  A.deepEqual(await R.$$eval(".c.hit",a=>a.map(c=>c.dataset.pos).sort()),["205:A15","205:C15","311:A1"]);
  // a tap anywhere skips to the window, with the pallet in view; a second tap closes it
  await R.tap("#fx");await R.tap('.rk[data-r="311"]');await R.fill("#find","600001");await p.pass(300);A.equal(await R.isVisible("#vdim"),false);await R.tap("#run",{position:{x:150,y:300}});A.ok(await R.isVisible("#vdim"));A.equal(await running(),"false,0");A.ok(await seen("205:C15"));await p.shot("run-window");await R.tap("#vdim .yd",{position:{x:4,y:20}});A.equal(await R.isVisible("#vdim"),false);A.equal(await R.$$eval(".c.hit",a=>a.length),3);
@@ -228,7 +224,7 @@ test(phone+": 尋找 in 貨架: the figure runs to the pallet to take, a tap ski
  await R.fill("#find","600003");A.match(await found(p,R),/收發 5/);A.equal(await on(),"000");await R.fill("#find","600004");A.match(await found(p,R),/龜鹿/);A.ok(await seen("205:A18"));await p.shot("run-last");
  await R.fill("#find","600006");await found(p,R);A.ok(await seen("311:C3"),"level C");
  // on no rack: the window at once, which says so; a number that is part of a longer one waits for Enter
- await R.fill("#find","600005");A.equal(await running(),"false,0");A.match(await R.evaluate(()=>document.querySelector("#vdim .box").innerText),/600005\s*沒貨\s*貨架\s*沒有/);await p.shot("run-none");await shut();
+ await R.fill("#find","600005");A.equal(await running(),"false,0");A.match(await R.evaluate(()=>document.querySelector("#vdim .box").innerText),/600005\s*沒貨\s*補\s*貨架\s*沒有/);await p.shot("run-none");await shut();
  await R.fill("#find","60000");await p.pass(500);A.equal(await R.isVisible("#vdim"),false);await R.press("#find","Enter");A.ok(await R.isVisible("#vdim"));await shut();
  // 現場效期 can be typed there, for a product that is in no list
  await R.fill("#find","600002");await p.pass(200);await R.tap("#run",{position:{x:150,y:300}});await R.fill("#vb textarea","2805");await shut();await R.fill("#find","");await R.fill("#find","600002");await R.tap("#run",{position:{x:150,y:300}});A.equal(await R.inputValue("#vb textarea"),"2805");A.match(await R.textContent("#vb .ck"),/盤/);await shut();
@@ -325,6 +321,43 @@ test(phone+": 缺貨 with an OD is red from the day before, over midnight and th
  await put({"c:311:A3":[["555001","2807","4"]]});const Q2=p.f("rack.html");await p.until(async()=>await Q2.$$eval("#list .l.due",a=>a.map(x=>x.dataset.key).join())==="555005,555002,555004,555003","on a pallet: black again");await p.until(async()=>await num()==="貨架4","one less");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 貨架 with single taps only, as someone new would: a product opens its window, the rest of a pallet the pallet; 補 and 取消 there",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},x=(n,e)=>[String(600000+n),e||"2809","5"];
+  ["蔘精","水梨","魚油","口罩","藻油","維骨力","鈣粉","沒貨"].forEach((n,i)=>o.kv["n:"+(600001+i)]={t,v:n});
+  Object.entries({"311:A1":[x(1),x(2)],"311:A2":[x(3),x(4),x(5),x(2,"2901"),x(7)],"311:B1":[x(1,"2901")],"000:A1":[x(6)]}).forEach(([k,v])=>o.kv["c:"+k]={t,v});Object.assign(o.kv,{"p:work:000:A1":{t,v:1},"m:work:600007":{t,v:"s"}});
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");
+ const list=()=>R.$$eval("#list>*",a=>a.map(x=>x.matches(".by")?"#"+x.textContent:(x.dataset.s==="o"?"*":"")+x.querySelector(".nm").textContent).join()),is=async(v,w)=>A.equal(await list(),v,w),down=()=>R.$$eval(".c.dn",a=>a.map(c=>c.dataset.pos).sort().join());
+ const kv=()=>p.evaluate(()=>{const k=JSON.parse(localStorage.getItem("rack-v1")).kv;return JSON.stringify(Object.keys(k).filter(x=>/^[mp]:/.test(x)&&k[x].v).sort().map(x=>[x,k[x].v]))}),want=()=>R.innerText("#want"),press=async t=>{A.equal(await want(),t);await R.tap("#want");A.equal(await R.isVisible("#vdim"),true,"stays open")};
+ const name=async(pos,n)=>{await R.tap(`.c[data-pos="${pos}"] div:has-text("${n}")`);A.ok(await R.isVisible("#vdim"),"at once");A.equal(await R.innerText("#vt"),n);await p.pass(3000)},shut=async()=>{await R.tap("#vdim .yd",{position:{x:4,y:12}});A.equal(await R.isVisible("#vdim"),false)},start="維骨力,#待補,鈣粉",k0=await kv();await is(start);
+ // where is it: the window says so, and closed again it is marked on the rack; 清除 ends that
+ await name("311:A1","蔘精");A.match(await R.innerText("#vp"),/311 A1[^]*311 B1/);await p.shot("tap-product");
+ {const b=await R.$eval("#want",e=>{const r=e.getBoundingClientRect(),q=e.closest(".box").getBoundingClientRect();return [r.width,r.height,q.right-r.right,r.top-q.top]});A.ok(b[0]>=88&&b[1]>=40&&b[2]>=8&&b[3]>=4,"a large button "+b)}
+ // 補: into the list at once, the pallet comes down; 取消: as before, and no pallet is left behind
+ await press("補");await is("維骨力,蔘精,*水梨,#待補,鈣粉","補");A.equal(await down(),"000:A1,311:A1");await p.shot("tap-restock");await press("取消");await is(start,"取消");A.equal(await down(),"000:A1");A.equal(await kv(),k0,"nothing left behind");
+ await shut();A.equal(await R.$$eval(".c.hit",a=>a.length),2);A.equal(await R.innerText("#fx"),"清除");await R.tap("#fx");A.equal(await R.$(".c.hit"),null);A.equal(await R.innerText("#fx"),"品名");
+ // 待補 that waits: 補 makes it red and its pallet comes down
+ await R.locator('#list .l[data-key="600007"]').tap();await p.pass(3000);await press("補");A.match(await kv(),/"m:work:600007","u"/);A.equal(await down(),"000:A1,311:A2");await press("取消");A.doesNotMatch(await kv(),/m:work:600007/);A.equal(await down(),"000:A1");await R.evaluate(()=>document.getElementById("vdim").click());for(const i of [1,2])await R.tap("#undo");A.equal(await kv(),k0);
+ // beside the name is the name; a quick second tap closes nothing
+ {const b=await R.locator('.c[data-pos="311:A1"]').boundingBox(),l=await R.locator('.c[data-pos="311:A1"] div >> nth=1').boundingBox(),q=[b.x+2,l.y+l.height/2];await p.touchscreen.tap(...q);await R.waitForSelector("#vdim",{state:"visible"});A.equal(await R.innerText("#vt"),"水梨");await p.pass(100);await p.touchscreen.tap(...q);await new Promise(r=>setTimeout(r,100));A.ok(await R.isVisible("#vdim"));await p.pass(3000);await shut();
+ // the blank part of the pallet opens the pallet, a quick second tap changes nothing; an empty place is ready for typing
+  const w=[b.x+b.width/2,b.y+b.height-6];await p.touchscreen.tap(...w);await R.waitForSelector("#dim",{state:"visible"});A.equal(await R.innerText("#bt"),"311 A1");await p.pass(100);await p.touchscreen.tap(...w);await new Promise(r=>setTimeout(r,100));A.ok(await R.isVisible("#dim"));await p.pass(500);await p.shot("tap-pallet")}
+ // one tap on 效期 or 數量 changes it
+ await R.locator('#bl [data-f="q"]').first().tap();await R.fill("#bl input","8");await R.press("#bl input","Enter");A.match(await p.evaluate(()=>localStorage.getItem("rack-v1")),/"600001","2809","8"/);await R.evaluate(()=>document.getElementById("dim").click());
+ await R.tap('.c[data-pos="311:C3"]');A.ok(await R.isVisible("#dim"));A.equal(await R.evaluate(()=>document.activeElement.id),"fi");await p.pass(500);await R.evaluate(()=>document.getElementById("dim").click());
+ // a full pallet: its product, then the pallet on the floor
+ await name("311:A2","魚油");await R.tap('#vdim .ld[data-pos="311:A2"]');A.ok(await R.isVisible("#dim"));A.equal(await R.innerText("#bt"),"311 A2");await p.pass(500);await R.evaluate(()=>document.getElementById("dim").click());
+ // from the pallet that comes down already, though another has an earlier 效期; the pallet stays for the others
+ await press("補");const one=await list(),d1=await down();await shut();
+ await R.locator('#list .l[data-key="600002"]').tap();await p.pass(400);A.ok(await R.isVisible("#vdim"));await p.pass(3000);await press("補");A.equal(await down(),d1);A.ok(!(await list()).includes("*水梨"));await press("取消");A.equal(await list(),one);A.equal(await down(),d1);await R.evaluate(()=>document.getElementById("vdim").click());
+ // 收發: 取消, and 補 again, from there. 缺貨: into the list and out of it
+ await R.locator('#list .l[data-key="600006"]').tap();await p.pass(3000);const k1=await kv();await press("取消");A.ok(!(await list()).includes("維骨力"));await press("補");A.ok((await list()).includes("維骨力"));A.equal(await kv(),k1);await R.evaluate(()=>document.getElementById("vdim").click());
+ await R.fill("#find","600008");await p.pass(300);A.ok(await R.isVisible("#vdim"));await press("補");A.match(await list(),/#缺貨,沒貨$/);await press("取消");A.ok(!(await list()).includes("沒貨"));await R.evaluate(()=>document.getElementById("vdim").click());await R.tap("#fx");
+ // a rack added by mistake: a tap on its number offers to take it away
+ await R.tap("#plus");await R.fill("#newr","777");A.equal(await R.$eval(".rk.on",b=>b.textContent),"777");await R.tap('.rk[data-r="777"]');await R.tap('#mn button:text-is("移除")');A.equal(await R.$('.rk[data-r="777"]'),null);await R.tap("#undo");A.ok(await R.$('.rk[data-r="777"]'));
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 補貨 and the others of its pallets are one: 要補 black, the others grey behind them; two taps turn one into the other, one opens the window",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
  await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};
@@ -394,7 +427,7 @@ test(phone+": 缺貨 stands at the very bottom of 補貨, red before 待補, and
 test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the list, 純補貨 and 貨架; 待動排面 is on its own",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html");await R.waitForSelector(".c");await p.pass(2000);
  for(const i of ["555001","555002"]){await R.fill("#need",i);await R.press("#need","Enter")}
- await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A1"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});
+ await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A1"]');c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await p.pass(400);
  await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","555001");await R.fill("#fe","2805");await R.fill("#fq","12");await R.press("#fq","Enter");await R.evaluate(()=>document.getElementById("dim").click());
  const rows=()=>R.$$eval("#list .l",a=>a.map(x=>x.querySelector(".nm").textContent+x.querySelector(".tn").textContent));await p.until(async()=>(await rows()).join()==="機密甲,機密乙","rows");
  const note=k=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)||"{}").note||"",k),Y=p.f("layout.html"),is=(v,what)=>p.until(async()=>{await p.pass(1000);return await note("worklist-v1")===v},what);
@@ -403,7 +436,7 @@ test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the
  await empty("待動排面");await p.pass(3000);A.equal(await note("worklist-v1"),"機密甲");A.equal((await rows()).length,2);
  await empty("工作清單");await is("","emptied");await p.until(async()=>(await rows()).join()==="機密乙","only the one out of stock is left on 貨架");
  await p.pass(90000);A.deepEqual(await rows(),["機密乙"]);await p.tab("貨架");await p.pass(1000);
- await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A2"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});
+ await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A2"]');c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await p.pass(400);
  await R.waitForSelector("#fi",{state:"visible"});await R.fill("#fi","555002");await R.fill("#fe","2806");await R.fill("#fq","5");await R.press("#fq","Enter");await R.evaluate(()=>document.getElementById("dim").click());await is("機密乙","written once it is there");await p.tab("純補貨");await p.until(async()=>{const t=await Y.evaluate(()=>document.getElementById("stage").innerText);return /機密乙/.test(t)&&!/機密甲/.test(t)},"純補貨 too");await p.shot("pure-cleared");
  // the button on 純補貨 is the one of 工作清單: same question, same effect on all three, and 貨架 can take it back
  const ask=async t=>{await Y.tap("#pbc");await Y.locator("dialog[open]").waitFor();A.match(await Y.locator("dialog[open]").innerText(),/清空純補貨和工作清單？/);await p.shot("pure-ask");await Y.locator(`dialog[open] button:text-is("${t}")`).tap();await p.pass(1000)},
@@ -439,7 +472,7 @@ test(phone+": 清空清單 dates that list tomorrow, over the ends of a month an
 
 test(phone+": 雜物 without an item: typed, kept, and restocked like any other product",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");const R=p.f("rack.html"),Y=p.f("layout.html");await R.waitForSelector(".c");await p.pass(2000);
- const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),shut=()=>R.evaluate(()=>document.getElementById("dim").click());
+ const open=async pos=>{await R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos);await p.pass(400)},shut=()=>R.evaluate(()=>document.getElementById("dim").click());
  const kv=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("rack-v1")).kv),at=async k=>((await kv())[k]||{}).v||null,names=pos=>R.$$eval(`.c[data-pos="${pos}"] div`,a=>a.map(x=>x.textContent).join());
  const good=async(i,e,q)=>{await R.fill("#fi",i);await R.fill("#fe",e);await R.fill("#fq",q);await R.tap("#fa")},sundry=async(n,q)=>{await R.tap("#fs");A.equal(await R.evaluate(()=>document.activeElement.id),"fo");A.equal(await R.getAttribute("#fo","inputmode"),null);await R.fill("#fo",n);if(q)await R.fill("#fq",q);await p.shot("sundry-typing");await R.tap("#fa")};
  const list=()=>R.$$eval("#list .l,#list .by",a=>a.map(x=>x.matches(".by")?x.textContent:x.querySelector(".nm").textContent).join()),framed=()=>R.$$eval(".c.dn",a=>a.map(c=>c.dataset.pos).join()),note=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")||"{}").note||"");
@@ -476,7 +509,7 @@ test(phone+": 補 of a pallet with only 待補 on it asks nothing; with no colou
   Object.assign(o.kv,{"n:600001":{t,v:"鈣鎂鋅"},"n:600002":{t,v:"葉黃素"},"n:600003":{t,v:"魚油"},"n:600004":{t,v:"口罩"},"n:600005":{t,v:"藻油"},"c:311:C9":{t,v:[["600001","2812","60"],["600002","2808","460"]]},"c:311:C8":{t,v:[["600002","2809","5"],["600003","2809","6"]]},"c:311:C7":{t,v:[["600001","2901","5"],["600005","2809","6"]]},"m:work:600001":{t,v:"s"}});
   o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
  await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");
- const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),shut=()=>R.evaluate(()=>document.getElementById("dim").click());
+ const open=async pos=>{await R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos);await p.pass(400)},shut=()=>R.evaluate(()=>document.getElementById("dim").click());
  // the list as it is read: the products, with the headings of its parts between them
  const list=()=>R.$$eval("#list .l,#list .by",a=>a.map(x=>x.matches(".by")?x.textContent:x.querySelector(".nm").textContent).join()),is=(v,what)=>p.until(async()=>await list()===v,what);
  const note=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")||"{}").note||""),mark=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("rack-v1")).kv["m:work:600001"].v),framed=()=>R.$$eval(".c.dn",a=>a.map(c=>c.dataset.pos).join());
@@ -541,7 +574,8 @@ test(phone+": 補貨 is 品名 only in four columns, on one line each; a tap ope
  A.equal(await R.inputValue("#vb textarea"),"2810、2904");A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
  // typed anew: today is the day; 復原 brings both back
  const day=await p.evaluate(()=>{const d=new Date();return [d.getMonth()+1,d.getDate()]}),md=day.map(n=>String(n).padStart(2,"0")).join("");
- await R.tap("#vb textarea");await R.fill("#vb textarea","2810");await p.until(async()=>(await kv("p:work:001:A0"))[600001].join()==="2810","kept");A.deepEqual(await kv("p:work2:001:A0"),{600001:[md]});A.equal(await R.innerText("#vt"),"鈣鎂鋅（大翻）");A.match(await body(),new RegExp(`現場效期,（${day.join("/")}盤）$`));await p.shot("window-day");
+ await R.tap("#vb textarea");await p.pass(50);await new Promise(r=>setTimeout(r,50));   /* the cursor goes to the end a moment after the tap */
+ await R.fill("#vb textarea","2810");await p.until(async()=>(await kv("p:work:001:A0"))[600001].join()==="2810","kept");A.deepEqual(await kv("p:work2:001:A0"),{600001:[md]});A.equal(await R.innerText("#vt"),"鈣鎂鋅（大翻）");A.match(await body(),new RegExp(`現場效期,（${day.join("/")}盤）$`));await p.shot("window-day");
  await R.press("#vb textarea","Enter");A.equal(await R.isVisible("#vdim"),true);A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
  await shut();A.equal(await R.isVisible("#vdim"),false);A.equal(await text(600001),"鈣鎂鋅大翻");
  await R.tap("#undo");A.deepEqual((await kv("p:work:001:A0"))[600001].slice(-2),["2810","2904"]);A.deepEqual(await kv("p:work2:001:A0"),{600001:["2801"]});
@@ -674,14 +708,14 @@ test(phone+": 貨架 shows every pallet by colour, red, then 待補, the rest in
  await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");
  const cell=pos=>R.$$eval(`.c[data-pos="${pos}"]>*`,a=>a.map(x=>x.textContent).join("")),rows=(b="#bl")=>R.$$eval(b+" .l .nm",a=>a.map(x=>x.textContent).join("")),
   kept=pos=>p.evaluate(k=>JSON.parse(localStorage.getItem("rack-v1")).kv[k].v,"c:"+pos),names=async pos=>(await kept(pos)).map(x=>x[0]==="600006"?"丁":N[X.indexOf(x[0])]).join("");
- const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),shut=()=>R.evaluate(()=>document.getElementById("dim").click());
+ const open=async pos=>{await R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos);await p.pass(400)},shut=()=>R.evaluate(()=>document.getElementById("dim").click());
  await p.until(async()=>await cell("311:A1")==="紅黃甲乙紫藍丙","by colour");A.equal(await R.$$eval('.c[data-pos="311:A1"]>*',a=>new Set(a.slice(2).map(x=>getComputedStyle(x).color)).size),1,"MVM and IRC look like the others");A.equal(await cell("311:A2"),"黃丁");A.deepEqual(await kept("311:A1"),L,"kept as it was");await p.shot("by-colour");
  // the window: the same order; it stays while circles are tapped (黃, 紅), and follows when it is opened again
  await open("311:A1");A.equal(await rows(),"紅黃甲乙紫藍丙");const dot=n=>R.locator("#bl .l",{hasText:n}).locator(".dt").tap();
  await dot("乙");A.equal(await rows(),"紅黃甲乙紫藍丙");await dot("乙");A.equal(await rows(),"紅黃甲乙紫藍丙");await shut();A.equal(await cell("311:A1"),"乙紅黃甲紫藍丙");
  await open("311:A1");A.equal(await rows(),"乙紅黃甲紫藍丙");await dot("乙");await shut();A.equal(await cell("311:A1"),"紅黃甲乙紫藍丙","back in its place");A.deepEqual(await kept("311:A1"),L);
  // 數量 typed goes to the product of that row
- await open("311:A1");await R.evaluate(()=>{const q=document.querySelector('#bl .l [data-f="q"]');for(let i=0;i<2;i++)q.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await R.fill("#bl input","77");await R.press("#bl input","Enter");L[6][2]="77";A.deepEqual(await kept("311:A1"),L);
+ await open("311:A1");await R.evaluate(()=>{const q=document.querySelector('#bl .l [data-f="q"]');q.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await R.fill("#bl input","77");await R.press("#bl input","Enter");L[6][2]="77";A.deepEqual(await kept("311:A1"),L);
  // held and dragged, with real touches
  const cdp=await p.context().newCDPSession(p),touch=(type,...a)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:a.map(([x,y],id)=>({x,y,id}))}),mid=async s=>{const b=await R.locator(s).first().boundingBox();return [b.x+b.width*.4,b.y+b.height/2]},row=(n,b="#bl")=>mid(`${b} .l:has(.nm:text-is("${n}"))`);
  const drag=async(n,to)=>{const a=await row(n);await touch("touchStart",a);await p.pass(500);const z=await to();await touch("touchMove",[z[0],(a[1]+z[1])/2]);await touch("touchMove",z);await p.shot("drag-"+n);await touch("touchEnd");await p.pass(100)};
@@ -725,7 +759,7 @@ async function moving(phone,opt){
   all:async()=>p.evaluate(()=>{const k=JSON.parse(localStorage.getItem("rack-v1")).kv;return Object.keys(k).filter(c=>/^c:/.test(c)&&k[c].v).flatMap(c=>k[c].v.map(x=>JSON.stringify(x))).sort()}),
   see:b=>R.$$eval((b||"#bl")+" .l .nm",a=>a.map(x=>x.textContent[0]).join("")),
   jig:()=>R.evaluate(()=>document.body.classList.contains("jig")),badge:()=>R.evaluate(()=>{const n=document.querySelector(".pile .n");return n&&!n.hidden?n.textContent:""}),
-  open:async pos=>{await R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="205:${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos);await p.pass(400);await wait(330)},
+  open:async pos=>{await R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="205:${s}"]`);c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos);await p.pass(400);await wait(330)},
   empty:async()=>{const [x]=await m.cell("A2"),b=await R.$eval("#dim .box",b=>b.getBoundingClientRect().bottom);return [x,b+20]},
   end:async()=>{await wait(400);A.equal(await R.$$eval(".air",a=>a.length),0,"nothing left over the page");A.equal(await R.isVisible("#gh"),false);A.deepEqual(p.errors,[]);await p.context().close()}};
  return m}
@@ -749,8 +783,8 @@ test(phone+": 貨架 like the iPhone: a long press makes the pallets jiggle, the
  await m.tap(1,await m.empty());A.equal(await R.isVisible("#dim"),false);A.ok(await m.jig());await p.pass(500);
  await m.tap(1,await m.cell("A5"));A.equal(await m.jig(),false,"an empty place");A.equal(await R.isVisible("#dim"),false);A.ok(await R.isVisible("#find"));
  await p.pass(600);await m.hold(1,await m.cell("A2"));await m.lift(1);A.ok(await m.jig());A.deepEqual(await m.all(),all);await wait(350);await R.tap("#ok");A.equal(await m.jig(),false);
- // one tap marks, two open, as ever
- await p.pass(600);await R.tap('.c[data-pos="205:B3"] div');await p.pass(400);A.equal(await R.$$eval(".pn.on .c.hit",a=>a.map(c=>c.dataset.pos).join()),"205:B3");await p.pass(600);await R.evaluate(()=>{const e=document.querySelector('.c[data-pos="205:B3"] div');e.click();e.click()});A.ok(await R.isVisible("#dim"));
+ // a tap on a product opens its window again
+ await p.pass(600);await R.tap('.c[data-pos="205:B3"] div');A.ok(await R.isVisible("#vdim"));A.equal(await R.$$eval(".pn.on .c.hit",a=>a.map(c=>c.dataset.pos).join()),"205:B3");
  await m.end()});
 
 test(phone+": 貨架 like the iPhone: other fingers put more products on the pile, all go into another pallet at once, one step back",async()=>{
@@ -817,7 +851,7 @@ test(phone+": 貨架 like the iPhone: the search and its figures go first, the s
  for(let i=0;i<8;i++){await p.pass(150);await wait(100)}const e=await at();A.ok(Math.abs(e/step-Math.round(e/step))<.04,"at a position: "+e/step);
  await m.tap(1,await m.cell("C5"));A.equal(await m.jig(),false);await wait(300);A.equal(await left(),"0,,false","does not come back");A.ok(Math.abs(await at()-e)<2);
  // the mark of a single tap goes too
- await p.pass(600);await m.tap(1,await m.mid('.c[data-pos="205:B3"] div'));await p.pass(400);A.notEqual((await left())[0],"0");await p.pass(600);await m.hold(1,await m.cell("A4"));A.equal(await left(),"0,,false");await m.lift(1);
+ await p.pass(600);await m.tap(1,await m.mid('.c[data-pos="205:B3"] div'));await p.pass(400);await R.evaluate(()=>document.getElementById("vdim").click());A.notEqual((await left())[0],"0");await p.pass(600);await m.hold(1,await m.cell("A4"));A.equal(await left(),"0,,false");await m.lift(1);
  await m.end()});
 
 test(phone+": 貨架 like the iPhone, with 減少動態效果: the same moves, nothing jiggles or flies",async()=>{
@@ -854,7 +888,7 @@ test(phone+": 貨架 finds an item by its 品名, in 尋找 and in 欲補",async
  // the button twice, or leaving it empty: numbers again
  await R.tap("#fx");await R.tap("#fx");A.equal(await act(),"尋找 item");
  // a pallet's window
- const open=pos=>R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos),kv=async k=>p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v,k);
+ const open=async pos=>{await R.evaluate(s=>{const c=document.querySelector(`.c[data-pos="${s}"]`);c.dispatchEvent(new MouseEvent("click",{bubbles:true}))},pos);await p.pass(400)},kv=async k=>p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v,k);
  await open("311:A1");A.equal(await act(),"item","typing a number at once, as before");A.equal(await R.$("#fb"),null);await p.shot("name-window");
  const at=q=>R.locator(q).boundingBox(),b1=await at("#fs"),b2=await at("#fi");A.ok(Math.abs(b1.x-b2.x)<1&&Math.abs(b1.width-b2.width)<1&&b1.y+b1.height<=b2.y,"雜物 right above item");
  await R.fill("#fi","145212");A.equal(await R.textContent("#fn"),"善存菌");A.equal(await R.isVisible("#fs"),false);A.ok(Math.abs((await at("#fi")).y-b2.y)<1,"nothing moves");await R.fill("#fe","2805");await R.fill("#fq","6");await R.tap("#fa");A.deepEqual(await kv("c:311:A1"),[["145212","2805","6"]]);
@@ -997,8 +1031,8 @@ test(phone+": same 效期: of the pallets with one item only, C first, then the 
  await downs({"311:A1":[[X,"2805","50"]],"311:A2":[[X,"2805","5"]],"311:A3":[[Z,"2805","5"]]},"311:A3","待補 brings none down",{[X]:"s",[Z]:"u"});
  // 補 by hand keeps the pallet that was chosen by hand
  await downs({"311:A1":[[X,"2805","50"]],"311:A2":[[X,"2805","5"]]},"311:A2","before 補");const R=p.f("rack.html");
- await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A2"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await R.tap("#take");await R.tap("#mn button");await R.evaluate(()=>document.getElementById("dim").click());
- await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A1"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await R.tap("#take");
+ await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A2"]');c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await p.pass(400);await R.tap("#take");await R.tap("#mn button");await R.evaluate(()=>document.getElementById("dim").click());
+ await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A1"]');c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await p.pass(400);await R.tap("#take");
  A.equal(await slip(R),"311:A1","by hand");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
