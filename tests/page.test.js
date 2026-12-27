@@ -1398,6 +1398,30 @@ test(phone+": OTC: contents from a file go round what was put in by hand",async(
  await otcIn(p,R);A.deepEqual(await at(1),["600001","00000","600002"]);A.deepEqual(await at(9),["600004","600005","600006"]);await R.tap("#undo");A.deepEqual(await at(9),["600006"]);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": OTC: a shelf is divided into as many even places as chosen, like a 排位 bay in 工作清單",async()=>{
+ const g=locked(),{p,R,T,wait,rect,hold,go,at}=await otcPage(g);await R.tap("#otc");await otcIn(p,R);await p.setViewportSize({width:360,height:640});await wait(200);
+ const W=n=>R.$$eval("#aw button",b=>b.map(e=>e.textContent+(e.disabled?"x":"")+(e.classList.contains("on")?"*":"")).join(" ")),shut=async()=>{await p.pass(500);await R.evaluate(()=>document.getElementById("adim").click());await p.pass(500)};
+ // the middles of the places, products and empty ones alike: evenly apart, nothing outside the shelf
+ const even=async(n,c)=>A.deepEqual(await R.evaluate(([n,c])=>{const s=document.querySelector(`.osh[data-n="${n}"]`),q=s.getBoundingClientRect(),X=[...s.querySelectorAll(".opd,.ops:not(.x)")].map(e=>e.getBoundingClientRect()),m=X.map(r=>r.left+r.width/2),d=m.slice(1).map((x,i)=>x-m[i]);
+  return [X.length,d.every(x=>Math.abs(x-(q.width-7)/c)<2.5),X.every(r=>r.left>=q.left&&r.right<=q.right)]},[n,c]),[c,true,true],"shelf "+n);
+ // by the bare glass of a shelf; five places; the order stays; as a tap on the same number: as before
+ const s2=await rect('.osh[data-n="2"]');await T("touchStart",s2[0],s2[1]-s2[3]/2+3);await T("touchEnd");await R.waitForSelector("#adim",{state:"visible"});A.equal(await R.innerText("#at"),"左櫃 第1層");await shut();
+ await R.tap('.osh[data-n="1"] .opd[data-i="00000"]');A.equal(await W(),"2 3 4 5");await p.pass(500);await p.shot("otc-places");await R.tap('#aw [data-w="5"]');A.equal(await W(),"2 3 4 5*");A.deepEqual(await at(1),["600001","00000","600002"]);await even(1,5);
+ // fewer: the empty place goes, no product; never below the products
+ await R.tap('#aw [data-w="2"]');A.deepEqual(await at(1),["600001","600002"]);await even(1,2);await R.fill("#ai","600003");await R.tap("#ag");A.deepEqual(await at(1),["600001","600002","600003"]);A.equal(await W(),"2x* 3 4 5");await even(1,3);
+ await R.tap('#aw [data-w="4"]');await R.fill("#ai","600006");await R.tap("#ag");A.deepEqual(await at(1),["600001","600002","600003","600006"]);await R.tap('#aw [data-w="5"]');await even(1,5);await shut();await p.shot("otc-even");
+ // off a divided shelf: its place stays empty, the others stay; into a chosen one on another shelf
+ let a=await hold('.osh[data-n="1"] .opd[data-i="600002"]'),b=await rect('.osh[data-n="3"] .ops:nth-child(2)');await go(a,[b[0],b[1]+14]);await T("touchEnd");await wait(400);A.deepEqual([await at(1),await at(3)],[["600001","00000","600003","600006"],["00000","600002"]]);await even(1,5);
+ await R.locator('.osh[data-n="1"] .opd[data-i="600003"] .omi').evaluate(e=>e.click());A.deepEqual(await at(1),["600001","00000","00000","600006"]);await R.tap("#undo");await R.tap("#undo");A.deepEqual(await at(1),["600001","600002","600003","600006"]);await R.tap("#ok");await p.pass(500);
+ // the last place is taken, then the shelf is full, and opens by its glass all the same
+ const s1=await rect('.osh[data-n="1"]');await T("touchStart",s1[0],s1[1]-s1[3]/2+3);await T("touchEnd");await R.waitForSelector("#adim",{state:"visible"});await p.pass(500);await R.tap('#aw [data-w="4"]');await even(1,4);A.equal(await R.$$eval('.osh[data-n="1"] .ops:not(.x)',e=>e.length),0);await R.tap('#aw [data-w="4"]');A.equal(await W(),"2x 3x 4 5");await R.tap('#aw [data-w="4"]');await shut();
+ // more than five: all stay, no number can be chosen
+ await R.evaluate(e=>e.click(),await R.$('.osh[data-n="4"] .ops'));for(const i of [600001,600002,600003,600004,600005,600006]){await p.pass(500);await R.fill("#ai",String(i));await R.tap("#ag")}A.equal((await at(4)).length,6);A.equal(await W(),"2x 3x 4x 5x");await shut();
+ // the other device
+ await p.until(async()=>{await p.pass(800);return /c:001:B1"/.test(JSON.stringify(g.post({action:"rack",op:"get",token:g.tok})))},"sent");
+ const q=await device(g,phone);await q.go();await unlock(q);await q.tab("貨架");await q.until(async()=>!!await q.f("rack.html").$("#otc"),"rack");await q.f("rack.html").tap("#otc");await q.until(async()=>await q.f("rack.html").$$eval('.osh.fix',e=>e.length)===1,"divided there too");
+ A.deepEqual(p.errors,[]);A.deepEqual(q.errors,[]);await p.context().close();await q.context().close()});
+
 test(phone+": OTC with the Apps Script from before it: places are kept and sent, photos wait here",async()=>{
  const g=locked(),post=g.post;g.post=q=>q.action==="otc"?{ok:false,error:"不支援的動作"}:post(q);const {p,R,at}=await otcPage(g);await R.tap("#otc");await otcIn(p,R);
  await p.until(async()=>{await p.pass(800);return /c:001:A9/.test(JSON.stringify(post({action:"rack",op:"get",token:g.tok})))},"places sent");A.equal(g.ss.getSheetByName("OTC照片"),null);

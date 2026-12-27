@@ -360,6 +360,9 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 .or .f{height:38px;line-height:38px;border-radius:6px;background:#eef1f5;text-align:center;cursor:pointer}.or .f input{width:100%;height:38px;text-align:center;padding:0 2px;display:block;font-size:17px}
 .ol textarea{flex:1;min-width:0;display:block;box-sizing:border-box;height:var(--h,38px);min-height:38px;margin:0;padding:6px 7px;border:1px solid var(--bd);border-radius:6px;background:#fff;font:inherit;font-size:17px;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
 .ol textarea:focus{border-color:var(--bl)}.ol textarea.bad{border-color:#d0021b;color:#d0021b}.ol textarea::placeholder{color:#8d94a0;font-size:15px}
+/* how many even places this shelf has, as 2 3 4 5 of a 排位 bay in 工作清單 */
+#aw{display:flex;gap:7px;margin:4px 0 3px}#aw button{flex:1;height:38px;padding:0;border:2px solid var(--bl);border-radius:19px;color:var(--bl);font-size:17px;font-weight:700}#aw button.on{background:var(--bl);color:#fff}#aw button:disabled{border-color:#d3d7de;color:#b4bac4;opacity:1}
+body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #al{margin-top:3px;color:var(--mu);font-size:15px;line-height:1.35}#al:empty{display:none}
 #sc.ty{padding-bottom:70vh}
 .oa{display:flex;gap:9px;align-items:center;padding-top:4px}.oa>div{flex:1;min-width:0;display:grid;gap:7px}.oa input{width:100%;height:40px}.dim .oa .ph{width:74px;height:87px}.dim .oa .ph svg{width:34px;height:34px}.oa #ag{width:74px;height:87px;border-color:var(--bl);color:var(--bl);font-size:17px;font-weight:700}
@@ -386,7 +389,7 @@ body.view .ol textarea:placeholder-shown{visibility:hidden}
  <div class="ad"><input id="fo" placeholder="雜物" autocomplete="off" enterkeyhint="next" aria-label="雜物" hidden><input id="fi" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="fe" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="效期" aria-label="效期"><input id="fq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="數量" aria-label="數量"><button type="button" id="fa">新增</button></div></div></div>
 <div class="dim" id="cdim" hidden><div class="box"><div class="hd"><span id="ct"></span></div><div class="bl sort" id="cl"></div></div></div>
 <div class="dim" id="mdim" hidden><div class="box"><div class="hd"><span id="mt"></span></div><div id="ms"></div><div class="mn" id="mn"></div></div></div>
-<div class="dim" id="adim" hidden><div class="box"><div class="hd"><span id="at"></span></div><div id="al"></div><div class="oa"><button type="button" class="ph" id="ap" aria-label="照片"></button><div><input id="ai" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="an" autocomplete="off" placeholder="品名" aria-label="品名"></div><button type="button" id="ag">新增</button></div></div></div>
+<div class="dim" id="adim" hidden><div class="box"><div class="hd"><span id="at"></span></div><div id="aw"><button type="button" data-w="2" aria-label="2 格">2</button><button type="button" data-w="3" aria-label="3 格">3</button><button type="button" data-w="4" aria-label="4 格">4</button><button type="button" data-w="5" aria-label="5 格">5</button></div><div id="al"></div><div class="oa"><button type="button" class="ph" id="ap" aria-label="照片"></button><div><input id="ai" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="an" autocomplete="off" placeholder="品名" aria-label="品名"></div><button type="button" id="ag">新增</button></div></div></div>
 <input type="file" id="pf" accept="image/*" hidden><input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
 <div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="ob" hidden><div class="bay" data-k="a">補貨</div><div class="bay w" data-k="w">待補</div><div class="bay out" data-k="out">不補</div></div><div id="gh" hidden></div><div id="pop" hidden></div><div id="run" hidden></div><div id="warn" hidden></div>
 <script>
@@ -1528,6 +1531,11 @@ for(const Y of [YV,YS]){
 // all else is under the cabinets after a tap. "00000" = a place left empty: a tap on it puts a product there.
 const EMPTY="00000",OSH=Array.from({length:16},(_,n)=>n+1),shelf=n=>`${OR}:A${n}`;
 const placeOf=n=>`${n>8?"右櫃":"左櫃"} 第${Math.floor((n-1)%8/2)+1}層`;
+// How many even places a shelf was given (0 = none chosen: as many as fit). Kept beside it as c:001:B1 to B16, [["00000","","4"]],
+// a key and a value the deployed Apps Script takes. The shelf never has fewer places than products
+const wideKey=n=>`c:${OR}:B${n}`,wide=n=>{const v=val(wideKey(n));return v&&v[0]?+v[0][2]||0:0};
+// a shelf as it is stored: of a divided one empty places go when there are too many, and those at its end are only drawn
+function tidy(n,L,w=wide(n)){L=L.slice();if(w){for(let k=L.length-1;k>=0&&L.length>w;k--)if(L[k][0]===EMPTY)L.splice(k,1);while(L.length&&L[L.length-1][0]===EMPTY)L.pop()}return L.length?L:null}
 const inOtc=i=>OSH.filter(n=>pal(shelf(n)).some(x=>x[0]===i));
 let ov="",oAt=0,oIs="",oU=1;   // ov: the product whose card is open; oAt: the cabinet on screen; oIs: what is drawn; oU: the size, 1 = 376px wide
 // ---- photos: item → {t: when taken, d: data URL, sent, w, h}. Kept here in a database of their own (LOCK empties it), and in a
@@ -1582,7 +1590,7 @@ function counts(){const C={};for(const p of allCells())for(const x of pal(p)){co
 function drawOtc(P){
  const on=cur===OTC;$("otc").classList.toggle("on",on);if(!on||!panes[OTC]||!$("grid").clientWidth){if(!on)$("oi").hidden=true;return}
  if(drag){late=true;return}P=P||plan(list);
- const now=JSON.stringify([oU,OSH.map(n=>pal(shelf(n)).map(x=>[x[0],(PIC[x[0]]||{}).t,PIC[x[0]]?"":known(x[0])]))]);
+ const now=JSON.stringify([oU,OSH.map(wide),OSH.map(n=>pal(shelf(n)).map(x=>[x[0],(PIC[x[0]]||{}).t,PIC[x[0]]?"":known(x[0])]))]);
  if(now!==oIs){if(G&&!drag){clearTimeout(drawOtc.tm);drawOtc.tm=setTimeout(drawOtc,300)}else{oIs=now;OSH.forEach(fillShelf)}}   // never under a finger
  const n=counts(),R=recvReds(list);
  panes[OTC].querySelectorAll(".opd").forEach(e=>{const i=e.dataset.i,t=e.querySelector(".otg");e.classList.toggle("sel",i===ov);if(!t)return;
@@ -1592,9 +1600,12 @@ function fillShelf(n){
  const s=shelfEl(n),L=pal(shelf(n)),U=oU,W=(376*U-8-4-3)/2-6;s.textContent="";
  const Z=L.map(([i])=>{const p=PIC[i];if(!p)return [i===EMPTY?34*U:40*U,46*U];const k=PX*U*Math.min(1,200/p.h);return [p.w*k,p.h*k]}),all=Z.reduce((a,z)=>a+z[0]+1,0);
  // the room left is empty places, as many as fit; a nearly full shelf moves together a little for a narrow one, a full one has it only while it jiggles
+ const N=wide(n),C=Math.max(N,L.length),cw=W/C-1;s.classList.toggle("fix",N>0);
  let f=1,m=Math.floor((W-all)/(36*U)),w=Math.min(42*U,(W-all)/m-1);
  if(m<1){m=1;w=Math.max(20*U,W-all-1);const g=(W-20*U-1)/all;if(W-all<20*U+1){w=20*U;if(g>=.84)f=g;else{m=0;f=Math.min(1,W/all)}}}
- L.forEach(([i],k)=>{const e=el(s,"opd"+(i===EMPTY?" no":"")),p=PIC[i];e.dataset.i=i;e.dataset.k=k;e.style.cssText=`width:${Z[k][0]*f}px;height:${Z[k][1]*f}px;margin-right:1px`;
+ if(N){m=C-L.length;w=m?cw:20*U}   // divided: every product in the middle of its place, never wider than that
+ L.forEach(([i],k)=>{const e=el(s,"opd"+(i===EMPTY?" no":"")),p=PIC[i];e.dataset.i=i;e.dataset.k=k;
+  const z=N&&i===EMPTY?[cw,46*U]:Z[k],g=N?Math.min(1,cw/z[0]):f,a=N?(cw-z[0]*g)/2:0;e.style.cssText=`width:${z[0]*g}px;height:${z[1]*g}px;margin:0 ${a+1}px 0 ${a}px`;
   if(p){const m=new Image();m.src=p.d;m.alt="";m.draggable=false;e.append(m)}else el(e,"obx",i===EMPTY?"":nameOf(i));
   if(i!==EMPTY)el(e,"otg");el(e,"omi")});
  for(let j=0;j<(m||1);j++){const e=el(s,"ops"+(m?"":" x"));e.dataset.k=L.length+j;e.style.width=w+"px"}}
@@ -1643,20 +1654,26 @@ function seeOtc(i,far){
  const S=$("sc").getBoundingClientRect(),c=$("oi").getBoundingClientRect(),v=Math.min(c.bottom-S.bottom,c.top-S.top);if(v>0)$("sc").scrollBy({top:v,behavior:calm()?"auto":"smooth"})}
 function tapOtc(e){
  const s=e.target.closest(".osh"),m=e.target.closest(".omi");
- if(m){const n=+s.dataset.n,L=pal(shelf(n)).slice();L.splice(+m.parentNode.dataset.k,1);land(m.parentNode,null);commit({["c:"+shelf(n)]:L.length?L:null});return}
+ if(m){const n=+s.dataset.n,L=pal(shelf(n)).slice(),k=+m.parentNode.dataset.k;L.splice(k,1,...(wide(n)&&L[k][0]!==EMPTY?[gap()]:[]));land(m.parentNode,null);commit({["c:"+shelf(n)]:tidy(n,L)});return}
  let p=e.target.closest(".opd");
  const q=e.target.closest(".ops");if(q){openAdd(+s.dataset.n,+q.dataset.k);return}
- if(s&&!p)p=Array.from(s.querySelectorAll(".opd")).map(p=>{const r=p.getBoundingClientRect();return [Math.max(r.left-e.clientX,e.clientX-r.right),p]}).filter(x=>x[0]<12).sort((a,b)=>a[0]-b[0]).map(x=>x[1])[0];
+ if(s&&!p)p=Array.from(s.querySelectorAll(".opd")).map(p=>{const r=p.getBoundingClientRect();return [e.clientY<r.top-10?99:Math.max(r.left-e.clientX,e.clientX-r.right),p]}).filter(x=>x[0]<12).sort((a,b)=>a[0]-b[0]).map(x=>x[1])[0];
  if(p&&p.dataset.i===EMPTY){openAdd(+s.dataset.n,+p.dataset.k);return}
  if(jig)return;
+ if(s&&!p&&!ov&&!VIEW){openAdd(+s.dataset.n,-1);return}   // the bare glass of a shelf opens it too, also when it is full
  flush();ov=p&&p.dataset.i!==ov?p.dataset.i:"";if(typing())document.activeElement.blur();drawOtc();if(ov)seeOtc(ov)}
 $("otc").onclick=()=>{goRack(OTC);$("sc").scrollTop=0};
 // ---- a product put on a shelf
 const gap=()=>[EMPTY,"",""];
 let ad=null;   // {n: shelf, k: place on it, an empty one or behind the last, d: its photo}
-function openAdd(n,k){if(VIEW)return;ad={n,k,d:""};setJig(false);$("at").textContent=placeOf(n);nextAdd();$("adim").hidden=false;fit();$("ai").focus();noClick=Date.now()+350}
+const nextGap=(L,k)=>{const z=L.findIndex((x,j)=>j>k&&x[0]===EMPTY);return z<0?L.length:z};
+function openAdd(n,k){if(VIEW)return;ad={n,k:k<0?nextGap(pal(shelf(n)),-1):k,d:""};setJig(false);$("at").textContent=placeOf(n);nextAdd();$("adim").hidden=false;fit();$("ai").focus();noClick=Date.now()+350}
 // the fields empty, above them what stands on the shelf already
-function nextAdd(){ad.d="";$("ai").value=$("an").value="";$("ai").classList.remove("bad");thumb($("ap"),"");lookAdd();$("al").textContent=pal(shelf(ad.n)).filter(x=>x[0]!==EMPTY).map(x=>nameOf(x[0])).join("、")}
+function nextAdd(){ad.d="";$("ai").value=$("an").value="";$("ai").classList.remove("bad");thumb($("ap"),"");lookAdd();drawWide();$("al").textContent=pal(shelf(ad.n)).filter(x=>x[0]!==EMPTY).map(x=>nameOf(x[0])).join("、")}
+function drawWide(){const w=wide(ad.n),c=pal(shelf(ad.n)).filter(x=>x[0]!==EMPTY).length;for(const b of $("aw").children){b.disabled=+b.dataset.w<c;b.classList.toggle("on",+b.dataset.w===w)}}
+$("aw").addEventListener("mousedown",e=>e.preventDefault());   // the keyboard stays
+$("aw").onclick=e=>{const b=e.target.closest("button");if(!b||!ad||b.disabled)return;const n=ad.n,w=+b.dataset.w===wide(n)?0:+b.dataset.w,L=tidy(n,pal(shelf(n)),w);   // the chosen one again: as before
+ commit({[wideKey(n)]:w?[[EMPTY,"",String(w)]]:null,["c:"+shelf(n)]:L});if(w&&(ad.k>=w||(L||[])[ad.k]&&L[ad.k][0]!==EMPTY))ad.k=nextGap(L||[],-1);drawWide()};
 function lookAdd(){const v=digits($("ai"),7),n=v.length>=5?known(v):"";$("ai").classList.remove("bad");$("an").readOnly=!!n;if(n||$("an").dataset.auto){$("an").value=n;$("an").dataset.auto=n?1:""}
  if(!ad.d)thumb($("ap"),PIC[v]?PIC[v].d:"")}
 $("ai").oninput=lookAdd;enter($("ai"),()=>addOtc());enter($("an"),()=>addOtc());$("ag").onclick=()=>addOtc();
@@ -1665,9 +1682,9 @@ $("adim").addEventListener("click",e=>{if(e.target===$("adim")){ad=null;$("adim"
 function addOtc(){
  const i=digits($("ai"),7),name=$("an").value.trim().replace(/\s+/g," "),{n,k,d}=ad,L=pal(shelf(n)).slice();
  if(i.length<5||isSun(i)||L.some(x=>x[0]===i)){$("ai").classList.add("bad");$("ai").focus();return}
- if(name&&!known(i))setName(i,name);while(L.length<k)L.push(gap());L[k]=[i,"",""];commit({["c:"+shelf(n)]:L});if(d)newPic(i,d);else picSync();
+ if(name&&!known(i))setName(i,name);while(L.length<k)L.push(gap());L[k]=[i,"",""];commit({["c:"+shelf(n)]:tidy(n,L)});if(d)newPic(i,d);else picSync();
  // the next one can follow at once: in the next empty place, or behind the last
- const z=L.findIndex((x,j)=>j>k&&x[0]===EMPTY);ad.k=z<0?L.length:z;nextAdd();$("ai").focus()}
+ const now=pal(shelf(n));ad.k=nextGap(now,now.findIndex(x=>x[0]===i));nextAdd();$("ai").focus()}
 // ---- held: to another place, to the other cabinet at the edge of the screen, or onto a bay
 function liftOtc(s){
  const r=s.el.getBoundingClientRect();s.i=s.el.dataset.i;s.n=+s.el.parentNode.dataset.n;s.k=+s.el.dataset.k;s.was=JSON.stringify(pal(shelf(s.n)));s.dx=G.x-r.left;s.dy=G.y-r.top;
@@ -1694,9 +1711,10 @@ function dropOtc(x,y,ok){
   if(w==="a")wantIt(d.i,true);else if(w==="w")on?moveLine(d.i,false):setMark(d.i,"s");else if(on||mark(d.i))wantIt(d.i,false)}
  else if(ok&&d.to&&same&&!(d.to.n!==d.n&&d.i!==EMPTY&&pal(shelf(d.to.n)).some(x=>x[0]===d.i))){
   const [it]=L.splice(d.k,1),ch={};n=d.to.n;k=d.to.k;
-  if(d.to.over){   // into an empty place: nothing else moves on that shelf, on its own shelf its old place stays empty
-   const M=n===d.n?L:pal(shelf(n)).slice();if(n===d.n)L.splice(d.k,0,gap());while(M.length<k)M.push(gap());M[k]=it;ch[from]=L.length?L:null;ch["c:"+shelf(n)]=M}
-  else if(n===d.n){L.splice(k,0,it);ch[from]=L}else{const M=pal(shelf(n)).slice();M.splice(k,0,it);ch["c:"+shelf(n)]=M;ch[from]=L.length?L:null}
+  // into an empty place: nothing else moves on that shelf. Its old place stays empty on its own shelf, and on a divided one
+  if(n===d.n?d.to.over:wide(d.n)&&d.i!==EMPTY)L.splice(d.k,0,gap());
+  const M=n===d.n?L:pal(shelf(n)).slice();if(d.to.over){while(M.length<k)M.push(gap());M[k]=it}else M.splice(k,0,it);
+  if(n!==d.n)ch[from]=tidy(d.n,L);ch["c:"+shelf(n)]=tidy(n,M);if(d.i!==EMPTY)k=(ch["c:"+shelf(n)]||[]).findIndex(x=>x[0]===d.i);
   G=null;commit(ch)}
  G=null;draw();const e=shelfEl(n).querySelectorAll(".opd")[k];if(e)land(e,h)}
 // ---- contents made on a computer (photos cut out of a picture of the cabinets): 還原 takes such a file.
