@@ -332,16 +332,16 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 .opd img{display:block;width:100%;height:100%;border-radius:1px}
 /* without a photo: its 品名 on a white box */
 .obx{height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1px 1px 14px;border:1px solid #aab0bc;border-radius:2px;background:#fff;color:#111;font-size:calc(var(--u)*11);line-height:1.15;font-weight:600;text-align:center;overflow-wrap:anywhere}
-.opd.no .obx{background:rgba(255,255,255,.35);border-style:dashed}
+/* an empty place: kept ones (.opd.no) and the free room of a shelf (.ops) look the same. A tap puts a product right there */
+.opd.no .obx,.ops{background:rgba(255,255,255,.3);border:1px dashed #a4abb9;border-radius:3px}
+.ops{flex:none;box-sizing:border-box;height:calc(var(--u)*46);margin-right:1px}.ops{position:relative}.ops::after{content:"";position:absolute;inset:-14px -5px -4px -1px}.ops.x{display:none}.jig .ops.x{display:block}
+.opd.no.over .obx,.ops.over{border:2px solid var(--bl);background:rgba(255,255,255,.8)}
 /* the price tag says how many there are on the racks: red 要補, yellow 待補 */
 .otg{position:absolute;left:50%;bottom:-3px;z-index:1;transform:translateX(calc(-50% + var(--m,0px)));min-width:24px;height:19px;padding:0 2px;box-sizing:border-box;border-radius:2px;background:#fff;box-shadow:0 0 0 .5px #9aa0aa,0 1px 2px rgba(0,0,0,.4);font:800 14px/19px Arial,sans-serif;text-align:center;white-space:nowrap;color:#111}
 .otg.z{color:#8d939d}.otg.u{background:var(--re);color:#fff}.otg.s{background:#ffc61a;color:#111}
 .opd.sel{z-index:2}.opd.sel .otg{background:var(--bl);color:#fff}.opd.sel img,.opd.sel .obx{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--bl)}
 .omi{display:none;pointer-events:auto!important;position:absolute;left:-13px;top:-13px;width:32px;height:32px;z-index:3;background:linear-gradient(#fff,#fff) center/9px 2.5px no-repeat,radial-gradient(circle,#8e8e93 9.5px,transparent 10px)}
 .jig .omi{display:block}.jig .opd{animation:jig .138s ease-in-out infinite alternate}.jig .opd:nth-child(2n){animation-duration:.146s;animation-delay:-.09s;animation-direction:alternate-reverse}.jig .opd:nth-child(3n){animation-delay:-.05s}
-/* ＋ on every shelf with room for one more, and on all of them while it jiggles */
-.opl{display:none;flex:none;align-self:center;width:24px;height:32px;margin:0 0 0 3px;border-radius:7px;background:rgba(255,255,255,.9);box-shadow:0 0 0 1px var(--bl);color:var(--bl);font-size:20px;line-height:30px;font-weight:700;text-align:center}
-.osh.nil .opl,.osh.has .opl,.jig .opl{display:block}.osh.nil .opl{width:44px;height:40px;line-height:38px;margin:0}
 .opd.src{opacity:.25;animation:none!important}
 .obar{flex:none;width:5px;height:calc(var(--u)*52);margin:0 2px;border-radius:3px;background:var(--bl)}
 #gh.opal{padding:0;border:0;background:none;box-shadow:none}#gh.opal>*{scale:1.35;transform-origin:50% 100%;filter:drop-shadow(0 7px 8px rgba(0,0,0,.45))}#gh.opal .omi{display:none}
@@ -368,8 +368,8 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 @media (max-width:380px){#zone .k{gap:3px;font-size:14px}#zone .k button:not(#nc){padding:0 5px}#zone .lb{padding:0;font-size:15px}#need{width:76px}}
 @media (min-width:600px){#chips{padding:10px 12px 8px}#sc{--e:12px}.box{width:430px;top:24px}#list{max-width:620px}#zone .k{max-width:620px}}
 /* 只能看 (VIEW): no button that is there to change something, and what is typed elsewhere stands as plain text */
-body.view :is(#plus,#nc,#need,#nb,#want,#take,#chk,.nn,.ad,.opl,.omi,.wt),body.view .ph:has(svg){display:none!important}
-body.view .dt .d:not(.u,.s){visibility:hidden}
+body.view :is(#plus,#nc,#need,#nb,#want,#take,#chk,.nn,.ad,.ops,.omi,.wt),body.view .ph:has(svg){display:none!important}
+body.view :is(.dt .d:not(.u,.s),.opd.no){visibility:hidden}
 body.view :is(.dt,.v,.or .f,.osh,.ph){cursor:inherit}body.view .or .f{background:none}
 body.view :is(#vb,.ol) textarea{border-color:transparent;background:none;pointer-events:none}
 body.view .ol textarea:placeholder-shown{visibility:hidden}
@@ -1589,12 +1589,15 @@ function drawOtc(P){
   const q=n(i),c=R.has(i)?"u":mark(i);t.className="otg "+(c||(q==="0"?"z":""));if(t.textContent!==q)t.textContent=q});
  OSH.forEach(spread);drawCard(P)}
 function fillShelf(n){
- const s=shelfEl(n),L=pal(shelf(n)),U=oU,W=(376*U-8-4-3)/2-6;s.textContent="";s.classList.toggle("nil",!L.length);
- const Z=L.map(([i])=>{const p=PIC[i];if(!p)return [i===EMPTY?34*U:40*U,46*U];const k=PX*U*Math.min(1,200/p.h);return [p.w*k,p.h*k]}),all=Z.reduce((a,z)=>a+z[0]+1,0),g=Math.min(1,(W-28)/all),room=L.length>0&&g>=.8,f=room?g:Math.min(1,W/all);s.classList.toggle("has",room);
+ const s=shelfEl(n),L=pal(shelf(n)),U=oU,W=(376*U-8-4-3)/2-6;s.textContent="";
+ const Z=L.map(([i])=>{const p=PIC[i];if(!p)return [i===EMPTY?34*U:40*U,46*U];const k=PX*U*Math.min(1,200/p.h);return [p.w*k,p.h*k]}),all=Z.reduce((a,z)=>a+z[0]+1,0);
+ // the room left is empty places, as many as fit; a nearly full shelf moves together a little for a narrow one, a full one has it only while it jiggles
+ let f=1,m=Math.floor((W-all)/(36*U)),w=Math.min(42*U,(W-all)/m-1);
+ if(m<1){m=1;w=Math.max(20*U,W-all-1);const g=(W-20*U-1)/all;if(W-all<20*U+1){w=20*U;if(g>=.84)f=g;else{m=0;f=Math.min(1,W/all)}}}
  L.forEach(([i],k)=>{const e=el(s,"opd"+(i===EMPTY?" no":"")),p=PIC[i];e.dataset.i=i;e.dataset.k=k;e.style.cssText=`width:${Z[k][0]*f}px;height:${Z[k][1]*f}px;margin-right:1px`;
   if(p){const m=new Image();m.src=p.d;m.alt="";m.draggable=false;e.append(m)}else el(e,"obx",i===EMPTY?"":nameOf(i));
   if(i!==EMPTY)el(e,"otg");el(e,"omi")});
- el(s,"opl","＋")}
+ for(let j=0;j<(m||1);j++){const e=el(s,"ops"+(m?"":" x"));e.dataset.k=L.length+j;e.style.width=w+"px"}}
 // no tag lies on its neighbour
 function spread(n){
  const T=Array.from(shelfEl(n).querySelectorAll(".otg")),M=T.map(()=>0);if(T.length<2)return;
@@ -1642,15 +1645,16 @@ function tapOtc(e){
  const s=e.target.closest(".osh"),m=e.target.closest(".omi");
  if(m){const n=+s.dataset.n,L=pal(shelf(n)).slice();L.splice(+m.parentNode.dataset.k,1);land(m.parentNode,null);commit({["c:"+shelf(n)]:L.length?L:null});return}
  let p=e.target.closest(".opd");
- if(s&&e.target.closest(".opl")){openAdd(+s.dataset.n,pal(shelf(s.dataset.n)).length,false);return}
+ const q=e.target.closest(".ops");if(q){openAdd(+s.dataset.n,+q.dataset.k);return}
  if(s&&!p)p=Array.from(s.querySelectorAll(".opd")).map(p=>{const r=p.getBoundingClientRect();return [Math.max(r.left-e.clientX,e.clientX-r.right),p]}).filter(x=>x[0]<12).sort((a,b)=>a[0]-b[0]).map(x=>x[1])[0];
- if(p&&p.dataset.i===EMPTY){if(!VIEW)openAdd(+s.dataset.n,+p.dataset.k,true);return}
+ if(p&&p.dataset.i===EMPTY){openAdd(+s.dataset.n,+p.dataset.k);return}
  if(jig)return;
  flush();ov=p&&p.dataset.i!==ov?p.dataset.i:"";if(typing())document.activeElement.blur();drawOtc();if(ov)seeOtc(ov)}
 $("otc").onclick=()=>{goRack(OTC);$("sc").scrollTop=0};
 // ---- a product put on a shelf
-let ad=null;   // {n: shelf, k: place, over: takes the empty place there, d: its photo}
-function openAdd(n,k,over){ad={n,k,over,d:""};setJig(false);$("at").textContent=placeOf(n);nextAdd();$("adim").hidden=false;fit();$("ai").focus();noClick=Date.now()+350}
+const gap=()=>[EMPTY,"",""];
+let ad=null;   // {n: shelf, k: place on it, an empty one or behind the last, d: its photo}
+function openAdd(n,k){if(VIEW)return;ad={n,k,d:""};setJig(false);$("at").textContent=placeOf(n);nextAdd();$("adim").hidden=false;fit();$("ai").focus();noClick=Date.now()+350}
 // the fields empty, above them what stands on the shelf already
 function nextAdd(){ad.d="";$("ai").value=$("an").value="";$("ai").classList.remove("bad");thumb($("ap"),"");lookAdd();$("al").textContent=pal(shelf(ad.n)).filter(x=>x[0]!==EMPTY).map(x=>nameOf(x[0])).join("、")}
 function lookAdd(){const v=digits($("ai"),7),n=v.length>=5?known(v):"";$("ai").classList.remove("bad");$("an").readOnly=!!n;if(n||$("an").dataset.auto){$("an").value=n;$("an").dataset.auto=n?1:""}
@@ -1659,10 +1663,11 @@ $("ai").oninput=lookAdd;enter($("ai"),()=>addOtc());enter($("an"),()=>addOtc());
 $("ap").onclick=()=>askPic(d=>{if(!ad)return;ad.d=d;thumb($("ap"),d)});
 $("adim").addEventListener("click",e=>{if(e.target===$("adim")){ad=null;$("adim").hidden=true}});
 function addOtc(){
- const i=digits($("ai"),7),name=$("an").value.trim().replace(/\s+/g," "),{n,k,over,d}=ad,L=pal(shelf(n)).slice();
+ const i=digits($("ai"),7),name=$("an").value.trim().replace(/\s+/g," "),{n,k,d}=ad,L=pal(shelf(n)).slice();
  if(i.length<5||isSun(i)||L.some(x=>x[0]===i)){$("ai").classList.add("bad");$("ai").focus();return}
- if(name&&!known(i))setName(i,name);L.splice(k,over?1:0,[i,"",""]);commit({["c:"+shelf(n)]:L});if(d)newPic(i,d);else picSync();
- if(over){ad=null;$("adim").hidden=true;if(typing())document.activeElement.blur()}else{ad.k=L.length;nextAdd();$("ai").focus()}}   // on the shelf's end the next one can follow at once
+ if(name&&!known(i))setName(i,name);while(L.length<k)L.push(gap());L[k]=[i,"",""];commit({["c:"+shelf(n)]:L});if(d)newPic(i,d);else picSync();
+ // the next one can follow at once: in the next empty place, or behind the last
+ const z=L.findIndex((x,j)=>j>k&&x[0]===EMPTY);ad.k=z<0?L.length:z;nextAdd();$("ai").focus()}
 // ---- held: to another place, to the other cabinet at the edge of the screen, or onto a bay
 function liftOtc(s){
  const r=s.el.getBoundingClientRect();s.i=s.el.dataset.i;s.n=+s.el.parentNode.dataset.n;s.k=+s.el.dataset.k;s.was=JSON.stringify(pal(shelf(s.n)));s.dx=G.x-r.left;s.dy=G.y-r.top;
@@ -1672,22 +1677,26 @@ const bayOtc=(x,y)=>{const b=$("ob");if(b.hidden||!moved(x,y)||y<b.getBoundingCl
 function moveOtc(x,y){
  const d=drag;$("gh").style.transform=`translate(${x-d.dx}px,${y-d.dy-18}px)`;
  const b=bayOtc(x,y);for(const e of $("ob").children)e.classList.toggle("over",e===b);
- const e=!b&&Math.hypot(x-G.x,y-G.y)>14?posAt(x,y-14):null,s=e&&e.closest("#grid .osh");d.to=null;
+ const e=!b&&Math.hypot(x-G.x,y-G.y)>14?posAt(x,y-14):null,s=e&&e.closest("#grid .osh"),q=s&&d.i!==EMPTY?e.closest(".ops,.opd.no"):null;d.to=null;
+ if(d.q!==q){if(d.q)d.q.classList.remove("over");if(q)q.classList.add("over");d.q=q}
  if(!s)d.bar.remove();
- else{const L=Array.from(s.querySelectorAll(".opd:not(.src)")),k=L.findIndex(p=>{const r=p.getBoundingClientRect();return x<r.left+r.width/2}),at=k<0?s.querySelector(".opl"):L[k];
+ else if(q){d.bar.remove();d.to={n:+s.dataset.n,k:+q.dataset.k,over:true}}
+ else{const L=Array.from(s.querySelectorAll(".opd:not(.src)")),k=L.findIndex(p=>{const r=p.getBoundingClientRect();return x<r.left+r.width/2}),at=k<0?s.querySelector(".ops"):L[k];
   d.to={n:+s.dataset.n,k:k<0?L.length:k};if(d.bar.nextSibling!==at||d.bar.parentNode!==s)s.insertBefore(d.bar,at)}
  // at the edge the other cabinet comes
  const side=y<$("grid").getBoundingClientRect().bottom?x>innerWidth-26?1:x<26?0:-1:-1;
  if(side!==d.side){d.side=side;clearTimeout(d.st);if(side>=0&&side!==oAt)d.st=setTimeout(()=>{if(drag!==d)return;const w=panes[OTC].firstChild;w.scrollTo({left:side?w.scrollWidth:0,behavior:calm()?"auto":"smooth"});setTimeout(()=>{if(drag===d)moveOtc(G.nx,G.ny)},450)},350)}}
 function dropOtc(x,y,ok){
  const d=drag,b=ok?bayOtc(x,y):null,g=$("gh"),h={node:g.cloneNode(true),r:g.firstElementChild.getBoundingClientRect()};drag=null;clearTimeout(d.st);$("grid").classList.remove("hold");
- d.bar.remove();d.el.classList.remove("src");$("ob").hidden=true;for(const e of $("ob").children)e.classList.remove("over");g.hidden=true;g.className="";g.textContent="";noClick=Date.now()+60;
+ d.bar.remove();if(d.q)d.q.classList.remove("over");d.el.classList.remove("src");$("ob").hidden=true;for(const e of $("ob").children)e.classList.remove("over");g.hidden=true;g.className="";g.textContent="";noClick=Date.now()+60;
  let n=d.n,k=d.k;const from="c:"+shelf(d.n),L=pal(shelf(d.n)).slice(),same=JSON.stringify(L)===d.was;
  if(b){const w=b.dataset.k,P=plan(list),on=linesIn(list,P).some(x=>x[0]===d.i);
   if(w==="a")wantIt(d.i,true);else if(w==="w")on?moveLine(d.i,false):setMark(d.i,"s");else if(on||mark(d.i))wantIt(d.i,false)}
  else if(ok&&d.to&&same&&!(d.to.n!==d.n&&d.i!==EMPTY&&pal(shelf(d.to.n)).some(x=>x[0]===d.i))){
   const [it]=L.splice(d.k,1),ch={};n=d.to.n;k=d.to.k;
-  if(n===d.n){L.splice(k,0,it);ch[from]=L}else{const M=pal(shelf(n)).slice();M.splice(k,0,it);ch["c:"+shelf(n)]=M;ch[from]=L.length?L:null}
+  if(d.to.over){   // into an empty place: nothing else moves on that shelf, on its own shelf its old place stays empty
+   const M=n===d.n?L:pal(shelf(n)).slice();if(n===d.n)L.splice(d.k,0,gap());while(M.length<k)M.push(gap());M[k]=it;ch[from]=L.length?L:null;ch["c:"+shelf(n)]=M}
+  else if(n===d.n){L.splice(k,0,it);ch[from]=L}else{const M=pal(shelf(n)).slice();M.splice(k,0,it);ch["c:"+shelf(n)]=M;ch[from]=L.length?L:null}
   G=null;commit(ch)}
  G=null;draw();const e=shelfEl(n).querySelectorAll(".opd")[k];if(e)land(e,h)}
 // ---- contents made on a computer (photos cut out of a picture of the cabinets): 還原 takes such a file.
@@ -1902,7 +1911,7 @@ document.addEventListener("focusin",e=>{if(isField(e.target))setJig(false)});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)setJig(false)});
 // A tap beside the pallets ends it; one on a pallet opens it, as a folder (see the click on the grid)
 addEventListener("click",e=>{if(!jig||!e.target.closest||Date.now()<noClick)return;const t=e.target;
- if(t.closest("#dim")?t.matches(".box,.bl,.nn"):!t.closest(".c:not(:empty),.dim,#rks button,#undo,#ok,#pop,.opd,.opl"))setJig(false)});
+ if(t.closest("#dim")?t.matches(".box,.bl,.nn"):!t.closest(".c:not(:empty),.dim,#rks button,#undo,#ok,#pop,.opd,.ops"))setJig(false)});
 function overDrop(x,y){if(drag&&drag.kind==="cell"&&!moved(x,y))return false;const r=$("drop").getBoundingClientRect();return !$("drop").hidden&&y>=(drag&&drag.kind==="item"?Math.max(r.top-6,$("bl").getBoundingClientRect().bottom):r.top-6)}   // never on top of the products themselves
 const overDel=(x,y)=>!$("del").hidden&&overDrop(x,y)&&x>=$("del").getBoundingClientRect().left-5;
 function move(x,y){
