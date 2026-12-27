@@ -648,6 +648,19 @@ function moveLine(i,up){
  for(const p of cellsOf(RECV)){const v=val(`p:${list}:${p}`);if(v&&carriedAll(list,p).indexOf(i)>=0)still=true}
  if(!still){kv=Object.assign({},kv);for(const k in ch)kv[k]={t:Infinity,v:ch[k]};try{still=!waiting(list,plan(list)).some(x=>x[0]===i)}finally{kv=real}}
  if(still)hold(ch,list,i,true);commit(ch)}
+// Pallet pos put on 待補 on the floor. As long as another pallet with the product comes down, only this one is taken out and the
+// product stays 要補; with none left it is 待補 (moveLine). A pallet that another product needs comes down all the same.
+function waitPallet(i,pos){
+ const P=plan(list),D=downs(list,P),rest=D.filter(p=>p!==pos&&holds(p,i));
+ if(!rest.length||!linesIn(list,P).some(x=>x[0]===i)){moveLine(i,false);return}
+ if(P[i]!==pos&&!carried(list,pos).includes(i))return;   // it does not come down for it anyway
+ const ch={},key=p=>`p:${list}:${p}`,v=val(key(pos));
+ // the others are held on to, and no other pallet is looked for
+ for(const p of rest)if(!val(key(p)))ch[key(p)]=[ONLY,i,ONLY];
+ if(seeks(list,i))ch[`m:${list}:${i}`]="n";
+ if(isOnly(v))ch[key(pos)]=lessItem(v,i);
+ else if(v)ch[key(pos)]=alone(pos,i)&&!inRecv(pos)?null:(v===1?[]:v.filter(x=>x!==i)).concat([i]);
+ commit(ch)}
 // ---- 現場效期: what of the product still stands on the sales floor, typed in 補貨 (none, one or several)
 const flKey=(k,i)=>{const b=i%6000;return `p:${k}:${String(b%1000).padStart(3,"0")}:${"ABC"[Math.floor(b/1000)%3]}${b<3000?"0":"00"}`};
 // Kept when the list is emptied, for the next time the item is restocked; what was restocked then is added (see sweep).
@@ -1258,8 +1271,8 @@ $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))closeSlip()});
 // ---------- the floor ----------
 // Under the window of a product and under 下貨單 the page is a light grey floor. A forklift brings the pallets to the user:
 // those that hold the product, or those that come down. It carries the first one, the others stand there as it backs out.
-// Each has a sign with its place. One is dragged onto a bay at the bottom: 補貨, 待補 (the product, as it is no matter of a
-// pallet), 移除 = it does not come down; what is on it is never touched.
+// Each has a sign with its place. One is dragged onto a bay at the bottom: 補貨, 待補 (that pallet; the product, when no
+// other one of its pallets comes down), 移除 = it does not come down; what is on it is never touched.
 // dim: the window, y: the floor, in: what slides in it, b: the bays, L: the pallets on it, E: place → element,
 // gone: taken away since it was opened, press: the finger on one, held: it is in the hand
 function yard(id,bays,close){const dim=$(id),y=el(dim,"yd"),b=el(dim,"bays");for(const [k,t] of bays)el(b,"bay "+k,t).dataset.k=k;
@@ -1310,7 +1323,7 @@ function letGo(Y){const P=Y.press;if(!P)return null;clearTimeout(P.tm);Y.press=n
  noClick=Date.now()+60;return o}
 function dropLoad(Y,x,y,ok){
  const P=Y.press,b=ok&&Y.held?bayAt(Y,x,y):null,g=letGo(Y);if(!g)return;const pos=P.e.dataset.pos,k=b&&b.dataset.k;
- if(k==="a")addPallet(view,pos);else if(k==="w")moveLine(view,false);
+ if(k==="a")addPallet(view,pos);else if(k==="w")waitPallet(view,pos);
  else if(k==="out"){if(Y===YV)Y.gone.add(pos);if(DN.has(pos))take(pos,false)}
  Y.late=false;draw();
  if(k==="out"){land(b,g,true);return}
