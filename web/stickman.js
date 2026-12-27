@@ -1,5 +1,6 @@
 // The stick figure of 尋找 in 貨架 (rack.html). MAN.still = the small one that stands beside what was found, points at it and
 // stamps on it (the CSS in rack.html moves it).
+// MAN.haul = the forklift that brings a pallet to the user, under the window of a product and under 下貨單.
 // MAN.play = the run, one of four, never the same twice in a row. Each begins with the 品名: it bursts in, its strokes fly apart
 // and join up as the figure. Then
 //  0 it leaps out of the screen, comes down on the top beam so that the rack jolts and its numbers jump, runs, flips down, skids
@@ -110,21 +111,9 @@ function letters(text,W,mid){
  me.wide=clamp(ink/Math.max(1,length)/q,2,fs*.16)};
  return me}
 
-// ---------- the run ----------
-let now=null,cv=null;
-const box=e=>e.getBoundingClientRect();
-function stop(){if(!now)return;cancelAnimationFrame(now.id);for(const e of now.moved)e.style.translate=e.style.transform="";cv.remove();cv.width=cv.height=0;now=null}
-// o: text; open() shows that rack and returns how far it has to slide to the pallet, and the page to scroll; slide(k), scroll(k)
-// do that; up(k) scrolls the page to the top beam and down(k) to the pallet; rack() = [what jolts, its top beam, the numbers on
-// it], hide(on) takes the numbers away while they are drawn here; goal() = [the pallet, the line of the product];
-// view() = [top, bottom] of what can be seen; done()
-let last=-1;
-function play(o,host){
- stop();cv=document.createElement("canvas");host.after(cv);const g=cv.getContext("2d"),me=now={t0:0,W:0,H:0,k:0,moved:new Set()},n=last=(L=>L[Math.floor(Math.random()*L.length)])([0,1,2,3].filter(i=>i!==last));
- const size=()=>{const d=Math.min(2,devicePixelRatio||1);if(me.W===innerWidth&&me.H===innerHeight)return;me.W=innerWidth;me.H=innerHeight;cv.width=me.W*d;cv.height=me.H*d;me.d=d};
- size();const [top,low]=o.view(),mid=top+(low-top)*.4,A=letters(o.text,me.W,mid),big=clamp((low-top)*.3,90,170),SIZE=clamp(me.W*.185,62,84);
- const T=Object.assign({burst:.5,join:.9,jump:.98},[{slam:1.28,run:1.45},{on:1.2,slip:1.76,hit:1.96,up:2.08,turn:2.44},
-  {a:1.14,b:1.41,c:1.66,hit:2.02,up:2.12,turn:2.46},{on:1.24,stop:1.62,lift:1.68,top:1.9,drop:2.1,hit:2.19,turn:2.34}][n]);T.end=T.turn+.66;
+// ---------- what is drawn in the runs and on the floor ----------
+// g = the canvas, SIZE = how tall the figure is
+function kit(g,SIZE){
  const line=(L,w,c)=>{g.beginPath();for(const P of L){g.moveTo(P[0][0],P[0][1]);for(let i=1;i<P.length;i++)g.lineTo(P[i][0],P[i][1])}g.lineWidth=w;g.strokeStyle=c;g.stroke()};
  const wide=s=>Math.max(4,s*.068);
  function man(p,at,s,dir,mood){
@@ -141,22 +130,7 @@ function play(o,host){
   for(let i=0;i<n;i++){const a=rnd(seed+i),b=rnd(seed+i+50);g.beginPath();g.arc(x+dir*(6+a*34)*out(k),y-2-b*20*out(k),(2+4*b)*(1-k*.4),0,7);g.fill()}}
  function streaks(x,y,s,dir,t,ang){g.save();g.translate(x,y);g.rotate(ang);g.strokeStyle="rgba(200,30,40,.45)";g.lineWidth=2;g.beginPath();
   for(let i=0;i<5;i++){const h=-s*(.12+.18*i),a=rnd(i+Math.floor(t*18)*7),l=s*(.25+.5*a);g.moveTo(-dir*s*(.35+.2*a),h);g.lineTo(-dir*(s*(.35+.2*a)+l),h)}g.stroke();g.restore()}
- const once={},shift=(e,v)=>{me.moved.add(e);e.style.translate=v};
- // the numbers on the beam: up from the place where he lands, one after the other outwards, and a little under his feet
- function numbers(L,frame,x0,t,x){const c=me.look=me.look||(s=>({font:s.fontWeight+" "+s.fontSize+" "+FONT,ink:s.color,back:s.backgroundColor}))(getComputedStyle(L[0]));
-  g.textAlign="center";g.textBaseline="middle";g.font=c.font;
-  L.forEach((e,i)=>{const b=box(e),X=b.left+b.width/2,Y=b.top+b.height/2;if(X<frame.left+20||X>me.W+10)return;
-   const far=Math.abs(X-x0),a=t-far*.0011,k=part(a,0,.3),k2=part(a,.3,.44),h=Math.max(8,19-far*.03),y=h*Math.sin(PI*k)+h*.22*Math.sin(PI*k2)+(x===null?0:6*Math.max(0,1-Math.abs(X-x)/26));
-   g.save();g.translate(X,Y-y);g.rotate(Math.sin(2*PI*k)*(rnd(i)<.5?-.5:.5));g.fillStyle=c.back;const w=Math.min(b.width,Math.max(18,g.measureText(e.textContent).width+6));g.fillRect(-w/2,-b.height/2,w,b.height);g.fillStyle=c.ink;g.fillText(e.textContent,0,1);g.restore()})}
- // steam out of both ears, and the cross vein of a comic
- function puffs(h,z,b){for(const w of [-1,1])for(let i=0;i<2;i++){const k=(b*3.4+i*.5)%1;g.fillStyle=`rgba(120,120,125,${.75*(1-k)})`;g.beginPath();g.arc(h[0]+w*(z*.17+z*.3*k),h[1]-z*(.05+.16*k),z*(.035+.055*k),0,7);g.fill()}
-  const x=h[0],y=h[1]-z*.27,r=z*.075;g.strokeStyle=RED;g.lineWidth=2.2;g.beginPath();for(const [u,v] of [[1,1],[1,-1],[-1,1],[-1,-1]]){g.moveTo(x+u*r*1.5,y+v*r*.45);g.quadraticCurveTo(x+u*r*.45,y+v*r*.45,x+u*r*.45,y+v*r*1.5)}g.stroke()}
  const both=(draw,w,c,halo)=>{g.lineWidth=w+halo;g.strokeStyle="#fff";g.beginPath();draw();g.stroke();g.lineWidth=w;g.strokeStyle=c;g.beginPath();draw();g.stroke()};
- function ladder(x,y0,y1,a,slip){const w=SIZE*.2;g.save();g.globalAlpha=a;
-  both(()=>{for(const s of [-1,1]){g.moveTo(x+s*w,y0);g.lineTo(x+s*w,y1)}for(let y=y1-SIZE*.2,i=0;y>y0+4;y-=SIZE*.24,i++){const b=slip&&Math.abs(y-slip)<SIZE*.13;g.moveTo(x-w,y);g.lineTo(x+w*(b?.1:1),y+(b?SIZE*.13:0))}},Math.max(3,SIZE*.05),"#6b7684",4);g.restore()}
- function board(a,b,ends){   // through both feet, its ends bent up
-  const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,u=dx/l,v=dy/l,e=ends*Math.min(1,l/(SIZE*.3)),s=u<0?-1:1,n=[v*s,-u*s],up=e*.45;
-  both(()=>{g.moveTo(a[0]-u*e*1.35+n[0]*up,a[1]-v*e*1.35+n[1]*up);g.quadraticCurveTo(a[0]-u*e*.7,a[1]-v*e*.7,a[0],a[1]);g.lineTo(b[0],b[1]);g.quadraticCurveTo(b[0]+u*e*.7,b[1]+v*e*.7,b[0]+u*e*1.35+n[0]*up,b[1]+v*e*1.35+n[1]*up)},SIZE*.085,"#1c6fc4",4)}
  // x = the back of its forks on the ground y, d = where it looks; h = how high the forks are; returns the seat
  function truck(x,y,d,h,tilt,t){const S=SIZE*1.25,P=(u,v)=>[-u*S,-v*S],line=(L,w,c,halo)=>both(()=>L.forEach(([u,v],i)=>g[i?"lineTo":"moveTo"](...P(u,v))),w,c,halo);
   g.save();g.translate(x,y);g.scale(d,1);g.rotate(tilt);
@@ -168,6 +142,39 @@ function play(o,host){
   both(()=>{const k=h/S;g.moveTo(...P(-.02,.3+k));g.lineTo(...P(-.02,.03+k));g.lineTo(...P(-.56,.03+k))},S*.05,"#39424d",3);
   for(const [u,r] of [[.24,.135],[.84,.12]]){const c=P(u,r);g.beginPath();g.arc(c[0],c[1],r*S,0,7);g.fillStyle="#2b3138";g.fill();g.lineWidth=2;g.strokeStyle="#fff";g.stroke();g.lineWidth=2;g.beginPath();for(let i=0;i<3;i++){const a=x/(r*S)*d+i*PI/3;g.moveTo(c[0]-Math.cos(a)*r*S*.55,c[1]-Math.sin(a)*r*S*.55);g.lineTo(c[0]+Math.cos(a)*r*S*.55,c[1]+Math.sin(a)*r*S*.55)}g.stroke()}
   g.restore();const u=-.56*S*d,v=-.36*S;return [x+u*Math.cos(tilt)-v*Math.sin(tilt)*d,y+u*Math.sin(tilt)*d+v]}
+ return {line,wide,man,dust,streaks,both,truck}}
+
+// ---------- the run ----------
+let now=null,cv=null;
+const box=e=>e.getBoundingClientRect();
+function stop(){if(!now)return;cancelAnimationFrame(now.id);for(const e of now.moved)e.style.translate=e.style.transform="";cv.remove();cv.width=cv.height=0;now=null}
+// o: text; open() shows that rack and returns how far it has to slide to the pallet, and the page to scroll; slide(k), scroll(k)
+// do that; up(k) scrolls the page to the top beam and down(k) to the pallet; rack() = [what jolts, its top beam, the numbers on
+// it], hide(on) takes the numbers away while they are drawn here; goal() = [the pallet, the line of the product];
+// view() = [top, bottom] of what can be seen; done()
+let last=-1;
+function play(o,host){
+ stop();cv=document.createElement("canvas");host.after(cv);const g=cv.getContext("2d"),me=now={t0:0,W:0,H:0,k:0,moved:new Set()},n=last=(L=>L[Math.floor(Math.random()*L.length)])([0,1,2,3].filter(i=>i!==last));
+ const size=()=>{const d=Math.min(2,devicePixelRatio||1);if(me.W===innerWidth&&me.H===innerHeight)return;me.W=innerWidth;me.H=innerHeight;cv.width=me.W*d;cv.height=me.H*d;me.d=d};
+ size();const [top,low]=o.view(),mid=top+(low-top)*.4,A=letters(o.text,me.W,mid),big=clamp((low-top)*.3,90,170),SIZE=clamp(me.W*.185,62,84);
+ const T=Object.assign({burst:.5,join:.9,jump:.98},[{slam:1.28,run:1.45},{on:1.2,slip:1.76,hit:1.96,up:2.08,turn:2.44},
+  {a:1.14,b:1.41,c:1.66,hit:2.02,up:2.12,turn:2.46},{on:1.24,stop:1.62,lift:1.68,top:1.9,drop:2.1,hit:2.19,turn:2.34}][n]);T.end=T.turn+.66;
+ const {line,wide,man,dust,streaks,both,truck}=kit(g,SIZE);
+ const once={},shift=(e,v)=>{me.moved.add(e);e.style.translate=v};
+ // the numbers on the beam: up from the place where he lands, one after the other outwards, and a little under his feet
+ function numbers(L,frame,x0,t,x){const c=me.look=me.look||(s=>({font:s.fontWeight+" "+s.fontSize+" "+FONT,ink:s.color,back:s.backgroundColor}))(getComputedStyle(L[0]));
+  g.textAlign="center";g.textBaseline="middle";g.font=c.font;
+  L.forEach((e,i)=>{const b=box(e),X=b.left+b.width/2,Y=b.top+b.height/2;if(X<frame.left+20||X>me.W+10)return;
+   const far=Math.abs(X-x0),a=t-far*.0011,k=part(a,0,.3),k2=part(a,.3,.44),h=Math.max(8,19-far*.03),y=h*Math.sin(PI*k)+h*.22*Math.sin(PI*k2)+(x===null?0:6*Math.max(0,1-Math.abs(X-x)/26));
+   g.save();g.translate(X,Y-y);g.rotate(Math.sin(2*PI*k)*(rnd(i)<.5?-.5:.5));g.fillStyle=c.back;const w=Math.min(b.width,Math.max(18,g.measureText(e.textContent).width+6));g.fillRect(-w/2,-b.height/2,w,b.height);g.fillStyle=c.ink;g.fillText(e.textContent,0,1);g.restore()})}
+ // steam out of both ears, and the cross vein of a comic
+ function puffs(h,z,b){for(const w of [-1,1])for(let i=0;i<2;i++){const k=(b*3.4+i*.5)%1;g.fillStyle=`rgba(120,120,125,${.75*(1-k)})`;g.beginPath();g.arc(h[0]+w*(z*.17+z*.3*k),h[1]-z*(.05+.16*k),z*(.035+.055*k),0,7);g.fill()}
+  const x=h[0],y=h[1]-z*.27,r=z*.075;g.strokeStyle=RED;g.lineWidth=2.2;g.beginPath();for(const [u,v] of [[1,1],[1,-1],[-1,1],[-1,-1]]){g.moveTo(x+u*r*1.5,y+v*r*.45);g.quadraticCurveTo(x+u*r*.45,y+v*r*.45,x+u*r*.45,y+v*r*1.5)}g.stroke()}
+ function ladder(x,y0,y1,a,slip){const w=SIZE*.2;g.save();g.globalAlpha=a;
+  both(()=>{for(const s of [-1,1]){g.moveTo(x+s*w,y0);g.lineTo(x+s*w,y1)}for(let y=y1-SIZE*.2,i=0;y>y0+4;y-=SIZE*.24,i++){const b=slip&&Math.abs(y-slip)<SIZE*.13;g.moveTo(x-w,y);g.lineTo(x+w*(b?.1:1),y+(b?SIZE*.13:0))}},Math.max(3,SIZE*.05),"#6b7684",4);g.restore()}
+ function board(a,b,ends){   // through both feet, its ends bent up
+  const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,u=dx/l,v=dy/l,e=ends*Math.min(1,l/(SIZE*.3)),s=u<0?-1:1,n=[v*s,-u*s],up=e*.45;
+  both(()=>{g.moveTo(a[0]-u*e*1.35+n[0]*up,a[1]-v*e*1.35+n[1]*up);g.quadraticCurveTo(a[0]-u*e*.7,a[1]-v*e*.7,a[0],a[1]);g.lineTo(b[0],b[1]);g.quadraticCurveTo(b[0]+u*e*.7,b[1]+v*e*.7,b[0]+u*e*1.35+n[0]*up,b[1]+v*e*1.35+n[1]*up)},SIZE*.085,"#1c6fc4",4)}
  // Runs 1 to 3. z = what frame() knows: the floor beside the pallet, the fall, the stamping
  function tale(t,foot,z){
   if(me.k<1){me.k=soft(part(t,T.jump,T.jump+.34));o.slide(me.k);o.scroll(me.k)}z.see();
@@ -301,6 +308,29 @@ function play(o,host){
  const tick=ms=>{if(now!==me)return;if(!me.t0)me.t0=ms;me.id=requestAnimationFrame(tick);frame((ms-me.t0)/1000)};
  me.id=requestAnimationFrame(tick)}
 
+// ---------- the forklift of the floor (yard in rack.html) ----------
+// It brings one pallet, load (an element that stands in its place already), in from the right, puts it down and backs out again,
+// 2.4 s in all. at() = the place, on the screen. HAUL: when it stands, when the pallet is down, when it is gone.
+const HAUL={stop:1.05,down:1.35,back:1.5,end:2.4};
+const away=t=>{const k=part(t,HAUL.back,HAUL.end);return k*k*(1.6-.6*k)};   // how far it has backed out, 0 to 1
+function haul(o,host){
+ stop();cv=document.createElement("canvas");cv.className="haul";host.after(cv);const g=cv.getContext("2d"),me=now={t0:0,moved:new Set([o.load])},d=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
+ cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);g.lineCap=g.lineJoin="round";
+ const S=clamp(o.at().height*.82,84,136),SIZE=S/1.25,{man,dust,streaks,truck}=kit(g,SIZE),UP=S*.13;
+ const frame=t=>{
+  g.clearRect(0,0,W,H);const r=o.at(),ground=r.bottom,far=W-r.left+12,k=part(t,0,HAUL.stop),a=t-HAUL.stop,off=far*Math.pow(1-k,1.8),low=part(t,HAUL.stop+.08,HAUL.down);
+  const up=UP*(1-low*low),x=r.right+3+off+(W-r.right+S*.7)*away(t),hit=t-HAUL.down,moving=k<1||t>HAUL.back;
+  const rock=a<0?.02*Math.sin(t*38)*(1-k):-.07*Math.exp(-a*9)*Math.cos(a*26);
+  o.load.style.translate=t<HAUL.down?`${off.toFixed(1)}px ${(-up+(k<1?Math.sin(t*44)*.8:0)).toFixed(1)}px`:"";
+  o.load.style.transform=hit>0&&hit<.3?`scale(${(1+.05*Math.exp(-hit*12)*Math.cos(hit*30)).toFixed(3)},${(1-.09*Math.exp(-hit*12)*Math.cos(hit*30)).toFixed(3)})`:"";
+  if(k<1){streaks(x+S*.6,ground,SIZE*.8,-1,t,0);for(let i=0;i<3;i++)dust(x+S*(.9+.2*i),ground,.08+i*.1,1,3,Math.floor(t*16)*5+i)}
+  if(a>0)dust(x-S*.2,ground,a,-1,8,300);
+  dust(r.left+4,ground,hit,-1,9,330);dust(r.right-4,ground,hit,1,9,360);
+  const p=Object.assign({},SIT);if(a>0)p.lean=.12+.3*Math.exp(-a*8);if(t>HAUL.down){p.ha=[.2,.3+.05*Math.sin(t*22)];p.nod=-.1}   // done: it waves
+  man(p,[x+S*.56,ground-S*.36+SIZE*.06+(moving?Math.sin(t*40)*.8:0)],SIZE*.92,-1,k<1?"yell":"");truck(x,ground,-1,up+S*.02,rock,t)};
+ const tick=ms=>{if(now!==me)return;if(!me.t0)me.t0=ms;const t=(ms-me.t0)/1000;if(t>=HAUL.end||!o.load.isConnected){stop();o.done();return}me.id=requestAnimationFrame(tick);frame(t)};
+ frame(0);me.id=requestAnimationFrame(tick)}
+
 // ---------- the one that stands there ----------
 // Drawn twice, first wider and white, so it can be read on any colour. 
 // Its body is as narrow as the gap between two 品名; only the arm reaches over.
@@ -313,4 +343,4 @@ const ART='<g class="p0"><path d="M9.2 18L11.4 28.4"/><path d="M9.2 18L7.4 23.2L
 function still(){
  const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("class","man");s.setAttribute("viewBox","0 0 14 30");s.setAttribute("aria-hidden","true");
  s.innerHTML=`<g class="wh">${ART}</g><g>${ART}</g>`;return s}
-return {play,stop,still,get on(){return !!now}}})();
+return {play,haul,HAUL,stop,still,get on(){return !!now}}})();

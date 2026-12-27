@@ -208,7 +208,7 @@ test(phone+": 尋找 in 貨架: the figure runs to the pallet to take, a tap ski
  A.match(await found(p,R),/600001\s*蔘精\s*貨架\s*205 A15\s*2808\s*50\s*205 C15\s*2808\s*90\s*311 A1\s*2809\s*50\s*現場效期/);A.equal(await running(),"false,0");A.equal(await on(),"205");A.ok(await seen("205:C15"));A.equal(await kv(),k0);
  A.deepEqual(await R.$$eval(".c.hit",a=>a.map(c=>c.dataset.pos).sort()),["205:A15","205:C15","311:A1"]);
  // a tap anywhere skips to the window, with the pallet in view; a second tap closes it
- await R.tap("#fx");await R.tap('.rk[data-r="311"]');await R.fill("#find","600001");await p.pass(300);A.equal(await R.isVisible("#vdim"),false);await R.tap("#run",{position:{x:150,y:300}});A.ok(await R.isVisible("#vdim"));A.equal(await running(),"false,0");A.ok(await seen("205:C15"));await p.shot("run-window");await R.tap("#vdim",{position:{x:150,y:550}});A.equal(await R.isVisible("#vdim"),false);A.equal(await R.$$eval(".c.hit",a=>a.length),3);
+ await R.tap("#fx");await R.tap('.rk[data-r="311"]');await R.fill("#find","600001");await p.pass(300);A.equal(await R.isVisible("#vdim"),false);await R.tap("#run",{position:{x:150,y:300}});A.ok(await R.isVisible("#vdim"));A.equal(await running(),"false,0");A.ok(await seen("205:C15"));await p.shot("run-window");await R.tap("#vdim .yd",{position:{x:4,y:20}});A.equal(await R.isVisible("#vdim"),false);A.equal(await R.$$eval(".c.hit",a=>a.length),3);
  // 清除 and a new number stop it, whenever that is
  // the jolt is only drawn: whenever it is stopped, everything stands where it stood
  const places=()=>R.evaluate(()=>JSON.stringify([...document.querySelectorAll('[data-r],.sw,.pn.on .c,.pn.on .h')].map(e=>{const b=e.getBoundingClientRect(),s=e.closest(".sw")?e.closest(".sw").scrollLeft:0;return [b.left+(e.matches(".sw")?0:s),b.top,b.width,b.height].map(Math.round)}))+document.querySelectorAll('[style*="translate"],[style*="transform"],.jumping').length+getComputedStyle(document.querySelector(".pn.on .h")).opacity);
@@ -496,7 +496,7 @@ test(phone+": 補貨 is 品名 only in four columns, on one line each; a tap ope
   o.kv["p:work:001:A0"]={t,v:{600001:["0001","2810","2904"]}};o.kv["p:work:005:A0"]={t,v:{600005:["2801"]}};o.kv["p:work2:001:A0"]={t,v:{600001:["2801"]}};
   o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
  let R;const start=async()=>{await p.go();await p.tab("貨架");await p.pass(3000);R=p.f("rack.html");await R.waitForSelector("#list .l");await R.$eval("#zone",e=>e.scrollIntoView())};await start();
- const L=i=>R.locator(`#list .l[data-key="${i}"]`),text=i=>L(i).textContent(),kv=k=>p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v,k),body=async()=>(await R.locator("#vb").innerText()).split(/\s+/).filter(Boolean).join(),shut=()=>R.locator("#vdim").tap({position:{x:20,y:500}});
+ const L=i=>R.locator(`#list .l[data-key="${i}"]`),text=i=>L(i).textContent(),kv=k=>p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v,k),body=async()=>(await R.locator("#vb").innerText()).split(/\s+/).filter(Boolean).join(),shut=()=>R.evaluate(()=>document.getElementById("vdim").click());
  A.equal(await R.$("#inf"),null);
  const fits=async w=>{const B=await R.$$eval("#list .l",a=>a.map(l=>{const r=l.getBoundingClientRect(),m=l.querySelector(".nm"),q=l.querySelector(".tn").getBoundingClientRect();return {k:l.dataset.key,x:Math.round(r.x),y:r.y,h:r.height,over:m.scrollWidth-m.clientWidth,tag:q.width?[q.right-r.right,r.bottom-q.bottom,q.top-m.getBoundingClientRect().bottom+(m.offsetHeight-parseFloat(getComputedStyle(m).fontSize))/2]:null,s:parseFloat(getComputedStyle(l).fontSize)}}));
   const W=await R.$eval("#list",e=>{const r=e.getBoundingClientRect();return [r.left,(r.width+3)/4]});A.ok(B.every(b=>{const c=(b.x-9-W[0])/W[1];return Math.abs(c-Math.round(c))<.05&&c<3.1}),"four columns");A.ok(B.every(b=>b.h===B[0].h&&b.over<=0),w+": one line, nothing cut "+JSON.stringify(B));A.ok(B.filter(b=>b.tag).length===2&&B.every(b=>!b.tag||Math.abs(b.tag[0])<.5&&b.tag[1]>=1&&b.tag[2]>=0),"翻 under the name, above the line "+JSON.stringify(B));return B};
@@ -853,6 +853,52 @@ test(phone+": MVM lists what fits in the item tab apart from the specials, and o
  await p.reload();await p.until(async()=>/P5W1W2/.test(await mvmText(p)),"MVM again");await M().fill("#q","菌");await p.pass(3000);A.deepEqual(await items(),[]);A.doesNotMatch(await all(),/機密菌|600011/);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 貨架, the floor: a forklift brings every pallet of a product, and those of 下貨單; one is dragged to 補貨, 待補 or 移除",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},c=(k,v)=>{o.kv["c:"+k]={t,v}};
+  [["600001","口罩"],["600002","善存菌"],["600003","鈣粉"],["600004","西洋蔘片"],["600005","魚油"],["600006","AD"],["600007","中將湯"]].forEach(([i,v])=>{o.kv["n:"+i]={t,v}});
+  c("311:C8",[["600001","3109","120"]]);c("311:B1",[["600001","3109","130"]]);c("205:A12",[["600001","3110","240"],["600002","2801","5"]]);
+  c("311:A2",[["600003","2809","5"]]);c("311:A3",[["600005","2809","5"]]);c("311:A4",[["600006","2809","5"]]);c("311:A5",[["600007","2809","5"]]);
+  ["600001","600003","600004","600006","600007"].forEach((i,n)=>{o.kv["m:work:"+i]={t:t+n,v:"u"}});o.kv["m:work:600005"]={t,v:"s"};
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");
+ const goods=()=>R.evaluate(()=>{const k=JSON.parse(localStorage.getItem("rack-v1")).kv;return JSON.stringify(Object.keys(k).filter(x=>x[0]==="c").sort().map(x=>[x,k[x].v]))}),before=await goods();
+ const down=()=>R.$$eval(".c.dn",a=>a.map(c=>c.dataset.pos).sort().join()),signs=w=>R.$$eval(`#${w} .ld`,a=>a.map(e=>e.querySelector("b").textContent+(e.classList.contains("dn")?"*":"")).join()),truck=()=>R.evaluate(()=>document.querySelectorAll("canvas.haul").length);
+ const run=async ms=>{for(let i=0;i<ms;i+=50)await p.clock.runFor(50)},tap=i=>R.tap(`#list .l[data-key="${i}"]`),shut=()=>R.evaluate(()=>document.getElementById("vdim").click()),lines=()=>R.$$eval('#list .l[data-s="a"]:not(.no)',a=>a.map(l=>l.dataset.key).sort().join());
+ const cd=await p.context().newCDPSession(p),top=await p.evaluate(()=>[...document.querySelectorAll("iframe")].find(f=>f.src.includes("rack")).getBoundingClientRect().top),at=(type,x,y)=>cd.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y:y+top}]});
+ const mid=q=>R.$eval(q,e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]});
+ const drag=async(w,pos,bay,shot)=>{const [x,y]=await mid(`#${w} .ld[data-pos="${pos}"]`),[u,v]=await mid(`#${w} .bay.${bay}`);await at("touchStart",x,y);for(let i=1;i<=6;i++)await at("touchMove",x+(u-x)*i/6,y+(v-y)*i/6);
+  A.equal(await R.$$eval(`#${w} .bay.over`,a=>a.map(b=>b.dataset.k).join()),bay==="out"?"out":bay);if(shot)await p.shot(shot);await at("touchEnd");await run(500);await R.evaluate(()=>new Promise(r=>r()))};
+ A.equal(await down(),"311:A2,311:A4,311:A5,311:C8");
+ // every pallet stands there with its sign after 2.4 s; the forklift is gone by itself
+ await tap(600001);A.equal(await truck(),1);await run(1000);await p.shot("floor-run");A.equal(await truck(),1);await run(1600);A.equal(await truck(),0);await p.shot("floor");
+ A.equal(await signs("vdim"),"311 C8*,311 B1,205 A12");A.ok(await R.$$eval("#vdim .ld",a=>a.every(e=>{const r=e.getBoundingClientRect(),b=e.closest(".dim").querySelector(".bays").getBoundingClientRect(),w=e.closest(".dim").querySelector(".box").getBoundingClientRect(),s=getComputedStyle(e);return s.opacity==="1"&&!e.style.transform&&r.left>=0&&r.right<=innerWidth&&r.top>=w.bottom&&r.bottom<=b.top&&[...e.querySelectorAll("b,.tg")].every(x=>x.scrollWidth<=x.clientWidth+1)})),"all in sight, nothing cut");
+ // a short drag, or one let go on the floor, does nothing
+ {const [x,y]=await mid('#vdim .ld[data-pos="311:B1"]');await at("touchStart",x,y);await at("touchMove",x+30,y+20);await at("touchEnd");await run(400);A.equal(await R.isVisible("#vdim"),true);A.equal(await down(),"311:A2,311:A4,311:A5,311:C8");A.equal(await R.isVisible("#gh"),false)}
+ // 補貨: beside the one that came down already, one line in the list
+ await drag("vdim","205:A12","a","floor-drag");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:C8");await drag("vdim","311:B1","a");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:B1,311:C8");A.equal(await signs("vdim"),"311 C8*,311 B1*,205 A12*");A.equal(await lines(),"600001,600003,600006,600007");
+ // 移除: only that one stays up, and it leaves the floor; no question as long as another one brings the product
+ await drag("vdim","311:C8","out");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:B1");A.equal(await signs("vdim"),"311 B1*,205 A12*");A.equal(await R.isVisible("#mdim"),false);await p.shot("floor-two");
+ // a tap beside the pallets closes; opened anew all of them are there; a tap during the run ends it, the window stays
+ await R.tap("#vdim .yd",{position:{x:4,y:4}});A.equal(await R.isVisible("#vdim"),false);await run(200);await tap(600001);await run(300);await R.tap("#vdim .yd",{position:{x:4,y:4}});A.equal(await truck(),0);A.equal(await R.isVisible("#vdim"),true);A.equal((await signs("vdim")).split(",").sort().join(),"205 A12*,311 B1*,311 C8");
+ // 待補: the product, so none of its pallets comes down; back to 補貨 from there: exactly the one that was dragged
+ await drag("vdim","311:B1","w");A.equal(await down(),"311:A2,311:A4,311:A5");A.equal(await R.$$eval('#list .l[data-s="w"]',a=>a.map(l=>l.dataset.key).sort().join()),"600001,600005");A.equal(await R.$$eval("#vdim .bay.now",a=>a.length),1);
+ await drag("vdim","205:A12","a");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5");A.equal(await lines(),"600001,600003,600006,600007");
+ // 下貨單: the paper form, nothing asked about 缺貨, the same pallets in the same order
+ await shut();await R.tap("#slip");A.equal(await R.isVisible("#mdim"),false);A.equal(await truck(),1);await run(2600);await p.shot("floor-slip");A.equal(await signs("sdim"),"311 A2*,311 A4*,311 A5*,205 A12*");
+ A.deepEqual(await R.$$eval("#sl .x",a=>a.slice(0,5).map(x=>[...x.children].map(y=>y.textContent).join())),["1,600003,鈣粉,311,A2","2,600006,AD,311,A4","3,600007,中將湯,311,A5","4,600001,口罩,205,A12","5,,,,"]);A.ok(await R.$eval("#sdim .box",b=>b.getBoundingClientRect().bottom<=innerHeight*.55&&document.getElementById("sl").scrollHeight<=document.getElementById("sl").clientHeight+1),"all 14 lines in the upper half");
+ // the row slides sideways, without picking one up
+ {const [x,y]=await mid('#sdim .ld[data-pos="311:A5"]');await at("touchStart",x,y);for(let i=1;i<9;i++)await at("touchMove",x-i*20,y);await at("touchEnd");await p.until(()=>R.$eval("#sdim .yd",e=>e.scrollLeft>20),"slid");A.equal(await R.isVisible("#gh"),false);await R.$eval("#sdim .yd",e=>{e.scrollLeft=0});await p.pass(300)}
+ await drag("sdim","311:A4","out");A.equal(await signs("sdim"),"311 A2*,311 A5*,205 A12*");A.equal(await R.textContent("#ms"),"600006 AD 沒補到 請確認");await R.tap("#mn button");A.equal(await R.$eval("#sl .x:nth-child(2)",x=>x.textContent),"2600007中將湯311A5");
+ // only now it is asked for again, 缺貨 never
+ await R.evaluate(()=>document.getElementById("sdim").click());A.equal(await R.isVisible("#sdim"),false);await R.tap("#slip");A.equal(await R.textContent("#ms"),"600006 AD 沒補到 請確認");await R.tap("#mn button");await R.evaluate(()=>document.getElementById("sdim").click());A.equal(await truck(),0);
+ // what is on the pallets was never touched; 復原 goes back step by step
+ A.equal(await goods(),before);await R.tap("#undo");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5");
+ // out of stock: no floor; 減少動態效果: no forklift, the pallets are there
+ await tap(600004);A.equal(await R.isVisible("#vdim .yd"),false);await shut();await p.emulateMedia({reducedMotion:"reduce"});await tap(600001);A.equal(await truck(),0);A.equal((await signs("vdim")).split(",").length,3);
+ // it is one row in 純補貨 for each pallet too
+ await shut();await tap(600001);await drag("vdim","311:C8","a");await shut();await p.pass(1500);await p.tab("純補貨");await p.pass(1500);const Y=p.f("layout.html");await p.until(async()=>{await p.pass(300);const t=await Y.evaluate(()=>[...document.querySelectorAll("#stage .fx.sc")].map(e=>e.textContent).join());return /600001,口罩,311,C8/.test(t)&&/600001,口罩,205,A12/.test(t)},"both in 純補貨");
+ A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": same 效期: of the pallets with one item only, C first, then the smaller 數量; the others as before",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
  const blank=await p.evaluate(()=>localStorage.getItem("rack-v1"));let n=0;const X="600001",Y="600002",Z="600003";
