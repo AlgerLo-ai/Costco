@@ -263,7 +263,9 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 #gh.ldg{padding:0;border:0;background:none;box-shadow:none;font-weight:400}#gh.ldg>*{left:0;top:0;opacity:1;scale:.9;animation:heave .16s ease-out}@keyframes heave{from{scale:1}}
 canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .mn{display:flex;gap:8px;flex-wrap:wrap}.mn button{flex:1;height:44px;font-size:16px;font-weight:700;color:var(--bl);border-color:var(--bl)}
-#ms{font-size:15px;margin:2px 0 10px;white-space:pre-line}
+#ms{font-size:16px;margin:6px 0 12px;white-space:pre-line;overflow-y:auto}
+/* several 沒補到: a line and a button each */
+.mr{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;border-bottom:1px solid #e3e6eb}.mr button{flex:none;height:38px;font-weight:700;color:var(--bl);border-color:var(--bl)}
 /* dragging */
 #drop,#del{position:fixed;left:8px;right:8px;bottom:18px;height:78px;border:2px dashed var(--bl);border-radius:14px;background:rgba(255,255,255,.95);color:var(--bl);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:7;pointer-events:none}
 #drop.over{background:var(--bl);color:#fff}
@@ -444,7 +446,7 @@ function take(pos,on,all){const ch={},k=`p:${list}:${pos}`,G=pal(pos);
  else if(val(k))ch[k]=Array.from(new Set(G.map(x=>x[0])));
  if(on)for(const x of G)hold(ch,list,x[0],false);
  const was=missed(list);if(!on)unmark(pos,ch);
- commit(ch);if(!on)askMissed(missed(list).filter(i=>was.indexOf(i)<0))}
+ commit(ch);if(!on)askMissed(missed(list).filter(i=>was.indexOf(i)<0),hist[hist.length-1])}
 // One step of the user = one commit = one 復原 (loose: the one of 清空清單, see undo)
 let loose=null;
 function commit(ch,noUndo){
@@ -608,7 +610,14 @@ function plan(k){
 // red items that nothing brings: on no pallet that comes down, not in 收發
 // What is out of stock (缺貨) can't be brought by anything, so it is not asked about.
 const missed=k=>{const P=plan(k),R=recvReds(k),S=stocked();return marks(k).filter(i=>S.has(i)&&isRed(k,i)&&!R.has(i)&&!P[i])};
-function askMissed(L){if(L.length)menu("",L.map(i=>`${itemOf(i)} ${known(i)}`.trim()+` 沒補到 請確認`).join("\n"),[["確認",()=>{}]])}
+// Off the list or still on it; several have a button each and go one by one. one = the step it follows from (see joined), if any
+function askMissed(L,one){if(!L.length)return;const text=i=>`${itemOf(i)} ${known(i)}`.trim()+" 沒補到 請確認",off=i=>joined(one,()=>dropLine(i)),stay=["還是要補",()=>{}];
+ if(L.length===1){menu("",text(L[0]),[["不補了",()=>off(L[0])],stay]);return}
+ menu("","",[stay]);
+ for(const i of L){const r=el($("ms"),"mr");el(r,"",text(i));const b=document.createElement("button");b.type="button";b.textContent="不補了";b.onclick=()=>{r.remove();off(i);if($("ms").children.length)fit();else $("mdim").hidden=true};r.append(b)}
+ fit()}
+// what f changes becomes part of the step one, the last one before it: one 復原 for both
+function joined(one,f){f();const n=hist.length,two=hist[n-1];if(!one||two===one||hist[n-2]!==one)return;hist.pop();for(const k in two)one[k]=[k in one?one[k][0]:two[k][0],two[k][1]]}
 // the 待補 items whose pallet is not coming down: [item, pallet with the earliest 效期]
 function waiting(k,P){const R=recvReds(k),cells=allCells();return marks(k).filter(i=>!isRed(k,i)&&!R.has(i)&&!P[i]).map(i=>[i,earliest(i,cells)[0]||null])}
 // every pallet that has to come down: those added whole and those the marked items come from
@@ -629,7 +638,7 @@ function othersIn(k,D,shown){const S=new Set(shown.map(x=>x[0])),at={},ids=[];
  return ids.map(i=>[i,at[i]])}
 // one of them restocked too (a double tap, or dragged up): red, from that very pallet, no other one comes down for it
 function addOther(i){const P=plan(list),D=downs(list,P),o=othersIn(list,D,linesIn(list,P).concat(waiting(list,P))).find(x=>x[0]===i);if(o)addPallet(i,o[1],true)}
-// and back (a double tap): no longer restocked, its mark goes, but every pallet that comes down still does, also with nothing
+// and back (see turnOff): no longer restocked, its mark goes, but every pallet that comes down still does, also with nothing
 // left to restock on it: 取消 or 移除 is what sends a pallet back. What lies in 收發 is always restocked, and what no pallet
 // brings would be on none of them: these stay as they are.
 const canOther=(P,i)=>!recvReds(list).has(i)&&linesIn(list,P).some(x=>x[0]===i&&x[1]);
@@ -638,10 +647,19 @@ function toOther(i){
  if(val(`m:${list}:${i}`))ch[`m:${list}:${i}`]=null;hold(ch,list,i,false);
  for(const p of picks(list))if(!inRecv(p)&&carriedAll(list,p).includes(i)){const k=`p:${list}:${p}`,v=val(k);ch[k]=isOnly(v)?lessItem(v,i):(v===1?[]:v).concat([i])}
  keepDowns(ch);commit(ch)}
+// No longer restocked, whichever way that is said (取消, a double tap, dragged to 不補): it turns grey. Pallets it leaves with
+// nothing to restock still come down until it is said that they should not; that and the change before it are one 復原.
+const bare=(P,p)=>!inRecv(p)&&!carried(list,p).length&&!Object.values(P).includes(p);
+function turnOff(i){
+ const P=plan(list);if(!canOther(P,i)){dropLine(i);return}
+ const had=downs(list,P).filter(p=>holds(p,i)&&!bare(P,p));toOther(i);
+ const Q=plan(list),D=downs(list,Q),L=had.filter(p=>D.includes(p)&&bare(Q,p)),one=hist[hist.length-1];if(!L.length)return;
+ menu("",L.map(show).join("、")+" 是否整版取消",[["整版取消",()=>joined(one,()=>{
+  const ch={},P=plan(list);for(const p of L)if(bare(P,p))ch[`p:${list}:${p}`]=null;commit(ch)})],["保留",()=>{}]])}
 // The button in a product's window: 補 = restocked, as if its item had been typed; from the pallet it already comes down with, or
-// lies on in 收發, if there is one. 取消 takes that back: a pallet that came down only for it stays up again (dropLine).
+// lies on in 收發, if there is one. 取消 takes that back (turnOff).
 function wantIt(i,on){
- if(!on){dropLine(i);return}
+ if(!on){turnOff(i);return}
  const P=plan(list),r=cellsOf(RECV).find(p=>holds(p,i)&&val(`p:${list}:${p}`));
  if(r)addPallet(i,r);
  else if(othersIn(list,downs(list,P),linesIn(list,P).concat(waiting(list,P))).some(x=>x[0]===i))addOther(i);
@@ -1047,6 +1065,8 @@ function floorField(k,i){
 function fit(){   // keep the window above the keyboard (the frame itself does not shrink when it opens)
  let h=innerHeight;try{const vv=parent.visualViewport;if(EMBED&&vv)h=Math.min(h,vv.height+vv.offsetTop-frameElement.getBoundingClientRect().top)}catch(e){}
  document.querySelectorAll(".dim .box").forEach(b=>{b.style.maxHeight=Math.max(190,Math.min(h-b.offsetTop-8,b.parentNode.classList.contains("fld")?innerHeight*.5:1e9))+"px"});
+ // a question stands by itself, its middle at 40% of the height, never as if it were part of the window it is about
+ if(!$("mdim").hidden){const b=$("mdim").firstElementChild;b.style.maxHeight=h-20+"px";b.style.top=Math.max(10,Math.min(h*.4-b.offsetHeight/2,h-10-b.offsetHeight))+"px"}
  for(const Y of [YV,YS])if(!Y.dim.hidden)place2(Y)}
 function openBox(pos,from){box=pos;ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
 function closeBox(){if(jig)shrink($("dim"),box);box="";$("dim").hidden=true;if(document.activeElement)document.activeElement.blur();draw()}
@@ -1271,7 +1291,7 @@ let tapL="",tapT=0;
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");if(!l)return;e.preventDefault();
  const i=l.dataset.key,s=l.dataset.s,two=tapL===i;clearTimeout(tapT);tapL="";
  if(s!=="o"&&(s!=="a"||!canOther(plan(list),i))){openView(i);return}
- if(two){if(s==="o")addOther(i);else toOther(i);return}
+ if(two){if(s==="o")addOther(i);else turnOff(i);return}
  tapL=i;tapT=setTimeout(()=>{tapL="";if(!drag)openView(i)},300)});
 let need="u";   // the colour of what is typed in 補貨: red, or 待補 after a tap on the circle
 $("nc").onclick=()=>{need=need==="u"?"s":"u";$("nc").firstChild.className="d "+need;$("need").placeholder=need==="u"?"欲補item":"待補item"};
@@ -1636,7 +1656,7 @@ function drop(x,y,ok){
    else land(cellEl[d.pos],g)}
   else if(to==="w")moveLine(d.key,false);
   else if(to==="a"){if(d.from==="o")addOther(d.key);else moveLine(d.key,true)}
-  else if((to==="o"&&d.from==="a")||(to==="out"&&d.from!=="o"))dropLine(d.key)}
+  else if((to==="o"&&d.from==="a")||(to==="out"&&d.from!=="o"))turnOff(d.key)}
  else if(d.kind==="cell")land(cellEl[d.pos],g);
  if(late)draw();align()}
 function up(x,y,ok){if(!G)return false;clearTimeout(G.tm);const g=G;let used=false;
@@ -1679,13 +1699,15 @@ $("grid").addEventListener("click",e=>{const c=e.target.closest(".c");if(!c)retu
  if(jig){if(pal(c.dataset.pos).length){openBox(c.dataset.pos,true);noClick=Date.now()+350}return}   // a second tap changes nothing
  // One tap is all there is: on a product its window, as in the list, and it is marked everywhere; on the rest of the pallet, or an
  // empty place, the pallet's window. The second tap of two is not one on the window that just opened.
- const i=lineAt(c,e);if(i)openGoods(i);else openBox(c.dataset.pos);noClick=Date.now()+350});
+ // While something is marked, a tap on what is blank only ends that, wherever it is.
+ const i=lineAt(c,e);if(i)openGoods(i);else if(sel)clearFind();else openBox(c.dataset.pos);noClick=Date.now()+350});
+$("sc").addEventListener("click",e=>{if(sel&&!jig&&!view&&!e.target.closest(".c,.l,button,input"))clearFind()});
 // the product at that height, also a little beside its name
 function lineAt(c,e){if(e.target.dataset.i)return e.target.dataset.i;const d=Array.from(c.querySelectorAll("div[data-i]")).find(d=>{const r=d.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<r.bottom});return d?d.dataset.i:""}
 let moveOn=false;   // the figures at what was tapped begin when its window is closed
 function openGoods(i){
  if(toRun||view||box)return;
- if(sel&&($("find").value===sel||nameFind.item===sel))moveOn=i===sel;   // what 尋找 found stays marked, to open one pallet after another, until 清除
+ if(sel&&($("find").value===sel||nameFind.item===sel))moveOn=i===sel;   // what 尋找 found stays marked, to open one pallet after another, until 清除 or a tap on what is blank
  else{sel=i;$("find").value="";$("find").classList.remove("bad");nameFind.off();moveOn=true}
  openView(i,true)}
 
