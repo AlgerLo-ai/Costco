@@ -942,7 +942,7 @@ test(phone+": MVM lists what fits in the item tab apart from the specials, and o
  await p.reload();await p.until(async()=>/P5W1W2/.test(await mvmText(p)),"MVM again");await M().fill("#q","菌");await p.pass(3000);A.deepEqual(await items(),[]);A.doesNotMatch(await all(),/機密菌|600011/);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
-test(phone+": 貨架, the floor: a forklift brings every pallet of a product, and those of 下貨單; one is dragged to 補貨, 待補 or 移除",async()=>{
+test(phone+": 貨架, the floor: a forklift brings every pallet of a product, and those of 下貨單; one is dragged to 補貨, 待補 or 不補",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
  await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},c=(k,v)=>{o.kv["c:"+k]={t,v}};
   [["600001","口罩"],["600002","善存菌"],["600003","鈣粉"],["600004","西洋蔘片"],["600005","魚油"],["600006","AD"],["600007","中將湯"]].forEach(([i,v])=>{o.kv["n:"+i]={t,v}});
@@ -989,8 +989,9 @@ test(phone+": 貨架, the floor: a forklift brings every pallet of a product, an
  {const [x,y]=await mid('#vdim .ld[data-pos="311:B1"]');await at("touchStart",x,y);await at("touchMove",x+30,y+20);await at("touchEnd");await run(400);A.equal(await R.isVisible("#vdim"),true);A.equal(await down(),"311:A2,311:A4,311:A5,311:C8");A.equal(await R.isVisible("#gh"),false)}
  // 補貨: beside the one that came down already, one line in the list
  await drag("vdim","205:A12","a","floor-drag");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:C8");await drag("vdim","311:B1","a");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:B1,311:C8");A.equal(await signs("vdim"),"311 C8*,311 B1*,205 A12*");A.equal(await lines(),"600001,600003,600006,600007");
- // 移除: only that one stays up, and it leaves the floor; no question as long as another one brings the product
- await drag("vdim","311:C8","out");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:B1");A.equal(await signs("vdim"),"311 B1*,205 A12*");A.equal(await R.isVisible("#mdim"),false);await p.shot("floor-two");
+ // 不補: only that one stays up; it keeps its place on the floor, white, and can be put on 補貨 again; no question as long as another one brings the product
+ await drag("vdim","311:C8","out");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:B1");A.equal(await signs("vdim"),"311 C8,311 B1*,205 A12*");A.equal(await rgb('#vdim .ld[data-pos="311:C8"] .gd',"backgroundColor"),"rgb(255, 255, 255)");A.equal(await R.isVisible("#mdim"),false);
+ await drag("vdim","311:C8","a");A.equal(await signs("vdim"),"311 C8*,311 B1*,205 A12*");await drag("vdim","311:C8","out");A.equal(await signs("vdim"),"311 C8,311 B1*,205 A12*");await p.shot("floor-two");
  // a tap beside the pallets closes; opened anew all of them are there; a tap during the run ends it, the window stays
  await R.tap("#vdim .yd",{position:{x:4,y:4}});A.equal(await R.isVisible("#vdim"),false);await run(200);await tap(600001);await run(150);await R.tap("#vdim .yd",{position:{x:4,y:4}});A.equal(await truck(),0);A.equal(await R.isVisible("#vdim"),true);A.equal((await signs("vdim")).split(",").sort().join(),"205 A12*,311 B1*,311 C8");
  // 待補: only that pallet while another one comes down (the product stays 要補); with the last one the product is 待補. Back to 補貨 from there: exactly the one that was dragged
@@ -1019,6 +1020,9 @@ test(phone+": 貨架, the floor: a forklift brings every pallet of a product, an
  await drag("vdim","311:C8","w");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5","the other one still brings it");A.equal(await lines(),"600001,600002,600003,600006,600007");
  await drag("vdim","205:A12","w");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5");A.equal(await lines(),"600002,600003,600006,600007");A.equal(await R.$$eval('#list .l[data-s="w"]',a=>a.map(l=>l.dataset.key).sort().join()),"600001,600005");
  await drag("vdim","205:A12","a");A.equal(await lines(),"600001,600002,600003,600006,600007");
+ // the last one on 不補: asked about, and off the list or not, window and pallet stay
+ await shut();await tap(600003);await drag("vdim","311:A2","out");A.equal(await R.textContent("#ms"),"600003 鈣粉 沒補到 請確認");await R.tap('#mn button:text-is("還是要補")');A.equal(await signs("vdim"),"311 A2");
+ await drag("vdim","311:A2","a");A.equal(await signs("vdim"),"311 A2*");await drag("vdim","311:A2","out");await R.tap('#mn button:text-is("不補了")');A.equal(await R.isVisible("#vdim"),true);A.equal(await signs("vdim"),"311 A2");A.equal((await lines()).includes("600003"),false);await drag("vdim","311:A2","a");A.equal((await lines()).includes("600003"),true);
  // it is one row in 純補貨 for each pallet too
  await shut();await tap(600001);await drag("vdim","311:C8","a");await shut();await p.pass(1500);await p.tab("純補貨");await p.pass(1500);const Y=p.f("layout.html");await p.until(async()=>{await p.pass(300);const t=await Y.evaluate(()=>[...document.querySelectorAll("#stage .fx.sc")].map(e=>e.textContent).join());return /600001,口罩,311,C8/.test(t)&&/600002,善存菌．口罩,205,A12|600001,口罩．善存菌,205,A12/.test(t)},"both in 純補貨");
  // more of them than fit: the row slides sideways, without picking one up
