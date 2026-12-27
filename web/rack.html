@@ -426,7 +426,7 @@ function keepDowns(ch){
   for(let L;(L=D0.filter(p=>downs(list,plan(list)).indexOf(p)<0)).length;)for(const p of L){
    put(`p:${list}:${p}`,[ONLY])}
  }finally{kv=real}}
-// 補 only says that the pallet comes down: what is marked on it is restocked, the rest stands in 同版其他. With nothing
+// 補 only says that the pallet comes down: what is marked on it is restocked, the rest stands beside it in grey (同版其他). With nothing
 // red or 待補 on it, it is asked whether all of it is meant (all = the answer).
 function take(pos,on,all){const ch={},k=`p:${list}:${pos}`,G=pal(pos);
  if(on&&!inRecv(pos)&&all===undefined){const I=new Set(G.map(x=>x[0]));
@@ -620,9 +620,17 @@ function othersIn(k,D,shown){const S=new Set(shown.map(x=>x[0])),at={},ids=[];
  for(const p of D)if(!inRecv(p))for(const x of pal(p)){const i=x[0];if(S.has(i))continue;
   if(!at[i]){at[i]=p;ids.push(i)}else if((firstExp(p,i)[1]||"9999")<(firstExp(at[i],i)[1]||"9999"))at[i]=p}
  return ids.map(i=>[i,at[i]])}
-// one of them dragged up: restocked from that very pallet, no other one comes down for it
-function addOther(i){const P=plan(list),D=downs(list,P),o=othersIn(list,D,linesIn(list,P).concat(waiting(list,P))).find(x=>x[0]===i);if(!o)return;
- const k=`p:${list}:${o[1]}`,v=val(k),rest=Array.isArray(v)&&!isOnly(v)?v.filter(x=>x!==i):null;commit({[k]:rest?rest.length?rest:1:(v||[ONLY]).concat([i])})}
+// one of them restocked too (a double tap, or dragged up): red, from that very pallet, no other one comes down for it
+function addOther(i){const P=plan(list),D=downs(list,P),o=othersIn(list,D,linesIn(list,P).concat(waiting(list,P))).find(x=>x[0]===i);if(o)addPallet(i,o[1],true)}
+// and back (a double tap): no longer restocked, its mark goes, but every pallet that comes down still does, also with nothing
+// left to restock on it: 取消 or 移除 is what sends a pallet back. What lies in 收發 is always restocked, and what no pallet
+// brings would be on none of them: these stay as they are.
+const canOther=(P,i)=>!recvReds(list).has(i)&&linesIn(list,P).some(x=>x[0]===i&&x[1]);
+function toOther(i){
+ const P=plan(list),ch={};if(!canOther(P,i))return;
+ if(val(`m:${list}:${i}`))ch[`m:${list}:${i}`]=null;hold(ch,list,i,false);
+ for(const p of picks(list))if(!inRecv(p)&&carriedAll(list,p).includes(i)){const k=`p:${list}:${p}`,v=val(k);ch[k]=isOnly(v)?lessItem(v,i):(v===1?[]:v).concat([i])}
+ keepDowns(ch);commit(ch)}
 // A line taken out: the mark goes, and no pallet brings the item in again; a pallet with nothing left in the list goes too
 function dropLine(i){
  const ch={};if(val(`m:${list}:${i}`))ch[`m:${list}:${i}`]=null;
@@ -631,15 +639,15 @@ function dropLine(i){
  commit(ch)}
 function setMark(i,v){const ch={[`m:${list}:${i}`]:v};if(v!=="u")sendBack(ch,i);hold(ch,list,i,false);commit(ch)}
 // Pallet pos brought down for item i (put on 補貨 on the floor): beside those that come down already, which all stay until
-// they are taken out one by one. No other pallet is looked for: 待補 turns red without that ("n").
-function addPallet(i,pos){
+// they are taken out one by one. No other pallet is looked for: 待補 (red: any product) turns red without that ("n").
+function addPallet(i,pos,red){
  const ch={},key=p=>`p:${list}:${p}`,v=val(key(pos)),P=plan(list),D=downs(list,P);
  if(D.includes(pos)&&(P[i]===pos||carried(list,pos).includes(i)))return;
  if(Array.isArray(v)&&!isOnly(v)){const w=v.filter(x=>x!==i);ch[key(pos)]=w.length?w:1}
  else if(inRecv(pos))ch[key(pos)]=1;
  else if(!v)ch[key(pos)]=[ONLY,i,ONLY];
  else if(v!==1&&!v.includes(i))ch[key(pos)]=v.concat([i]);
- if(val(`m:${list}:${i}`)==="s")ch[`m:${list}:${i}`]="n";
+ if(red||val(`m:${list}:${i}`)==="s")ch[`m:${list}:${i}`]="n";
  hold(ch,list,i,false);
  if(!inRecv(pos)){keepDowns(ch);for(const p of D)if(P[i]===p&&!val(key(p))&&key(p) in ch)ch[key(p)]=[ONLY,i,ONLY]}
  commit(ch)}
@@ -952,22 +960,30 @@ function parts(P){
 // the red number on the tab 貨架 (web/shell.html): what is red under 缺貨
 let dueSent=0;
 function sendDue(n){if(n!==dueSent){dueSent=n;tell({cmd:"due",n})}}
+// 補貨 with 同版其他 in it: behind the products of a pallet that are restocked (A) stand its others (O, grey), in the same
+// bracket. A pallet with only others stays behind the one it stood behind before, or comes last.
+let palsWere=[];
+function together(A,from,O){
+ const R=[],G=[],key=g=>g.p||"#"+g.L[0][0][0];   // without a pallet (收發): by its item
+ A.forEach((x,n)=>{const g=from[n]&&G.find(g=>g.p===from[n]);if(g)g.L.push([x,"a"]);else G.push({p:from[n],L:[[x,"a"]]})});
+ const more=[];for(const x of O){let g=G.concat(more).find(g=>g.p===x[1]);if(!g)more.push(g={p:x[1],L:[]});g.L.push([x,"o"])}
+ for(const g of more){let n=palsWere.indexOf(g.p),at=n<0?G.length:0;while(--n>=0){const k=G.findIndex(h=>key(h)===palsWere[n]);if(k>=0){at=k+1;break}}G.splice(at,0,g)}
+ palsWere=G.map(key);for(const g of G)for(const [x,s] of g.L)R.push({x,s,p:g.p});return R}
 function drawList(P){
- const L=$("list"),{A,from,O,W,X,Z,D,out}=parts(P),all=A.concat(O,W,Z);
+ const L=$("list"),{A,from,O,W,X,Z,D,out}=parts(P),pals=(B,s)=>B.map(x=>({x,s:s||(X.includes(x)?"a":"w"),p:s?x[1]||"":""}));
+ const S=[["a",together(A,from,O)],["w",pals(W,"w"),"待補"],["x",pals(Z),"缺貨"]].filter(s=>s[1].length),all=S.flatMap(s=>s[1]);
  // 待補 has the same 現場效期 as 補貨 (one record per list and item), so it goes along when the item moves up or back;
  // （翻） is only written once its pallet comes down. The same lines as before are only filled in anew.
- const now=JSON.stringify([list,A.map(x=>x[0]),O.map(x=>x[0]),W.map(x=>x[0]),Z.map(x=>[x[0],X.includes(x)])]);
+ const now=JSON.stringify(S.map(([s,B])=>[s,B.map(b=>[b.x[0],b.s])]));
  if(drawList.is!==now){drawList.is=now;L.textContent="";
-  const line=(x,s)=>{const l=el(L,"l"+(s==="o"?" o":"")+(out(x)?" no":""));l.dataset.key=x[0];l.dataset.s=s;el(l,"nm");el(l,"tn")};
-  A.forEach(x=>line(x,"a"));if(O.length){el(L,"by o","同版其他").dataset.s="o";O.forEach(x=>line(x,"o"))}if(W.length){el(L,"by","待補").dataset.s="w";W.forEach(x=>line(x,"w"))}
-  if(Z.length){el(L,"by o","缺貨").dataset.s="x";Z.forEach(x=>line(x,X.includes(x)?"a":"w"))}}
- const E=L.querySelectorAll(".l"),pals=B=>B.map(x=>x[1]||"");let row=1,k=0;
- for(const [s,f] of [["a",from],["o",pals(O)],["w",pals(W)],["x",Z.map(()=>"")]]){if(!f.length)continue;
-  if(s!=="a")L.querySelector(`.by[data-s="${s}"]`).style.gridRow=row++;
-  row=columns(Array.from(E).slice(k,k+f.length),f,row);k+=f.length}
- all.forEach(([i],n)=>{const l=E[n],m=l.querySelector(".nm"),q=l.querySelector(".tn"),name=nameOf(i),t=n<A.length?turn(list,i,D).replace(/[（）]/g,""):out(all[n])?odOf(i).map(slash).join(" "):"";
-  l.dataset.label=name;l.classList.toggle("due",n>=all.length-Z.length&&isDue(i));l.classList.toggle("late",n>=all.length-Z.length&&isLate(i));if(m.textContent!==name)m.textContent=name;if(q.textContent!==t)q.textContent=t});
- sendDue(Z.filter(x=>isDue(x[0])).length);fitNames(E);drawView(all,D,A.length)}
+  for(const [s,B,t] of S){if(t)el(L,s==="x"?"by o":"by",t).dataset.s=s;
+   for(const {x,s:k} of B){const l=el(L,"l"+(k==="o"?" o":"")+(out(x)?" no":""));l.dataset.key=x[0];l.dataset.s=k;el(l,"nm");el(l,"tn")}}}
+ const E=L.querySelectorAll(".l");let row=1,k=0;
+ for(const [s,B,t] of S){if(t)L.querySelector(`.by[data-s="${s}"]`).style.gridRow=row++;
+  row=columns(Array.from(E).slice(k,k+B.length),B.map(b=>b.p),row);k+=B.length}
+ all.forEach(({x,s},n)=>{const i=x[0],l=E[n],m=l.querySelector(".nm"),q=l.querySelector(".tn"),name=nameOf(i),no=out(x),t=no?odOf(i).map(slash).join(" "):s==="a"?turn(list,i,D).replace(/[（）]/g,""):"";
+  l.dataset.label=name;l.classList.toggle("due",no&&isDue(i));l.classList.toggle("late",no&&isLate(i));if(m.textContent!==name)m.textContent=name;if(q.textContent!==t)q.textContent=t});
+ sendDue(Z.filter(x=>isDue(x[0])).length);fitNames(E);drawView(A.concat(O,W,Z),D,A.length)}
 // A 品名 stays on one line, whole: as big as fits, 16px at most, 6px at least (some 14 characters on a phone)
 function fitNames(E){
  const L=$("list"),now=JSON.stringify([L.clientWidth,Array.from(E,l=>l.firstChild.textContent)]);if(!L.clientWidth||now===fitNames.is&&!Array.from(E).some(l=>!l.dataset.fit))return;fitNames.is=now;
@@ -1236,8 +1252,13 @@ document.addEventListener("pointerdown",e=>{popShut=false;if(popOf&&!pop.contain
 $("sc").addEventListener("scroll",popPlace,{passive:true});
 try{if(EMBED&&parent.visualViewport)for(const n of ["resize","scroll"])parent.visualViewport.addEventListener(n,popPlace)}catch(e){}
 // ---------- 補貨 row ----------
-$("zone").addEventListener("click",e=>{const l=e.target.closest(".l");
- if(l){e.preventDefault();openView(l.dataset.key)}});   // a tap: its window
+// a tap: its window; two on a product of a pallet that comes down: 要補 ↔ 同版其他, so there the window waits for the second one
+let tapL="",tapT=0;
+$("zone").addEventListener("click",e=>{const l=e.target.closest(".l");if(!l)return;e.preventDefault();
+ const i=l.dataset.key,s=l.dataset.s,two=tapL===i;clearTimeout(tapT);tapL="";
+ if(s!=="o"&&(s!=="a"||!canOther(plan(list),i))){openView(i);return}
+ if(two){if(s==="o")addOther(i);else toOther(i);return}
+ tapL=i;tapT=setTimeout(()=>{tapL="";if(!drag)openView(i)},300)});
 let need="u";   // the colour of what is typed in 補貨: red, or 待補 after a tap on the circle
 $("nc").onclick=()=>{need=need==="u"?"s":"u";$("nc").firstChild.className="d "+need;$("need").placeholder=need==="u"?"欲補item":"待補item"};
 function addNeed(any){const i=$("need"),v=digits(i,7);if(v.length<5||isSun(v)||(!any&&(!known(v)||longer(v))))return;i.value="";setMark(v,need)}
@@ -1381,7 +1402,7 @@ function lift(){
  if(s.kind==="cell"){const c=cellEl[s.pos],r=c.getBoundingClientRect(),k=copy(c);s.dx=G.x-r.left;s.dy=G.y-r.top;$("gh").className="pal";$("gh").append(k);c.classList.add("src");$("drop").textContent="補貨";$("drop").className="two";$("del").className="";$("del").textContent="刪除";$("drop").hidden=$("del").hidden=false;s.was=JSON.stringify(pal(s.pos))}
  if(s.kind==="row"){s.y0=G.y;const b=$("drop"),u=s.from!=="a";b.textContent=u?"補貨":"待補";b.className=u?"up":"ye st";$("del").className=u?"":"st";$("del").textContent=u?"刪除":"不補";$("del").hidden=s.from==="o";b.hidden=false;bars(s)}
  clearInterval(drag.iv);drag.iv=setInterval(edge,30);move(G.x,G.y)}
-// The list has three parts: a 補貨, o 同版其他, w 待補. target = the part a held line is over, or the bar stands for.
+// The list has two parts: a 補貨 (with o, 同版其他, between its lines) and w 待補. target = the part a held line is over, or the bar stands for.
 // 缺貨 (x) at the bottom is no part of its own: its lines are a (red) or w (待補), and nothing happens to a line let go there.
 function target(d,x,y){if(!moved(x,y))return "";d.live=true;   // still where it was held, or back there: nothing
  const b=$("drop").getBoundingClientRect(),q=$("del").getBoundingClientRect(),on=r=>y>=r.top-6&&y<=r.bottom+6;
@@ -1390,7 +1411,7 @@ function target(d,x,y){if(!moved(x,y))return "";d.live=true;   // still where it
  if(d.from==="a"){if(d.fb?y<=b.bottom+6:y>=b.top-6)return d.fb?y>=b.top-3?"w":y>=q.top-6?"o":"":y>=q.top-3?"o":"w"}
  else if(d.fb?on(b):y<=b.bottom+6)return "a";
  if(y<=$("zone").getBoundingClientRect().top)return "out";
- let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.getBoundingClientRect().top<=y)s=h.dataset.s;return s===d.from||s==="x"||d.out&&s==="o"?"":s}
+ let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.getBoundingClientRect().top<=y)s=h.dataset.s;return s===d.from||s==="x"||d.from==="o"&&s==="a"?"":s}   // 同版其他 goes up on the bar 補貨 only
 // What is held has to go this far before letting go does anything
 const moved=(x,y)=>Math.hypot(x-G.x,y-G.y)>=60;
 // The bars for a held line. One that would be under the finger, or closer to it than AWAY, stands on its other side instead.
@@ -1475,7 +1496,7 @@ function pickUp(l){
  const d=drag,b=l.parentNode,r=l.getBoundingClientRect(),first=!d.away,pos=first?d.pos:d.in;
  d.bag.push({pos,n:pal(pos).indexOf(l.x),x:l.x});
  slide(b,()=>{if(first){const t=b.scrollTop;carry(true);enterPallet(pos,false,true);$("cl").scrollTop=t}else fillIn()},$("cl"));
- pileUp(d.bag[d.bag.length-1],r);moveIn(G.nx,G.ny)}
+ pileUp(d.bag[d.bag.length-1],r);d.lx=G.nx;d.ly=G.ny;moveIn(G.nx,G.ny)}   // the window stays open for the next one while the holding finger is still
 function moveIn(x,y){
  const d=drag,b=$("cl"),r=listAt(b),L=b.children;place(x,y);
  if(d.sprung&&Math.hypot(x-d.sprung.x,y-d.sprung.y)>24)d.sprung=null;
