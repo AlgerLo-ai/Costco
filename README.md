@@ -26,6 +26,15 @@ Costco 藥局 MVM 檔期與表單資料，以及網頁「藥局專用」。
 - **這個 repo 是公開的**：排面、清單、貨架、還沒公開的特價不能寫進程式、`data/`、README 或測試。`scripts/public.js` 會擋下 `data/raw` 裡不該有的內容。
 - 程式：`Code.gs`「密碼鎖」和「the public part of the MVM tabs」兩段、`web/lock.js`（每頁共用）、`web/shell.html`（畫面）。測試：`npm ci && npm test`（真的 `Code.gs` 跑在假的試算表上，不連 Google；網頁測試需要 Playwright）。
 
+## 匯出 Excel（完整活頁簿）
+
+2026-12-27，使用者決定。**取代下面各段寫的「Excel 只匯出那一頁」**；PDF、JPG 不變，還是目前那一頁。
+
+- 鎖著時匯出只有 PDF、JPG，畫面上沒有 Excel。解鎖後每一頁的匯出都多一個 Excel（貨架是 Excel／備份／還原），不管在哪一頁按，都是同一個完整檔案 `藥局專用_日期.xlsx`。
+- 工作表照分頁的順序（這台裝置自己排的）：各 FY 的 MVM（全部期間，跨期的特價只列一次）、預計排面、純補貨、工作清單、待動排面、貨架（每個貨架的樣子＋補貨區）、Layout、Layout老闆；最後兩張是可篩選的「清單」（所有平面圖和清單的商品）和「貨架明細」（每一版的 item、效期、數量、標記）。
+- 只用解鎖後從試算表讀到的資料；有一頁讀不到就說「連不上」，不會給缺頁的檔案。鎖上時做到一半的檔案丟掉，Excel 按鈕也消失。
+- 做法：按匯出時 `web/shell.html`（`book`）在背景向三個框架要工作表，`web/xlsx.js` 做成檔案（不用外部套件），再交給按匯出的那一頁；PDF、JPG 不用等。框架那邊是 `web/book.js`（三頁共用）和各頁的 `BOOK.page(...)`。檔案還沒好就按 Excel：匯出按鈕顯示「…」，iPhone 好了會再問一次（分享選單需要剛按過）。
+
 ## 即時資料（GitHub Pages）
 
 `apps-script/Code.gs` 是放在試算表裡的 Apps Script，部署成網頁應用程式後回傳各 FY MVM 分頁的內容與日期字色。
