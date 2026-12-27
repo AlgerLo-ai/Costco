@@ -88,7 +88,7 @@ iframe.on{visibility:visible;z-index:1;transform:none}
 <iframe id="rack" data-src="__RACK__" title="貨架" allow="web-share; clipboard-write"></iframe>
 <div id="lk" hidden><form id="card" autocomplete="on" novalidate></form></div>
 <script>
-__LOCK__</script>
+__LOCK____XLSX__</script>
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)},mvm=$("mvm"),lay=$("lay"),rack=$("rack"),KEY="shell-tab-v1";
@@ -160,7 +160,26 @@ function show(t){asked=false;
  tab=t;try{sessionStorage.setItem(KEY,t)}catch(e){}
  if(plan()&&layReady&&layMode!==t)send(lay,{cmd:"mode",m:t});mark();if((t==="rack"||t==="pure"||t==="work")&&rackReady)send(rack,{cmd:"shown"})}
 $("tabs").addEventListener("click",function(e){var b=e.target.closest("button[data-t]");if(b&&Date.now()>noClick)show(b.getAttribute("data-t"))});
-$("ex").onclick=function(){send(tab==="mvm"?mvm:tab==="rack"?rack:lay,{cmd:"export"})};
+$("ex").onclick=function(){var f=tab==="mvm"?mvm:tab==="rack"?rack:lay;$("ex").textContent="匯出";send(f,{cmd:"export"});if(LOCK.open())book(f)};
+// ---- Excel (only unlocked): every tab as a sheet, in the order of the tabs, then 清單 and 貨架明細. Each page gives its own sheets
+// (web/book.js), once it has read them from the spreadsheet; 貨架 before the floor plan, which draws its 下貨單.
+var bookN=0,gives={};
+function sheetsOf(f,n){return new Promise(function(res){var end=Date.now()+45000,tm;
+ function over(s){clearInterval(tm);delete gives[f.id];res(s)}
+ gives[f.id]={n:n,over:over};
+ function tell(){if(n!==bookN||!LOCK.open()||Date.now()>end)over(null);else{load(f);send(f,{cmd:"sheets",n:n})}}   // told again and again: the page may still be loading
+ tm=setInterval(tell,500);tell()})}
+function book(to){var n=++bookN,d=new Date(),two=function(x){return ("0"+x).slice(-2)};
+ for(var k in gives)gives[k].over(null);
+ load(lay);var M=sheetsOf(mvm,n);
+ sheetsOf(rack,n).then(function(r){return r&&sheetsOf(lay,n).then(function(l){return l&&M.then(function(m){return m&&m.concat(r,l)})})}).then(function(all){
+  if(!all)return null;
+  var o=order().concat("list","rows");return XLSX.write(o.reduce(function(a,t){return a.concat(all.filter(function(s){return s.key===t}))},[]))}).catch(function(e){console.error(e);return null}).then(function(b){
+  if(n!==bookN)return;$("ex").textContent="匯出";
+  if(LOCK.open())send(to,b?{cmd:"book",blob:b,name:"藥局專用_"+d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate())+".xlsx"}:{cmd:"book"})})}
+addEventListener("message",function(e){var d=e.data,f=[mvm,lay,rack].filter(function(x){return x.contentWindow===e.source})[0];if(!f||!d||d.from!=="book")return;
+ if(d.wait){$("ex").textContent="…";return}
+ var g=gives[f.id];if(g&&g.n===d.n)g.over(d.sheets)});
 // the floor plan says which page it is on (at start, and when a drag over its edge strip turns the page)
 // 貨架 ↔ 工作清單: the marked products go into the list's 補貨 (the floor plan frame keeps the lists)
 addEventListener("message",function(e){var d=e.data;if(!d||e.source!==rack.contentWindow||d.from!=="rack")return;
@@ -230,7 +249,7 @@ L.addEventListener("click",function(e){var b=e.target.closest("button"),d=b&&b.d
  else if(d.do==="copy"){var t=data.code;if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){b.textContent="已複製"},function(){})}});
 $("key").onclick=function(){asked=!asked;card()};
 addEventListener("message",function(e){if(e.source===mvm.contentWindow&&e.data&&e.data.from==="mvm"&&e.data.cmd==="unlock"&&!LOCK.open())show("key")});
-LOCK.watch(function(open){asked=false;view="";if(open&&tab==="key")tab="mvm";[mvm,lay,rack].forEach(function(f){send(f,{cmd:"lock"})});mark()});
+LOCK.watch(function(open){asked=false;view="";if(!open){bookN++;$("ex").textContent="匯出"}if(open&&tab==="key")tab="mvm";[mvm,lay,rack].forEach(function(f){send(f,{cmd:"lock"})});mark()});
 // Is 密碼鎖 on at all? Asked as long as this device has no token of its own.
 function state(again){if(!LOCK.token())LOCK.api({action:"lock",op:"state"}).then(function(r){if(LOCK.token())return;if(!r||!r.ok){if(again>0)setTimeout(function(){state(again-1)},4000);return}
  if(r.on){if(off())LOCK.put({})}else if(!off())LOCK.put({on:0})})}

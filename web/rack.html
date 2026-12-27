@@ -288,7 +288,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 <div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="gh" hidden></div><div id="pop" hidden></div><div id="run" hidden></div><div id="warn" hidden></div>
 <script>
 __LOCK__LOCK.guard();
-__ITEMS____STICKMAN__</script>
+__BOOK____ITEMS____STICKMAN__</script>
 <script>
 // One function, not a bare { } block (Safari before 16, see layout.html).
 (function(){
@@ -743,7 +743,7 @@ async function syncNow(){
  if(!sync.on)return;if(sync.busy){sync.again=true;return}
  sync.busy=true;sync.again=false;let ok=false;
  try{ok=await exchange()}catch(e){}
- sync.busy=false;note(ok);if(ok){sweep();ensureRecv();upgrade();sendLines()}
+ sync.busy=false;note(ok);sync.ok=ok;if(ok){sweep();ensureRecv();upgrade();sendLines()}
  if(sync.again)pushSoon();else if(!ok){clearTimeout(sync.timer);sync.timer=setTimeout(pull,15000)}
 }
 async function exchange(){
@@ -873,9 +873,12 @@ function columns(lines,from,top){
   if(c>=COLS)continue;
   lines.forEach((l,k)=>{const [c,r,a,z,b]=at[k];l.style.gridArea=`${top+r}/${c+1}`;l.classList.toggle("pb",b);l.classList.toggle("pa",a);l.classList.toggle("pz",z)});
   return top+(n?h:0)}}
+// what the 補貨 area shows: A 補貨, O 同版其他, W 待補, X and Y （缺貨）, red then 待補, all at the very bottom until they are on a pallet
+function parts(P){
+ const S=stocked(),out=x=>!S.has(x[0]),inn=x=>S.has(x[0]),A0=linesIn(list,P),W0=byPromo(waiting(list,P)),D=downs(list,P),[A,from]=asListed(A0.filter(inn),D);
+ return {A,from,D,out,O:byPallet(byPromo(othersIn(list,D,A0.concat(W0)))),W:byPallet(W0.filter(inn)),X:A0.filter(out),Y:W0.filter(out)}}
 function drawList(P){
- const L=$("list"),S=stocked(),out=x=>!S.has(x[0]),inn=x=>S.has(x[0]),A0=linesIn(list,P),W0=byPromo(waiting(list,P)),D=downs(list,P),[A,from]=asListed(A0.filter(inn),D),O=byPallet(byPromo(othersIn(list,D,A0.concat(W0)))),W=byPallet(W0.filter(inn)),
-  X=A0.filter(out),Y=W0.filter(out),all=A.concat(O,W,X,Y);   // （缺貨）, red then 待補, all at the very bottom until they are on a pallet
+ const L=$("list"),{A,from,O,W,X,Y,D,out}=parts(P),all=A.concat(O,W,X,Y);
  // 待補 has the same 現場效期 as 補貨 (one record per list and item), so it goes along when the item moves up or back;
  // （翻） is only written once its pallet comes down. The same lines as before are only filled in anew.
  const now=JSON.stringify([list,A.map(x=>x[0]),O.map(x=>x[0]),W.map(x=>x[0]),X.map(x=>x[0]),Y.map(x=>x[0])]);
@@ -1460,13 +1463,42 @@ function menu(title,text,btns){$("mt").textContent=title;$("mt").parentNode.hidd
  $("mdim").hidden=false;fit()}
 $("mdim").addEventListener("click",e=>{if(e.target===$("mdim"))$("mdim").hidden=true});
 const countOf=o=>{const n={};for(const k in o)if(k[0]==="c"&&!isOd(k)&&o[k].v)n[k.slice(2,5)]=(n[k.slice(2,5)]||0)+1;return Object.keys(n).map(r=>`${rackName(r)}：${n[r]} 版`).join("、")||"沒有商品"};
-function openMenu(){if(box)return;readDisk();menu("貨架備份",countOf(kv),[["備份",backup],["還原",()=>{$("file").value="";$("file").click()}]])}
-async function backup(){
- const d=new Date(),name=`貨架備份_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
- const blob=new Blob([JSON.stringify({app:"costco-rack",v:1,at:d.toISOString(),kv})],{type:"text/plain"}),ios=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
- if(ios&&navigator.canShare){const file=new File([blob],name,{type:"text/plain"});
+function openMenu(){if(box)return;readDisk();menu("貨架備份",countOf(kv),[...BOOK.choice().map(([t])=>[t,excel]),["備份",backup],["還原",()=>{$("file").value="";$("file").click()}]])}
+// Excel: the whole workbook (web/book.js)
+const askMenu=(msg,x,y,o)=>new Promise(r=>menu(msg,"",o?o.choices.map(([t,v])=>[t,()=>r(v)]):[["關閉",()=>r(false)]]));
+async function excel(){const B=await BOOK.take(askMenu,IOS);if(B)hand(B.blob,B.name)}
+// What 貨架 puts in it: the racks as they are on the screen, below them the 補貨 area, and 貨架明細 with every product on every pallet
+function bookSheets(){
+ readDisk();sendSlip();
+ const P=plan(list),D=downs(list,P),C={u:"E81721",s:"C28800"},rows=[],merges=[],num=i=>itemOf(i)?+i:"",exps=L=>L.join("、");   // the red and yellow of the page
+ const hd={b:true,sz:11,h:"center",c:"5B6675"},nm={b:true,sz:16,c:"005DAB"},th={b:true,sz:12,fill:"DFE9F5"},td={sz:12},wide=n=>Array.from(n).reduce((a,c)=>a+(c<"\u0100"?1.1:2.1),0);
+ const pallet=p=>{const L=sorted(p).map(x=>[nameOf(x[0]),C[colour(x[0],p)]||"222222",!!C[colour(x[0],p)]]);
+  return {n:L.reduce((a,x)=>a+Math.ceil(wide(x[0])/13),0),x:[{fill:D.indexOf(p)>=0?"FFE3E3":null,line:val(fk(p))?"222222 dashed":"9AA3AE thin",h:"center",v:"bottom",wrap:true},L.map(([t,c,b],k)=>({t:(k?"\n":"")+t,c,b,sz:11}))]}};
+ const level=(l,ps)=>{const X=ps.map(pallet);rows.push({h:Math.max(1,...X.map(x=>x.n))*16+4,c:[[0,{...hd},l]].concat(X.map((x,i)=>[i+1,x.x[0],x.x[1].length?x.x[1]:""]))})};
+ for(const r of racks()){
+  rows.push({h:26,c:[[0,nm,rackName(r)]]});merges.push(`A${rows.length}:C${rows.length}`);
+  for(const from of r===RECV?[1,6]:[1]){const N=Array.from({length:r===RECV?5:sizeOf(r)},(_,i)=>from+i);
+   rows.push({c:N.map((n,i)=>[i+1,hd,n])});for(const l of lvOf(r))level(r===RECV?"":l,N.map(n=>r+":"+l+n))}
+  rows.push({c:[]})}
+ const {A,O,W,X,Y}=parts(P),where=(i,p)=>p?show(p):"";
+ rows.push({h:26,c:[[0,nm,"補貨"]]});merges.push(`A${rows.length}:C${rows.length}`);
+ const line=(L,s)=>{const n=rows.length+1;rows.push({h:18,c:L.map((v,j)=>[j?j<3?j:j+1:0,s,v]).concat([[3,s,""]])});rows[n-1].c.sort((a,b)=>a[0]-b[0]);merges.push(`C${n}:D${n}`)};
+ line(["","Item","品名","貨架","現場效期","OD"],th);
+ for(const [t,L] of [["補貨",A],["同版",O],["待補",W],["缺貨",X.concat(Y)]])for(const [i,p] of L)line([t,num(i),nameOf(i)+(t==="補貨"?turn(list,i,D):""),where(i,p),exps(floor(list,i).map(e=>e[4]?e.slice(2,4):e)),t==="缺貨"?exps(odOf(i).map(slash)):""],{...td,h:"left"});
+ const all=[];for(const p of allCells())for(const x of pal(p)){const c=colour(x[0],p);
+  all.push([rackName(p.slice(0,3)),inRecv(p)?p.slice(5):p.slice(4),num(x[0]),nameOf(x[0]),expOf(x)||"",x[2]?+x[2]:"",c==="s"?"待補":c?"要補":"",D.indexOf(p)>=0?"✔":"",val(fk(p))?"✔":""])}
+ const M=[["貨架","位置","Item","品名","效期","數量","標記","要下","待對"],...all];
+ return [{key:"rack",name:"貨架",cols:[6].concat(Array(18).fill(13)),rows,merges,grid:false,page:{land:true}},
+  {key:"rows",name:"貨架明細",cols:[8,8,11,26,9,9,9,8,8],freeze:1,filter:"A1:I"+M.length,rows:M.map((r,i)=>({c:r.map((v,j)=>[j,i?td:th,/^\d+$/.test(v)&&j<2?+v:v])})),page:{}}]}
+if(liveOk)BOOK.page({start:()=>{sync.ok=false;pull()},ready:()=>sync.ok&&linked&&Object.keys(NAMES).length>0,sheets:bookSheets});
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;
+async function hand(blob,name){   // the share sheet on the iPhone (it has 儲存到檔案), a download elsewhere
+ if(IOS&&navigator.canShare){const file=new File([blob],name,{type:blob.type});
   if(navigator.canShare({files:[file]}))try{await navigator.share({files:[file]});return}catch(e){if(e&&e.name==="AbortError")return}}
  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+async function backup(){
+ const d=new Date(),name=`貨架備份_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
+ await hand(new Blob([JSON.stringify({app:"costco-rack",v:1,at:d.toISOString(),kv})],{type:"text/plain"}),name)}
 $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new FileReader();r.onload=()=>{
  let o=null;try{o=JSON.parse(r.result)}catch(e){}
  if(!o||o.app!=="costco-rack"||!o.kv){menu("這不是貨架備份檔","",[["關閉",()=>{}]]);return}
