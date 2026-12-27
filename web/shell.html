@@ -9,7 +9,7 @@ __ERRBANNER__
 /* 密碼鎖: only MVM is there for everybody (its public part). The other pages are loaded once this device is unlocked; until
    then the bar has only MVM and 密碼 (the card #lk), and no trace of the others. Unlocked, 密碼 goes and a lock button comes. What is locked is decided by the Apps Script, see web/lock.js. */
 /* 藥局專用 with tabs: MVM | 預計排面 | 純補貨 | 工作清單 | 待動排面 | 貨架 | Layout | Layout老闆. Each page is its own file, shown here in a frame:
-   MVM = mvm.html (web/template.html), 貨架 = rack.html (web/rack.html, loaded the first time it is opened),
+   MVM = mvm.html (web/template.html), 貨架 = rack.html (web/rack.html, loaded the first time it is opened, or soon after unlocking, for the red number on its tab),
    the others = layout.html (web/layout.html) in embed mode.
    One 匯出 in the top bar: on MVM it makes the MVM export (half A4), on 貨架 the backup, on the others the floor plan (A4 landscape). */
 html,body{height:100%;margin:0}
@@ -29,6 +29,9 @@ body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang
 #tabs button.on::before,#tabs button.on::after{content:"";position:absolute;bottom:0;width:8px;height:8px;pointer-events:none}
 #tabs button.on::before{left:-8px;background:radial-gradient(circle at 0 0,transparent 7.5px,#005DAB 8px)}
 #tabs button.on::after{right:-8px;background:radial-gradient(circle at 100% 0,transparent 7.5px,#005DAB 8px)}
+/* 貨架: how many products under 缺貨 are expected by tomorrow or overdue (rack.html says so) */
+#tabs button i{position:absolute;right:2px;top:2px;min-width:16px;box-sizing:border-box;padding:0 4px;border-radius:8px;background:#e81721;color:#fff;font:700 11px/16px sans-serif;text-align:center}
+#tabs button i::before{content:attr(data-n)}#tabs button.n{padding-right:21px}
 /* held: it follows the finger, the others make room */
 #tabs button.held{z-index:3;border-radius:10px;height:39px;box-shadow:0 3px 10px rgba(0,0,0,.5)}
 #tabs button.held::before,#tabs button.held::after{display:none}
@@ -148,7 +151,10 @@ addEventListener("resize",function(){seek()});addEventListener("load",function()
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){seek()});
 var marked=false;
 function load(f){if(LOCK.open()&&!f.getAttribute("src"))f.src=f.getAttribute("data-src")}
-function mark(){tabs();var cur=now(),bs=document.querySelectorAll("#tabs button");for(var i=0;i<bs.length;i++)bs[i].classList.toggle("on",bs[i].getAttribute("data-t")===cur);
+// the number is no text of the tab, and gone while locked
+var due=0,early=0;
+function badge(){var b=B.rack,n=LOCK.open()?due:0,i;if(!b)return;i=b.querySelector("i");if(!n){if(i)b.removeChild(i)}else{if(!i)i=b.appendChild(document.createElement("i"));i.setAttribute("data-n",n>99?"99+":n)}b.classList.toggle("n",n>0)}
+function mark(){tabs();badge();if(LOCK.open()&&!early&&!rack.getAttribute("src"))early=setTimeout(function(){early=0;load(rack)},1500);var cur=now(),bs=document.querySelectorAll("#tabs button");for(var i=0;i<bs.length;i++)bs[i].classList.toggle("on",bs[i].getAttribute("data-t")===cur);
  var open=LOCK.open();$("key").hidden=!open;$("ex").hidden=cur==="key";mvm.classList.toggle("on",tab==="mvm");rack.classList.toggle("on",tab==="rack"&&open);lay.classList.toggle("on",plan());
  var use=tab==="pure"||tab==="work";rack.classList.toggle("use",use);   // these show what 貨架 knows: the 下貨單, what stands in 收發
  load(lay);if(tab==="rack"||use)load(rack);
@@ -186,6 +192,7 @@ addEventListener("message",function(e){var d=e.data;if(!d||e.source!==rack.conte
  if(d.cmd==="hello"){rackReady=true;if(layReady)send(lay,{cmd:"rack-hello"})}
  else if(d.cmd==="lines")send(lay,{cmd:"rack-lines",k:d.k,dev:d.dev,old:d.old,want:d.want})
  else if(d.cmd==="slip")send(lay,{cmd:"rack-slip",rows:d.rows,fresh:d.fresh,pals:d.pals});
+ else if(d.cmd==="due"){due=+d.n||0;badge()}
  else if(d.cmd==="names")send(lay,{cmd:"rack-names",ren:d.ren})});
 addEventListener("message",function(e){if(e.source!==lay.contentWindow||!e.data||e.data.from!=="layout")return;
  if(e.data.wake){load(rack);return}   // 清空清單: 貨架 has to take part

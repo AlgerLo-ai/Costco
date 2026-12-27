@@ -310,13 +310,19 @@ test(phone+": 缺貨 with an OD is red from the day before, over midnight and th
  await p.until(async()=>(await R.$$("#list .l")).length===6,"six");A.equal(await red(),"");
  const od=async(i,t)=>{await R.locator(`.l[data-key="${i}"]`).tap();await R.fill("#vb textarea",t);await R.press("#vb textarea","Enter");await R.evaluate(()=>document.getElementById("vdim").click())};
  await od("555001","1231");await od("555002","0101");await od("555003","0102");await od("555004","01150102");await od("555005","1229");   // 555006 has none
- A.equal(await red(),"555001,555005","tomorrow, and one that is over");await p.shot("od-red");
- await p.pass(11*60000);await is("555001,555002,555005","12/31, by itself");
+ A.equal(await red(),"555005,555001","tomorrow, and one that is over");
+ const all=()=>R.$$eval("#list .l",a=>a.map(x=>x.dataset.key).join()),late=()=>p.f("rack.html").$$eval("#list .l",a=>a.filter(x=>/未到/.test(getComputedStyle(x,"::after").content)).map(x=>x.dataset.key).join()),num=()=>p.$$eval("#tabs button i",a=>a.map(i=>i.parentNode.textContent+i.dataset.n).join());
+ A.equal(await all(),"555005,555001,555002,555004,555003,555006","the first OD first, none last");A.equal(await late(),"555005");await p.until(async()=>await num()==="貨架2","on the tab");await p.shot("od-red");
+ await p.pass(11*60000);await is("555005,555001,555002","12/31, by itself");A.equal(await late(),"555005","not on the day itself");await p.until(async()=>await num()==="貨架3","three");
  await p.pass(24*HOUR-60000*30);A.equal(new Date(g.now()).getDate(),31);if((await p.tabs()).length===2)await unlock(p);await p.tab("貨架");
  await p.pass(40*60000);if((await p.tabs()).length===2){await unlock(p);await p.tab("貨架")}
- const Q=p.f("rack.html"),red2=()=>Q.$$eval("#list .l.due",a=>a.map(x=>x.dataset.key).join());await p.until(async()=>await red2()==="555001,555002,555004,555005,555003","1/1/2027");
+ const Q=p.f("rack.html"),red2=()=>Q.$$eval("#list .l.due",a=>a.map(x=>x.dataset.key).join());await p.until(async()=>await red2()==="555005,555001,555002,555004,555003","1/1/2027");A.equal(await late(),"555005,555001");await p.shot("od-late");
+ // on another tab, also when the page is opened there; not while locked
+ await p.tab("MVM");A.equal(await num(),"貨架5");await p.shot("od-tab");await p.reload();await p.pass(2000);await p.until(async()=>{await p.pass(500);return await num()==="貨架5"},"貨架 never opened");
+ const lk=await p.evaluate(()=>localStorage.getItem("lock-v1"));await p.evaluate(()=>{localStorage.setItem("lock-v1","{}");dispatchEvent(new StorageEvent("storage",{key:"lock-v1"}))});await p.until(async()=>(await p.tabs()).length===2,"locked");A.equal(await num(),"");
+ await p.evaluate(v=>{localStorage.setItem("lock-v1",v);dispatchEvent(new StorageEvent("storage",{key:"lock-v1"}))},lk);await p.until(async()=>await num()==="貨架5","unlocked");await p.tab("貨架");
  // it came in
- await put({"c:311:A3":[["555001","2807","4"]]});await p.until(async()=>await red2()==="555002,555004,555005,555003","on a pallet: black again");
+ await put({"c:311:A3":[["555001","2807","4"]]});const Q2=p.f("rack.html");await p.until(async()=>await Q2.$$eval("#list .l.due",a=>a.map(x=>x.dataset.key).join())==="555005,555002,555004,555003","on a pallet: black again");await p.until(async()=>await num()==="貨架4","one less");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": 缺貨 stands at the very bottom of 補貨, red before 待補, and goes back by itself once it is on a pallet",async()=>{
@@ -328,13 +334,27 @@ test(phone+": 缺貨 stands at the very bottom of 補貨, red before 待補, and
  // its OD is typed in its window
  await R.locator('.l[data-key="555002"]').tap();const od=R.locator("#vb textarea");await od.tap();await od.pressSequentially("1228");A.equal(await od.inputValue(),"1228");await od.press("Enter");A.equal(await od.inputValue(),"12/28");A.match(await R.innerText("#vt"),/（缺貨）/);
  await R.evaluate(()=>document.getElementById("vdim").click());A.equal((await seen()).slice(-3).join(),"555002,555006,555005");
+ const small=R.locator('.l[data-key="555002"] .tn');A.equal(await small.textContent(),"12/28");A.deepEqual(await small.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),l=e.parentNode.getBoundingClientRect(),m=e.previousSibling.getBoundingClientRect();return [s.color,s.fontSize,r.left===l.left,r.bottom<l.bottom,r.top>m.bottom-4]}),["rgb(123, 130, 142)","11px",true,true,true]);A.equal(await R.locator('.l[data-key="555006"] .tn').textContent(),"");
  // held and dragged with a finger: onto the heading 缺貨 or, out of stock, onto 同版其他 = nothing; 待補 = 待補, 補貨 = red
  const cdp=await p.context().newCDPSession(p),touch=(type,x,y)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y}]});
  const drag=async(key,to)=>{await R.evaluate(()=>{document.getElementById("sc").scrollTop=1e5;document.activeElement.blur()});const a=await R.locator(`.l[data-key="${key}"] .nm`).boundingBox(),x=a.x+15,y=a.y+8;
   await touch("touchStart",x,y);await p.pass(500);const t=await R.locator(to).boundingBox();await touch("touchMove",x,t.y+t.height/2+30);await touch("touchMove",x,t.y+t.height/2);await touch("touchEnd");await p.pass(200)};
- const before="555001,#同版其他,555007,#待補,555004,#缺貨,555002,555006,555005",yel="555001,#同版其他,555007,#待補,555004,#缺貨,555006,555005,555002";
+ const before="555001,#同版其他,555007,#待補,555004,#缺貨,555002,555006,555005",yellow=()=>R.$eval('.l[data-key="555002"]',l=>l.dataset.s);   // 555002 has an OD, so it stays the first
+
+ // the bars keep away from the finger, wherever the line is; let go near where it was held, or back there = nothing
+ const H=await R.evaluate(()=>innerHeight),F=await R.evaluate(()=>frameElement.getBoundingClientRect().top),sides=new Set();
+ for(const key of ["555001","555007","555004","555002"])for(const at of ["low","high","mid"]){
+  await R.evaluate(([k,at])=>{const z=document.getElementById("zone"),s=document.getElementById("sc");z.style.paddingTop=z.style.paddingBottom="900px";const l=document.querySelector(`.l[data-key="${k}"]`).getBoundingClientRect(),r=s.getBoundingClientRect();s.scrollTop+=l.top-(at==="low"?innerHeight-46:at==="high"?r.top+4:(r.top+innerHeight)/2)},[key,at]);
+  const a=await R.locator(`.l[data-key="${key}"] .nm`).boundingBox(),x=a.x+15,y=a.y+8,was=(await seen()).join();await touch("touchStart",x,y);await p.pass(500);
+  const B=await R.$$eval("#drop,#del",e=>e.filter(e=>!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,e.textContent]})),fy=y-F;
+  for(const [t,b,n] of B){A.ok(t>fy?t-fy>=79:fy-b>=79,key+" "+at+" "+n+" "+[t,b,fy]);A.ok(t>=0&&b<=H,"on the screen "+[key,at,n,t,b,H]);sides.add(n+(t>fy?"↓":"↑"))}
+  if(B.length===2)A.ok(B[0][1]<=B[1][0]||B[1][1]<=B[0][0],"apart");if(key==="555002")await p.shot("bars-"+at);
+  await touch("touchMove",x,y-50);A.equal(await R.$$eval("#drop.over,#del.over",e=>e.length),0);const [t,b]=B[0];await touch("touchMove",x,F+(t+b)/2);await p.pass(50);A.equal(await R.$$eval("#drop.over",e=>e.length),1,key+" "+at);
+  await touch("touchMove",x+20,y+40);await touch("touchEnd");await p.pass(200);A.equal((await seen()).join(),was,key+" "+at)}
+ A.deepEqual([...sides].sort(),["不補↑","不補↓","刪除↑","刪除↓","待補↑","待補↓","補貨↑","補貨↓"].sort());
+ await R.evaluate(()=>{const z=document.getElementById("zone");z.style.paddingTop="";z.style.paddingBottom="260px"});   // the lines stand higher, with the bars below them, not over the headings
  await drag("555006",'.by[data-s="o"]');A.equal((await seen()).join(),before);await drag("555004",'.by[data-s="x"]');A.equal((await seen()).join(),before);
- await drag("555002",'.by[data-s="w"]');await is(yel,"待補 now");await drag("555002","#drop");await is("555001,#同版其他,555007,#待補,555004,#缺貨,555006,555002,555005","red again");
+ await drag("555002",'.by[data-s="w"]');await p.until(async()=>await yellow()==="w","待補 now");A.equal((await seen()).join(),before);await drag("555002","#drop");await p.until(async()=>await yellow()==="a","red again");A.equal((await seen()).join(),before);
  // it came in: back in its own place; all in stock = no 缺貨
  await put({"c:311:A3":[["555002","2807","4"],["555006","2807","4"]]});await is("555001,555006,555002,#同版其他,555007,#待補,555004,#缺貨,555005","back up");
  await put({"c:205:A1":[["555005","2807","4"]]});await is("555001,555006,555002,#同版其他,555007,#待補,555005,555004","none left out");
