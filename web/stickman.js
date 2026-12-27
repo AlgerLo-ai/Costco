@@ -310,8 +310,9 @@ function play(o,host){
 
 // ---------- the forklift of the floor (yard in rack.html) ----------
 // It brings one pallet, load (an element that stands in its place already), in from the right, puts it down and backs out again,
-// 2.4 s in all. at() = the place, on the screen. HAUL: when it stands, when the pallet is down, when it is gone.
-const HAUL={stop:1.05,down:1.35,back:1.5,end:2.4};
+// half a second in all. at() = the place, on the screen. HAUL: when it stands, when the pallet is down, when it is gone, in the
+// time the moves were made for (2.4 s); fast = how much faster it runs.
+const HAUL={stop:1.05,down:1.35,back:1.5,end:2.4,fast:4.8};
 const away=t=>{const k=part(t,HAUL.back,HAUL.end);return k*k*(1.6-.6*k)};   // how far it has backed out, 0 to 1
 function haul(o,host){
  stop();cv=document.createElement("canvas");cv.className="haul";host.after(cv);const g=cv.getContext("2d"),me=now={t0:0,moved:new Set([o.load])},d=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
@@ -328,7 +329,7 @@ function haul(o,host){
   dust(r.left+4,ground,hit,-1,9,330);dust(r.right-4,ground,hit,1,9,360);
   const p=Object.assign({},SIT);if(a>0)p.lean=.12+.3*Math.exp(-a*8);if(t>HAUL.down){p.ha=[.2,.3+.05*Math.sin(t*22)];p.nod=-.1}   // done: it waves
   man(p,[x+S*.56,ground-S*.36+SIZE*.06+(moving?Math.sin(t*40)*.8:0)],SIZE*.92,-1,k<1?"yell":"");truck(x,ground,-1,up+S*.02,rock,t)};
- const tick=ms=>{if(now!==me)return;if(!me.t0)me.t0=ms;const t=(ms-me.t0)/1000;if(t>=HAUL.end||!o.load.isConnected){stop();o.done();return}me.id=requestAnimationFrame(tick);frame(t)};
+ const tick=ms=>{if(now!==me)return;if(!me.t0)me.t0=ms;const t=(ms-me.t0)/1000*HAUL.fast;if(t>=HAUL.end||!o.load.isConnected){stop();o.done();return}me.id=requestAnimationFrame(tick);frame(t)};
  frame(0);me.id=requestAnimationFrame(tick)}
 
 // ---------- the one that stands there ----------
