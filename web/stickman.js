@@ -304,7 +304,10 @@ function play(o,host){
 // ---------- the one that stands there ----------
 // Drawn twice, first wider and white, so it can be read on any colour. 
 // Its body is as narrow as the gap between two 品名; only the arm reaches over.
-const ART='<path d="M9.2 18L11.4 28.4"/><path d="M9.2 18L7.4 23.2L7.4 28.2"/><path class="ft" d="M7.4 28.2L4.8 28.4"/><g class="up"><path d="M9 8.2L9.2 18"/><path d="M9 11L12.2 13.5L9.4 16"/><path class="ar" d="M9 11L1.4 10.2"/><g class="hd"><circle cx="9" cy="5" r="3.2"/><path class="br" d="M6.4 3.8L8.4 4.8"/></g></g>';
+// p0 to p3 are its legs: standing, squatting (a1), kicking and holding the sore foot (a2, with its arms and the pain over its head).
+const ART='<g class="p0"><path d="M9.2 18L11.4 28.4"/><path d="M9.2 18L7.4 23.2L7.4 28.2"/><path class="ft" d="M7.4 28.2L4.8 28.4"/></g><path class="p1" d="M9.2 23L4.6 23.4L6.6 28.4M9.2 23L6.8 25.2L11 28.4"/><path class="p2" d="M9.2 18L11 28.4M9.2 18L1 13.6L1.8 11"/>'
+ +'<g class="up"><path d="M9 8.2L9.2 18"/><path class="hp" d="M9 11L12.2 13.5L9.4 16"/><path class="ar" d="M9 11L1.4 10.2"/><g class="hd"><circle cx="9" cy="5" r="3.2"/><path class="br" d="M6.4 3.8L8.4 4.8"/></g></g>'
+ +'<path class="p3" d="M9.2 18L10 28.4M9.2 18L3.4 16.4L5.6 22.6M9 11L4.4 14L5.4 21M5 -.6L3.4 -2.6M8.4 -1.4L8.4 -4M12 -.6L13.6 -2.6"/>';
 function still(){
  const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("class","man");s.setAttribute("viewBox","0 0 14 30");s.setAttribute("aria-hidden","true");
  s.innerHTML=`<g class="wh">${ART}</g><g>${ART}</g>`;return s}

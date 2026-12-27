@@ -30,14 +30,19 @@ input.bad{border-color:#d0021b;color:#d0021b}
 /* filled = the rack on screen, and nothing else is; a stick figure = the marked item is on that rack too */
 #chips .rk{position:relative}#chips .rk.on{background:var(--bl);color:#fff}
 #chips .rk.has::after{top:-3px;right:-3px;width:16px;height:16px}
-/* the red stick figure beside what is marked (MAN.still, stickman.js): it stamps its foot and points at the name, or at the number of the rack.
-   Every 2.1 s the one on a pallet jumps onto the name and squashes it, twice (hop, flat: the same clock, --d, on both).
-   Only with .st, for 20 s, and only running with .go: see pace */
+/* the red stick figure beside what is marked (MAN.still, stickman.js): it points at the name, or at the number of the rack.
+   Three times 2 s it does something about it, on a pallet one of: a0 jumps onto the name and squashes it, twice; a1 squats and flips
+   it over, a full turn in the air; a2 kicks it askew, hops about holding its foot and puts it straight. At a number only a0's stamping.
+   Only with .st and only running with .go, every part on the same clock --d (.r = not the first round): see pace */
 .man{position:absolute;z-index:2;height:1.9em;width:.887em;overflow:visible;pointer-events:none;fill:none;stroke:hsl(357,82%,50%);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .man .wh{stroke:#fff;stroke-width:4}.man circle{fill:#fff}.man .br{stroke-width:1.5}
 #chips .rk.has .man{font-size:15px;top:4px;left:calc(100% - 6px)}
 .man .ft{transform-origin:7.4px 28.2px}.man .ar{transform-origin:9px 11px}.man .hd{transform-origin:9px 8.2px}.man .up{transform-origin:9.2px 18px}
-.st .up,.st .hd,.st .ar,.st .ft{animation:2.1s linear var(--d,0ms) infinite}.st .ft{animation-name:stamp}.st .ar{animation-name:jab}.st .hd{animation-name:nod}.st .up{animation-name:sway}
+.man .p1,.man .p2,.man .p3{opacity:0}.r{--d:0ms!important}
+.a0 .up,.a0 .hd,.a0 .ar,.a0 .ft{animation:2s linear var(--d,0ms)}.a0 .ft{animation-name:stamp}.a0 .ar{animation-name:jab}.a0 .hd{animation-name:nod}.a0 .up{animation-name:sway}
+.st .man{animation:tick 2s linear var(--d,0ms)}
+/* one round of it, for pace */
+@keyframes tick{to{opacity:1}}
 @keyframes stamp{0%,55%,63%,71%,79%,87%,95%,100%{transform:none}59%,67%,75%,83%,91%{transform:rotate(58deg) translateY(-2px)}}
 @keyframes jab{0%,56%,64%,72%,80%,88%,100%{transform:none}6%,46%{transform:rotate(62deg)}18%,38%{transform:rotate(20deg)}28%{transform:rotate(70deg)}60%,76%,92%{transform:rotate(-3deg) scaleX(1.16)}68%,84%{transform:rotate(16deg) scaleX(.6)}}
 @keyframes nod{0%,52%,100%{transform:none}18%,38%{transform:rotate(-16deg)}28%{transform:rotate(8deg)}60%,76%,92%{transform:rotate(-16deg)}68%,84%{transform:rotate(6deg)}}
@@ -48,6 +53,23 @@ input.bad{border-color:#d0021b;color:#d0021b}
  27.5%{translate:var(--x) -2.15em;scale:.92 1.1;animation-timing-function:cubic-bezier(.6,0,.9,.4)}34%{translate:var(--x) -1.5em;scale:.95 1.08}36.5%,41%{translate:var(--x) -.85em;scale:1.25 .7;animation-timing-function:cubic-bezier(.1,.7,.4,1)}
  46%{translate:calc(var(--x)*.45) -1.9em;scale:.95 1.06;animation-timing-function:cubic-bezier(.5,0,.9,.5)}51%{translate:0 0;scale:1.12 .82}}
 @keyframes flat{0%,14%,34%,56%,100%{transform:none}16.5%,21%,36.5%,41%{transform:scale(1.22,.24)}25%,45%{transform:scale(.9,1.28)}28.5%,48.5%{transform:scale(1.05,.9)}31.5%,52%{transform:scale(.98,1.06)}}
+/* a1: down, hands under it, up with it; --m = -1 where it stands on the left */
+.a1 .up,.a1 .hd,.a1 .ar{animation:2s linear var(--d,0ms)}.a1 .up{animation-name:f-up}.a1 .hd{animation-name:f-hd}.a1 .ar{animation-name:f-ar}
+.a1 .p0{animation:f-p0 2s step-end var(--d,0ms)}.a1 .p1{animation:f-p1 2s step-end var(--d,0ms)}
+@keyframes f-p0{0%{opacity:1}8%{opacity:0}28%{opacity:1}}@keyframes f-p1{0%{opacity:0}8%{opacity:1}28%{opacity:0}}
+@keyframes f-up{0%,34%,100%{transform:none}8%,27%{transform:translateY(5px) rotate(-16deg)}31%{transform:translateY(-1.5px) rotate(8deg)}78%{transform:none}82%{transform:rotate(-8deg)}90%{transform:none}}
+@keyframes f-ar{0%,100%{transform:none}8%,26%{transform:rotate(-28deg) scaleX(1.1)}32%,70%{transform:rotate(48deg) scaleX(1.1)}80%{transform:rotate(-8deg)}}
+@keyframes f-hd{0%,28%,80%,100%{transform:none}34%,66%{transform:rotate(24deg)}}
+@keyframes flip{0%,22%{translate:0 0;rotate:0deg;scale:1 1}28%{translate:0 -.2em;rotate:calc(-14deg*var(--m,1))}35%{translate:0 -.8em;rotate:calc(-70deg*var(--m,1))}42%{translate:0 -1.25em;rotate:calc(-125deg*var(--m,1))}50%{translate:0 -1.4em;rotate:calc(-190deg*var(--m,1))}
+ 58%{translate:0 -1.25em;rotate:calc(-255deg*var(--m,1))}65%{translate:0 -.8em;rotate:calc(-310deg*var(--m,1))}72%{translate:0 0;rotate:calc(-360deg*var(--m,1));scale:1 1}76%{scale:1.12 .72}82%{scale:.97 1.1}88%,100%{translate:0 0;rotate:calc(-360deg*var(--m,1));scale:1 1}}
+/* a2: the kick, two hops with the foot in its hands, the push */
+.a2 .up,.a2 .ar{animation:2s linear var(--d,0ms)}.a2 .up{animation-name:k-up}.a2 .ar{animation-name:k-ar}
+.a2 .p0{animation:k-p0 2s step-end var(--d,0ms)}.a2 .p2{animation:k-p2 2s step-end var(--d,0ms)}.a2 .p3{animation:k-p3 2s step-end var(--d,0ms)}.a2 .ar,.a2 .hp{animation:k-ar 2s linear var(--d,0ms)}.a2 .hp{animation-name:k-hp;animation-timing-function:step-end}
+@keyframes k-p0{0%{opacity:1}8%{opacity:0}23%{opacity:0}66%{opacity:1}}@keyframes k-p2{0%{opacity:0}8%{opacity:1}23%{opacity:0}}@keyframes k-p3{0%{opacity:0}23%{opacity:1}66%{opacity:0}}@keyframes k-hp{0%{opacity:1}23%{opacity:0}66%{opacity:1}}
+@keyframes k-up{0%,23%,66%,90%,100%{transform:none}6%{transform:rotate(-10deg)}10%,20%{transform:rotate(14deg)}24%,65%{transform:rotate(-6deg)}76%,84%{transform:rotate(-14deg)}}
+@keyframes k-ar{0%,8%,100%{transform:none;opacity:1}10%,22.9%{transform:rotate(30deg);opacity:1}23%,65.9%{transform:rotate(50deg);opacity:0}66%{transform:rotate(50deg);opacity:1}78%,86%{transform:rotate(-4deg) scaleX(1.1);opacity:1}}
+@keyframes k-hop{0%,26%,42%,46%,62%,100%{translate:0 0}34%,54%{translate:0 -.5em}30%,38%,50%,58%{translate:0 -.38em}}
+@keyframes tilt{0%,9%{rotate:0deg;translate:0 0}12%{rotate:calc(-26deg*var(--m,1));translate:calc(-.3em*var(--m,1)) 0}16%{rotate:calc(-17deg*var(--m,1));translate:calc(-.3em*var(--m,1)) 0}20%,68%{rotate:calc(-20deg*var(--m,1));translate:calc(-.3em*var(--m,1)) 0}78%{rotate:calc(3deg*var(--m,1));translate:0 0}84%,100%{rotate:0deg;translate:0 0}}
 @keyframes glow{50%{box-shadow:0 0 0 1px var(--bl),0 0 0 3px #9cc7ec}}
 /* its run (MAN.play): over everything but 尋找 and 清除, which stop it; a tap anywhere else goes on to the window */
 #run{position:fixed;left:0;right:0;top:0;bottom:0;z-index:4;touch-action:none}
@@ -97,17 +119,21 @@ input.bad{border-color:#d0021b;color:#d0021b}
 .c div{width:3em;margin:0 auto;white-space:nowrap;overflow:hidden}
 /* the item marked: white on blue, the pallet itself keeps its look */
 .c.hit{position:relative;overflow:visible}
-.c.hit div.sel{background:var(--bl);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl)}.c.st div.sel{animation:glow 1.2s ease-in-out infinite}
+.c.hit div.sel{--g:var(--bl);background:var(--g);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl)}.c.st div.sel{animation:glow 1s ease-in-out infinite}
 /* the letters are on their own in it, so they can move while the blue stays */
 .c div.sel span{display:inline-block;pointer-events:none;vertical-align:top}
 /* its red or yellow stays as a line under the name */
-.c.hit div.u.sel{background:linear-gradient(var(--re),var(--re)) 0 100%/100% 3px no-repeat var(--bl)}.c.hit div.s.sel{background:linear-gradient(#ffc61a,#ffc61a) 0 100%/100% 3px no-repeat var(--bl)}
+.c.hit div.u.sel{--g:linear-gradient(var(--re),var(--re)) 0 100%/100% 3px no-repeat var(--bl)}.c.hit div.s.sel{--g:linear-gradient(#ffc61a,#ffc61a) 0 100%/100% 3px no-repeat var(--bl)}
 /* it stands at the end of the name (line --n of the pallet), in the gap to the next pallet, over that one's frame and beside its names */
 .c .man{left:min(50% + 1.27em,100% - 9px);top:calc(1px + var(--n)*1.35em)}
 /* no gap behind the last position: there it stands on the left */
 .c .man.lf{left:auto;right:min(50% + 1.27em,100% - 9px);transform:scaleX(-1)}
-.c .man{transform-origin:50% 95%}.c.st .man{animation:hop 2.1s linear var(--d,0ms) infinite}
-.c .sq{transform-origin:min(50%,1.5em) 82%}.c.st .sq{animation:flat 2.1s linear var(--d,0ms) infinite}
+.c .man{transform-origin:50% 95%}.c.a0 .man{animation:tick 2s linear var(--d,0ms),hop 2s linear var(--d,0ms)}.c.a2 .man{animation:tick 2s linear var(--d,0ms),k-hop 2s linear var(--d,0ms)}
+.c .sq{transform-origin:min(50%,1.5em) 82%}.c.a0 .sq{animation:flat 2s linear var(--d,0ms)}
+/* here the whole blue line moves, and leaves its place empty; what is tapped stays where it was */
+.c.a1 div.sel:not(.sel~.sel),.c.a2 div.sel:not(.sel~.sel){background:none;box-shadow:none;animation:none;overflow:visible}
+.c.a1 div.sel:not(.sel~.sel) .sq,.c.a2 div.sel:not(.sel~.sel) .sq{position:relative;z-index:1;width:100%;overflow:hidden;background:var(--g);border-radius:2px;box-shadow:0 0 0 2px var(--bl)}
+.c.a1 .sq{transform-origin:50% 50%;animation:flip 2s linear var(--d,0ms)}.c.a2 .sq{transform-origin:calc(50% - 50%*var(--m,1)) 100%;animation:tilt 2s linear var(--d,0ms)}
 .st:not(.go) .man,.st:not(.go) .man *,.st:not(.go) .sq,.st:not(.go) .sel{animation-play-state:paused!important}
 .running .sq,.jig .sq,.jig .man,.jig .man *,.sel~.sel .sq{animation:none!important}
 @media (prefers-reduced-motion:reduce){.man,.man *,.sq,.c.hit div.sel{animation:none!important}}
@@ -799,7 +825,7 @@ function draw(){
   if(h){const i=+p.slice(5),m=MAN.still(),l=i===sizeOf(p.slice(0,3))||inRecv(p)&&i===5;
    // half the width of the letters it squashes says how far away their middle is; a second line of the same item stays as it is
    const w=Math.min(3,Array.from(nameOf(sel)).reduce((a,x)=>a+(x<"\u0100"?.56:1),0))/2;
-   c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--d",i*170%680+"ms");if(l)m.classList.add("lf");c.append(m)}}
+   c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--d",i*170%680+"ms");c.style.setProperty("--m",l?-1:1);if(l)m.classList.add("lf");c.append(m)}}
  clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=D.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
  if(sel)document.querySelectorAll("#chips .rk").forEach((b,n)=>{if(hit[b.dataset.r]){b.classList.add("has");b.style.setProperty("--d",n*170%510+"ms");b.append(MAN.still())}});pace();
  $("undo").hidden=$("undo2").hidden=!hist.length;fxSync();
@@ -986,22 +1012,26 @@ const holds=(p,i)=>pal(p).some(x=>x[0]===i);
 // for something else if it can be, then level C and the smaller 數量: see earliest)
 function bestOf(i){const P=plan(list),l=linesIn(list,P).find(x=>x[0]===i),c=earliest(i,allCells()),D=downs(list,P);return l&&l[1]||c.find(p=>D.indexOf(p)>=0)||c[0]||""}
 const calm=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
-// The stamping, 20 s of it for each search or tap, and nothing moves in vain: a figure that is out of sight, under an open window
-// or on a jiggling pallet stops where it is and goes on later; when the time is up each one ends its round and stands still.
-const STAMP=20000;let stampOf="",spent=0,since=0,stampT=0;const inSight=new Set(),eyes=new Map();
-const eye=new IntersectionObserver(L=>{for(const x of L){const h=eyes.get(x.target);if(h)inSight[x.intersectionRatio>=.5?"add":"delete"](h)}pace()},{threshold:[0,.5]});
+// What the figures do, three rounds for each search or tap, and nothing moves in vain: under an open window one stops where it is and
+// goes on later; out of sight too when it was searched for (it still has its rounds when it is seen), but after a tap it is over then.
+// Each round is one of the three at random, not the same twice in a row; at last it stands still beside the name.
+const ROUNDS=3,DONE=9;let actOf="",tapped1=false;const inSight=new Set(),eyes=new Map(),done=new Map(),act=new Map(),spot=h=>h.dataset.pos||h.dataset.r;
+const eye=new IntersectionObserver(L=>{for(const x of L){const h=eyes.get(x.target);if(!h)continue;const on=x.intersectionRatio>=.5;inSight[on?"add":"delete"](h);if(!on&&tapped1)done.set(spot(h),DONE)}pace()},{threshold:[0,.5]});
+const stand=h=>h.classList.remove("st","go","r","a0","a1","a2");
 function pace(){
- const now=Date.now(),b=document.body.classList,H=sel?Array.from(document.querySelectorAll(".c.hit,.rk.has")):[];
- if(since){spent+=now-since;since=0}clearTimeout(stampT);
- if(stampOf!==sel){stampOf=sel;spent=0}
+ const b=document.body.classList,H=sel?Array.from(document.querySelectorAll(".c.hit,.rk.has")):[];
+ if(actOf!==sel){actOf=sel;done.clear()}
  const seen=new Map(H.map(h=>[h.querySelector(".sel")||h,h]));
- for(const [e,h] of Array.from(eyes))if(seen.get(e)!==h){eye.unobserve(e);eyes.delete(e);if(!H.includes(h)){inSight.delete(h);h.classList.remove("st","go")}}
+ for(const [e,h] of Array.from(eyes))if(seen.get(e)!==h){eye.unobserve(e);eyes.delete(e);if(!H.includes(h)){inSight.delete(h);stand(h)}}
  for(const [e,h] of seen)if(!eyes.has(e)){eyes.set(e,h);eye.observe(e)}
- const still=calm()||b.contains("running")||b.contains("jig")||!!document.querySelector(".dim:not([hidden])"),over=spent>=STAMP;let any=false;
- for(const h of H){const c=h.classList,go=!still&&inSight.has(h);if(!over)c.add("st");else if(!go)c.remove("st");c.toggle("go",go&&c.contains("st"));any=any||go}
- if(any&&!over){since=now;stampT=setTimeout(pace,STAMP-spent+20)}}
-function restamp(){stampOf="";document.querySelectorAll(".st").forEach(h=>h.classList.remove("st","go"));pace()}
-document.addEventListener("animationiteration",e=>{if(spent<STAMP||e.animationName!=="hop"&&e.animationName!=="stamp")return;const h=e.target.closest(".c,.rk");if(h&&(e.animationName==="hop"||!h.matches(".c")))h.classList.remove("st","go")});
+ const still=calm()||b.contains("running")||b.contains("jig")||!!document.querySelector(".dim:not([hidden])");
+ for(const h of H){const c=h.classList,k=spot(h),n=done.get(k)||0,go=!still&&inSight.has(h)&&n<ROUNDS;
+  if(n>=ROUNDS)stand(h);
+  else if(go&&!c.contains("st")){let a=0;if(h.matches(".c")){const o=[0,1,2].filter(x=>x!==act.get(k));a=o[Math.floor(Math.random()*o.length)];act.set(k,a)}c.add("st","a"+a);c.toggle("r",n>0)}
+  c.toggle("go",go)}}
+// tap = true: by a tap on a product, false: by 尋找
+function restart(tap){tapped1=tap;actOf="";document.querySelectorAll(".st").forEach(stand);eye.disconnect();eyes.clear();inSight.clear();pace()}
+document.addEventListener("animationend",e=>{if(e.animationName!=="tick")return;const h=e.target.closest(".c,.rk");if(!h)return;done.set(spot(h),(done.get(spot(h))||0)+1);stand(h);void h.offsetWidth;pace()});
 {const o=new MutationObserver(pace);document.querySelectorAll(".dim").forEach(d=>o.observe(d,{attributes:true,attributeFilter:["hidden"]}));let was="";new MutationObserver(()=>{const n=["running","jig"].filter(x=>document.body.classList.contains(x)).join();if(n!==was){was=n;pace()}}).observe(document.body,{attributes:true,attributeFilter:["class"]})}
 let toRun=null;   // the pallet it runs to
 function runEnd(){if(!toRun)return false;toRun=null;MAN.stop();$("run").hidden=true;document.body.classList.remove("running","jumping");return true}
@@ -1010,7 +1040,7 @@ function bring(p){goRack(p.slice(0,3));const c=cellEl[p];if(!c)return;if(!inView
 // how far the rack slides for it: two positions stay in view on its left
 const slideTo=(s,p)=>Math.max(0,Math.min(s.scrollWidth-s.clientWidth,(+p.slice(5)-3)*step));
 function showFound(i){
- runEnd();const p=bestOf(i);if(typing())document.activeElement.blur();if(p){sel=i;draw();restamp()}
+ clearTimeout(marking); runEnd();const p=bestOf(i);if(typing())document.activeElement.blur();if(p){sel=i;draw();restart(false)}
  const show=()=>{runEnd();if(p)bring(p);openView(i,true)};
  if(!p||calm()||!$("grid").clientWidth){show();return}
  toRun=p;document.body.classList.add("running");$("run").hidden=false;$("run").onclick=show;
@@ -1038,7 +1068,7 @@ $("fx").addEventListener("mousedown",e=>e.preventDefault());
 // The button beside 尋找: 清除 while something is in the field, else 品名
 const finding=()=>!!$("find").value||!!nameFind.t.value;
 function fxSync(){const b=$("fx"),x=finding();b.textContent=x?"清除":"品名";b.classList.toggle("go",x);b.classList.toggle("on",!x&&!nameFind.t.hidden)}
-function clearFind(){nameFind.off();$("find").value="";find()}
+function clearFind(){clearTimeout(marking);nameFind.off();$("find").value="";find()}
 $("fx").onclick=()=>{if(finding())clearFind();else nameFind.flip()};
 // ---------- finding an item by its 品名 ----------
 // The number field stays as it is, with its number keypad. The button puts a field with the normal keyboard in its place
@@ -1379,11 +1409,15 @@ addEventListener("blur",()=>{if(drag)up(0,0,false)});
 T.addEventListener("contextmenu",e=>{if(!isField(e.target))e.preventDefault()});
 addEventListener("click",e=>{if(Date.now()<noClick){e.stopPropagation();e.preventDefault()}},true);
 $("grid").addEventListener("click",e=>{const c=e.target.closest(".c");if(!c)return;
- if(jig){if(pal(c.dataset.pos).length){openBox(c.dataset.pos,true);noClick=Date.now()+350}return}   // a second tap changes nothing
- // one tap marks that item everywhere (an empty spot = no mark), at once; a second tap on the same place opens it
- if(twice("cell"+c.dataset.pos)){openBox(c.dataset.pos);return}
- if(sel&&($("find").value===sel||nameFind.item===sel)){if(e.target.dataset.i===sel)restamp();return}   // what 尋找 found stays marked, to open one pallet after another, until 清除
- sel=e.target.dataset.i||"";$("find").value="";$("find").classList.remove("bad");nameFind.off();draw();restamp()});
+ if(jig){clearTimeout(marking);if(pal(c.dataset.pos).length){openBox(c.dataset.pos,true);noClick=Date.now()+350}return}   // a second tap changes nothing
+ // one tap marks that item everywhere (an empty spot = no mark), a moment later: a second tap opens the pallet instead and marks nothing
+ if(twice("cell"+c.dataset.pos)){clearTimeout(marking);if(wasSel){sel=wasSel.sel;wasSel=null;draw();for(const h of document.querySelectorAll(".c.hit,.rk.has"))done.set(spot(h),DONE);pace()}openBox(c.dataset.pos);return}
+ clearTimeout(marking);wasSel=null;const i=e.target.dataset.i||"";marking=setTimeout(()=>markItem(i),320)});
+let marking=0,wasSel=null;   // wasSel: what a slow second tap (320 to 450 ms) goes back to
+function markItem(i){
+ if(jig||toRun||!$("vdim").hidden||box)return;
+ if(sel&&($("find").value===sel||nameFind.item===sel)){if(i===sel)restart(true);return}   // what 尋找 found stays marked, to open one pallet after another, until 清除
+ const was=sel;sel=i;$("find").value="";$("find").classList.remove("bad");nameFind.off();draw();restart(true);wasSel={sel:was};setTimeout(()=>{wasSel=null},150)}
 
 // ---------- 匯出 (the button at the top): 備份 / 還原 ----------
 function menu(title,text,btns){$("mt").textContent=title;$("mt").parentNode.hidden=!title;$("ms").textContent=text;$("mn").textContent="";
