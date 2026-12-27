@@ -604,7 +604,7 @@ test(phone+": 補貨 is 品名 only in four columns, on one line each; a tap ope
  const size=p.viewportSize();await p.setViewportSize({width:360,height:size.height});await p.pass(200);await p.until(async()=>await fits("360"),"360");await p.shot("four-360");
  // the window: the pallet that comes down first, a line for each place, no keyboard by itself, no made-up day
  await L(600001).tap();await R.waitForSelector("#vdim",{state:"visible"});await p.shot("window-360");await p.setViewportSize(size);await p.pass(200);await p.shot("window");
- A.equal(await R.innerText("#vi"),"600001");A.equal(await R.innerText("#vt"),"鈣鎂鋅（翻）");A.equal(await body(),"貨架,205,A10,2811,300,311,C9,2812,60,2904,126,205,B18,3001,—,現場效期");
+ A.equal(await R.innerText("#vi"),"600001");A.equal(await R.innerText("#vt"),"鈣鎂鋅（翻）");A.equal(await body(),"貨架,205,A10,2811,300,311,C9,2812,60,2904,126,205,B18,3001,現場效期");
  A.equal(await R.evaluate(()=>new Set([...document.querySelectorAll("#vp .pl")].map(e=>e.getBoundingClientRect().y)).size),3);A.ok(await R.$$eval("#vp .eq",a=>a.every(e=>e.offsetHeight<45&&e.scrollWidth<=e.clientWidth)),"one line each");
  A.equal(await R.inputValue("#vb textarea"),"2810、2904");A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
  // typed anew: today is the day; 復原 brings both back
@@ -617,7 +617,7 @@ test(phone+": 補貨 is 品名 only in four columns, on one line each; a tap ope
  // emptied: no 效期, no day
  await L(600005).tap();await R.waitForSelector("#vdim",{state:"visible"});await R.fill("#vb textarea","2802");A.match(await body(),/盤/);await R.fill("#vb textarea","");A.doesNotMatch(await body(),/盤/);A.equal(await kv("p:work2:005:A0"),null);await R.fill("#vb textarea","2803");await shut();
  // the other parts, 雜物 without an item, and OD for what is out of stock
- for(const [i,b] of [["600002","貨架,205,A10,2809,7,311,C9,2808,460,現場效期"],["600003","貨架,311,C8,2809,6,現場效期"],["012345","貨架,311,C7,—,—,現場效期"]]){await L(i).tap();await R.waitForSelector("#vdim",{state:"visible"});A.equal(await body(),b);await shut()}
+ for(const [i,b] of [["600002","貨架,205,A10,2809,7,311,C9,2808,460,現場效期"],["600003","貨架,311,C8,2809,6,現場效期"],["012345","貨架,311,C7,—,現場效期"]]){await L(i).tap();await R.waitForSelector("#vdim",{state:"visible"});A.equal(await body(),b);await shut()}
  await L(600004).tap();A.equal(await R.innerText("#vt"),"口罩（缺貨）");A.equal(await body(),"OD");await R.tap("#vb textarea");await R.fill("#vb textarea","105");await p.shot("window-od");await shut();await L(600004).tap();A.equal(await R.inputValue("#vb textarea"),"1/5");await shut();
  // a long press still picks the line up, and opens nothing
  const b=await L(600002).boundingBox(),c=await p.context().newCDPSession(p),at=(t,y)=>c.send("Input.dispatchTouchEvent",{type:t,touchPoints:t==="touchEnd"?[]:[{x:b.x+30,y}]});
@@ -1284,7 +1284,11 @@ async function otcPage(g,more){const p=await device(g,phone);await p.go();if((aw
  const wait=ms=>new Promise(r=>setTimeout(r,ms)),rect=s=>R.locator(s).first().evaluate(e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.width,r.height]});
  const hold=async s=>{const [x,y]=await rect(s);await T("touchStart",x,y);await p.pass(500);await wait(60);return [x,y]},go=async(a,b)=>{for(let k=1;k<=6;k++)await T("touchMove",a[0]+(b[0]-a[0])*k/6,a[1]+(b[1]-a[1])*k/6)};
  const at=n=>R.evaluate(n=>Array.from(document.querySelectorAll(`.osh[data-n="${n}"] .opd`),e=>e.dataset.i),n),tag=i=>R.evaluate(i=>{const e=document.querySelector(`.opd[data-i="${i}"] .otg`);return [e.textContent,e.className.replace("otg","").trim()]},i);
- return {p,R,T,wait,rect,hold,go,at,tag}}
+ // the door with shelf n large (0: the whole cabinet), then the window of its first or k-th empty place
+ const area=async n=>{await p.pass(500);await R.evaluate(()=>{if(document.body.classList.contains("jig"))document.getElementById("ok").click()});await p.pass(500);await R.evaluate(n=>{const s=n&&document.querySelector(`.osh[data-n="${n}"]`),b=document.querySelector(".zo .bk");if(b&&!(s&&s.closest(".odr.zo")))setTimeout(()=>b.click(),0)},n);await wait(30);await p.pass(500);
+  await R.evaluate(n=>{const s=n&&document.querySelector(`.osh[data-n="${n}"]`);if(s&&!s.closest(".odr.zo"))s.click()},n);await p.pass(500);await wait(260);A.equal(await R.$$eval(".odr.zo",e=>e.length),n?1:0)};
+ const add=async(n,k)=>{await area(n);await R.locator(`.osh[data-n="${n}"] :is(.ops,.opd.no)`+(k===undefined?"":`[data-k="${k}"]`)).first().tap();await R.waitForSelector("#adim",{state:"visible"});await p.pass(500)},shut=async()=>{await p.pass(500);await R.evaluate(()=>document.getElementById("adim").click());await p.pass(500)};
+ return {p,R,T,wait,rect,hold,go,at,tag,area,add,shut}}
 const otcFile=async p=>p.evaluate(()=>{const pic=(w,h,c)=>{const v=document.createElement("canvas");v.width=w;v.height=h;const g=v.getContext("2d");g.fillStyle=c;g.fillRect(0,0,w,h);return v.toDataURL("image/jpeg",.8)};
  return JSON.stringify({app:"costco-otc",v:1,shelves:{1:["600001","00000","600002"],2:["600003"],9:["600004","600005"]},pics:{600001:pic(140,190,"#a33"),600002:pic(230,150,"#3a3"),600004:pic(120,180,"#33a"),600005:pic(130,120,"#aa3")}})});
 const otcIn=async(p,R)=>{await R.setInputFiles("#file",{name:"otc.txt",mimeType:"text/plain",buffer:Buffer.from(await otcFile(p))});await p.until(async()=>(await R.$$(".opd img")).length===4,"contents in")};
@@ -1325,12 +1329,12 @@ test(phone+": OTC: its button stands in the 補貨 row; the cabinets slide; a ta
  await otcIn(p,R);A.deepEqual(await at(1),["600001","00000","600002"]);A.deepEqual(await tag(600001),["150",""]);A.deepEqual(await tag(600002),["48+",""]);A.deepEqual(await tag(600003),["0","z"]);A.equal(await R.innerText('.opd[data-i="600003"] .obx'),"丙三");
  // no tag lies on another one, none is cut off
  A.deepEqual(await R.evaluate(()=>{const B=[];for(const s of document.querySelectorAll(".osh")){const q=s.getBoundingClientRect(),T=Array.from(s.querySelectorAll(".otg"),e=>e.getBoundingClientRect());T.forEach((r,k)=>{if(r.left<q.left-.5||r.right>q.right+.5||k&&r.left<T[k-1].right)B.push([s.dataset.n,k])})}return B}),[]);
- await p.shot("otc");await R.tap('.opd[data-i="600001"]');await p.pass(400);A.match((await R.innerText("#oi")).replace(/\s+/g," "),/^600001 甲一 OTC 補 311 C5( ›)? 2809 120 205 A12( ›)? 2901 30 ?$/);
+ await p.shot("otc");await R.tap('.opd[data-i="600001"]');await p.pass(400);A.match((await R.innerText("#oi")).replace(/\s+/g," "),/^600001 甲一 OTC 補 311 C5( ›)? 2809 120 205 A12( ›)? 2901 30 現場 ?$/);
  // one line per pallet, 現場效期 once beside the first; nothing cut off or on top of another at 360 points, two dates fit in one line
- await R.fill("#oi textarea","28052809");for(const w of [360,393]){await p.setViewportSize({width:w,height:640});await wait(150);A.deepEqual(await R.evaluate(()=>{const q=s=>document.querySelector("#oi "+s),B=e=>e.getBoundingClientRect(),bad=[],f=B(q("textarea")),c=B(q(".ic")),L=[...document.querySelectorAll("#rowsO .or")];
-  if(Math.abs(f.top-B(L[0]).top)>1||f.height>39||f.right>c.right-8||f.width<100)bad.push("field "+[f.top,f.height,f.width]);for(const l of L){const k=[...l.children];if(k.some(e=>B(e).height<38||e.scrollWidth>e.offsetWidth||B(e).right>f.left-3))bad.push(l.textContent)}
+ await R.fill("#oi textarea","28052809");for(const w of [360,393]){await p.setViewportSize({width:w,height:640});await wait(150);await R.evaluate(()=>document.querySelector("#oi textarea").grow());A.deepEqual(await R.evaluate(()=>{const q=s=>document.querySelector("#oi "+s),B=e=>e.getBoundingClientRect(),bad=[],f=B(q("textarea")),c=B(q(".ic")),L=[...document.querySelectorAll("#rowsO .or")];
+  if(Math.abs(f.top-B(L[0]).top)>1||f.height>39||f.right>c.right-8||f.width<85)bad.push("field "+[f.top,f.height,f.width]);for(const l of L){const k=[...l.children];if(k.some(e=>B(e).height<38||e.scrollWidth>e.offsetWidth||B(e).right>f.left-3))bad.push(l.textContent)}
   const h=[...q(".oh").children].map(B);h.forEach((r,i)=>{if(i&&r.left<h[i-1].right)bad.push("head "+i)});return bad}),[],"at "+w)}
- A.equal(await R.inputValue("#oi textarea"),"2805、2809");await p.shot("otc-card");await R.fill("#oi textarea","");await R.evaluate(()=>document.activeElement.blur());await p.pass(400);await wait(200);
+ A.equal(await R.inputValue("#oi textarea"),"2805、2809");A.equal(await R.innerText("#oi .fw"),"現場");A.deepEqual(await R.evaluate(()=>[...new Set(["#oi .fw span","#oi textarea"].map(q=>getComputedStyle(document.querySelector(q)).color))].length),1,"the floor is grey, its date too");A.notEqual(await R.$eval("#oi textarea",e=>getComputedStyle(e).color),await R.$eval("#rowsO .f",e=>getComputedStyle(e).color));await p.shot("otc-card");await R.fill("#oi textarea","");await R.evaluate(()=>document.activeElement.blur());await p.pass(400);await wait(200);
  const kv=async k=>p.evaluate(k=>JSON.parse(localStorage["rack-v1"]).kv[k].v,k);
  await R.tap('#rowsO [data-f="q"]');await R.fill("#rowsO input","96");await R.press("#rowsO input","Enter");await p.pass(400);A.deepEqual((await kv("c:311:C5"))[0],["600001","2809","96"]);A.deepEqual(await tag(600001),["126",""]);
  await R.tap('#rowsO .or:nth-child(2) [data-f="e"]');await R.locator("#rowsO input").pressSequentially("07");await p.pass(400);A.deepEqual((await kv("c:205:A12"))[0].slice(0,2),["600001","2807"],"the year of its other pallet");
@@ -1345,7 +1349,7 @@ test(phone+": OTC: its button stands in the 補貨 row; the cabinets slide; a ta
  await R.tap('.opd[data-i="600001"]');A.equal(await R.isVisible("#oi"),false);await p.pass(500);await R.fill("#find","600005");await p.until(async()=>await R.isVisible("#oi"),"found");A.match(await R.innerText("#oi"),/戊五[\s\S]*貨架沒有/);await R.fill("#oi textarea","2806");await R.evaluate(()=>document.activeElement.blur());await p.pass(400);await wait(200);A.match(await p.evaluate(()=>localStorage["rack-v1"]),/600005[^}]{0,12}2806/);
  await p.until(async()=>R.evaluate(()=>{const r=document.querySelector('.opd[data-i="600005"]').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}),"slid there");await R.tap("#fx");A.equal(await R.isVisible("#oi"),false);
  // the product's window on the racks says where it is in the cabinets; a rack closes them
- await R.tap("#rks .rk");A.equal(await R.isVisible(".ow"),false);A.equal(await R.isVisible(".pn.on .c"),true);await R.tap("#list .l");await p.pass(500);A.match(await R.innerText("#vp"),/OTC\s*左櫃 第1層/);await p.pass(1500);await R.evaluate(()=>document.getElementById("vdim").click());
+ await R.tap("#rks .rk");A.equal(await R.isVisible(".ow"),false);A.equal(await R.isVisible(".pn.on .c"),true);await R.tap("#list .l");await p.pass(500);A.doesNotMatch(await R.innerText("#vp"),/OTC|左櫃/);await p.pass(1500);await R.evaluate(()=>document.getElementById("vdim").click());
  await p.until(async()=>{await p.pass(800);return g.ss.getSheetByName("OTC照片")&&g.ss.getSheetByName("OTC照片").getLastRow()===5&&/c:001:A9/.test(JSON.stringify(g.post({action:"rack",op:"get",token:g.tok})))},"all sent");
  const q=await device(g,phone);await q.go();await unlock(q);await q.tab("貨架");await q.until(async()=>!!await q.f("rack.html").$("#otc"),"rack");await q.f("rack.html").tap("#otc");await q.until(async()=>(await q.f("rack.html").$$(".opd img")).length===4,"photos there");
  // locked: neither the photos nor what stands where can be read
@@ -1354,7 +1358,7 @@ test(phone+": OTC: its button stands in the 補貨 row; the cabinets slide; a ta
  A.deepEqual(p.errors,[]);A.deepEqual(q.errors,[]);await p.context().close();await q.context().close()});
 
 test(phone+": OTC: held, a product goes to another place, to the other cabinet and onto 補貨, 待補, 不補; − and ＋ while it jiggles; 復原",async()=>{
- const g=locked(),{p,R,T,wait,rect,hold,go,at,tag}=await otcPage(g);await R.tap("#otc");await otcIn(p,R);
+ const g=locked(),{p,R,T,wait,rect,hold,go,at,tag,area,add,shut}=await otcPage(g);await R.tap("#otc");await otcIn(p,R);
  const jig=()=>R.evaluate(()=>document.body.classList.contains("jig"));
  // let go where it was: nothing
  let a=await hold('.opd[data-i="600001"]');A.equal(await jig(),true);A.equal(await R.isVisible("#ob"),true);
@@ -1372,20 +1376,21 @@ test(phone+": OTC: held, a product goes to another place, to the other cabinet a
  a=await rect('.opd[data-i="600005"]');await T("touchStart",a[0],a[1]);await T("touchEnd");A.equal(await R.isVisible("#oi"),false);await R.locator('.opd[data-i="600005"] .omi').evaluate(e=>e.click());A.deepEqual(await at(9),["600004","600001"]);await R.tap("#undo");A.deepEqual(await at(9),["600004","600001","600005"]);
  // ✓, and a quick second tap is not one on OTC; ＋ at the end of a shelf
  await R.tap("#ok");A.equal(await jig(),false);await p.pass(500);await R.evaluate(()=>document.querySelector(".ow").scrollTo({left:0,behavior:"instant"}));await hold('.opd[data-i="600002"]');await T("touchEnd");await wait(300);await p.pass(100);
- await R.locator('.osh[data-n="2"] .ops').first().evaluate(e=>e.click());await R.waitForSelector("#adim",{state:"visible"});A.equal(await R.innerText("#at"),"左櫃 第1層");await R.fill("#ai","600003");await p.pass(500);await R.tap("#ag");A.equal(await R.isVisible("#adim"),true,"already on that shelf");
+ await add(2);A.equal(await R.innerText("#at"),"左櫃 第1層");await R.fill("#ai","600003");await p.pass(500);await R.tap("#ag");A.equal(await R.isVisible("#adim"),true,"already on that shelf");
  await R.fill("#ai","600006");A.equal(await R.inputValue("#an"),"己六");
  const big=await p.evaluate(()=>{const v=document.createElement("canvas");v.width=3000;v.height=4000;const c=v.getContext("2d");for(let i=0;i<400;i++){c.fillStyle=`hsl(${i*47%360},80%,50%)`;c.fillRect(i*331%3000,i*577%4000,500,400)}return v.toDataURL("image/jpeg",.9)});
  const [ch]=await Promise.all([p.waitForEvent("filechooser"),R.tap("#ap")]);await ch.setFiles({name:"a.jpg",mimeType:"image/jpeg",buffer:Buffer.from(big.split(",")[1],"base64")});await p.until(async()=>/data:/.test(await R.$eval("#ap",e=>e.style.backgroundImage)),"photo");
  await R.tap("#ag");await p.until(async()=>!!await R.$('.opd[data-i="600006"] img'),"new one");A.deepEqual(await at(2),["600003","600006"]);
  // the window stays for the next one and says what is there; the shelf still offers ＋
  A.equal(await R.isVisible("#adim"),true);A.equal(await R.innerText("#al"),"丙三、己六");A.equal(await R.inputValue("#ai"),"");await R.fill("#ai","600001");await R.press("#ai","Enter");A.equal((await at(2)).length,3);A.equal((await at(2))[2],"600001");
- await p.pass(500);await R.evaluate(()=>document.getElementById("adim").click());A.equal(await R.isVisible("#adim"),false);
+ await shut();A.equal(await R.isVisible("#adim"),false);
  // the third empty place of an empty shelf: there, and the next one behind it; into an empty place by hand, nothing else moves
- const e3=()=>at(3),slot=(n,k)=>`.osh[data-n="${n}"] [data-k="${k}"]`;await p.pass(500);await R.tap(slot(3,2));await p.pass(500);await R.fill("#ai","600001");await R.tap("#ag");A.deepEqual(await e3(),["00000","00000","600001"]);await R.fill("#ai","600006");await R.tap("#ag");A.deepEqual(await e3(),["00000","00000","600001","600006"]);await p.pass(500);await R.evaluate(()=>document.getElementById("adim").click());await p.pass(500);
+ const e3=()=>at(3),slot=(n,k)=>`.osh[data-n="${n}"] [data-k="${k}"]`;await add(3,2);await R.fill("#ai","600001");await R.tap("#ag");A.deepEqual(await e3(),["00000","00000","600001"]);await R.fill("#ai","600006");await R.tap("#ag");A.deepEqual(await e3(),["00000","00000","600001","600006"]);await shut();
  a=await hold('.osh[data-n="3"] .opd[data-i="600001"]');b=await rect(slot(3,0));await go(a,[b[0],b[1]+14]);A.ok(await R.$(".osh[data-n='3'] .over"));A.equal(await R.$(".obar"),null);await p.shot("otc-slot");await T("touchEnd");await wait(400);A.deepEqual(await e3(),["600001","00000","00000","600006"]);
- a=await hold('.osh[data-n="3"] .opd[data-i="600006"]');b=await rect(slot(4,1));await go(a,[b[0],b[1]+14]);await T("touchEnd");await wait(400);A.deepEqual([await e3(),await at(4)],[["600001","00000","00000"],["00000","600006"]]);await R.tap("#undo");A.deepEqual(await e3(),["600001","00000","00000","600006"]);A.deepEqual(await at(4),[]);await R.tap("#ok");
+ // from door to door in the whole cabinet
+ await area(0);a=await hold('.osh[data-n="3"] .opd[data-i="600006"]');b=await rect(slot(4,1));await go(a,[b[0],b[1]+14]);await T("touchEnd");await wait(400);A.deepEqual([await e3(),await at(4)],[["600001","00000","00000"],["00000","600006"]]);await R.tap("#undo");A.deepEqual(await e3(),["600001","00000","00000","600006"]);A.deepEqual(await at(4),[]);await R.tap("#ok");
  // the empty place takes a new product; one without a number in the item tab gets its 品名 here
- await p.pass(500);await R.tap('.opd[data-i="00000"]');await R.fill("#ai","610001");await R.fill("#an","新 品");await R.press("#an","Enter");A.deepEqual(await at(1),["610001","600002"]);await p.pass(500);await R.evaluate(()=>document.getElementById("adim").click());A.equal(await R.innerText('.opd[data-i="610001"] .obx'),"新 品");
+ await add(1,0);await R.fill("#ai","610001");await R.fill("#an","新 品");await R.press("#an","Enter");A.deepEqual(await at(1),["610001","600002"]);await shut();A.equal(await R.innerText('.opd[data-i="610001"] .obx'),"新 品");
  await p.until(async()=>{await p.pass(800);const s=g.ss.getSheetByName("OTC照片");return s&&s.getLastRow()===6},"sent");A.ok(g.ss.getSheetByName("OTC照片").getRange(2,3,5,1).getValues().every(r=>r[0].length<49000));
  // a backup from before OTC leaves the cabinets alone
  await R.setInputFiles("#file",{name:"b.txt",mimeType:"text/plain",buffer:Buffer.from(JSON.stringify({app:"costco-rack",v:1,kv:{"c:311:A1":{t:5,v:[["600002","2901","1"]]}}}))});await R.tap('#mn button:text-is("全部換成備份")');A.deepEqual(await at(1),["610001","600002"]);
@@ -1394,29 +1399,52 @@ test(phone+": OTC: held, a product goes to another place, to the other cabinet a
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": OTC: contents from a file go round what was put in by hand",async()=>{
- const g=locked(),{p,R,wait,at}=await otcPage(g);await R.tap("#otc");for(const [n,i] of [[1,"600002"],[9,"600006"]]){await R.locator(`.osh[data-n="${n}"] .ops`).first().evaluate(e=>e.click());await p.pass(500);await R.fill("#ai",i);await R.tap("#ag");await p.pass(500);await R.evaluate(()=>document.getElementById("adim").click());A.deepEqual(await at(n),[i]);await p.pass(500)}
+ const g=locked(),{p,R,wait,at,area,add,shut}=await otcPage(g);await R.tap("#otc");for(const [n,i] of [[1,"600002"],[9,"600006"]]){await area(0);if(n>8){await R.evaluate(()=>document.querySelector(".ow").scrollTo({left:999,behavior:"instant"}));await wait(300)}await add(n);await R.fill("#ai",i);await R.tap("#ag");await shut();A.deepEqual(await at(n),[i])}
  await otcIn(p,R);A.deepEqual(await at(1),["600001","00000","600002"]);A.deepEqual(await at(9),["600004","600005","600006"]);await R.tap("#undo");A.deepEqual(await at(9),["600006"]);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
-test(phone+": OTC: a shelf is divided into as many even places as chosen, like a 排位 bay in 工作清單",async()=>{
- const g=locked(),{p,R,T,wait,rect,hold,go,at}=await otcPage(g);await R.tap("#otc");await otcIn(p,R);await p.setViewportSize({width:360,height:640});await wait(200);
- const W=n=>R.$$eval("#aw button",b=>b.map(e=>e.textContent+(e.disabled?"x":"")+(e.classList.contains("on")?"*":"")).join(" ")),shut=async()=>{await p.pass(500);await R.evaluate(()=>document.getElementById("adim").click());await p.pass(500)};
+test(phone+": OTC: a tap enlarges one door in place of the cabinet; there a shelf gets 2 to 5 even places, as a 排位 bay in 工作清單",async()=>{
+ const g=locked(),{p,R,T,wait,rect,hold,go,at,area,add,shut}=await otcPage(g);await R.tap("#otc");await otcIn(p,R);await p.setViewportSize({width:360,height:600});await wait(200);
+ const W=n=>R.$$eval(`.owd[data-n="${n}"] [data-w]`,b=>b.map(e=>e.textContent+(e.disabled?"x":"")+(e.classList.contains("on")?"*":"")).join(" ")),pick=async(n,k)=>{await R.tap(`.owd[data-n="${n}"] [data-w="${k}"]`);await p.pass(500)},big=()=>R.$$eval(".odr.zo .osh",e=>e.map(s=>s.dataset.n).join()),
+  top=()=>R.evaluate(()=>["#zone",".ow"].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return Math.round(q==="#zone"?r.top:r.height)}));
+ // a click right there: Chromium moves the finger of a test to the nearest thing that can be tapped
+ const dab=async(x,y)=>{await p.pass(500);await R.evaluate(([x,y])=>document.elementFromPoint(x,y).click(),[x,y]);await p.pass(500);await wait(300)};
  // the middles of the places, products and empty ones alike: evenly apart, nothing outside the shelf
  const even=async(n,c)=>A.deepEqual(await R.evaluate(([n,c])=>{const s=document.querySelector(`.osh[data-n="${n}"]`),q=s.getBoundingClientRect(),X=[...s.querySelectorAll(".opd,.ops:not(.x)")].map(e=>e.getBoundingClientRect()),m=X.map(r=>r.left+r.width/2),d=m.slice(1).map((x,i)=>x-m[i]);
   return [X.length,d.every(x=>Math.abs(x-(q.width-7)/c)<2.5),X.every(r=>r.left>=q.left&&r.right<=q.right)]},[n,c]),[c,true,true],"shelf "+n);
- // by the bare glass of a shelf; five places; the order stays; as a tap on the same number: as before
- const s2=await rect('.osh[data-n="2"]');await T("touchStart",s2[0],s2[1]-s2[3]/2+3);await T("touchEnd");await R.waitForSelector("#adim",{state:"visible"});A.equal(await R.innerText("#at"),"左櫃 第1層");await shut();
- await R.tap('.osh[data-n="1"] .opd[data-i="00000"]');A.equal(await W(),"2 3 4 5");await p.pass(500);await p.shot("otc-places");await R.tap('#aw [data-w="5"]');A.equal(await W(),"2 3 4 5*");A.deepEqual(await at(1),["600001","00000","600002"]);await even(1,5);
+ // whole: nothing to choose. A product: its door large, the product blue with its card; nothing below moves by the door itself
+ A.equal(await R.isVisible(".owd"),false);const t0=await top();await R.tap('.opd[data-i="600003"]');await p.pass(500);await wait(300);A.equal(await big(),"2,4");A.equal(await R.$eval(".opd.sel",e=>e.dataset.i),"600003");A.match(await R.innerText("#oi"),/丙三/);A.ok(Math.abs((await top())[1]-t0[1])<=1);
+ A.ok(await R.evaluate(()=>document.querySelector("#list").getBoundingClientRect().top<innerHeight),"the list still begins on a small screen");
+ A.deepEqual(await R.evaluate(()=>[...document.querySelectorAll(".odr.zo .owd button")].map(e=>[e.textContent,e.getBoundingClientRect(),e.scrollWidth-e.offsetWidth]).filter(([,r,o])=>r.width<44||r.height<30||r.right>innerWidth||o>0).map(([t,r,o])=>[t,r.width,r.height,o])),[]);await p.shot("otc-area");
+ // the same product: its card closes, the door stays; ‹ and any blank part lead back
+ await R.tap('.zo .opd[data-i="600003"]');await p.pass(500);A.equal(await R.isVisible("#oi"),false);A.equal(await big(),"2,4");await R.tap(".odr.zo .bk");A.equal(await big(),"");A.deepEqual(await top(),t0);
+ await p.pass(500);await R.tap('.opd[data-i="600003"]');await p.pass(500);await wait(300);{const r=await rect('.osh[data-n="4"]');await dab(r[0],r[1]-r[3]/2+4)}A.equal(await big(),"");A.equal(await R.isVisible("#oi"),false);
+ // bare glass opens a door too; an empty place is ready there and no window has come up; a quick second tap does nothing
+ {const r=await rect('.osh[data-n="2"]');await dab(r[0],r[1]-r[3]/2+3)}A.equal(await big(),"2,4");A.equal(await R.isVisible("#oi"),false);await area(0);
+ {const r=await rect('.osh[data-n="1"] .opd[data-i="00000"]');await p.pass(500);for(let i=0;i<2;i++){await T("touchStart",r[0],r[1]);await T("touchEnd")}await wait(300)}A.equal(await big(),"1,3");A.equal(await R.isVisible("#adim"),false);A.equal(await R.$eval(".rdy",e=>e.dataset.i+e.dataset.k),"000001");await p.shot("otc-ready");
+ // 尋找: what is behind another door is shown in the whole cabinet, what is here stays here
+ await p.pass(500);await R.fill("#find","600003");await p.until(async()=>await R.isVisible("#oi"),"found");A.equal(await big(),"");await R.tap("#fx");await area(2);await R.fill("#find","600003");await p.until(async()=>await R.isVisible("#oi"),"found");A.equal(await big(),"2,4");await R.tap("#fx");
+ // slid to the other cabinet: whole again
+ await R.evaluate(()=>{const w=document.querySelector(".ow");w.scrollTo({left:w.scrollWidth,behavior:"instant"})});await p.pass(400);await p.until(async()=>{await p.pass(200);return await big()===""},"whole again");await R.evaluate(()=>document.querySelector(".ow").scrollTo({left:0,behavior:"instant"}));await wait(100);
+ // a rack in between: the whole cabinet
+ await area(1);await R.tap("#rks .rk");await R.tap("#otc");A.equal(await big(),"");
+ // five places; the order stays; a tap on the same number: as before
+ await area(1);A.equal(await W(1),"2 3 4 5");await pick(1,5);A.equal(await W(1),"2 3 4 5*");A.equal(await W(3),"2 3 4 5");A.deepEqual(await at(1),["600001","00000","600002"]);await even(1,5);await p.shot("otc-places");
  // fewer: the empty place goes, no product; never below the products
- await R.tap('#aw [data-w="2"]');A.deepEqual(await at(1),["600001","600002"]);await even(1,2);await R.fill("#ai","600003");await R.tap("#ag");A.deepEqual(await at(1),["600001","600002","600003"]);A.equal(await W(),"2x* 3 4 5");await even(1,3);
- await R.tap('#aw [data-w="4"]');await R.fill("#ai","600006");await R.tap("#ag");A.deepEqual(await at(1),["600001","600002","600003","600006"]);await R.tap('#aw [data-w="5"]');await even(1,5);await shut();await p.shot("otc-even");
- // off a divided shelf: its place stays empty, the others stay; into a chosen one on another shelf
- let a=await hold('.osh[data-n="1"] .opd[data-i="600002"]'),b=await rect('.osh[data-n="3"] .ops:nth-child(2)');await go(a,[b[0],b[1]+14]);await T("touchEnd");await wait(400);A.deepEqual([await at(1),await at(3)],[["600001","00000","600003","600006"],["00000","600002"]]);await even(1,5);
- await R.locator('.osh[data-n="1"] .opd[data-i="600003"] .omi').evaluate(e=>e.click());A.deepEqual(await at(1),["600001","00000","00000","600006"]);await R.tap("#undo");await R.tap("#undo");A.deepEqual(await at(1),["600001","600002","600003","600006"]);await R.tap("#ok");await p.pass(500);
- // the last place is taken, then the shelf is full, and opens by its glass all the same
- const s1=await rect('.osh[data-n="1"]');await T("touchStart",s1[0],s1[1]-s1[3]/2+3);await T("touchEnd");await R.waitForSelector("#adim",{state:"visible"});await p.pass(500);await R.tap('#aw [data-w="4"]');await even(1,4);A.equal(await R.$$eval('.osh[data-n="1"] .ops:not(.x)',e=>e.length),0);await R.tap('#aw [data-w="4"]');A.equal(await W(),"2x 3x 4 5");await R.tap('#aw [data-w="4"]');await shut();
+ await pick(1,2);A.deepEqual(await at(1),["600001","600002"]);await even(1,2);await pick(1,3);await add(1);await R.fill("#ai","600003");await R.tap("#ag");await shut();A.deepEqual(await at(1),["600001","600002","600003"]);A.equal(await W(1),"2x 3* 4 5");await even(1,3);
+ await pick(1,4);await add(1);await R.fill("#ai","600006");await R.tap("#ag");await shut();A.deepEqual(await at(1),["600001","600002","600003","600006"]);await pick(1,5);await even(1,5);
+ // held in the large door: from shelf to shelf there, its old place stays empty on a divided one
+ let a=await hold('.osh[data-n="1"] .opd[data-i="600002"]'),b=await rect('.osh[data-n="3"] .ops:nth-child(2)');await go(a,[b[0],b[1]+14]);await p.shot("otc-area-drag");await T("touchEnd");await wait(400);A.deepEqual([await at(1),await at(3)],[["600001","00000","600003","600006"],["00000","600002"]]);await even(1,5);A.equal(await big(),"1,3");
+ await R.locator('.osh[data-n="1"] .opd[data-i="600003"] .omi').tap({force:true});A.deepEqual(await at(1),["600001","00000","00000","600006"]);await R.tap("#undo");await R.tap("#undo");A.deepEqual(await at(1),["600001","600002","600003","600006"]);await R.tap("#ok");await p.pass(500);
+ // whole: the same even places, and to another door
+ await area(0);await even(1,5);await p.shot("otc-even");a=await hold('.osh[data-n="1"] .opd[data-i="600002"]');b=await rect('.osh[data-n="6"] .ops:nth-child(1)');await go(a,[b[0],b[1]+14]);await T("touchEnd");await wait(400);A.deepEqual([await at(1),await at(6)],[["600001","00000","600003","600006"],["600002"]]);A.equal(await big(),"");await R.tap("#undo");await R.tap("#ok");
+ // held from the large door over the edge into the other cabinet
+ await area(1);a=await hold('.osh[data-n="1"] .opd[data-i="600002"]');const w=await R.evaluate(()=>innerWidth);await go(a,[w-8,a[1]+40]);await p.pass(400);await p.until(async()=>R.evaluate(()=>{const w=document.querySelector(".ow");return w.scrollLeft>w.scrollWidth-w.clientWidth-3}),"the other cabinet");A.equal(await big(),"1,3","not under a finger");
+ b=await rect('.osh[data-n="10"] .ops');await go([w-8,a[1]+40],[b[0],b[1]+14]);await p.pass(600);await T("touchMove",b[0]+1,b[1]+14);await T("touchEnd");await wait(400);A.deepEqual(await at(10),["600002"]);await p.until(async()=>{await p.pass(200);return await big()===""},"whole after it");await R.tap("#undo");await R.tap("#ok");await R.evaluate(()=>document.querySelector(".ow").scrollTo({left:0,behavior:"instant"}));await wait(300);
+ // the last place is taken, then the shelf is full; undivided again
+ await area(1);await pick(1,4);await even(1,4);A.equal(await R.$$eval('.osh[data-n="1"] .ops:not(.x)',e=>e.length),0);await pick(1,4);A.equal(await W(1),"2x 3x 4 5");await pick(1,4);
  // more than five: all stay, no number can be chosen
- await R.evaluate(e=>e.click(),await R.$('.osh[data-n="4"] .ops'));for(const i of [600001,600002,600003,600004,600005,600006]){await p.pass(500);await R.fill("#ai",String(i));await R.tap("#ag")}A.equal((await at(4)).length,6);A.equal(await W(),"2x 3x 4x 5x");await shut();
+ await add(4);for(const i of [600001,600002,600003,600004,600005,600006]){await p.pass(500);await R.fill("#ai",String(i));await R.tap("#ag")}await shut();A.equal((await at(4)).length,6);A.equal(await W(4),"2x 3x 4x 5x");
  // the other device
  await p.until(async()=>{await p.pass(800);return /c:001:B1"/.test(JSON.stringify(g.post({action:"rack",op:"get",token:g.tok})))},"sent");
  const q=await device(g,phone);await q.go();await unlock(q);await q.tab("貨架");await q.until(async()=>!!await q.f("rack.html").$("#otc"),"rack");await q.f("rack.html").tap("#otc");await q.until(async()=>await q.f("rack.html").$$eval('.osh.fix',e=>e.length)===1,"divided there too");
