@@ -316,9 +316,8 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 #drop.del.over,#del.over{background:hsl(357,82%,50%);color:#fff}
 #warn{position:fixed;left:8px;right:8px;top:8px;z-index:20;background:#c00;color:#fff;font-size:16px;font-weight:700;border-radius:8px;padding:12px}
 /* ---- OTC: the two glass cabinets as they stand in the shop, side by side; they slide, the edge of the other one shows */
-/* its button keeps the right end of the row; ✓ takes that place while it jiggles, so 復原 beside it never moves */
-#chips #otc,#chips #ok{width:50px;padding:0;box-sizing:border-box}#chips #ok{width:54px;margin-left:-4px}#chips #otc{font-weight:700}#chips #otc.on{background:var(--bl);color:#fff}.jig #otc{display:none}
-#chips #undo{padding:0 6px}
+/* its button stands in the 補貨 row, in the middle between 品名 and 下貨單; not while that row is under a pallet floor */
+#zone #otc{margin-left:auto;font-weight:700}#zone #otc.on{background:var(--bl);border-color:var(--bl);color:#fff}.dim #otc{visibility:hidden}
 .ow{--u:1px;margin:2px calc(-1*var(--e)) 0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}.ow::-webkit-scrollbar{display:none}
 .hold .ow{scroll-snap-type:none}
 .oc{display:flex;gap:5px;padding:0 5px;width:max-content;margin:0 auto}
@@ -341,9 +340,9 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 .opd.sel{z-index:2}.opd.sel .otg{background:var(--bl);color:#fff}.opd.sel img,.opd.sel .obx{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--bl)}
 .omi{display:none;pointer-events:auto!important;position:absolute;left:-13px;top:-13px;width:32px;height:32px;z-index:3;background:linear-gradient(#fff,#fff) center/9px 2.5px no-repeat,radial-gradient(circle,#8e8e93 9.5px,transparent 10px)}
 .jig .omi{display:block}.jig .opd{animation:jig .138s ease-in-out infinite alternate}.jig .opd:nth-child(2n){animation-duration:.146s;animation-delay:-.09s;animation-direction:alternate-reverse}.jig .opd:nth-child(3n){animation-delay:-.05s}
-/* ＋ on an empty shelf, and on all of them while it jiggles */
+/* ＋ on every shelf with room for one more, and on all of them while it jiggles */
 .opl{display:none;flex:none;align-self:center;width:24px;height:32px;margin:0 0 0 3px;border-radius:7px;background:rgba(255,255,255,.9);box-shadow:0 0 0 1px var(--bl);color:var(--bl);font-size:20px;line-height:30px;font-weight:700;text-align:center}
-.osh.nil .opl,.jig .opl{display:block}.osh.nil .opl{width:44px;height:40px;line-height:38px;margin:0}
+.osh.nil .opl,.osh.has .opl,.jig .opl{display:block}.osh.nil .opl{width:44px;height:40px;line-height:38px;margin:0}
 .opd.src{opacity:.25;animation:none!important}
 .obar{flex:none;width:5px;height:calc(var(--u)*52);margin:0 2px;border-radius:3px;background:var(--bl)}
 #gh.opal{padding:0;border:0;background:none;box-shadow:none}#gh.opal>*{scale:1.35;transform-origin:50% 100%;filter:drop-shadow(0 7px 8px rgba(0,0,0,.45))}#gh.opal .omi{display:none}
@@ -362,18 +361,19 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 .or textarea{grid-column:3/5;display:block;box-sizing:border-box;width:100%;height:var(--h,35px);min-height:35px;margin:0;padding:5px 8px;border:1px solid var(--bd);border-radius:6px;background:#fff;font:inherit;line-height:23px;color:inherit;resize:none;outline:0;overflow:hidden;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
 .or.o .a,.or.o .p{height:35px;line-height:35px}
 .or textarea:focus{border-color:var(--bl)}.or textarea.bad{border-color:#d0021b;color:#d0021b}.or textarea::placeholder{color:#8d94a0;font-size:15px}
+#al{margin-top:3px;color:var(--mu);font-size:15px;line-height:1.35}#al:empty{display:none}
 #sc.ty{padding-bottom:70vh}
 .oa{display:flex;gap:9px;align-items:center;padding-top:4px}.oa>div{flex:1;min-width:0;display:grid;gap:7px}.oa input{width:100%;height:40px}.dim .oa .ph{width:74px;height:87px}.dim .oa .ph svg{width:34px;height:34px}.oa #ag{width:74px;height:87px;border-color:var(--bl);color:var(--bl);font-size:17px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.jig .opd{animation:none!important}}
-@media (max-width:430px){#chips{gap:5px}#chips #find{width:67px}#chips button{padding:0 8px}#zone .k{gap:4px}#zone .k button:not(#nc){padding:0 7px}}
+@media (max-width:430px){#chips{gap:5px}#chips button{padding:0 8px}#zone .k{gap:4px}#zone .k button:not(#nc){padding:0 7px}}
 @media (max-width:380px){#zone .k{gap:3px;font-size:14px}#zone .k button:not(#nc){padding:0 5px}#zone .lb{padding:0;font-size:15px}#need{width:76px}}
 @media (min-width:600px){#chips{padding:10px 12px 8px}#sc{--e:12px}.box{width:430px;top:24px}#list{max-width:620px}#zone .k{max-width:620px}}
 </style>
 </head>
 <body>
-<div class="k" id="chips"><div id="rks"><button type="button" id="plus" aria-label="新增貨架">＋</button><input id="newr" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><input id="find" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="尋找item" aria-label="尋找 item"><button type="button" id="fx">品名</button><span id="st" hidden>尚未同步</span><button type="button" id="undo" hidden>復原</button><button type="button" id="ok" aria-label="完成">✓</button><button type="button" id="otc">OTC</button></div>
+<div class="k" id="chips"><div id="rks"><button type="button" id="plus" aria-label="新增貨架">＋</button><input id="newr" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><input id="find" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="尋找item" aria-label="尋找 item"><button type="button" id="fx">品名</button><span id="st" hidden>尚未同步</span><button type="button" id="undo" hidden>復原</button><button type="button" id="ok" aria-label="完成">✓</button></div>
 <div id="sc"><div id="grid"></div><div id="oi" hidden></div>
- <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
+ <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="otc">OTC</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
 </div>
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div class="bl" id="sl"></div></div></div>
 <div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span><button type="button" id="want">補</button></div><div id="vb"></div></div></div>
@@ -381,7 +381,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
  <div class="ad"><input id="fo" placeholder="雜物" autocomplete="off" enterkeyhint="next" aria-label="雜物" hidden><input id="fi" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="fe" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="效期" aria-label="效期"><input id="fq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="數量" aria-label="數量"><button type="button" id="fa">新增</button></div></div></div>
 <div class="dim" id="cdim" hidden><div class="box"><div class="hd"><span id="ct"></span></div><div class="bl sort" id="cl"></div></div></div>
 <div class="dim" id="mdim" hidden><div class="box"><div class="hd"><span id="mt"></span></div><div id="ms"></div><div class="mn" id="mn"></div></div></div>
-<div class="dim" id="adim" hidden><div class="box"><div class="hd"><span id="at"></span></div><div class="oa"><button type="button" class="ph" id="ap" aria-label="照片"></button><div><input id="ai" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="an" autocomplete="off" placeholder="品名" aria-label="品名"></div><button type="button" id="ag">新增</button></div></div></div>
+<div class="dim" id="adim" hidden><div class="box"><div class="hd"><span id="at"></span></div><div id="al"></div><div class="oa"><button type="button" class="ph" id="ap" aria-label="照片"></button><div><input id="ai" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="an" autocomplete="off" placeholder="品名" aria-label="品名"></div><button type="button" id="ag">新增</button></div></div></div>
 <input type="file" id="pf" accept="image/*" hidden><input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
 <div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="ob" hidden><div class="bay" data-k="a">補貨</div><div class="bay w" data-k="w">待補</div><div class="bay out" data-k="out">不補</div></div><div id="gh" hidden></div><div id="pop" hidden></div><div id="run" hidden></div><div id="warn" hidden></div>
 <script>
@@ -1561,7 +1561,7 @@ function drawOtc(P){
  OSH.forEach(spread);drawCard(P)}
 function fillShelf(n){
  const s=shelfEl(n),L=pal(shelf(n)),U=oU,W=(376*U-8-4-3)/2-6;s.textContent="";s.classList.toggle("nil",!L.length);
- const Z=L.map(([i])=>{const p=PIC[i];if(!p)return [i===EMPTY?34*U:40*U,46*U];const k=PX*U*Math.min(1,200/p.h);return [p.w*k,p.h*k]}),f=Math.min(1,W/Z.reduce((a,z)=>a+z[0]+1,0));
+ const Z=L.map(([i])=>{const p=PIC[i];if(!p)return [i===EMPTY?34*U:40*U,46*U];const k=PX*U*Math.min(1,200/p.h);return [p.w*k,p.h*k]}),all=Z.reduce((a,z)=>a+z[0]+1,0),g=Math.min(1,(W-28)/all),room=L.length>0&&g>=.8,f=room?g:Math.min(1,W/all);s.classList.toggle("has",room);
  L.forEach(([i],k)=>{const e=el(s,"opd"+(i===EMPTY?" no":"")),p=PIC[i];e.dataset.i=i;e.dataset.k=k;e.style.cssText=`width:${Z[k][0]*f}px;height:${Z[k][1]*f}px;margin-right:1px`;
   if(p){const m=new Image();m.src=p.d;m.alt="";m.draggable=false;e.append(m)}else el(e,"obx",i===EMPTY?"":nameOf(i));
   if(i!==EMPTY)el(e,"otg");el(e,"omi")});
@@ -1622,7 +1622,9 @@ function tapOtc(e){
 $("otc").onclick=()=>{goRack(OTC);$("sc").scrollTop=0};
 // ---- a product put on a shelf
 let ad=null;   // {n: shelf, k: place, over: takes the empty place there, d: its photo}
-function openAdd(n,k,over){ad={n,k,over,d:""};setJig(false);$("at").textContent=placeOf(n);$("ai").value=$("an").value="";$("ai").classList.remove("bad");thumb($("ap"),"");lookAdd();$("adim").hidden=false;fit();$("ai").focus();noClick=Date.now()+350}
+function openAdd(n,k,over){ad={n,k,over,d:""};setJig(false);$("at").textContent=placeOf(n);nextAdd();$("adim").hidden=false;fit();$("ai").focus();noClick=Date.now()+350}
+// the fields empty, above them what stands on the shelf already
+function nextAdd(){ad.d="";$("ai").value=$("an").value="";$("ai").classList.remove("bad");thumb($("ap"),"");lookAdd();$("al").textContent=pal(shelf(ad.n)).filter(x=>x[0]!==EMPTY).map(x=>nameOf(x[0])).join("、")}
 function lookAdd(){const v=digits($("ai"),7),n=v.length>=5?known(v):"";$("ai").classList.remove("bad");$("an").readOnly=!!n;if(n||$("an").dataset.auto){$("an").value=n;$("an").dataset.auto=n?1:""}
  if(!ad.d)thumb($("ap"),PIC[v]?PIC[v].d:"")}
 $("ai").oninput=lookAdd;enter($("ai"),()=>addOtc());enter($("an"),()=>addOtc());$("ag").onclick=()=>addOtc();
@@ -1631,8 +1633,8 @@ $("adim").addEventListener("click",e=>{if(e.target===$("adim")){ad=null;$("adim"
 function addOtc(){
  const i=digits($("ai"),7),name=$("an").value.trim().replace(/\s+/g," "),{n,k,over,d}=ad,L=pal(shelf(n)).slice();
  if(i.length<5||isSun(i)||L.some(x=>x[0]===i)){$("ai").classList.add("bad");$("ai").focus();return}
- ad=null;$("adim").hidden=true;if(typing())document.activeElement.blur();if(name&&!known(i))setName(i,name);
- L.splice(k,over?1:0,[i,"",""]);commit({["c:"+shelf(n)]:L});if(d)newPic(i,d);else picSync()}
+ if(name&&!known(i))setName(i,name);L.splice(k,over?1:0,[i,"",""]);commit({["c:"+shelf(n)]:L});if(d)newPic(i,d);else picSync();
+ if(over){ad=null;$("adim").hidden=true;if(typing())document.activeElement.blur()}else{ad.k=L.length;nextAdd();$("ai").focus()}}   // on the shelf's end the next one can follow at once
 // ---- held: to another place, to the other cabinet at the edge of the screen, or onto a bay
 function liftOtc(s){
  const r=s.el.getBoundingClientRect();s.i=s.el.dataset.i;s.n=+s.el.parentNode.dataset.n;s.k=+s.el.dataset.k;s.was=JSON.stringify(pal(shelf(s.n)));s.dx=G.x-r.left;s.dy=G.y-r.top;
@@ -1660,13 +1662,16 @@ function dropOtc(x,y,ok){
   if(n===d.n){L.splice(k,0,it);ch[from]=L}else{const M=pal(shelf(n)).slice();M.splice(k,0,it);ch["c:"+shelf(n)]=M;ch[from]=L.length?L:null}
   G=null;commit(ch)}
  G=null;draw();const e=shelfEl(n).querySelectorAll(".opd")[k];if(e)land(e,h)}
-// ---- contents made on a computer (photos cut out of a picture of the cabinets): 還原 takes such a file
-function takeOtc(o){
- const good=x=>x===EMPTY||/^\d{5,7}$/.test(x)&&!isSun(x),go=async()=>{const ch={},t=Date.now();
-  for(const n of OSH){const L=(o.shelves[n]||[]).map(String).filter(good);ch["c:"+shelf(n)]=L.length?L.map(i=>[i,"",""]):null}
-  commit(ch);goRack(OTC);for(const i in o.pics||{})if(good(i)&&/^data:image\/(jpeg|png|webp);base64,/.test(o.pics[i])&&o.pics[i].length<49000)await picPut(i,t,o.pics[i],0);
-  drawOtc();picSync()};
- if(OSH.some(n=>pal(shelf(n)).length))menu("OTC 櫃全部換成這份？","",[["取消",()=>{}],["全部換",go]]);else go()}
+// ---- contents made on a computer (photos cut out of a picture of the cabinets): 還原 takes such a file.
+// What stands in the cabinets already stays, with its photo; the same file twice changes nothing
+async function takeOtc(o){
+ const good=x=>x===EMPTY||/^\d{5,7}$/.test(x)&&!isSun(x),ch={},t=Date.now(),seen=new Set(OSH.flatMap(n=>pal(shelf(n)).map(x=>x[0])));
+ for(const n of OSH){const now=pal(shelf(n)),F=(o.shelves[n]||[]).map(String).filter(good),one=now.length===1&&F.includes(now[0][0])?now[0][0]:"",fresh=!!one||!F.some(i=>i!==EMPTY&&now.some(x=>x[0]===i)),
+  add=F.filter(i=>i===EMPTY?fresh:i===one||!seen.has(i)).map(i=>[i,"",""]);   // one = put in by hand alone: the others come to its left and right
+  if(add.some(x=>x[0]!==EMPTY&&x[0]!==one))ch["c:"+shelf(n)]=one?add:fresh?add.concat(now):now.concat(add)}
+ if(Object.keys(ch).length)commit(ch);goRack(OTC);$("sc").scrollTop=0;
+ for(const i in o.pics||{})if(good(i)&&!PIC[i]&&/^data:image\/(jpeg|png|webp);base64,/.test(o.pics[i])&&o.pics[i].length<49000)await picPut(i,t,o.pics[i],0);
+ drawOtc();picSync()}
 function otcSheet(td,th){
  const n=counts(),M=[];for(const s of OSH)pal(shelf(s)).forEach((x,k)=>{if(x[0]===EMPTY)return;const [a,b]=placeOf(s).split(" ");M.push([a,b,s%2?"左":"右",k+1,+x[0],nameOf(x[0]),/^\d+$/.test(n(x[0]))?+n(x[0]):n(x[0])])});
  if(!M.length)return [];M.unshift(["櫃","層","門","順序","Item","品名","貨架數量"]);
