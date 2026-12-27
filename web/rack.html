@@ -259,9 +259,11 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .jig .c:nth-child(3n){animation-delay:-.05s}.jig .c:nth-child(5n){animation-duration:.131s;animation-delay:-.11s}.jig .bl .l:nth-child(3n){animation-delay:-.04s}
 /* − in the place of the circle takes that row off the pallet; whole pallets have none */
 .jig #bl .d,.jig .air .box .d{border:0;background:linear-gradient(#fff,#fff) center/11px 2.5px no-repeat,#8e8e93}
-#ok{display:none}.jig #ok{display:block;background:#0a84ff;border-color:#0a84ff;color:#fff;font-size:18px;font-weight:700;border-radius:18px;padding:0 17px}
+#ok{display:none}.jig #ok{display:block;background:hsl(142,78%,33%);border-color:hsl(142,78%,33%);color:#fff;font-size:22px;font-weight:700;border-radius:18px;padding:0 21px;animation:pop .4s cubic-bezier(.3,1.5,.5,1) both}
+/* at the right end, green as nothing else here, and it pops in once: in the middle and blue it was not noticed */
+@keyframes pop{from{scale:.3;opacity:0}}
 .jig #find,.jig .tx,.jig #fx{display:none}
-@media (prefers-reduced-motion:reduce){.jig .c:not(:empty),.jig .bl .l,#gh>*{animation:none!important}.pile,.card,.bl.sort .l{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.jig .c:not(:empty),.jig .bl .l,.jig #ok,#gh>*{animation:none!important}.pile,.card,.bl.sort .l{transition:none!important}}
 /* the window while one of its products is carried to another pallet: unseen, but still there, for the finger on it */
 #cl{padding-bottom:43px;flex-shrink:1}
 .dim.away{opacity:0;pointer-events:none}
@@ -274,7 +276,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 </style>
 </head>
 <body>
-<div class="k" id="chips"><div id="rks"><button type="button" id="plus" aria-label="新增貨架">＋</button><input id="newr" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><input id="find" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="尋找item" aria-label="尋找 item"><button type="button" id="fx">品名</button><span id="st" hidden>尚未同步</span><button type="button" id="ok" aria-label="完成">✓</button><button type="button" id="undo" hidden>復原</button></div>
+<div class="k" id="chips"><div id="rks"><button type="button" id="plus" aria-label="新增貨架">＋</button><input id="newr" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><input id="find" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="尋找item" aria-label="尋找 item"><button type="button" id="fx">品名</button><span id="st" hidden>尚未同步</span><button type="button" id="undo" hidden>復原</button><button type="button" id="ok" aria-label="完成">✓</button></div>
 <div id="sc"><div id="grid"></div>
  <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
 </div>
