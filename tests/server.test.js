@@ -101,3 +101,9 @@ test("the way back: 關閉密碼鎖 opens everything as before, a new code locks
 test("menus are there",()=>{const g=fresh();g.gs.onOpen();A.deepEqual(g.env.menu,["redrawLayout","adminCode","lockOff"]);for(const f of g.env.menu)A.equal(typeof g.gs[f],"function")});
 test("40 devices fit in one property",()=>{const g=locked();for(let i=0;i<60;i++)A.ok(L(g,"open",{pw:PW,dev:dev(1)}).ok);
  for(let i=0;i<60;i++){g.env.fixed+=1000;const c=L(g,"open",{pw:PW,dev:dev(100+i)});A.ok(c.ok)}A.ok(JSON.parse(g.SP._m.lock_s).length<=40)});
+test("OTC photos: only unlocked, a hidden tab of their own, the newer one stays, nothing but pictures",()=>{const g=locked(),o=(p,k)=>g.post({action:"otc",token:k===0?"":g.tok,...p}),pic=x=>"data:image/jpeg;base64,"+Buffer.from(x).toString("base64");
+ A.equal(o({op:"get"},0).locked,true);A.equal(o({op:"put",item:"600001",t:5,d:pic("a")},0).locked,true);A.equal(g.getJson({action:"otc",op:"get"}).locked,true);A.deepEqual(o({op:"get"}).v,{});A.equal(g.ss.getSheetByName("OTC照片"),null);
+ A.ok(o({op:"put",item:"600001",t:5,d:pic("a")}).ok);A.ok(o({op:"put",item:"600002",t:6,d:pic("b")}).ok);A.equal(o({op:"put",item:"600001",t:4,d:pic("old")}).t,5);A.deepEqual(o({op:"get"}).v,{600001:5,600002:6});
+ A.ok(o({op:"put",item:"600001",t:9,d:pic("c")}).ok);A.deepEqual(o({op:"get",items:"600001,600009"}).pics,{600001:[9,pic("c")]});A.equal(g.ss.getSheetByName("OTC照片").getLastRow(),3);
+ for(const bad of [{item:"12"},{t:0},{d:"x"},{d:"=IMPORTDATA(1)"},{d:pic("x".repeat(50000))},{d:"data:text/html;base64,AAAA"}])A.equal(o({op:"put",item:"600003",t:1,d:pic("z"),...bad}).ok,false,JSON.stringify(bad).slice(0,40));
+ A.equal(o({op:"x"}).ok,false);A.equal(g.held(),false);A.deepEqual(Object.keys(g.post({action:"mvm",token:g.tok}).sheets).filter(n=>!/^FY/.test(n)),[])});

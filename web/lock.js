@@ -13,10 +13,14 @@ var LOCK=(function(){
  function left(){var s=get(),n=s.token?s.until-Date.now():0;return n>0&&n<=DAY+60000?n:0}   // more than a day: the clock was put back
  function token(){return left()?get().token:""}
  function open(){return get().on===0||left()>GRACE}
+ // The photos of the OTC cabinets (web/rack.html keeps them in a database): all that the spreadsheet has too
+ function photos(){try{var q=indexedDB.open("otc",1);q.onupgradeneeded=function(){q.result.createObjectStore("s")};
+  q.onsuccess=function(){var db=q.result,t=db.transaction("s","readwrite"),c=t.objectStore("s").openCursor();t.oncomplete=t.onabort=function(){db.close()};
+   c.onsuccess=function(){var x=c.result;if(!x)return;if(x.value.sent)x.delete();x.continue()}}}catch(e){}}
  function check(){
   var o=open();clearTimeout(timer);if(left()>GRACE)timer=setTimeout(check,left()-GRACE+50);
   if(!o)COPIES.forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});
-  if(o!==was){was=o;subs.slice().forEach(function(f){f(o)})}}
+  if(o!==was){was=o;if(!o)photos();subs.slice().forEach(function(f){f(o)})}}
  function shut(used){var s=get();if(!used||!s.token||s.token===used)put({})}
  function dev(){var d="";try{d=localStorage.getItem("lock-dev")||"";if(!/^[0-9a-f]{32}$/.test(d)){d=Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)),function(b){return ("0"+b.toString(16)).slice(-2)}).join("");localStorage.setItem("lock-dev",d)}}catch(e){}return d}
  function post(p,ms){return new Promise(function(res){
