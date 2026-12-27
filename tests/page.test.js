@@ -1132,10 +1132,11 @@ const otcFile=async p=>p.evaluate(()=>{const pic=(w,h,c)=>{const v=document.crea
  return JSON.stringify({app:"costco-otc",v:1,shelves:{1:["600001","00000","600002"],2:["600003"],9:["600004","600005"]},pics:{600001:pic(140,190,"#a33"),600002:pic(230,150,"#3a3"),600004:pic(120,180,"#33a"),600005:pic(130,120,"#aa3")}})});
 const otcIn=async(p,R)=>{await R.setInputFiles("#file",{name:"otc.txt",mimeType:"text/plain",buffer:Buffer.from(await otcFile(p))});await p.until(async()=>(await R.$$(".opd img")).length===4,"contents in")};
 
-test(phone+": OTC: its button keeps the right end; the cabinets slide; a tap shows the product, 效期 and 數量 change there; another device has it all",async()=>{
+test(phone+": OTC: its button stands in the 補貨 row; the cabinets slide; a tap shows the product, 效期 and 數量 change there; another device has it all",async()=>{
  const g=locked(),{p,R,wait,rect,at,tag}=await otcPage(g);
- for(const w of [360,393]){await p.setViewportSize({width:w,height:640});await wait(120);const X=()=>R.evaluate(()=>["fx","undo","otc"].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return [Math.round(r.left),Math.round(r.right)]})),[f,u,o]=await X();
-  A.ok(f[1]<=u[0]&&u[1]<=o[0]&&o[1]<=w-5&&o[1]>=w-14,JSON.stringify([w,f,u,o]));A.ok((await rect("#rks"))[2]>110)}
+ for(const w of [360,393]){await p.setViewportSize({width:w,height:640});await wait(120);
+  const see=()=>R.evaluate(()=>["nb","otc","slip"].map(i=>{const r=document.getElementById(i).getBoundingClientRect();return [Math.round(r.left),Math.round(r.right),Math.round(r.top)]})),[n,o,l]=await see();
+  A.ok(n[1]+3<=o[0]&&o[1]+3<=l[0]&&l[1]<=w-5&&o[2]===l[2],JSON.stringify([w,n,o,l]));A.ok(Math.abs(o[0]-n[1]-(l[0]-o[1]))<=6,"in the middle");A.equal(await R.$("#chips #otc"),null)}
  await R.tap("#otc");A.equal(await R.isVisible(".ow"),true);A.equal(await R.isVisible(".pn.on .c"),false);A.equal(await R.$$eval(".osh.nil .opl",b=>b.filter(e=>e.offsetWidth).length),16);A.equal(await R.$$eval("#chips .rk.on",b=>b.length),0);
  await otcIn(p,R);A.deepEqual(await at(1),["600001","00000","600002"]);A.deepEqual(await tag(600001),["150",""]);A.deepEqual(await tag(600002),["48+",""]);A.deepEqual(await tag(600003),["0","z"]);A.equal(await R.innerText('.opd[data-i="600003"] .obx'),"丙三");
  // no tag lies on another one, none is cut off
@@ -1166,9 +1167,9 @@ test(phone+": OTC: its button keeps the right end; the cabinets slide; a tap sho
 test(phone+": OTC: held, a product goes to another place, to the other cabinet and onto 補貨, 待補, 不補; − and ＋ while it jiggles; 復原",async()=>{
  const g=locked(),{p,R,T,wait,rect,hold,go,at,tag}=await otcPage(g);await R.tap("#otc");await otcIn(p,R);
  const jig=()=>R.evaluate(()=>document.body.classList.contains("jig"));
- // let go where it was: nothing; the button of OTC is ✓ now, 復原 has not moved
- const u=await rect("#undo"),o=await rect("#otc");let a=await hold('.opd[data-i="600001"]');A.equal(await jig(),true);A.equal(await R.isVisible("#ob"),true);
- await T("touchEnd");await wait(450);A.deepEqual(await at(1),["600001","00000","600002"]);const v=await rect("#undo"),k=await rect("#ok");A.ok(Math.abs(u[0]-v[0])<1&&Math.abs(o[0]+o[2]/2-k[0]-k[2]/2)<1,JSON.stringify([u,v,o,k]));
+ // let go where it was: nothing
+ let a=await hold('.opd[data-i="600001"]');A.equal(await jig(),true);A.equal(await R.isVisible("#ob"),true);
+ await T("touchEnd");await wait(450);A.deepEqual(await at(1),["600001","00000","600002"]);
  // over the empty place, behind the last one
  a=await hold('.opd[data-i="600001"]');let b=await rect('.osh[data-n="1"] .opd[data-i="600002"]');await go(a,[b[0]+b[2]/2-3,b[1]+14]);A.ok(await R.$(".obar"));await p.shot("otc-drag");await T("touchEnd");await wait(400);A.deepEqual(await at(1),["00000","600002","600001"]);A.equal(await R.$(".obar"),null);
  await R.tap("#undo");A.deepEqual(await at(1),["600001","00000","600002"]);
@@ -1187,11 +1188,21 @@ test(phone+": OTC: held, a product goes to another place, to the other cabinet a
  const big=await p.evaluate(()=>{const v=document.createElement("canvas");v.width=3000;v.height=4000;const c=v.getContext("2d");for(let i=0;i<400;i++){c.fillStyle=`hsl(${i*47%360},80%,50%)`;c.fillRect(i*331%3000,i*577%4000,500,400)}return v.toDataURL("image/jpeg",.9)});
  const [ch]=await Promise.all([p.waitForEvent("filechooser"),R.tap("#ap")]);await ch.setFiles({name:"a.jpg",mimeType:"image/jpeg",buffer:Buffer.from(big.split(",")[1],"base64")});await p.until(async()=>/data:/.test(await R.$eval("#ap",e=>e.style.backgroundImage)),"photo");
  await R.tap("#ag");await p.until(async()=>!!await R.$('.opd[data-i="600006"] img'),"new one");A.deepEqual(await at(2),["600003","600006"]);
+ // the window stays for the next one and says what is there; the shelf still offers ＋
+ A.equal(await R.isVisible("#adim"),true);A.equal(await R.innerText("#al"),"丙三、己六");A.equal(await R.inputValue("#ai"),"");await R.fill("#ai","600001");await R.press("#ai","Enter");A.equal((await at(2)).length,3);A.equal((await at(2))[2],"600001");
+ await p.pass(500);await R.evaluate(()=>document.getElementById("adim").click());A.equal(await R.isVisible("#adim"),false);A.equal(await R.isVisible('.osh[data-n="2"] .opl'),true);
  // the empty place takes a new product; one without a number in the item tab gets its 品名 here
  await p.pass(500);await R.tap('.opd[data-i="00000"]');await R.fill("#ai","610001");await R.fill("#an","新 品");await R.press("#an","Enter");A.deepEqual(await at(1),["610001","600002"]);A.equal(await R.innerText('.opd[data-i="610001"] .obx'),"新 品");
  await p.until(async()=>{await p.pass(800);const s=g.ss.getSheetByName("OTC照片");return s&&s.getLastRow()===6},"sent");A.ok(g.ss.getSheetByName("OTC照片").getRange(2,3,5,1).getValues().every(r=>r[0].length<49000));
  // a backup from before OTC leaves the cabinets alone
  await R.setInputFiles("#file",{name:"b.txt",mimeType:"text/plain",buffer:Buffer.from(JSON.stringify({app:"costco-rack",v:1,kv:{"c:311:A1":{t:5,v:[["600002","2901","1"]]}}}))});await R.tap('#mn button:text-is("全部換成備份")');A.deepEqual(await at(1),["610001","600002"]);
+ // the contents once more: what is there stays as it is, only what is missing comes
+ const was=await at(9);await R.setInputFiles("#file",{name:"otc.txt",mimeType:"text/plain",buffer:Buffer.from(await otcFile(p))});await p.pass(500);await wait(300);A.deepEqual(await at(1),["610001","600002"]);A.deepEqual(await at(9),was);A.equal((await at(2)).length,3);
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": OTC: contents from a file go round what was put in by hand",async()=>{
+ const g=locked(),{p,R,wait,at}=await otcPage(g);await R.tap("#otc");for(const [n,i] of [[1,"600002"],[9,"600006"]]){await R.locator(`.osh[data-n="${n}"] .opl`).evaluate(e=>e.click());await p.pass(500);await R.fill("#ai",i);await R.tap("#ag");await p.pass(500);await R.evaluate(()=>document.getElementById("adim").click());A.deepEqual(await at(n),[i]);await p.pass(500)}
+ await otcIn(p,R);A.deepEqual(await at(1),["600001","00000","600002"]);A.deepEqual(await at(9),["600004","600005","600006"]);await R.tap("#undo");A.deepEqual(await at(9),["600006"]);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": OTC with the Apps Script from before it: places are kept and sent, photos wait here",async()=>{
