@@ -46,11 +46,11 @@ def main():
     banner = lay[bi:lay.index("</script>\n", bi) + len("</script>\n")]
 
     def page(name, out, **parts):
-        text = read(name).replace("__ERRBANNER__\n", banner).replace("__LOCK__", read("lock.js")).replace("__ITEMS__", read("items.js")).replace("__STICKMAN__", read("stickman.js"))
+        text = read(name).replace("__ERRBANNER__\n", banner).replace("__LOCK__", read("lock.js")).replace("__ITEMS__", read("items.js")).replace("__STICKMAN__", read("stickman.js")).replace("__BOOK__", read("book.js")).replace("__XLSX__", read("xlsx.js"))
         parts = {"LIVE_URL": read("live_url.txt").strip(), **parts}
         for key, value in parts.items():
             text = text.replace(f"__{key}__", value)
-        for key in ("ERRBANNER", "LOCK", "ITEMS", "STICKMAN", "SNAPSHOT", "BOARDS", "MVM", "LAY", "RACK", *parts):
+        for key in ("ERRBANNER", "LOCK", "ITEMS", "STICKMAN", "BOOK", "XLSX", "SNAPSHOT", "BOARDS", "MVM", "LAY", "RACK", *parts):
             assert f"__{key}__" not in text, f"{name}: __{key}__"
         path = DOCS / out
         path.write_text(text, encoding="utf-8")

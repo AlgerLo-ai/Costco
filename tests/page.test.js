@@ -7,6 +7,7 @@ const PHONES={iPhone:devices["iPhone 15"],Android:devices["Pixel 7"]};
 const TYPES={".html":"text/html",".js":"text/javascript"};
 const tabs=()=>({"FY27 MVM":sampleMvm(27,{fyStart:new Date(2026,7,31)}),"FY26 MVM":sampleMvm(26,{fyStart:new Date(2025,8,1)}),
  item:{values:[["位置","item","品名","標示","範圍"],["E9","555001","機密甲","",""],["D1","555002","機密乙","",""],["E1","","","MVM",""],["","555003","機密丙","",""]]},"預計排面":{values:[["x"]]}});
+const unzip=b=>{const o={};for(let i=b.readUInt32LE(b.length-6),n=b.readUInt16LE(b.length-12);n--;){const m=b.readUInt16LE(i+10),z=b.readUInt32LE(i+20),k=b.readUInt16LE(i+28),at=b.readUInt32LE(i+42),name=b.toString("utf8",i+46,i+46+k),d=b.subarray(at+30+k,at+30+k+z);o[name]=(m?require("zlib").inflateRawSync(d):d).toString("utf8");i+=46+k}return o};
 let browser;test.before(async()=>{browser=await chromium.launch()});test.after(()=>browser.close());
 function server(t){const g=make(t||tabs());g.down=false;g.log=[];return g}
 async function device(g,phone){
@@ -876,5 +877,47 @@ test(phone+": same 效期: of the pallets with one item only, C first, then the 
  await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A2"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await R.tap("#take");await R.tap("#mn button");await R.evaluate(()=>document.getElementById("dim").click());
  await R.evaluate(()=>{const c=document.querySelector('.c[data-pos="311:A1"]');for(let i=0;i<2;i++)c.dispatchEvent(new MouseEvent("click",{bubbles:true}))});await R.tap("#take");
  A.equal(await slip(R),"311:A1","by hand");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": 匯出, locked only PDF and JPG, unlocked also Excel: one file with every tab",async()=>{
+ const g=locked(),p=await device(g,phone);
+ await p.context().addInitScript(()=>{const put=async f=>{top.saved={name:f.name,type:f.type,b:Array.from(new Uint8Array(await f.arrayBuffer()))}};
+  if(/iPhone/.test(navigator.userAgent)){navigator.canShare=()=>true;navigator.share=async d=>{if(!navigator.userActivation.isActive)throw new DOMException("","NotAllowedError");await put(d.files[0])}}
+  else{const c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(!this.download)return c.call(this);const n=this.download;fetch(this.href).then(r=>r.blob()).then(b=>put(new File([b],n,{type:b.type})))}}});
+ const ask=async f=>{await p.tap("#ex");await f.waitForSelector("dialog[open] .ch");return f.$$eval("dialog[open] .ch",b=>b.map(x=>x.textContent))};
+ const file=async()=>{await p.until(()=>p.evaluate(()=>!!window.saved),"saved");const s=await p.evaluate(()=>{const s=window.saved;delete window.saved;return s});return {...s,z:unzip(Buffer.from(s.b))}};
+ await p.go();const M=p.f("mvm.html");await p.until(async()=>/P5W1W2/.test(await mvmText(p)),"MVM");
+ // locked: no Excel, and nothing is gathered
+ A.deepEqual(await ask(M),["PDF","JPG"]);await p.shot("export-locked");await p.pass(3000);A.doesNotMatch(await M.evaluate(()=>document.body.innerText),/Excel/);A.equal(p.frames().filter(f=>/layout|rack/.test(f.url())).length,0);await M.tap("dialog[open] #dn");
+ // what is on the server: a list and a pallet
+ const b64=o=>Buffer.from(JSON.stringify(o)).toString("base64"),t=g.now()-1000;
+ A.ok(g.post({action:"rack",op:"put",token:g.tok,d:b64({"c:311:A2":[t,[["555001","2805","12"],["555002","2806","3",1]]],"c:205:C18":[t,[["555003","","7"]]],"m:work:555001":[t,"u"]})}).ok);
+ A.ok(g.post({action:"work",op:"put",token:g.tok,k:"work",ts:t,id:"abcd1234",i:0,n:1,d:b64({date:"2026-12-28",rows:[{slot:"D1",item:"555002",name:"機密乙"}],note:"手寫一行",ts:t})}).ok);
+ // from MVM right after unlocking: 貨架 was never open
+ await unlock(p);await p.tab("MVM");await p.until(()=>M.evaluate(()=>document.body.classList.contains("edit")),"unlocked MVM");
+ A.deepEqual(await ask(M),["PDF","JPG","Excel"]);await p.shot("export-open");await p.pass(1500);await M.tap('dialog[open] .ch:text-is("Excel")');
+ const again=async()=>{if(await p.evaluate(()=>!!window.saved))return true;const b=await M.$('dialog[open] .ch:text-is("Excel")');if(!b||(await M.$$("dialog[open] .ch")).length>1)return false;await b.tap();return true};
+ await p.until(again,"the file, or the question once more");
+ const f=await file(),z=f.z;A.match(f.name,/^藥局專用_\d{4}-\d\d-\d\d\.xlsx$/);if(process.env.SHOTS)fs.writeFileSync(path.join(process.env.SHOTS,phone+".xlsx"),Buffer.from(f.b));
+ const names=[...z["xl/workbook.xml"].matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]);
+ A.deepEqual(names,["FY27 MVM","FY26 MVM","預計排面","純補貨","工作清單","待動排面","貨架","Layout","Layout老闆","清單","貨架明細"]);
+ const T=z["xl/sharedStrings.xml"].match(/<si>.*?<\/si>/gs),of=n=>z[`xl/worksheets/sheet${names.indexOf(n)+1}.xml`].replace(/ t="s"><v>(\d+)<\/v>/g,(m,i)=>">"+T[i]);
+ for(const [n,re] of [["FY27 MVM",/<v>271301<\/v>/],["FY27 MVM",/P13W3W4/],["FY26 MVM",/<v>260101<\/v>/],["預計排面",/機密甲/],["純補貨",/手寫一行/],["純補貨",/藥局下貨單/],["純補貨",/機密甲/],["工作清單",/機密乙/],["貨架",/機密丙/],["貨架",/E81721/],["Layout",/機密甲/],["Layout老闆",/機密乙/],["清單",/<v>555001<\/v>/],["貨架明細",/>2805</],["貨架明細",/要補/]])A.match(of(n),re,n);
+ A.equal((of("FY27 MVM").match(/<v>270501<\/v>/g)||[]).length,1,"each special once");A.doesNotMatch(of("待動排面"),/機密/);
+ // the pages are as they were
+ A.equal(await p.textContent("#tabs .on"),"MVM");A.equal(await p.textContent("#ex"),"匯出");A.equal(await M.$("#exp"),null);
+ // from the floor plan and 貨架: the same file. PDF and JPG are still those of the tab
+ await p.tab("工作清單");const Y=p.f("layout.html");await p.until(()=>Y.evaluate(()=>/手寫一行/.test(document.getElementById("stage").textContent)),"the list is drawn");const before=await Y.evaluate(()=>document.getElementById("stage").innerHTML);A.deepEqual(await ask(Y),["PDF","JPG","Excel"]);await p.pass(1500);
+ await p.until(async()=>{if(await p.evaluate(()=>!!window.saved))return true;const b=await Y.$('dialog[open] .ch:text-is("Excel")');if(b)await b.tap().catch(()=>{});return false},"file from the floor plan");
+ A.deepEqual(Object.keys((await file()).z).length,Object.keys(z).length);A.ok(await Y.evaluate(()=>document.getElementById("stage").innerHTML)===before,"the floor plan is as it was");A.equal(await p.textContent("#tabs .on"),"工作清單");
+ await ask(Y);await Y.tap('dialog[open] .ch:text-is("JPG")');await p.until(()=>p.evaluate(()=>!!window.saved),"JPG");A.match(await p.evaluate(()=>{const n=window.saved.name;delete window.saved;return n}),/^藥局工作清單_.*\.jpg$/);
+ await p.tab("貨架");const R=p.f("rack.html");await p.tap("#ex");await R.waitForSelector("#mn button");A.deepEqual(await R.$$eval("#mn button",b=>b.map(x=>x.textContent)),["Excel","備份","還原"]);await p.shot("export-rack");await p.pass(1500);
+ await p.until(async()=>{if(await p.evaluate(()=>!!window.saved))return true;const b=await R.$('#mdim:not([hidden]) button:text-is("Excel")');if(b)await b.tap().catch(()=>{});return false},"file from 貨架");await file();
+ // offline: said, and nothing half is written; PDF is still there
+ await p.tab("MVM");g.down=true;await ask(M);await M.tap('dialog[open] .ch:text-is("Excel")');for(let i=0;i<10;i++){await p.pass(5000);await new Promise(r=>setTimeout(r,60))}
+ await p.until(async()=>/連不上/.test(await M.textContent("dialog[open]")),"offline");await M.tap("dialog[open] #dy");g.down=false;A.ok(!await p.evaluate(()=>window.saved));
+ // locked while the question is open: Excel goes
+ await ask(M);await p.evaluate(()=>LOCK.shut());await p.until(async()=>(await p.tabs()).length===2,"locked");A.equal(await M.$$eval("dialog[open] .ch",b=>b.filter(x=>x.textContent==="Excel").length),0);
+ await p.until(async()=>!await M.$("dialog[open]"),"closed");A.deepEqual(await ask(M),["PDF","JPG"]);
  A.deepEqual(p.errors,[]);await p.context().close()});
 }
