@@ -316,7 +316,7 @@ const away=t=>{const k=part(t,HAUL.back,HAUL.end);return k*k*(1.6-.6*k)};   // h
 function haul(o,host){
  stop();cv=document.createElement("canvas");cv.className="haul";host.after(cv);const g=cv.getContext("2d"),me=now={t0:0,moved:new Set([o.load])},d=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;
  cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);g.lineCap=g.lineJoin="round";
- const S=clamp(o.at().height*.82,84,136),SIZE=S/1.25,{man,dust,streaks,truck}=kit(g,SIZE),UP=S*.13;
+ const S=clamp(o.at().height*.6,76,104),SIZE=S/1.25,{man,dust,streaks,truck}=kit(g,SIZE),UP=S*.13;
  const frame=t=>{
   g.clearRect(0,0,W,H);const r=o.at(),ground=r.bottom,far=W-r.left+12,k=part(t,0,HAUL.stop),a=t-HAUL.stop,off=far*Math.pow(1-k,1.8),low=part(t,HAUL.stop+.08,HAUL.down);
   const up=UP*(1-low*low),x=r.right+3+off+(W-r.right+S*.7)*away(t),hit=t-HAUL.down,moving=k<1||t>HAUL.back;
