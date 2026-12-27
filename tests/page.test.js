@@ -327,11 +327,24 @@ test(phone+": 缺貨 stands at the very bottom of 補貨, red before 待補, and
  // its OD is typed in its window
  await R.locator('.l[data-key="555002"]').tap();const od=R.locator("#vb textarea");await od.tap();await od.pressSequentially("1228");A.equal(await od.inputValue(),"1228");await od.press("Enter");A.equal(await od.inputValue(),"12/28");A.match(await R.innerText("#vt"),/（缺貨）/);
  await R.evaluate(()=>document.getElementById("vdim").click());A.equal((await seen()).slice(-3).join(),"555002,555006,555005");
+ const small=R.locator('.l[data-key="555002"] .tn');A.equal(await small.textContent(),"12/28");A.deepEqual(await small.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),l=e.parentNode.getBoundingClientRect(),m=e.previousSibling.getBoundingClientRect();return [s.color,s.fontSize,r.left===l.left,r.bottom<l.bottom,r.top>m.bottom-4]}),["rgb(123, 130, 142)","11px",true,true,true]);A.equal(await R.locator('.l[data-key="555006"] .tn').textContent(),"");
  // held and dragged with a finger: onto the heading 缺貨 or, out of stock, onto 同版其他 = nothing; 待補 = 待補, 補貨 = red
  const cdp=await p.context().newCDPSession(p),touch=(type,x,y)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y}]});
  const drag=async(key,to)=>{await R.evaluate(()=>{document.getElementById("sc").scrollTop=1e5;document.activeElement.blur()});const a=await R.locator(`.l[data-key="${key}"] .nm`).boundingBox(),x=a.x+15,y=a.y+8;
   await touch("touchStart",x,y);await p.pass(500);const t=await R.locator(to).boundingBox();await touch("touchMove",x,t.y+t.height/2+30);await touch("touchMove",x,t.y+t.height/2);await touch("touchEnd");await p.pass(200)};
  const before="555001,#同版其他,555007,#待補,555004,#缺貨,555002,555006,555005",yel="555001,#同版其他,555007,#待補,555004,#缺貨,555006,555005,555002";
+ // the bars keep away from the finger, wherever the line is; let go near where it was held, or back there = nothing
+ const H=await R.evaluate(()=>innerHeight),F=await R.evaluate(()=>frameElement.getBoundingClientRect().top),sides=new Set();
+ for(const key of ["555001","555007","555004","555002"])for(const at of ["low","high","mid"]){
+  await R.evaluate(([k,at])=>{const z=document.getElementById("zone"),s=document.getElementById("sc");z.style.paddingTop=z.style.paddingBottom="900px";const l=document.querySelector(`.l[data-key="${k}"]`).getBoundingClientRect(),r=s.getBoundingClientRect();s.scrollTop+=l.top-(at==="low"?innerHeight-46:at==="high"?r.top+4:(r.top+innerHeight)/2)},[key,at]);
+  const a=await R.locator(`.l[data-key="${key}"] .nm`).boundingBox(),x=a.x+15,y=a.y+8,was=(await seen()).join();await touch("touchStart",x,y);await p.pass(500);
+  const B=await R.$$eval("#drop,#del",e=>e.filter(e=>!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,e.textContent]})),fy=y-F;
+  for(const [t,b,n] of B){A.ok(t>fy?t-fy>=79:fy-b>=79,key+" "+at+" "+n+" "+[t,b,fy]);A.ok(t>=0&&b<=H,"on the screen "+[key,at,n,t,b,H]);sides.add(n+(t>fy?"↓":"↑"))}
+  if(B.length===2)A.ok(B[0][1]<=B[1][0]||B[1][1]<=B[0][0],"apart");if(key==="555002")await p.shot("bars-"+at);
+  await touch("touchMove",x,y-50);A.equal(await R.$$eval("#drop.over,#del.over",e=>e.length),0);const [t,b]=B[0];await touch("touchMove",x,F+(t+b)/2);await p.pass(50);A.equal(await R.$$eval("#drop.over",e=>e.length),1,key+" "+at);
+  await touch("touchMove",x+20,y+40);await touch("touchEnd");await p.pass(200);A.equal((await seen()).join(),was,key+" "+at)}
+ A.deepEqual([...sides].sort(),["不補↑","不補↓","刪除↑","刪除↓","待補↑","待補↓","補貨↑","補貨↓"].sort());
+ await R.evaluate(()=>{const z=document.getElementById("zone");z.style.paddingTop="";z.style.paddingBottom="260px"});   // the lines stand higher, with the bars below them, not over the headings
  await drag("555006",'.by[data-s="o"]');A.equal((await seen()).join(),before);await drag("555004",'.by[data-s="x"]');A.equal((await seen()).join(),before);
  await drag("555002",'.by[data-s="w"]');await is(yel,"待補 now");await drag("555002","#drop");await is("555001,#同版其他,555007,#待補,555004,#缺貨,555006,555002,555005","red again");
  // it came in: back in its own place; all in stock = no 缺貨
