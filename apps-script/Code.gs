@@ -241,6 +241,7 @@ function route_(p, post) {
     : action === 'layout2' ? editBoard_(p)
     : action === 'work' ? workList_(p)
     : action === 'rack' ? rack_(p)
+    : action === 'otc' ? otc_(p)
     : action === 'endcap' ? addEndcap_(p)
     : { ok: false, error: '不支援的動作' };
 }
@@ -642,6 +643,46 @@ function lockedRack_(props, change) {
     if (!change) return { ok: true, rev: rev, kv: kv };
     if (change(kv)) { rev = Math.max(Date.now(), cur.ts + 1); writeWork_(props, 'rack', JSON.stringify(kv), rev); }
     return { ok: true, rev: rev, was: cur.ts };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ---------- OTC: the photos of the products in the two glass cabinets (docs/rack.html) ----------
+// Kept in a hidden tab, one row a product: item | when it was taken | the photo as a data URL. Where the products stand is
+// in the table of 貨架 ("c:001:A1" to "c:001:A16").
+var OTC_TAB = 'OTC照片', OTC_MAX = 49000;   // a cell holds 50,000 characters
+
+/** op=get: { v: item → when } or, with items=1,2,3, those photos { pics: item → [when, photo] }. op=put: item, t, d. */
+function otc_(p) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(OTC_TAB);
+  var rows = function () { return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues() : []; };
+  if (p.op === 'get') {
+    var want = String(p.items || '').split(',').filter(String).slice(0, 12), v = {}, pics = {};
+    rows().forEach(function (r, i) {
+      var item = String(r[0]);
+      if (!want.length) v[item] = Number(r[1]);
+      else if (want.indexOf(item) >= 0) pics[item] = [Number(r[1]), String(sh.getRange(i + 2, 3).getValue())];
+    });
+    return want.length ? { ok: true, pics: pics } : { ok: true, v: v };
+  }
+  if (p.op !== 'put') return { ok: false, error: '指令錯誤' };
+  var id = String(p.item || ''), t = Number(p.t), d = String(p.d || '');
+  if (!/^\d{5,7}$/.test(id) || !(t > 0) || d.length > OTC_MAX || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d)) return { ok: false, error: '照片錯誤' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    sh = ss.getSheetByName(OTC_TAB);
+    if (!sh) {
+      sh = ss.insertSheet(OTC_TAB, ss.getSheets().length);
+      sh.getRange(1, 1, 1, 3).setValues([['item', '時間', '照片']]);
+      sh.hideSheet();
+    }
+    var at = -1, L = rows();
+    for (var i = 0; i < L.length; i++) if (String(L[i][0]) === id) at = i;
+    if (at >= 0 && Number(L[at][1]) >= t) return { ok: true, t: Number(L[at][1]) };   // there is a newer one
+    sh.getRange(at < 0 ? L.length + 2 : at + 2, 1, 1, 3).setValues([[id, t, d]]);
+    return { ok: true, t: t };
   } finally {
     lock.releaseLock();
   }
