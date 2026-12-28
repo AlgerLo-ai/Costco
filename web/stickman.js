@@ -162,7 +162,7 @@ function play(o,host){
  const {line,wide,man,dust,streaks,both,truck}=kit(g,SIZE);
  const once={},shift=(e,v)=>{me.moved.add(e);e.style.translate=v};
  // the numbers on the beam: up from the place where he lands, one after the other outwards, and a little under his feet
- function numbers(L,frame,x0,t,x){const c=me.look=me.look||(s=>({font:s.fontWeight+" "+s.fontSize+" "+FONT,ink:s.color,back:s.backgroundColor}))(getComputedStyle(L[0]));
+ function numbers(L,frame,x0,t,x){if(!L.length)return;const c=me.look=me.look||(s=>({font:s.fontWeight+" "+s.fontSize+" "+FONT,ink:s.color,back:s.backgroundColor}))(getComputedStyle(L[0]));
   g.textAlign="center";g.textBaseline="middle";g.font=c.font;
   L.forEach((e,i)=>{const b=box(e),X=b.left+b.width/2,Y=b.top+b.height/2;if(X<frame.left+20||X>me.W+10)return;
    const far=Math.abs(X-x0),a=t-far*.0011,k=part(a,0,.3),k2=part(a,.3,.44),h=Math.max(8,19-far*.03),y=h*Math.sin(PI*k)+h*.22*Math.sin(PI*k2)+(x===null?0:6*Math.max(0,1-Math.abs(X-x)/26));

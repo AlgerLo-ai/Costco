@@ -126,15 +126,18 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .c{border:1px solid var(--bd);border-radius:4px;background:#f7f8fa;padding:3px 0;min-width:0;min-height:44px;overflow:hidden;box-sizing:border-box;cursor:pointer}
 /* each product one line, the width of three Chinese characters, never wrapped */
 .c div{width:3em;margin:0 auto;white-space:nowrap;overflow:hidden}
-/* 收發: the rows are columns, 前 中 後 at the left as A/B/C on a rack, a thin line above each; tp = where the top beam is on a rack, for the stick figure */
+/* 收發, seen by someone who stands in front of it: the rows are columns with their numbers at the bottom, 後 中 前 from top to bottom, each a
+   bar at the left as high as its part; tp = where the top beam is on a rack, for the stick figure */
 .sw .h.rh{margin:0;padding:0;background:none;font-size:14px;font-weight:700;height:20px;line-height:20px;white-space:nowrap}
-.ln{align-self:start;height:1px;margin-top:-5px;background:#d5d9df;z-index:-1}.tp{position:absolute;left:0;right:0;top:0;height:1px}
-/* no frames for what is empty: a row is a pale lane, as marked on a floor, and its blank part (.nw) is the place for one more pallet, up to the
-   edges of what is around it. A frame as big as a pallet shows there only under the finger */
-.aisle{z-index:-2;background:#f6f7f9;margin:-5px 0 0;pointer-events:none}
-.stk{display:flex;flex-direction:column;gap:9px}
-.sw .c.nw{position:relative;border:0;background:none;box-shadow:none;border-radius:0;padding:0;margin:-4px -2px;min-height:38px;overflow:visible}.stk .c.nw{flex:1;margin-top:-9px;min-height:62px}
-.nw.over,.nw:active{z-index:2}.nw.over::before,.jig .nw.over::before,body:not(.jig) .nw:active::before{content:"";position:absolute;left:2px;right:2px;top:4px;height:44px;box-sizing:border-box;border:1px solid var(--bl);border-radius:4px;background:#dcebfb}.nw.over::before{box-shadow:0 0 0 2px var(--bl)}.stk .nw::before{top:9px!important}
+.lv.rz{background:#e6e9ee;border-radius:4px}.tp{position:absolute;left:0;right:0;top:0;height:1px}
+/* no frames for what is empty: one pale floor for all of it, and what is blank of a part of a row (.nw) is the place for one more pallet, up to the
+   edges of what is around it. A frame as big as a pallet shows there only under the finger, beside the last pallet */
+.aisle{z-index:-2;background:#f6f7f9;border-radius:4px;margin:4px -4px -5px 0;pointer-events:none}
+/* the one empty place that is drawn, for all rows together: which row is chosen in its window */
+#radd{position:sticky;left:calc(var(--e) + 18px);z-index:2;height:36px;margin:10px 0 0;padding:0;box-sizing:border-box;border:1px solid var(--bd);border-radius:4px 4px 1px 1px;background:#fff;color:var(--mu);font-size:20px;line-height:1}
+.stk{display:flex;flex-direction:column-reverse;gap:9px}
+.sw .c.nw{position:relative;border:0;background:none;box-shadow:none;border-radius:0;padding:0;margin:-4px -2px;min-height:26px;overflow:visible}.sw .c.nw.lo{min-height:42px}.stk .c.nw{flex:1;margin-bottom:-9px;min-height:62px}
+.nw.over,.nw:active{z-index:2}.nw.over::before,.jig .nw.over::before,body:not(.jig) .nw:active::before{content:"";position:absolute;left:2px;right:2px;bottom:4px;height:44px;box-sizing:border-box;border:1px solid var(--bl);border-radius:4px;background:#dcebfb}.nw.over::before{box-shadow:0 0 0 2px var(--bl)}.stk .nw::before{bottom:9px!important}
 /* the item marked: white on blue, the pallet itself keeps its look */
 .c.hit{position:relative;overflow:visible}
 .c.hit div.sel{--g:var(--bl);background:var(--g);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl)}.c.st div.sel{animation:glow 1s ease-in-out infinite}
@@ -1079,27 +1082,31 @@ function buildGrid(){
  for(const r in strips)strips[r].classList.toggle("fit",sizeOf(r)<=n);
  if(was!==step)slideBack();
 }
-// 收發, as it stands on the floor: a column for each row, beside each other and sliding as a rack does. In 1排 to 8排 前, 中 and 後 are one
-// below the other, only as high as what stands there; what is neither is at the bottom, when there is some. RTV前 and 廁所前 are just
-// filled from the top, and so is ?排, the first column, there as long as a pallet has no row yet: these three are stacks of their own.
-// The blank rest of each part is one cell too, the free place (.nw, see draw). The cells that stay are only moved: a finger may be on one
+// 收發, as it stands on the floor for someone in front of it: a column for each row, beside each other and sliding as a rack does, the numbers
+// at the bottom. Above them 前, then 中 and 後, only as high as what stands there; what is neither is at the top, when there is some. The first
+// pallet of a part is the lowest one, the next stand behind it. RTV前 and 廁所前 are just filled from the bottom, and so is ?排, the first
+// column, there as long as a pallet has no row yet: these three are stacks of their own.
+// ＋ at the top is a new pallet whose row is chosen in its window. The blank rest of each part is one cell too, the free place (.nw, see draw). The cells that stay are only moved: a finger may be on one
 function buildRecv(){
- const g=strips[RECV].firstChild,on=p=>pal(p).length>0,old=noRow.filter(on),C=[],H=[],L=[];let y=2;const x0=old.length?3:2;
+ const g=strips[RECV].firstChild,on=p=>pal(p).length>0,old=noRow.filter(on),C=[],H=[],L=[];let y=3;const x0=old.length?3:2;
  const at=(n,z)=>[inZone(n,z).filter(on),z||n>ROWS?freeIn(n,z):""];
- // a part: its pallets, and below the fullest column a strip that stays blank, so there is always a place to tap
- for(const z of [1,2,3,0]){const S=Array.from({length:ROWS},(_,k)=>at(k+1,z)),h=Math.max(...S.map(s=>s[0].length));if(!h&&!z)continue;L.push([ZONES[z],y,h+1]);
-  S.forEach(([P,f],k)=>{P.forEach((p,i)=>C.push([p,y+i+"/"+(x0+k),x0+k]));if(f)C.push([f,`${y+P.length}/${x0+k}/${y+h+1}`,x0+k])});y+=z?h+1:h}
+ // a part: its pallets, and behind the fullest column a narrow strip that stays blank, so there is always a place to tap; higher (lo)
+ // where nothing stands
+ for(const z of [0,3,2,1]){const S=Array.from({length:ROWS},(_,k)=>at(k+1,z)),h=Math.max(...S.map(s=>s[0].length)),e=z?y+h+1:y+h;if(!h&&!z)continue;L.push([ZONES[z],y,e]);
+  S.forEach(([P,f],k)=>{P.forEach((p,i)=>C.push([p,e-1-i+"/"+(x0+k),x0+k]));if(f)C.push([f,`${y}/${x0+k}/${e-P.length}`,x0+k,undefined,!h])});y=e}
  if(old.length)H.push(0);for(let n=1;n<=COLN;n++)H.push(n);
  const K=H.map((n,i)=>[n,i+2]).filter(([n])=>!n||n>ROWS);for(const [n,x] of K){const [P,f]=n?at(n,0):[old,""];for(const p of f?P.concat(f):P)C.push([p,"",x,n])}
  const now=JSON.stringify([C,L]);if(g.is===now)return;g.is=now;
- g.style.gridTemplateColumns=`14px repeat(${H.length},var(--w))`;g.style.gridTemplateRows=`repeat(${y-1},auto) 1fr`;   // the last one takes what a stack is higher, so the parts keep their height
- g.querySelectorAll(".h,.lv,.ln,.fz,.tp,.aisle").forEach(e=>e.remove());
+ g.style.gridTemplateColumns=`14px repeat(${H.length},var(--w))`;g.style.gridTemplateRows=`auto 1fr repeat(${y-2},auto)`;   // the one below ＋ takes what a stack is higher, so the parts keep their height
+ g.querySelectorAll(".h,.lv,.fz,.tp,.aisle").forEach(e=>e.remove());
  const all=new Set(C.map(c=>c[0]));for(const p in cellEl)if(inRecv(p)&&!all.has(p)){cellEl[p].remove();delete cellEl[p];delete drawn[p]}
  const put=(c,t,a)=>{const e=el(g,c,t);e.style.gridArea=a};el(g,"tp");
- put("fz","",`1/1/${y+1}/2`);H.forEach((n,i)=>{put("aisle","",`2/${i+2}/-1`);put("h rh",rowName(n),`1/${i+2}`)});
- for(const [t,a,h] of L){put("ln","",`${a}/1/auto/${x0+ROWS}`);put("lv",t,`${a}/1/${a+h}/2`)}
- const T=g.stk=g.stk||{};for(const n of [0,ROWS+1,ROWS+2]){const k=K.find(k=>k[0]===n);if(!k){if(T[n]){T[n].remove();delete T[n]}continue}(T[n]=T[n]||el(g,"stk")).style.gridArea=`2/${k[1]}/-1`}
- const N={};for(const [p,a,x,n] of C){const to=n===undefined?g:T[n],e=cellEl[p]||(cellEl[p]=el(to,"c"));e.dataset.pos=p;e.style.gridArea=a;e.col=x-1;e.end=x===H.length+1;
+ put("fz","",`1/1/${y+1}/2`);put("aisle","",`1/2/${y}/-1`);H.forEach((n,i)=>put("h rh",rowName(n),`${y}/${i+2}`));
+ if(!VIEW&&!$("radd")){const b=document.createElement("button");b.textContent="＋";g.append(b);b.id="radd";b.type="button";b.style.gridArea="1/2";b.setAttribute("aria-label","新增一板");
+  b.onclick=()=>{const p=noRow.find(p=>!pal(p).length);if(jig||!p)return;if(sel)clearFind();openBox(p);noClick=Date.now()+350}}
+ for(const [t,a,e] of L)if(t)put("lv rz",t,`${a}/1/${e}/2`);
+ const T=g.stk=g.stk||{};for(const n of [0,ROWS+1,ROWS+2]){const k=K.find(k=>k[0]===n);if(!k){if(T[n]){T[n].remove();delete T[n]}continue}(T[n]=T[n]||el(g,"stk")).style.gridArea=`2/${k[1]}/${y}`}
+ const N={};for(const [p,a,x,n,lo] of C){const to=n===undefined?g:T[n],e=cellEl[p]||(cellEl[p]=el(to,"c"));e.dataset.pos=p;e.style.gridArea=a;e.lo=!!lo;e.classList.toggle("lo",e.lo);e.col=x-1;e.end=x===H.length+1;
   if(to!==g){const i=N[n]=(N[n]||0)+1;if(to.children[i-1]!==e)to.insertBefore(e,to.children[i-1]||null)}}}
 // how much smaller a name has to be to stand whole in the width of three Chinese characters (收發; on the racks it is cut off)
 const nameIn={};
@@ -1128,7 +1135,7 @@ function draw(){
   const html=JSON.stringify([L.map(x=>[x[0],nameOf(x[0]),colour(x[0],p)]),h?sel:"",dn.has(p),!!val(fk(p))]);
   if(drawn[p]===html)continue;drawn[p]=html;
   const c=cellEl[p],old=Array.from(c.children).filter(e=>e.tagName==="DIV");   // the lines are kept and only filled in anew: a finger on one that was removed would be lost
-  for(const e of Array.from(c.children))if(old.indexOf(e)<0||old.indexOf(e)>=L.length)e.remove();c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"")+(inRecv(p)&&!L.length?" nw":"");
+  for(const e of Array.from(c.children))if(old.indexOf(e)<0||old.indexOf(e)>=L.length)e.remove();c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"")+(inRecv(p)&&!L.length?" nw":"")+(c.lo?" lo":"");
   if(h)c.style.setProperty("--n",L.findIndex(x=>x[0]===sel));
   L.forEach((x,k)=>{const on=h&&x[0]===sel,d=old[k]||el(c,"");d.className=(colour(x[0],p)+(on?" sel":"")).trim();d.textContent=on?"":nameOf(x[0]);d.style.opacity="";if(inRecv(p))nameFit(d,nameOf(x[0]));d.dataset.i=x[0];if(on){const q=d.appendChild(document.createElement("span"));q.className="sq";q.textContent=nameOf(x[0])}});
   if(h){const i=+p.slice(5),m=MAN.still(),l=inRecv(p)?c.end:i===sizeOf(p.slice(0,3));
@@ -1449,7 +1456,7 @@ function showFound(i){
    y0=S.scrollTop;const a=r.top+y0,b=r.bottom+y0;y1=b>q.bottom-12?Math.min(b-q.bottom+12,Math.max(0,a-q.top-4)):0;
    if(s){x0=x1=s.scrollLeft;if(!inView(c))x1=slideTo(s,p)}return [x1-x0,y1-y0]},
   scroll(k){if(y0!==y1)S.scrollTop=y0+(y1-y0)*k},slide(k){if(s&&x1!==x0)s.scrollLeft=x0+(x1-x0)*k},up(k){if(y0)S.scrollTop=y0*(1-k)},down(k){if(y1)S.scrollTop=y1*k},
-  rack(){const n=panes[p.slice(0,3)];return [n.querySelector(".g"),n.querySelector(".bm.t,.tp"),Array.from(n.querySelectorAll(".h"))]},hide(on){document.body.classList.toggle("jumping",on)},
+  rack(){const n=panes[p.slice(0,3)];return [n.querySelector(".g"),n.querySelector(".bm.t,.tp"),Array.from(n.querySelectorAll(".h:not(.rh)"))]},hide(on){document.body.classList.toggle("jumping",on)},
   goal(){const c=cellEl[p];return [c,c.querySelector(".sel")||c]},done:show},$("run"))}
 // not slid out of the rack's window, to the left or right
 // (nor so near its right end that the stick figure beside it is cut off, unless it can't slide any further)
@@ -2092,7 +2099,7 @@ function land(e,g,into,delay){
 function slide(b,fn,c){c=c||b;const was=new Map(Array.from(b.children,l=>[l.x,l.offsetTop-b.scrollTop]));fn();if(calm())return;
  for(const l of c.children){const y=was.get(l.x),v=y===undefined?0:y-l.offsetTop+c.scrollTop;if(v)l.animate([{translate:`0 ${v}px`},{translate:"0 0"}],{duration:300,easing:"cubic-bezier(.25,.9,.3,1)"})}}
 // a window grows out of its pallet, and shrinks back into it, as a folder does
-function small(w,pos){const c=cellEl[pos],r=c&&c.getBoundingClientRect(),d=w.parentNode;if(!r||!r.width||calm())return null;
+function small(w,pos){const c=cellEl[pos]||inRecv(pos)&&$("radd"),r=c&&c.getBoundingClientRect(),d=w.parentNode;if(!r||!r.width||calm())return null;
  return {transform:`translateX(-50%) translate(${r.left+r.width/2-d.clientWidth/2}px,${r.top+r.height/2-w.offsetTop-w.offsetHeight/2}px) scale(.16)`,opacity:0}}
 function zoom(d,pos){const w=d.firstElementChild,a=small(w,pos);if(!a)return;w.animate([a,{opacity:1,offset:.45},{transform:"translateX(-50%)",opacity:1}],{duration:300,easing:"cubic-bezier(.2,1.05,.3,1)"});d.animate([{backgroundColor:"rgba(0,0,0,0)"},{}],200)}
 function shrink(d,pos){const w=d.firstElementChild,z=!d.hidden&&small(w,pos);if(!z)return;const a=air(),k=a.appendChild(w.cloneNode(true)),l=k.querySelector(".bl");l.removeAttribute("id");l.style.height=w.querySelector(".bl").offsetHeight+"px";   // there is one list of rows by that name
