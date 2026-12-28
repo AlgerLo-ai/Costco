@@ -861,6 +861,17 @@ test(phone+": 貨架: 復原 keeps one step, the same button takes it back (取�
  await R.evaluate(()=>dispatchEvent(new StorageEvent("storage",{key:"rack-v1-rev"})));await p.pass(300);A.equal(await R.isVisible("#undo"),false);A.equal(await has("205:A4"),"3/99");A.equal(await row(),free);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": a 品名 on the map stays on one line, smaller when it is too long; only one too long for that turns",async()=>{
+ const T=tabs();T.item.values.push(["B1","555011","正官庄活氣力","",""]);const g=locked(T),p=await device(g,phone);await p.go();await unlock(p);
+ const x=(slot,item,name)=>({slot,item,name}),l={date:"2026-12-29",rows:[x("E19","600001","KS 藍魚"),{slot:"E19",item:"",name:"野魚補到端架",note:true},x("E3","600004","挺立UCII 關鍵"),x("E4","600005","KS 藍魚"),x("E4","600006","海凍"),x("B1","600011","正官庄活氣力"),x("D1","600008","葡勝納香草口味不甜")],note:"",pos:{},fs:{},boxes:[],free:[{id:"RB",ux:0,uy:0,uw:4,uh:12,name:"",label:false,rb:true}],ts:g.now()-1000};
+ await p.evaluate(l=>localStorage.setItem("worklist-v1",JSON.stringify(l)),l);await p.go();
+ // a name's lines and whether it is cut off
+ const Y=()=>p.f("layout.html"),names=()=>Y().$$eval("#stage .s em",a=>a.map(e=>{const r=document.createRange();r.selectNodeContents(e);const h=e.getBoundingClientRect().height/parseFloat(getComputedStyle(e).fontSize),k=document.getElementById("stage").getBoundingClientRect().width/1500;return [e.closest(".s").dataset.slot+" "+e.textContent,Math.round(h/k/1.25),e.scrollWidth<=e.clientWidth+1]}));
+ await p.tab("工作清單");await p.until(async()=>{await p.pass(300);return (await names()).length===6},"drawn");await p.shot("names");
+ for(const [n,lines,whole] of await names()){A.ok(whole,n);A.equal(lines,/^D1 /.test(n)?2:1,n)}
+ await p.tab("預計排面");await p.until(async()=>{await p.pass(300);return (await names()).some(n=>n[0]==="B1 正官庄活氣力")},"預計排面");for(const [n,lines,whole] of await names()){A.ok(whole,n);A.equal(lines,1,n)}
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": no 全貌 button; a tap on the empty floor shows everything again, also after zooming with two fingers",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("預計排面");const Y=p.f("layout.html");await p.until(async()=>/機密甲/.test(await Y.evaluate(()=>document.body.innerText)),"排面");
  A.equal(await p.evaluate(()=>[...document.querySelectorAll("#tr button")].filter(b=>b.offsetWidth).length),2);A.doesNotMatch((await p.all()).join(""),/>全貌</);await p.pass(1000);await p.shot("no-all");
