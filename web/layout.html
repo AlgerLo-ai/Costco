@@ -1398,14 +1398,17 @@ function drawWork(){
 let fresh={work:[],work2:[]},pals={};   // pals: [item, 品名, pallet it comes from] of what 貨架 restocks
 const FRESH=["新到貨","可能翻"];
 function noteParts(k=wk,L=work){
- const F=fresh[k]||[],Q=pals[k]||[],lines=L.note.split("\n").map(l=>l.trim()),g=[],o=[];if(!F.length&&!Q.length&&!isPure())return {g,o:lines.map(l=>({l}))};
+ const F=fresh[k]||[],Q=pals[k]||[],lines=L.note.split("\n").map(l=>l.trim()),g=[],o=[];if(!F.length&&!Q.length&&!isPure())return {g,o:lines.map(l=>({l})),t:[]};
  const S=new Set(F.map(f=>f[0])),out=new Set(L.out||[]),rk=[].concat(...Object.values(L.rk||{}).filter(Array.isArray)).map(rkUnit);
- const read=lineReader(rk.filter(u=>u.item),F.concat(Q).map(f=>({item:f[0],n:f[1]}))),on=new Map(Q.map(q=>[q[0],q[2]]));
- for(const l of lines){const x=l&&read(l),i=x&&S.has(x.key)?x.key:"";(i&&!out.has(i)?g:o).push({l,i,p:x&&on.get(x.key)||"",m:x?x.key:"="+l.replace(TURN,"")})}
+ const read=lineReader(rk.filter(u=>u.item),F.concat(Q).map(f=>({item:f[0],n:f[1]}))),on=new Map(),t=[];for(const q of Q)on.set(q[0],(on.get(q[0])||[]).concat(q[2]));
+ for(const l of lines){const x=l&&read(l),i=x&&S.has(x.key)?x.key:"",m=x?x.key:"="+l.replace(TURN,""),P=x&&on.get(x.key)||[""],q=P.filter(p=>p.startsWith("000:")),n=i&&!out.has(i);
+  t.push(m);if(n)g.push({l,i,p:q[0]||"",m});
+  // one line in the text, drawn with every pallet that brings it
+  for(const p of n?P.filter(p=>p&&!q.includes(p)):P)o.push({l,i:q.includes(p)?i:"",p,m})}
  while(g.length&&o.length&&!o[0].l)o.shift();
  // what comes from the same pallet follows the first of it; only drawn, the text of 補貨 stays in its order
  const r=[],seen=new Set();for(const x of o){if(!x.p){r.push(x);continue}if(seen.has(x.p))continue;seen.add(x.p);r.push(...o.filter(y=>y.p===x.p))}
- return {g,o:r}}
+ return {g,o:r,t}}   // t: the lines of the text, without what is drawn twice
 function noteHTML(){
  const {g,o}=noteParts(),mk=isPure()&&work.mk||{},
   ln=x=>{const m=String(x.l&&mk[x.m]||"").replace(/[^buyrs]/g,"");return `<div class="ln${isPure()&&x.m&&x.m[0]==="="?" fr":""}"${x.i?` data-i="${esc(x.i)}"`:""}${isPure()&&x.l?` data-m="${esc(x.m)}"`:""}>${m?`<span class="mk ${m.split("").map(c=>"k"+c).join(" ")}">${esc(x.l)}</span>${m.includes("s")?"★":""}`:esc(x.l)}</div>`};
@@ -1552,10 +1555,10 @@ if(EMBED){document.documentElement.classList.add("embed");
 let rackOn=false,rackQ=Promise.resolve();
 const tellRack=()=>{if(EMBED&&rackOn)parent.postMessage({from:"layout",mode,rack:{cmd:"cleared",cl:{work:lists.work.cl||0,work2:lists.work2.cl||0},date:{work:lists.work.date,work2:lists.work2.date}}},"*")};
 // 貨架 shows its 補貨 in the order it has here in 工作清單 and 純補貨: the items, from
-// top to bottom, and which of them are in the bracket 新到貨可能翻
+// in the order of its text (what is drawn by pallet, 貨架 puts together the same way), and which of them are in the bracket 新到貨可能翻
 let seqSent="",seqT=0;
 function tellSeq(){if(!EMBED)return;clearTimeout(seqT);seqT=setTimeout(()=>{if(!rackOn)return;
- const {g,o}=noteParts("work",lists.work),items=L=>L.map(x=>x.m).filter(m=>m&&m[0]!=="="),first=items(g),seq=first.concat(items(o)),s=JSON.stringify([seq,first]);
+ const {g,t}=noteParts("work",lists.work),items=L=>L.filter(m=>m&&m[0]!=="="),first=items(g.map(x=>x.m)),seq=items(t),s=JSON.stringify([seq,first]);
  if(s!==seqSent){seqSent=s;parent.postMessage({from:"layout",mode,rack:{cmd:"seq",seq,fresh:first}},"*")}},0)}
 function rackLines(d){
  const k=d.k,dev=String(d.dev||""),old=String(d.old||"");if(!LISTS[k]||!dev||!Array.isArray(d.want))return;
