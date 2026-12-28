@@ -235,6 +235,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 #fa.wait{background:var(--bl);color:#fff}
 /* one product of 補貨: item and 品名, every place it is in with its 效期 and 數量, then 現場效期 (out of stock: OD) */
 #vdim .hd{height:auto;min-height:36px;justify-content:flex-start;align-items:baseline;gap:12px}#vi{flex:none}#vi:empty{display:none}#vt{min-width:0;overflow-wrap:anywhere}
+#join{position:relative;height:28px;margin:0;padding:0 9px;border:0;border-radius:14px;background:#e6e9ee;color:#23272e;font-size:14px;font-weight:700;vertical-align:2px;white-space:nowrap}#join::after{content:"";position:absolute;inset:-8px -6px}#join.no{background:none;box-shadow:inset 0 0 0 1px #aeb4be;color:#7b828e;font-weight:500}
 #vb{font-size:17px;line-height:38px;border-top:1px solid #e3e6eb;padding-top:6px;overflow-y:auto}
 /* over the floor only the places slide, the field stays in sight */
 .fld #vb{display:flex;flex-direction:column;min-height:0;overflow:hidden}.fld #vp{flex:0 1 auto;min-height:38px;overflow-y:auto;line-height:32px}.fld #vb label{flex:none}
@@ -695,9 +696,9 @@ const carried=(k,p)=>carriedAll(k,p).filter(i=>!held(k,i));
 // its 現場效期 (no such month), so it needs no key of its own. It ends when the item is marked, dragged up or put in 收發
 // anew, when its whole pallet is added (補), and with 清空清單.
 // (OLD, the same from before 2026-12-28 17:30, means nothing any more: the button 待補 had put it on what should be in the list.)
-const HOLD="0002",OLD="0000",LAST="0001",held=(k,i)=>val(`m:${k}:${i}`)==="s"&&((val(flKey(k,i))||{})[i]||[]).indexOf(HOLD)>=0;
-function hold(ch,k,i,on){const key=flKey(k,i),m=Object.assign({},key in ch?ch[key]:val(key)),had=m[i]||[],v=had.filter(e=>e!==HOLD);
- if(!on&&v.length===had.length)return;if(on)v.unshift(HOLD);if(v.length)m[i]=v;else delete m[i];ch[key]=Object.keys(m).length?m:null}
+const HOLD="0002",OLD="0000",LAST="0001",APART="0003",held=(k,i)=>val(`m:${k}:${i}`)==="s"&&((val(flKey(k,i))||{})[i]||[]).indexOf(HOLD)>=0;
+function hold(ch,k,i,on,sign=HOLD){const key=flKey(k,i),m=Object.assign({},key in ch?ch[key]:val(key)),had=m[i]||[],v=had.filter(e=>e!==sign);
+ if(!on&&v.length===had.length)return;if(on)v.unshift(sign);if(v.length)m[i]=v;else delete m[i];ch[key]=Object.keys(m).length?m:null}
 const marks=k=>{const a=keys(`m:${k}:`).filter(inTime).sort(byT);return a.filter(x=>val(x)!=="s").concat(a.filter(x=>val(x)==="s")).map(x=>x.slice(k.length+3))};
 const isRed=(k,i)=>/[un]/.test(val(`m:${k}:${i}`)||""),seeks=(k,i)=>val(`m:${k}:${i}`)==="u";
 // taken out by hand of what pallet p brings
@@ -845,13 +846,13 @@ function waitPallet(i,pos){
 const flKey=(k,i)=>{const b=i%6000;return `p:${k}:${String(b%1000).padStart(3,"0")}:${"ABC"[Math.floor(b/1000)%3]}${b<3000?"0":"00"}`};
 // Kept when the list is emptied, for the next time the item is restocked; what was restocked then is added (see sweep).
 // LAST beside them is from an older copy of the page and means nothing any more.
-const floor=(k,i)=>((val(flKey(k,i))||{})[i]||[]).filter(e=>e!==HOLD&&e!==OLD&&e!==LAST);
+const floor=(k,i)=>((val(flKey(k,i))||{})[i]||[]).filter(e=>e!==HOLD&&e!==OLD&&e!==LAST&&e!==APART);
 // The day they were typed, MMDD: 「（12/24盤）」. A key of its own (of work2, which has no other use left), so an older copy
 // of the page never takes it for a 效期; what was left there from 待動排面 are 效期, never a day. None for what was typed before.
 const ckKey=i=>flKey("work2",i),checked=i=>((val(ckKey(i))||{})[i]||[]).find(isDay)||"";
 function setFloor(k,i,T){   // T: as typed, YYMM or a month
  const had=floor(k,i),v=Array.from(new Set(T.map(t=>t.length===4?t:had.find(e=>e.slice(2)===t+"m")||yearOf(i)+t+"m"))).sort(),key=flKey(k,i),m=Object.assign({},val(key));
- if(JSON.stringify(v)===JSON.stringify(had))return;if(((m[i])||[]).indexOf(HOLD)>=0)v.unshift(HOLD);if(v.length)m[i]=v;else delete m[i];
+ if(JSON.stringify(v)===JSON.stringify(had))return;for(const s of [HOLD,APART])if((m[i]||[]).includes(s))v.unshift(s);if(v.length)m[i]=v;else delete m[i];
  const day=Object.assign({},val(ckKey(i)));if(T.length)day[i]=[mmdd()];else delete day[i];
  commit({[key]:Object.keys(m).length?m:null,[ckKey(i)]:Object.keys(day).length?day:null})}
 // ---- （缺貨）: an item of the list that is on no pallet, 收發 too. OD「12/28」 = the day the order is expected, one for the
@@ -911,12 +912,18 @@ function turn(k,i,D){
  if(!R.length)return "";F.sort();R.sort();
  if(R[0]>F[F.length-1])return "（大翻）";
  return R[R.length-1]<F[0]||new Set(F.concat(R)).size<2?"":"（翻）"}
+// 併: two pallets or more that come down hold the item, so what is on them can be put together; off = taken out of one of them by hand.
+// The user can take the note away (APART, kept like HOLD, until 清空清單); nothing else changes with it.
+const twice=(k,i,D,off)=>D.filter(p=>holds(p,i)&&!(off&&outOf(k,p,i))).length>1;
+const apart=(k,i)=>((val(flKey(k,i))||{})[i]||[]).includes(APART);
+// what stands behind a 品名: （翻）, （併）, （翻,併）. grey = 同版其他: 併 only
+function noteOf(k,i,D,grey){const t=[grey?"":turn(k,i,D).replace(/[（）]/g,""),twice(k,i,D,!grey)&&!apart(k,i)?"併":""].filter(Boolean).join();return t&&`（${t}）`}
 // What goes into the list's 補貨 block in 工作清單, in the same order: 「品名（翻） item」. Only the 品名 and that note
 // are written there; the item is for layout.html (rackLines), to know which line is which product.
 // What is out of stock stays on 貨架 with its OD only: nobody can restock it. It is written there by itself once it is on a pallet.
 // 雜物 with the name of a numbered product is written 「膠膜（雜物）」 there, so the two are never taken for one.
 const lineName=i=>{const n=nameOf(i);return isSun(i)&&Object.keys(NAMES).concat(nameKeys().map(k=>k.slice(2))).some(j=>known(j)===n)?n+"（雜物）":n};
-const linesOf=k=>{const P=plan(k),D=downs(k,P),S=stocked();return linesIn(k,P).filter(x=>S.has(x[0])).map(([i])=>lineName(i)+turn(k,i,D)+" "+i)};
+const linesOf=k=>{const P=plan(k),D=downs(k,P),S=stocked();return linesIn(k,P).filter(x=>S.has(x[0])).map(([i])=>lineName(i)+noteOf(k,i,D)+" "+i)};
 // ---- the link to 工作清單 (layout.html, in the frame next to this one; index.html passes the messages on)
 const EMBED=window.parent!==window&&/[?&]embed\b/.test(location.search);
 const DEV=jget("rack-dev","")||(d=>{jset("rack-dev",d);return d})(Math.random().toString(36).slice(2,10));
@@ -930,9 +937,9 @@ const tell=m=>{if(EMBED)parent.postMessage(Object.assign({from:"rack"},m),"*")};
 // The lines written before the last change of their form (places and items behind the names) are written anew, once
 function upgrade(){
  if(!jget("rack-names-v",0)&&(!liveOk||localStorage.getItem("rack-names"))){jset("rack-names-v",1);for(const k of nameKeys()){const i=k.slice(2);if(NAMES[i]&&NAMES[i]!==val(k)&&given(i))renamed(i,[NAMES[i]],val(k))}}
- if(jget("rack-lines-v",1)>6)return;jset("rack-lines-v",7);today();
+ const was=jget("rack-lines-v",1);if(was>7)return;jset("rack-lines-v",8);today();
  // a line could get lost when 補貨 and 待補 were pressed one right after the other: those of 2026-12-28 are asked for once more
- if(Date.now()<1798516800000){anew=anew.concat(marks(list).filter(i=>isRed(list,i)&&kv[`m:${list}:${i}`].t>1798387200000&&!anew.includes(i)));jset("rack-again",anew);if(anew.length)mine[list]=true}
+ if(was<7&&Date.now()<1798516800000){anew=anew.concat(marks(list).filter(i=>isRed(list,i)&&kv[`m:${list}:${i}`].t>1798387200000&&!anew.includes(i)));jset("rack-again",anew);if(anew.length)mine[list]=true}
  for(const k of LK)if((picks(k).length||marks(k).length)&&sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
 function sendLines(){if(VIEW||!linked||liveOk&&!Object.keys(NAMES).length)return;if(Object.keys(REN).length)tell({cmd:"names",ren:REN});for(const k of LK){if(!mine[k]||due(k).length)continue;const w=linesOf(k),I=anew.filter(i=>w.some(l=>l.endsWith(" "+i)));if(sent[k]===JSON.stringify(w)&&!I.length){if(anew.length)jset("rack-again",anew=[]);delete mine[k];jset("rack-mine",mine)}else tell({cmd:"lines",k,dev:sync.on?"sync":DEV,old:DEV,want:w,again:I})}}
 // 清空清單 (cl = when that list was last emptied): only what was restocked goes: the added pallets and the marks, red or
@@ -1194,7 +1201,7 @@ function drawList(P){
  const E=L.querySelectorAll(".l");let row=1,k=0;
  for(const [s,B,t] of S){if(t)L.querySelector(`.by[data-s="${s}"]`).style.gridRow=row++;
   row=columns(Array.from(E).slice(k,k+B.length),B.map(b=>b.p),row);k+=B.length}
- all.forEach(({x,s},n)=>{const i=x[0],l=E[n],m=l.querySelector(".nm"),q=l.querySelector(".tn"),name=nameOf(i),no=out(x),t=no?odOf(i).map(slash).join(" "):s==="a"?turn(list,i,D).replace(/[（）]/g,""):"";
+ all.forEach(({x,s},n)=>{const i=x[0],l=E[n],m=l.querySelector(".nm"),q=l.querySelector(".tn"),name=nameOf(i),no=out(x),t=no?odOf(i).map(slash).join(" "):s==="a"||s==="o"?noteOf(list,i,D,s==="o").replace(/[（）]/g,""):"";
   l.dataset.label=name;l.classList.toggle("due",no&&isDue(i));l.classList.toggle("late",no&&isLate(i));if(m.textContent!==name)m.textContent=name;if(q.textContent!==t)q.textContent=t});
  sendDue(Z.filter(x=>isDue(x[0])).length);fitNames(E);drawView(A.concat(O,W,Z),D,A.length)}
 // A 品名 stays on one line, whole: as big as fits, 16px at most, 6px at least (some 14 characters on a phone)
@@ -1226,7 +1233,10 @@ twoOf($("want"),()=>view,()=>{endHaul();viewAny=true});   // the window stays, a
 function drawView(all,D,reds){   // all, D and reds as in drawList
  if(!view)return;const n=all.findIndex(x=>x[0]===view);if(n<0&&!viewAny){closeView();return}
  const i=view,none=!stocked().has(i),od=none&&n>=0,b=$("vb"),kind=od?"od":"fl";let loads=[];
- $("vi").textContent=itemOf(i);$("vt").textContent=nameOf(i)+(od?"（缺貨）":n>=0&&n<reds?turn(list,i,D):"");
+ const on=n>=0&&n<reds,grey=!on&&othersIn(list,D,[]).some(x=>x[0]===i)&&!waiting(list,plan(list)).some(x=>x[0]===i),can=!VIEW&&!od&&(on||grey)&&twice(list,i,D,on);
+ $("vi").textContent=itemOf(i);$("vt").textContent=nameOf(i)+(od?"（缺貨）":on?can?turn(list,i,D):noteOf(list,i,D):grey?can?"":noteOf(list,i,D,true):"");
+ // 併 is a tag there that can be taken off, and put on again
+ if(can){const a=apart(list,i),b=document.createElement("button");b.type="button";b.id="join";b.className=a?"no":"";b.textContent=a?"＋併":"併✕";b.setAttribute("aria-pressed",!a);b.onclick=()=>{const ch={};hold(ch,list,i,!a,APART);commit(ch)};$("vt").append(" ",b)}
  showTwo($("want"),i,n>=0&&n<reds);
  if(!vf||b.dataset.kind!==kind){b.dataset.kind=kind;b.textContent="";
   if(!od)el(b,"").id="vp";
@@ -2222,7 +2232,7 @@ function bookSheets(){
  rows.push({h:26,c:[[0,nm,"補貨"]]});merges.push(`A${rows.length}:C${rows.length}`);
  const line=(L,s)=>{const n=rows.length+1;rows.push({h:18,c:L.map((v,j)=>[j?j<3?j:j+1:0,s,v]).concat([[3,s,""]])});rows[n-1].c.sort((a,b)=>a[0]-b[0]);merges.push(`C${n}:D${n}`)};
  line(["","Item","品名","貨架","現場效期","OD"],th);
- for(const [t,L] of [["補貨",A],["同版",O],["待補",W],["缺貨",Z]])for(const [i,p] of L)line([t,num(i),nameOf(i)+(t==="補貨"?turn(list,i,D):""),where(i,p),exps(floor(list,i).map(e=>e[4]?e.slice(2,4):e)),t==="缺貨"?exps(odOf(i).map(slash)):""],{...td,h:"left"});
+ for(const [t,L] of [["補貨",A],["同版",O],["待補",W],["缺貨",Z]])for(const [i,p] of L)line([t,num(i),nameOf(i)+(t==="補貨"||t==="同版"?noteOf(list,i,D,t==="同版"):""),where(i,p),exps(floor(list,i).map(e=>e[4]?e.slice(2,4):e)),t==="缺貨"?exps(odOf(i).map(slash)):""],{...td,h:"left"});
  const all=[];for(const p of allCells())for(const x of pal(p)){const c=colour(x[0],p);
   all.push([rackName(p.slice(0,3)),placeIn(p),num(x[0]),nameOf(x[0]),expOf(x)||"",x[2]&&!inRecv(p)?+x[2]:"",c==="s"?"待補":c?"要補":"",D.indexOf(p)>=0?"✔":"",val(fk(p))?"✔":""])}
  const M=[["貨架","位置","Item","品名","效期","數量","標記","要下","待對"],...all];
