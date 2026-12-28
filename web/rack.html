@@ -1965,8 +1965,9 @@ function setJig(on){if(jig===on)return;jig=on;document.body.classList.toggle("ji
 $("ok").onclick=()=>{setJig(false);noClick=Date.now()+350};   // OTC stands there again: the second tap of two is not one on it
 document.addEventListener("focusin",e=>{if(isField(e.target))setJig(false)});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)setJig(false)});
-// A tap beside the pallets ends it; one on a pallet opens it, as a folder (see the click on the grid)
-addEventListener("click",e=>{if(!jig||!e.target.closest||Date.now()<noClick)return;const t=e.target;
+// A tap beside the pallets ends it; one on a pallet opens it, as a folder (see the click on the grid). What is no longer
+// on the page did something with this tap: − took its row away. That is not beside, so the next − is there at once
+addEventListener("click",e=>{if(!jig||!e.target.closest||!e.target.isConnected||Date.now()<noClick)return;const t=e.target;
  if(t.closest("#dim")?t.matches(".box,.bl,.nn"):!t.closest(".c:not(:empty),.dim,#rks button,#undo,#ok,#pop,.opd,.ops"))setJig(false)});
 function overDrop(x,y){if(drag&&drag.kind==="cell"&&!moved(x,y))return false;const r=$("drop").getBoundingClientRect();return !$("drop").hidden&&y>=(drag&&drag.kind==="item"?Math.max(r.top-6,$("bl").getBoundingClientRect().bottom):r.top-6)}   // never on top of the products themselves
 const overDel=(x,y)=>!$("del").hidden&&overDrop(x,y)&&x>=$("del").getBoundingClientRect().left-5;
