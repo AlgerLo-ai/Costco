@@ -1045,7 +1045,8 @@ function draw(){
 function seek(smooth){const K=$("rks"),b=K.querySelector(".rk.on");if(!b)return;K.scrollTo({left:b.offsetLeft-K.offsetLeft-(K.clientWidth-b.offsetWidth)/2,behavior:smooth?"smooth":"auto"})}
 function ends(){const K=$("rks");K.classList.toggle("a",K.scrollLeft>4);K.classList.toggle("b",K.scrollLeft<K.scrollWidth-K.clientWidth-4)}
 $("rks").addEventListener("scroll",ends,{passive:true});
-function goRack(r,dir){if(r===cur)return;cur=r;try{sessionStorage.setItem("rack-cur",r)}catch(e){}
+let wasOn="";   // the rack that was there before OTC: its button leads back to it
+function goRack(r,dir){if(r===cur)return;if(r===OTC)wasOn=cur;cur=r;try{sessionStorage.setItem("rack-cur",r)}catch(e){}
  for(const x in panes){panes[x].classList.toggle("on",x===r);panes[x].classList.remove("l","r")}
  if(r!==OTC)area(0);slideBack();if(dir&&panes[r])panes[r].classList.add(dir);
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true);if(sel)restart();drawOtc();if(r===OTC)picSync()}
@@ -1591,7 +1592,7 @@ const sizeOtc=w=>{w.style.setProperty("--u",oU+"px");w.style.setProperty("--z",o
 function buildOtc(){
  const W=innerWidth;oU=Math.min(1.25,W>=640?(W-15)/2/376:(W-17)/376);if(panes[OTC]){sizeOtc(panes[OTC].firstChild);return}
  const pn=panes[OTC]=el($("grid"),"pn"),w=el(pn,"ow"),c=el(w,"oc");sizeOtc(w);
- for(const k of [0,1]){const b=el(c,"cab");for(const g of [0,1]){el(b,"ord");const G=el(b,"ogl");for(const d of [1,2]){const D=el(G,"odr");for(const r of [0,2]){const n=k*8+g*4+r+d,h=el(D,"owd");if(!r)el2(h,"bk","‹ "+placeOf(n).split(" ")[0]);for(const w of [2,3,4,5]){const b=el2(h,"",String(w));b.dataset.w=w;b.setAttribute("aria-label",w+" 格")}
+ for(const k of [0,1]){const b=el(c,"cab");for(const g of [0,1]){el(b,"ord");const G=el(b,"ogl");for(const d of [1,2]){const D=el(G,"odr");for(const r of [0,2]){const n=k*8+g*4+r+d,h=el(D,"owd");if(!r)el2(h,"bk","‹ 返回");for(const w of [2,3,4,5]){const b=el2(h,"",String(w));b.dataset.w=w;b.setAttribute("aria-label",w+" 格")}
   h.dataset.n=n;el(D,r?"osh lo":"osh").dataset.n=n}}}el(b,"ord")}
  w.addEventListener("scroll",()=>{if(cur===OTC&&w.clientWidth)oAt=w.scrollLeft>(w.scrollWidth-w.clientWidth)/2?1:0;settle()},{passive:true});
  pn.addEventListener("click",tapOtc)}
@@ -1688,7 +1689,8 @@ function tapOtc(e){
  else if(s){const n=+s.dataset.n;area(areaOf(n));oy=q&&!VIEW?{n,k:+q.dataset.k}:null;noClick=Date.now()+350;flush();ov=p?p.dataset.i:"";if(typing())document.activeElement.blur();drawOtc();if(ov)seeOtc(ov);return}
  else if(oz){leaveArea();return}
  flush();ov=p&&p.dataset.i!==ov?p.dataset.i:"";if(typing())document.activeElement.blur();drawOtc();if(ov)seeOtc(ov)}
-$("otc").onclick=()=>{if(cur===OTC&&oz)leaveArea();goRack(OTC);$("sc").scrollTop=0};
+let otcT=0;
+$("otc").onclick=()=>{if(Date.now()<otcT)return;otcT=Date.now()+350;flush();goRack(cur!==OTC?OTC:racks().includes(wasOn)?wasOn:racks()[0]);$("sc").scrollTop=0};   // on and off; a quick second tap is not one
 // ---- a product put on a shelf
 const gap=()=>[EMPTY,"",""];
 let ad=null;   // {n: shelf, k: place on it, an empty one or behind the last, d: its photo}
