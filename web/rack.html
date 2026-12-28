@@ -27,6 +27,8 @@ input.bad{border-color:#d0021b;color:#d0021b}
 #rks.b{-webkit-mask-image:linear-gradient(270deg,transparent,#000 22px);mask-image:linear-gradient(270deg,transparent,#000 22px)}
 #rks.a.b{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
 #undo[hidden]{display:block!important;visibility:hidden}
+/* 復原 and 取消復原 are one button of one size: the longer one stands in two lines */
+#undo,#undo2{padding:0!important;width:52px}#undo.re,#undo2.re{font-size:13px;line-height:1.15;white-space:pre}
 /* filled = the rack on screen, and nothing else is; a stick figure = the marked item is on that rack too */
 #chips .rk{position:relative}#chips .rk.on{background:var(--bl);color:#fff}
 #chips .rk .sq{display:inline-block;pointer-events:none}#chips .rk.has::after{top:-3px;right:-3px;width:16px;height:16px}
@@ -445,7 +447,7 @@ const jset=(k,v)=>{if(!mayKeep(k))return false;try{localStorage.setItem(k,JSON.s
 const KEY="rack-v1",KRE=/^(c:\d{3}:[ABC]\d{1,2}|r:\d{3}|m:work2?:\d{5,7}|p:work2?:\d{3}:[ABC]\d{1,2}|n:\d{5,7})$/;
 // 收發 (receiving area) is kept as rack 000, only level A: the key format, also checked by the Apps Script, stays as it is
 const OTC="OTC",OR="001",RECV="000",FIXED=["311","205",RECV],LK=["work"],sizeOf=r=>r==="311"?9:r===RECV?10:18,lvOf=r=>r===RECV?["A"]:["A","B","C"],rackName=r=>r===RECV?"收發":r===OR?OTC:r;
-let kv={},rev=0,last=0,hist=[];
+let kv={},rev=0,last=0;
 const isFl=k=>/:[ABC]0{1,2}$/.test(k)&&k[0]==="p";
 const isOt=k=>k.startsWith("c:"+OR+":")&&!isOd(k);
 const isOd=k=>/^c:\d{3}:[ABC]0{1,2}$/.test(k);
@@ -527,9 +529,11 @@ function take(pos,on,all){const ch={},k=`p:${list}:${pos}`,G=pal(pos);
  else if(val(k))ch[k]=Array.from(new Set(G.map(x=>x[0])));
  if(on)for(const x of G)hold(ch,list,x[0],false);
  const was=missed(list);if(!on)unmark(pos,ch);
- commit(ch);if(!on)askMissed(missed(list).filter(i=>was.indexOf(i)<0),hist[hist.length-1])}
-// One step of the user = one commit = one 復原 (loose: the one of 清空清單, see undo)
-let loose=null;
+ commit(ch);if(!on)askMissed(missed(list).filter(i=>was.indexOf(i)<0),did)}
+// One step of the user = one commit = one 復原. Only the last one is kept: did = key → [before, after]; undid = it has been taken
+// back, and the same button does it again (取消復原). loose: did is the one of 清空清單, see usable.
+let did=null,undid=false,loose=false;
+const setDid=(o,l)=>{did=o;undid=false;undoT=0;if(loose||l)jset("rack-undo",l?{at:Date.now(),o}:null);loose=!!l};
 function commit(ch,noUndo){
  if(VIEW)return;
  readDisk();if(!noUndo){recvRules(ch);arrived(ch);for(const k of Object.keys(ch)){const f=k[0]==="c"&&!ch[k]?fk(k.slice(2)):"";if(f&&!(f in ch)&&val(f))ch[f]=null}}
@@ -538,14 +542,23 @@ function commit(ch,noUndo){
  if(!n)return;
  for(const k of LK)if(sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;
  jset("rack-mine",mine);
- if(!noUndo){hist.push(old);if(hist.length>200)hist.shift()}
+ if(!noUndo)setDid(old);
  save();draw();pushSoon();
 }
-// A step whose places were changed on another device since is dropped: putting it back would undo that change too. After
-// 清空清單 the pallets that were not touched since still get their 數量 back.
-function undo(){const a=document.activeElement;if(a&&a.className.indexOf("fl")===0)a.blur();readDisk();const o=hist.pop(),same=k=>JSON.stringify(val(k))===JSON.stringify(o[k][1]);
- if(o&&o===loose){loose=null;jset("rack-undo",null);const no=Object.keys(o).filter(k=>k[0]==="c"&&!same(k));for(const k of no){delete o[k];delete o[fk(k.slice(2))]}for(const k in o)if(!same(k))delete o[k]}
- if(o&&Object.keys(o).every(k=>JSON.stringify(val(k))===JSON.stringify(o[k][1]))){const ch={};for(const k in o)ch[k]=o[k][0];commit(ch,true)}draw()}
+// The keys of the step that the button would change now. None when one of its places was changed on another device since:
+// putting it back, or doing it again, would undo that change too. After 清空清單 the pallets not touched since still count.
+function usable(){if(!did)return [];const n=undid?0:1,K=Object.keys(did),ok=k=>JSON.stringify(val(k))===JSON.stringify(did[k][n]);
+ if(!loose)return K.every(ok)?K:[];
+ const no=K.filter(k=>k[0]==="c"&&!ok(k)).map(k=>fk(k.slice(2)));return K.filter(k=>ok(k)&&no.indexOf(k)<0)}
+// 復原, then 取消復原, and so on. What the button said when the finger came down counts: a number still being typed is a new
+// step, which 取消復原 must not take away. A quick second tap is not one.
+let undoT=0,pressed=false;
+function undo(){const a=document.activeElement,re=pressed;pressed=false;if(Date.now()<undoT)return;undoT=Date.now()+350;
+ if(a&&a.className.indexOf("fl")===0)a.blur();readDisk();
+ const K=usable();if(re&&!undid||!K.length){draw();return}
+ const ch={},o={};for(const k of K){o[k]=did[k];ch[k]=did[k][undid?1:0]}
+ did=o;commit(ch,true);undid=!undid;if(loose){const u=jget("rack-undo",null);jset("rack-undo",{at:u?u.at:Date.now(),o,un:undid})}draw()}
+function showUndo(){const no=!usable().length;for(const b of [$("undo"),$("undo2")]){b.hidden=no;b.classList.toggle("re",undid);const t=undid?"取消\n復原":"復原";if(b.textContent!==t)b.textContent=t}}
 
 const expOf=x=>x[3]?x[1].slice(2):x[1];                    // 效期 as it was typed
 const pal=pos=>val("c:"+pos)||[];                         // pos = "311:B3"
@@ -700,7 +713,7 @@ function askMissed(L,one){if(!L.length)return;const text=i=>`${itemOf(i)} ${know
  for(const i of L){const r=el($("ms"),"mr");el(r,"",text(i));const b=document.createElement("button");b.type="button";b.textContent="不補了";b.onclick=()=>{r.remove();off(i);if($("ms").children.length)fit();else $("mdim").hidden=true};r.append(b)}
  fit()}
 // what f changes becomes part of the step one, the last one before it: one 復原 for both
-function joined(one,f){f();const n=hist.length,two=hist[n-1];if(!one||two===one||hist[n-2]!==one)return;hist.pop();for(const k in two)one[k]=[k in one?one[k][0]:two[k][0],two[k][1]]}
+function joined(one,f){const last=did===one&&!undid;f();const two=did;if(!one||!last||two===one)return;for(const k in two)one[k]=[k in one?one[k][0]:two[k][0],two[k][1]];did=one}
 // the 待補 items whose pallet is not coming down: [item, pallet with the earliest 效期]
 function waiting(k,P){const R=recvReds(k),cells=allCells();return marks(k).filter(i=>!isRed(k,i)&&!R.has(i)&&!P[i]).map(i=>[i,earliest(i,cells)[0]||null])}
 // every pallet that has to come down: those added whole and those the marked items come from
@@ -736,7 +749,7 @@ const bare=(P,p)=>!inRecv(p)&&!carried(list,p).length&&!Object.values(P).include
 function turnOff(i){
  const P=plan(list);if(!canOther(P,i)){dropLine(i);return}
  const had=downs(list,P).filter(p=>holds(p,i)&&!bare(P,p));toOther(i);
- const Q=plan(list),D=downs(list,Q),L=had.filter(p=>D.includes(p)&&bare(Q,p)),one=hist[hist.length-1];if(!L.length)return;
+ const Q=plan(list),D=downs(list,Q),L=had.filter(p=>D.includes(p)&&bare(Q,p)),one=did;if(!L.length)return;
  menu("",L.map(show).join("、")+" 是否整版取消",[["整版取消",()=>joined(one,()=>{
   const ch={},P=plan(list);for(const p of L)if(bare(P,p))ch[`p:${list}:${p}`]=null;commit(ch)})],["保留",()=>{}]])}
 // The button in a product's window: 補 = restocked, as if its item had been typed; from the pallet it already comes down with, or
@@ -911,10 +924,10 @@ function sweep(){
   for(const x of Array.from(new Set(D.concat(came,Object.keys(fl))))){if(kv[x]&&kv[x].t>=t)continue;const pos=x.slice(k.length+3);
    if(x[0]==="p"&&inRecv(pos)&&pal(pos).length){put(x,val(x),t);sent[k]="?";mine[k]=true}   // put in 收發 after the clearing
    else{let v=null;if(isFl(x)){const add=fl[x]||{};for(const i in Object.assign({},val(x),add)){const e=floor(k,i),n=e.concat((add[i]||[]).filter((d,j,a)=>a.findIndex(o=>o.slice(0,4)===d.slice(0,4))===j&&!e.some(o=>o.slice(0,4)===d.slice(0,4)))).sort();if(n.length)(v=v||{})[i]=n}}   // remembered for the next time
-    put(x,v,t,isFl(x)&&mineIs);for(const h of hist)delete h[x]}}}
+    put(x,v,t,isFl(x)&&mineIs);if(did)delete did[x]}}}
  if(!n)return;
- jset("rack-sent",sent);jset("rack-mine",mine);hist=hist.filter(h=>Object.keys(h).length);
- if(Object.keys(old).length){loose=old;hist.push(old);jset("rack-undo",{at:Date.now(),o:old})}   // 復原 brings 數量 and frames back
+ jset("rack-sent",sent);jset("rack-mine",mine);if(did&&!Object.keys(did).length)setDid(null);
+ if(Object.keys(old).length)setDid(old,true);   // 復原 brings 數量 and frames back
  save();draw();pushSoon()}
 addEventListener("message",e=>{if(e.source!==parent||!e.data||!EMBED)return;const d=e.data;
  if(d.cmd==="export")openMenu();
@@ -1042,7 +1055,7 @@ function draw(){
    c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--m",l?-1:1);if(l)m.classList.add("lf");c.append(m)}}
  clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=D.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
  if(sel)document.querySelectorAll("#chips .rk").forEach(b=>{if(hit[b.dataset.r]){b.classList.add("has");const q=document.createElement("span");q.className="sq";q.textContent=b.textContent;b.textContent="";b.append(q,MAN.still())}});pace();
- $("undo").hidden=$("undo2").hidden=!hist.length;fxSync();
+ showUndo();fxSync();
  drawList(P);drawOtc(P);if(box)drawBox();if(!$("sdim").hidden)drawSlip();
  sendLines();
 }
@@ -1274,7 +1287,7 @@ $("dim").addEventListener("click",e=>{if(e.target!==$("dim")||popShut)return;   
 function halfTyped(){if(!(fi.value||fo.value||fe.value||fq.value)||$("fa").classList.contains("wait"))return false;$("fa").classList.add("wait");return true}
 $("take").onclick=()=>take(box,!DN.has(box));
 $("chk").onclick=()=>{const k=fk(box);commit({[k]:val(k)?null:dayTag(Date.now())})};
-$("undo").onclick=$("undo2").onclick=undo;
+for(const b of [$("undo"),$("undo2")]){b.addEventListener("pointerdown",()=>{pressed=undid});b.onclick=undo}
 
 // ---------- top row ----------
 $("chips").addEventListener("click",e=>{const b=e.target.closest(".rk");if(!b)return;const r=b.dataset.r;
@@ -2153,7 +2166,7 @@ $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new File
 
 // ---------- start ----------
 readDisk();settle();today();
-{const u=jget("rack-undo",null);if(u&&Date.now()-u.at<7200000)hist.push(loose=u.o)}   // 清空清單 can be taken back after a reload too
+{const u=jget("rack-undo",null);if(!VIEW&&u&&Date.now()-u.at<7200000){did=u.o;undid=!!u.un;loose=true}}   // 清空清單 can be taken back after a reload too
 if(VIEW)join(jget("rack-view",{}));
 else if(!localStorage.getItem("rack-mine")){for(const k of LK)if(sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
 if(!sync.on&&!VIEW){ensureRecv();upgrade()}

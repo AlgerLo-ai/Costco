@@ -177,6 +177,8 @@ body.fedit #fc,body.mv #fe,body.mv #fc,body.mv #fu{display:none!important}
 /* 工作清單: 復原 left of 清空清單, only while there is something to take back; the bay of the open window (or being moved) has a blue
    edge, which fades out after the window closed */
 #fu{position:fixed;right:calc(max(8px,env(safe-area-inset-right)) + 220px);bottom:max(8px,env(safe-area-inset-bottom));z-index:5;font:inherit;font-weight:700;font-size:14px;height:34px;padding:0 14px;border:0;border-radius:17px;background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+/* 取消復原 in two lines, so the button keeps its size */
+#fu{width:56px;padding:0!important}#quad .bt #qu{width:69px;height:34px;padding:0}#fu.re,#quad .bt #qu.re{font-size:13px;line-height:1.1;white-space:pre}
 .s.cur::after,.s.was::after{content:"";position:absolute;inset:0;border:3px solid var(--blue);pointer-events:none;z-index:2}
 .s.was::after{opacity:0;animation:was .7s ease-out}@keyframes was{from{opacity:1}}
 #mvb{position:fixed;left:50%;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 16px);height:44px;padding:0 6px 0 16px;border-radius:22px;background:var(--blue);color:#fff;font-weight:700;font-size:16px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.4)}
@@ -1078,7 +1080,7 @@ async function posFull(slot){const p=posOf(slot,isW()?wItems(slot):items(slot));
 
 // ---------- Quad ----------
 const quad=$("quad");let curSlot=null;
-function openQuad(id){resetTouch();curSlot=id;undoAt=undos.length;qs={i:-1,act:"",at:-1,t:0};const fb=fenceBays().find(b=>b.id===id&&!b.rb);
+function openQuad(id){resetTouch();curSlot=id;undoAt=last[wk];qs={i:-1,act:"",at:-1,t:0};const fb=fenceBays().find(b=>b.id===id&&!b.rb);
  $("qk").value=fb&&fb.label?"標籤":"";$("qi").value="";$("qm").value=fb&&fb.label?fb.name:"";$("qm").className="";$("qv").value="";$("qv").style.height="";$("qh").textContent="";renderQuad();formMode();if(!quad.open)quad.showModal();$("qt").focus();if(isW())showCur()}
 function renderQuad(){
  const W=isW(),S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
@@ -1096,7 +1098,7 @@ function renderQuad(){
  $("ql").innerHTML=list.length?list.map((x,i)=>strip&&!(i===one||isNote(x))?"":`<li${W&&!VIEW?` class="ed" data-e="${i}"`:""}><b>${isNote(x)?`<span style="color:#d0021b">備註</span><span class="of">${esc(noteOf(x,list))}</span>`:esc(x.item)}</b><div class="nm"${isNote(x)?' style="white-space:pre-line;color:#d0021b;font-weight:700"':""}>${esc(isNote(x)?noteTxt(x):nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
   :W&&!VIEW?"":`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
  if(W&&!VIEW&&!list.length)$("ql").hidden=true;
- $("qmv").hidden=VIEW||!W||!list.length;$("qu").hidden=VIEW||!W||undos.length<=undoAt||!lastUndo();
+ $("qmv").hidden=VIEW||!W||!list.length;$("qu").hidden=VIEW||!W||!lastUndo()||lastUndo()===undoAt;undoText($("qu"));
  // what stands in this bay on 預計排面 and is not in the list yet: one tap adds it (the visible way of dragging it over)
  const O=W&&!VIEW&&!fb&&!$("qf").hidden?boards.main.filter(r=>String(r[0]).toUpperCase()===curSlot&&!isGeo(r)&&(String(r[1]||"").trim()||String(r[2]||"").trim()&&!String(r[3]||"").trim())).map(r=>{const item=String(r[1]||"").trim();return {item,stored:ENDCAP[item]||String(r[2]||"").trim()}}).filter(x=>!list.some(y=>!y.note&&pkey(y)===pkey(x))):[];
  $("qo").hidden=!O.length;$("qo").innerHTML=O.length?BOARDS.main+O.map(x=>`<button type="button" data-k="${esc(pkey(x))}">＋ ${esc(x.stored||x.item)}</button>`).join(""):"";$("qo").list=O;
@@ -1254,27 +1256,28 @@ const storeList=k=>{if(LISTS[k])try{localStorage.setItem(LISTS[k],JSON.stringify
 // every change: kept on this device at once, sent to the spreadsheet's server a moment later (see 工作清單 sync)
 const saveList=(k,mine)=>{if(VIEW)return;lists[k].ts=Date.now();if(mine)keepStep(k);storeList(k);pushSoon(k)};
 const saveWork=()=>{lists[wk]=work;saveList(wk,!isPure())};
-// ---- 復原: what was changed by hand on 工作清單 and 待動排面 can be taken back, the last change first. A step holds only the parts of a
-// list that changed, before and after, and is dropped once one of them was changed since by something else (貨架, another device,
-// 純補貨): nothing of theirs is ever undone. Not 清空清單, nor anything before it (cl): it asks first, and 貨架 is emptied with it. Kept until the page closes.
+// ---- 復原: the last thing changed by hand on 工作清單 or 待動排面 (one step each) can be taken back, and with the same button done
+// again (取消復原; un = it is taken back now). A step holds only the parts of a list that changed, before and after, and is no
+// longer offered once one of them was changed since by something else (貨架, another device, 純補貨): nothing of theirs is ever
+// undone. Not 清空清單, nor anything before it (cl): it asks first, and 貨架 is emptied with it. Kept until the page closes.
 const PARTS={rows:L=>L.rows,note:L=>[L.note,L.rk||0],pos:L=>L.pos||{},boxes:L=>L.boxes||[],free:L=>L.free,date:L=>L.date,fs:L=>L.fs||{},out:L=>L.out||0};
 const partsOf=k=>{const o={};for(const p in PARTS)o[p]=JSON.stringify(PARTS[p](lists[k]));return o};
-let undos=[],undoAt=0,step=null;const known={work:partsOf("work"),work2:partsOf("work2")};
+let undoAt=null,step=null,undoT=0;const last={work:null,work2:null};const known={work:partsOf("work"),work2:partsOf("work2")};
 function keepStep(k){const now=partsOf(k),was=known[k];
  for(const p in now)if(now[p]!==was[p]){
   // everything saved in one go is one step
-  if(!step){step=[];undos.push(step);if(undos.length>30)undos.shift();setTimeout(()=>{step=null},0)}
+  if(!step){step=[];undoT=0;setTimeout(()=>{step=null},0)}last[k]=step;
   const c=step.find(c=>c.k===k&&c.p===p);if(c)c.b=now[p];else step.push({k,p,a:was[p],b:now[p],cl:lists[k].cl||0})}}
-function lastUndo(k=wk){
- for(let i=undos.length-1;i>=0;i--){const u=undos[i];if(!u.some(c=>c.k===k))continue;
-  if(u.every(c=>(lists[c.k].cl||0)===c.cl&&JSON.stringify(PARTS[c.p](lists[c.k]))===c.b))return u;undos.splice(i,1)}
- return null}
-function undo(){const u=lastUndo();if(!u||!isW())return;undos.splice(undos.indexOf(u),1);
- for(const c of u){const L=lists[c.k],v=JSON.parse(c.a);if(c.p==="note"){L.note=v[0];if(v[1])L.rk=v[1];else delete L.rk}else if(c.p==="out"&&!v)delete L.out;else L[c.p]=v}
- for(const k of new Set(u.map(c=>c.k)))saveList(k);
+function lastUndo(k=wk){const u=last[k];
+ return u&&u.every(c=>(lists[c.k].cl||0)===c.cl&&JSON.stringify(PARTS[c.p](lists[c.k]))===(u.un?c.a:c.b))?u:null}
+function undo(){if(Date.now()<undoT)return;undoT=Date.now()+350;   // a quick second tap is not one
+ const u=lastUndo();if(!u||!isW())return;
+ for(const c of u){const L=lists[c.k],v=JSON.parse(u.un?c.b:c.a);if(c.p==="note"){L.note=v[0];if(v[1])L.rk=v[1];else delete L.rk}else if(c.p==="out"&&!v)delete L.out;else L[c.p]=v}
+ u.un=!u.un;for(const k of new Set(u.map(c=>c.k)))saveList(k);
  if(u.some(c=>c.p==="date"))tellRack();
  draw(true);if(quad.open){if(SLOT[curSlot])renderQuad();else quad.close()}}
-function showUndo(){$("fu").hidden=!isW()||isPure()||!lastUndo()}
+const undoText=b=>{const re=!!(last[wk]&&last[wk].un);b.classList.toggle("re",re);b.textContent=re?"取消\n復原":"復原"};
+function showUndo(){$("fu").hidden=!isW()||isPure()||!lastUndo();undoText($("fu"))}
 const wItems=slot=>work.rows.filter(r=>r.slot===slot).map(r=>({item:r.item,stored:r.name,note:!!r.note,of:r.of||""}));
 // a product taken out of a list bay takes its 備註 with it
 const dropNotes=(slot,k)=>{work.rows=work.rows.filter(r=>!(r.slot===slot&&r.note&&r.of===k))};
