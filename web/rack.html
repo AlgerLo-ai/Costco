@@ -311,7 +311,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 @media (prefers-reduced-motion:reduce){.jig .c:not(:empty),.jig .bl .l,.jig #ok,#gh>*{animation:none!important}.pile,.card,.bl.sort .l{transition:none!important}}
 /* the window while one of its products is carried to another pallet: unseen, but still there, for the finger on it */
 #cl{padding-bottom:43px;flex-shrink:1}
-.dim.away{opacity:0;pointer-events:none}
+.dim.away{opacity:0;pointer-events:none}.dim.held[hidden]{display:block!important;visibility:hidden;pointer-events:none}   /* closed, but the finger is still on a pallet in it (toRack) */
 #drop.del,#del{border-color:hsl(357,82%,50%);color:hsl(357,82%,45%)}
 #drop.del.over,#del.over{background:hsl(357,82%,50%);color:#fff}
 #warn{position:fixed;left:8px;right:8px;top:8px;z-index:20;background:#c00;color:#fff;font-size:16px;font-weight:700;border-radius:8px;padding:12px}
@@ -1520,6 +1520,18 @@ function dropLoad(Y,x,y,ok){
  if(k==="out"&&!Y.E.has(pos)){land(b,g,true);return}
  if(b&&!calm())b.animate([{scale:1},{scale:1.06},{scale:1}],{duration:260,easing:"ease-out"});
  if(Y.E.has(pos))land(Y.E.get(pos),g)}
+// While one finger holds a pallet, a tap of another one on what is grey: the window closes and the racks are there, on the rack
+// that was open, with the pallet still in the hand. From then on it is a pallet lifted on the rack (drag), only drawn as on the floor.
+const inHand=()=>[YV,YS].find(Y=>Y.held);
+function toRack(Y){
+ const e=Y.press.e,pos=e.dataset.pos,r=Y.press.r,k=$("gh").firstElementChild,g=$("gh");if(!G||!pal(pos).length)return;
+ letGo(Y);Y.late=false;Y.dim.classList.add("held");
+ if(Y===YV)closeView();else closeSlip();
+ if(sel||toRun||finding()||!nameFind.t.hidden)clearFind();
+ draw();g.textContent="";g.className="ldg";k.style.animation="none";g.append(k);g.hidden=false;
+ drag={kind:"cell",pos,hung:Y.dim,dx:r.width/2,dy:r.height+10};G.x=G.nx;G.y=G.ny;
+ if(cur===OTC)goRack(pos.slice(0,3));$("sc").scrollTop=0;$("grid").classList.add("hold");setJig(true);cellBars(drag);rest();
+ drag.iv=setInterval(edge,30);move(G.x,G.y)}
 for(const Y of [YV,YS]){
  Y.y.addEventListener("pointerdown",e=>{const l=e.target.closest(".ld");if(!l||VIEW||Y.press||e.button>0)return;Y.press={id:e.pointerId,e:l,x:e.clientX,y:e.clientY,nx:e.clientX,ny:e.clientY,tm:setTimeout(()=>pickLoad(Y),250)}});
  addEventListener("pointermove",e=>{const P=Y.press;if(!P||e.pointerId!==P.id)return;P.nx=e.clientX;P.ny=e.clientY;if(Math.hypot(P.nx-P.x,P.ny-P.y)>10)P.far=true;
@@ -1787,9 +1799,12 @@ function lift(){
  if(s.kind==="otc"){liftOtc(s);return}
  if(s.kind==="item"){liftItem(s);return}
  $("gh").textContent=s.kind==="cell"?"":s.label;$("gh").hidden=false;
- if(s.kind==="cell"){const c=cellEl[s.pos],r=c.getBoundingClientRect(),k=copy(c);s.dx=G.x-r.left;s.dy=G.y-r.top;$("gh").className="pal";$("gh").append(k);c.classList.add("src");$("drop").textContent="補貨";$("drop").className="two";$("del").className="";$("del").textContent="刪除";$("drop").hidden=$("del").hidden=false;s.was=JSON.stringify(pal(s.pos))}
+ if(s.kind==="cell"){const c=cellEl[s.pos],r=c.getBoundingClientRect(),k=copy(c);s.dx=G.x-r.left;s.dy=G.y-r.top;$("gh").className="pal";$("gh").append(k);cellBars(s)}
  if(s.kind==="row"){s.y0=G.y;const b=$("drop"),u=s.from!=="a";b.textContent=u?"補貨":"待補";b.className=u?"up":"ye st";$("del").className=u?"":"st";$("del").textContent=u?"刪除":"不補";$("del").hidden=s.from==="o";b.hidden=false;bars(s)}
  clearInterval(drag.iv);drag.iv=setInterval(edge,30);move(G.x,G.y)}
+function cellBars(s){cellEl[s.pos].classList.add("src");$("drop").textContent="補貨";$("drop").className="two";$("del").className="";$("del").textContent="刪除";$("drop").hidden=$("del").hidden=false;s.was=JSON.stringify(pal(s.pos))}
+// A pallet brought along from the floor points at nothing before the finger has moved: what is under it came there by itself
+const armed=d=>d.kind==="cell"&&!d.hung||d.live;
 // The list has two parts: a 補貨 (with o, 同版其他, between its lines) and w 待補. target = the part a held line is over, or the bar stands for.
 // 缺貨 (x) at the bottom is no part of its own: its lines are a (red) or w (待補), and nothing happens to a line let go there.
 function target(d,x,y){if(!moved(x,y))return "";d.live=true;   // still where it was held, or back there: nothing
@@ -1900,7 +1915,10 @@ function edgeIn(){if(!drag||!drag.in||drag.slot<0||drag.sprung)return;const b=$(
  if(!v)return;b.scrollTop=a+v;if(b.scrollTop!==a)moveIn(G.nx,y)}
 const place=(x,y)=>{$("gh").style.transform=`translate(${Math.max(4,Math.min(innerWidth-160,x-74))}px,${Math.max(72,y)}px)`};
 function tap2(x,y){   // the other finger
- const e=posAt(x,y);if(!drag||!e)return;
+ const e=posAt(x,y),Y=inHand();if(!e)return;
+ if(Y){if(!e.closest(".box,.ld,.bays"))toRack(Y);return}
+ if(!drag)return;
+ if(drag.hung){const k=e.closest(".rk");rest();if(k){goRack(k.dataset.r);move(G.nx,G.ny)}return}
  if(!drag.away){const l=e.closest("#bl .l");if(l){if(l!==drag.el&&l.x)pickUp(l)}else if(!e.closest("#bl")&&!overDrop(x,y))carry();return}
  if(drag.in){const l=e.closest("#cl .l");if(l)pickUp(l);else if(!e.closest("#cl"))leave();return}
  const c=e.closest(".c"),k=e.closest(".rk");rest();
@@ -1980,8 +1998,8 @@ function move(x,y){
  if(drag.in){moveIn(x,y);return}
  if(drag.kind==="row"){const g=$("gh"),w=g.offsetWidth;g.style.transform=`translate(${Math.max(4,Math.min(innerWidth-w-4,x-w/2))}px,${Math.max(4,y-70)}px)`;const t=target(drag,x,y);$("drop").classList.toggle("over",t===(drag.from==="a"?"w":"a"));$("del").classList.toggle("over",t==="out"||drag.from==="a"&&t==="o");return}
  // the holding finger only points at a pallet once it has moved: just letting go puts the product back
- if(drag.away&&!drag.live)drag.live=Math.abs(x-drag.lx)>24||Math.abs(y-drag.ly)>24;
- const on=drag.kind==="cell"||drag.live;
+ if((drag.away||drag.hung)&&!drag.live)drag.live=Math.abs(x-drag.lx)>24||Math.abs(y-drag.ly)>24;
+ const on=armed(drag);
  if(drag.away)place(x,y);else $("gh").style.transform=`translate(${x-drag.dx}px,${y-drag.dy}px)`;
  const d=overDrop(x,y),e=d?null:posAt(x,y),c=e&&on?e.closest(".c")||e.closest(".sw")&&(posAt(x,y-10)||e).closest(".c"):null,k=e&&on?e.closest(".rk"):null;
  {const k=overDel(x,y);$("drop").classList.toggle("over",d&&!k);$("del").classList.toggle("over",k)}
@@ -1991,8 +2009,8 @@ function move(x,y){
  const r=k?k.dataset.r:"";if(r!==drag.r){drag.r=r;clearTimeout(drag.rt);if(r)drag.rt=setTimeout(()=>{if(drag){goRack(r);move(G.nx,G.ny)}},350)}}
 function edge(){
  // a pallet or product carried to an end of the rack numbers slides them
- if(drag&&!drag.in&&(drag.kind==="cell"||drag.live&&drag.kind==="item")){const K=$("rks"),r=K.getBoundingClientRect(),v=G.ny>r.bottom?0:G.nx<r.left+26?-6:G.nx>r.right-26?6:0,a=K.scrollLeft;if(v){K.scrollLeft=a+v;if(K.scrollLeft!==a){move(G.nx,G.ny);return}}}
- if(!drag||drag.in||!(drag.kind==="cell"||drag.live)||drag.fb||overDrop(G.nx,G.ny))return;const s=$("sc"),r=s.getBoundingClientRect(),low=$("drop").hidden?r.bottom:$("drop").getBoundingClientRect().top-8,y=G.ny;
+ if(drag&&!drag.in&&drag.kind!=="row"&&armed(drag)){const K=$("rks"),r=K.getBoundingClientRect(),v=G.ny>r.bottom?0:G.nx<r.left+26?-6:G.nx>r.right-26?6:0,a=K.scrollLeft;if(v){K.scrollLeft=a+v;if(K.scrollLeft!==a){move(G.nx,G.ny);return}}}
+ if(!drag||drag.in||!armed(drag)||drag.fb||overDrop(G.nx,G.ny))return;const s=$("sc"),r=s.getBoundingClientRect(),low=$("drop").hidden?r.bottom:$("drop").getBoundingClientRect().top-8,y=G.ny;
  // beside the first or last position in view the rack slides on; one lifted there has to be moved outwards first
  const w=strips[cur],x=G.nx,x0=drag.away?drag.lx:G.x;if(Math.abs(x-x0)>40)drag.far=true;
  if(w&&y>=r.top&&y<=low){const q=w.getBoundingClientRect(),h=y>q.bottom?0:x<q.left+40&&(drag.far||x<x0-8)?-8:x>q.right-30&&(drag.far||x>x0+8)?8:0,a=w.scrollLeft;
@@ -2003,12 +2021,12 @@ function drop(x,y,ok){
  const d=drag,low=overDrop(x,y),del=overDel(x,y),to=d.kind==="row"?target(d,x,y):"";drag=null;$("grid").classList.remove("hold");clearInterval(d.iv);clearTimeout(d.rt);clearTimeout(d.dt);
  const gh=$("gh"),g=d.held={node:gh.cloneNode(true),r:((d.away?gh.querySelector(".card:last-of-type"):gh.firstElementChild)||gh).getBoundingClientRect()};
  $("gh").hidden=$("drop").hidden=$("del").hidden=true;$("drop").classList.remove("over","two","up","ye","st");for(const e of [$("drop"),$("del")])e.style.top=e.style.bottom="";$("del").classList.remove("over");
- if(d.to)d.to.classList.remove("over");if(d.kind==="cell")cellEl[d.pos].classList.remove("src");gh.className="";gh.textContent="";noClick=Date.now()+60;
+ if(d.to)d.to.classList.remove("over");if(d.kind==="cell")cellEl[d.pos].classList.remove("src");if(d.hung)d.hung.classList.remove("held");gh.className="";gh.textContent="";noClick=Date.now()+60;
  if(d.kind==="item")dropItem(d,low,ok);
  else if(ok){const e=posAt(x,y);
   if(d.kind==="cell"){if(del){if(JSON.stringify(pal(d.pos))===d.was){const ch={};putPallet(ch,d.pos,[]);commit(ch);land(null,g)}else land(cellEl[d.pos],g)}   // the whole pallet; 復原 brings it back
-   else if(low||e&&e.closest("#zone")){take(d.pos,true);land(cellEl[d.pos],g)}
-   else if(d.to&&d.to.dataset.pos.startsWith(cur)){const to=d.to.dataset.pos,k=copy(cellEl[to]),r=cellEl[to].getBoundingClientRect(),two=pal(to).length;swap(d.pos,to);land(cellEl[to],g);if(two)land(cellEl[d.pos],{node:k,r})}   // both fly
+   else if(low||armed(d)&&e&&e.closest("#zone")){take(d.pos,true);land(cellEl[d.pos],g)}
+   else if(d.to&&d.to.dataset.pos.startsWith(cur)&&JSON.stringify(pal(d.pos))===d.was){const to=d.to.dataset.pos,k=copy(cellEl[to]),r=cellEl[to].getBoundingClientRect(),two=pal(to).length;swap(d.pos,to);land(cellEl[to],g);if(two)land(cellEl[d.pos],{node:k,r})}   // both fly
    else land(cellEl[d.pos],g)}
   else if(to==="w")moveLine(d.key,false);
   else if(to==="a"){if(d.from==="o")addOther(d.key);else moveLine(d.key,true)}
@@ -2025,14 +2043,14 @@ let id=0,two=null,off=false;   // off: put back while the finger may still be th
 const byId=(l,i)=>Array.from(l).find(t=>t.identifier===i),stop=e=>{if(e.cancelable)e.preventDefault()};
 T.addEventListener("touchstart",e=>{const t=e.changedTouches[0];
  if(e.touches.length>1){
-  if(G&&drag&&drag.kind==="item"){stop(e);if(!two)two={id:t.identifier,x:t.clientX,y:t.clientY,lx:t.clientX,ly:t.clientY,pan:false}}
+  if(G&&(drag&&(drag.kind==="item"||drag.hung)||[YV,YS].some(Y=>Y.press))){stop(e);if(!two)two={id:t.identifier,x:t.clientX,y:t.clientY,lx:t.clientX,ly:t.clientY,pan:false}}
   else up(0,0,false);
   return}
  two=null;off=false;id=t.identifier;down(t.clientX,t.clientY,e.target)},{passive:false});
 T.addEventListener("touchmove",e=>{if(!G)return;
  const o=two&&byId(e.changedTouches,two.id);
  if(o){if(Math.abs(o.clientX-two.x)>12||Math.abs(o.clientY-two.y)>12)two.pan=true;   // the other finger scrolls
-  if(two.pan&&drag&&drag.away){(drag.in?$("cl"):$("sc")).scrollTop-=o.clientY-two.ly;two.ly=o.clientY;if(!drag.in&&strips[cur])strips[cur].scrollLeft-=o.clientX-two.lx;two.lx=o.clientX;if(!drag.in)rest()}}
+  if(two.pan&&drag&&(drag.away||drag.hung)){(drag.in?$("cl"):$("sc")).scrollTop-=o.clientY-two.ly;two.ly=o.clientY;if(!drag.in&&strips[cur])strips[cur].scrollLeft-=o.clientX-two.lx;two.lx=o.clientX;if(!drag.in)rest()}}
  const t=byId(e.touches,id);if(!t)return;
  const dx=Math.abs(t.clientX-G.x),dy=Math.abs(t.clientY-G.y);
  if(!drag&&G.grid&&G.swipe===undefined&&(dx>10||dy>10))G.swipe=dx>dy*1.4;
@@ -2043,14 +2061,14 @@ T.addEventListener("touchend",e=>{
  if(t&&(up(t.clientX,t.clientY,true)||off))stop(e)},{passive:false});
 T.addEventListener("touchcancel",e=>{if(two&&byId(e.changedTouches,two.id))two=null;
  if(byId(e.changedTouches,id)||!e.touches.length){two=null;up(0,0,false)}});
-for(const g of ["gesturestart","gesturechange"])document.addEventListener(g,e=>{if(drag)e.preventDefault()},{passive:false});   // iOS: two fingers would zoom
+for(const g of ["gesturestart","gesturechange"])document.addEventListener(g,e=>{if(drag||inHand())e.preventDefault()},{passive:false});   // iOS: two fingers would zoom
 let touchAt=0;T.addEventListener("touchstart",()=>touchAt=Date.now(),{passive:true,capture:true});T.addEventListener("touchend",()=>touchAt=Date.now(),{passive:true,capture:true});
 T.addEventListener("mousedown",e=>{if(e.button===0&&Date.now()-touchAt>800&&!isField(e.target))down(e.clientX,e.clientY,e.target)});
 addEventListener("mousemove",e=>{if(G&&Date.now()-touchAt>800)move(e.clientX,e.clientY)});
 addEventListener("mouseup",e=>{if(G&&Date.now()-touchAt>800)up(e.clientX,e.clientY,true)});
 // The iPhone can take a touch away for itself (selecting text, Control Center) and never say that it ended. Then nothing may
 // stay in the air: whatever else says that the finger is gone puts it back, and nothing is changed.
-const lost=()=>{if(drag){two=null;up(0,0,false);off=true}};
+const lost=()=>{const Y=inHand();if(Y)dropLoad(Y,0,0,false);if(drag){two=null;up(0,0,false);off=true}};
 addEventListener("blur",lost);addEventListener("pagehide",lost);document.addEventListener("visibilitychange",()=>{if(document.hidden)lost()});
 let ptr=0,seenAt=0;   // the pointer of the finger that holds; when its touch was last heard of
 addEventListener("pointerdown",e=>{if(e.isPrimary)ptr=e.pointerId},true);
