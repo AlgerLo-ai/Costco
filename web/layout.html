@@ -1007,7 +1007,7 @@ $("fc").onclick=$("pbc").onclick=async()=>{
  let nd=0,nr=0;try{const v=JSON.parse(localStorage.getItem("rack-down"))[k];if(Array.isArray(v)){nd=+v[0]||0;nr=+v[1]||0}}catch(e){}   // pallets on its 下貨單 (written by rack.html)
  const day=dayOf(1);   // the new list is for the next day's restocking
  const W=k==="work",cut=`${nm}上的商品、備註、陳列方式、排位、自由區域的格子和標籤、補貨${W?"、排面指示":""}都會清掉，日期改成明天 ${fmtDate(day)}。`;
- if(!await ask(`清空${isPure()?"純補貨和":""}${nm}？`,W?`工作清單、純補貨、貨架的補貨三張一起清。${nd?`下貨單上的 ${nd} 版會標成待對，數量清空、效期留著。`:""}前一天的待對會清掉。${nr?`收發的 ${nr} 版會清空。`:""}${cut}貨架補貨裡缺貨、還沒補到的會留著。${other}不會動。`:`${cut}${other}、純補貨、貨架不會動。`,"清空"))return;
+ if(!await ask(`清空${isPure()?"純補貨和":""}${nm}？`,W?`工作清單、純補貨、貨架的補貨三張一起清。${nd?`下貨單上的 ${nd} 版會變成淡藍（待確認），數量清空、效期留著。`:""}前一天的淡藍和虛線會清掉。${nr?`收發的 ${nr} 版會清空。`:""}${cut}貨架補貨裡缺貨、還沒補到的會留著。${other}不會動。`:`${cut}${other}、純補貨、貨架不會動。`,"清空"))return;
  if(!lists[k])return;
  // the 補貨 box keeps its place and size; everything else in the free area goes
  const L=lists[k],rb=L.free.find(b=>b.rb)||RB0();
