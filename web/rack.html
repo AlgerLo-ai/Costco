@@ -986,7 +986,9 @@ addEventListener("message",e=>{if(e.source!==parent||!e.data||!EMBED)return;cons
  else if(d.cmd==="cleared"){DATES=d.date||{};slipSent="";cleared(d.cl)}
  else if(d.cmd==="lines-ok"&&(d.dev===DEV||d.dev==="sync")){sent[d.k]=JSON.stringify(d.want);jset("rack-sent",sent);jset("rack-again",anew=anew.filter(i=>!(d.again||[]).includes(i)));
   // changed back while that was being written: written once more
-  if(sent[d.k]!==JSON.stringify(linesOf(d.k))){mine[d.k]=true;jset("rack-mine",mine)}sendLines()}
+  const more=sent[d.k]!==JSON.stringify(linesOf(d.k));if(more){mine[d.k]=true;jset("rack-mine",mine)}
+  // an index.html from before again passes none of it on: not over and over, the next change or start asks again
+  if(more||(d.again||[]).length||!anew.length)sendLines()}
  else if(d.cmd==="names-ok"){for(const i in d.ren)if(JSON.stringify(REN[i])===JSON.stringify(d.ren[i]))delete REN[i];jset("rack-renames",REN)}
  else if(d.cmd==="seq"&&Array.isArray(d.seq)){SEQ={o:d.seq.map(String),g:(d.fresh||[]).map(String)};jset("rack-seq",SEQ);draw()}
  else if(d.cmd==="shown")pull()});
