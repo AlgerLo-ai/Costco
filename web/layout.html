@@ -205,6 +205,10 @@ body.work .gname{pointer-events:auto;cursor:zoom-in}body.work .gname::before{con
 .s:hover{filter:brightness(.97)}
 .s .id{position:absolute;left:2px;top:0;font-size:9px;color:#8c96a3;font-weight:700}
 .s .p{font-size:var(--fp,13px);line-height:1.25;word-break:normal}   /* 30、QQ、339120 stay whole: the text gets smaller instead */
+/* a 品名: on one line, smaller when it is too long; w1 = too small for that, may turn at a space; w2 = anywhere (fitText) */
+.s .p,.ps .c{max-width:100%}
+.s em,#qs em{display:block;max-width:100%;font-style:normal;white-space:nowrap}
+.w1 em{white-space:normal!important;word-break:keep-all;overflow-wrap:normal}.w2 em{white-space:normal!important}
 .s .p b{display:block;font-weight:700;font-size:.96em;color:#333;letter-spacing:.02em}
 .s .p.hz{display:flex;align-self:stretch;align-items:stretch;justify-content:center}
 /* columns as wide as their text, kept together in the middle of the bay, not spread over it */
@@ -524,10 +528,10 @@ function render(){
    d.innerHTML=`<span class="id">${S.id}</span>`+(S.bay&&S.bay.name?`<div class="bn">${esc(S.bay.name)}</div>`:"")+(fenceEdit&&S.bay?`<i class="rh"></i>`:"")+(fl==="光學"?`<div class="opt">光學</div>`:"")+list.map(x=>
     S.kind==="glass"?`<div class="p">${esc(x.item)} ${esc(nameOf(x))}</div>`
     :small&&W?"":small&&segs.length>1?""
-    :`<div class="p"${tiny?' style="font-size:10px"':""}><b>${esc(x.item)}</b>${esc(nameOf(x))}</div>`+nOfK(pkey(x)).map(n=>`<div class="p n">${esc(noteTxt(n))}</div>`).join("")).join("");
+    :`<div class="p"${tiny?' style="font-size:10px"':""}><b>${esc(x.item)}</b>${nm1(nameOf(x))}</div>`+nOfK(pkey(x)).map(n=>`<div class="p n">${esc(noteTxt(n))}</div>`).join("")).join("");
    if(small&&(W||segs.length>1)&&segs.length)d.insertAdjacentHTML("beforeend",segs.length>1
-    ?`<div class="p hz">${segs.map(g=>`<span>${!W&&g.item?`<b>${esc(g.item)}</b>`:""}${esc(g.name)}${g.k?nIn(g.k):""}</span>`).join("")}</div>`
-    :`<div class="p">${esc(segs[0].name)}${segs[0].k?nIn(segs[0].k):""}</div>`);
+    ?`<div class="p hz">${segs.map(g=>`<span>${!W&&g.item?`<b>${esc(g.item)}</b>`:""}${nm1(g.name)}${g.k?nIn(g.k):""}</span>`).join("")}</div>`
+    :`<div class="p">${nm1(segs[0].name)}${segs[0].k?nIn(segs[0].k):""}</div>`);
    if(nh)d.insertAdjacentHTML("beforeend",nh);
    if(list.length||notes.length)fit.push(d);
   }
@@ -583,7 +587,7 @@ async function editBox(id){const b=(work.boxes||[]).find(b=>b.id===id);if(!b)ret
 function posHTML(slot,P,list,sel,nIn){
  const W=isW(),by={};list.forEach(x=>by[pkey(x)]=x);const n8=P.two?nOf(P.e8):0,lb8=P.two?POS8[slot]:"";
  const cell=(k,i)=>{const x=by[k];
-  return `<span class="c${x?"":" e"}${i===sel?" sel":""}" data-i="${i}"${x?' data-k="1"':""}>${i===0&&n8?`<i>${lb8}</i>`:""}${i===n8?`<i>${slot}</i>`:""}${x?(!W&&x.item?`<b>${esc(x.item)}</b>`:"")+esc(nameOf(x))+(nIn?nIn(k):""):"X"}</span>`};
+  return `<span class="c${x?"":" e"}${i===sel?" sel":""}" data-i="${i}"${x?' data-k="1"':""}>${i===0&&n8?`<i>${lb8}</i>`:""}${i===n8?`<i>${slot}</i>`:""}${x?(!W&&x.item?`<b>${esc(x.item)}</b>`:"")+nm1(nameOf(x))+(nIn?nIn(k):""):"X"}</span>`};
  const blank=lb=>`<span class="c"><i>${lb}</i></span>`;
  const p9=`<span class="pt p9">${P.n9==="X"?blank(slot):P.cells.slice(n8).map((k,i)=>cell(k,i+n8)).join("")}</span>`;
  return P.two?`<span class="pt p8">${P.e8==="X"?blank(lb8):P.cells.slice(0,n8).map(cell).join("")}</span>`+p9:p9;
@@ -591,15 +595,30 @@ function posHTML(slot,P,list,sel,nIn){
 // Shrink the text of the bays that overflow until it fits. All bays are measured together (one layout a round),
 // not one by one, which made every redraw slow on a phone. 匯出 uses the same sizes as the screen.
 // (font-size, not zoom: the image export draws the page with html2canvas, which ignores zoom)
+// A 品名 (nm1) stays on one line: Safari on the iPhone turned 「KS 藍魚」 before its last character with half of the bay empty. It gets
+// smaller instead; only one that would be under 9 px may turn, at a space, and when that is not enough anywhere.
+const nm1=s=>s?`<em>${esc(s)}</em>`:"",LEAST=9;
 function fitText(ds){
- const over=t=>t.d.scrollHeight>t.d.clientHeight+1||t.d.scrollWidth>t.d.clientWidth+1||[...t.d.querySelectorAll(".ps .c")].some(c=>c.scrollWidth>c.clientWidth+1||c.scrollHeight>c.clientHeight+1);
+ const wide=t=>t.ps.some(p=>[...p.querySelectorAll("em")].some(e=>e.scrollWidth>e.clientWidth+1));
+ const over=t=>wide(t)||t.d.scrollHeight>t.d.clientHeight+1||t.d.scrollWidth>t.d.clientWidth+1||[...t.d.querySelectorAll(".ps .c")].some(c=>c.scrollWidth>c.clientWidth+1||c.scrollHeight>c.clientHeight+1);
  // each place of a 排位 bay is fitted on its own, so a short name stays big next to a long one
  let todo=ds.flatMap(d=>d.querySelector(".ps")||d.id==="qs"?[...d.querySelectorAll(".ps .c[data-k],#qs .c[data-k]")].map(c=>({d:c,f:1,ps:[c]})).concat([{d,f:1,ps:[...d.querySelectorAll(":scope>.p.n")]}]):[{d,f:1,ps:[...d.querySelectorAll(".p")]}]).filter(t=>t.ps.length);
+ const done=[];
  todo.forEach(t=>t.base=t.ps.map(p=>parseFloat(getComputedStyle(p).fontSize)||13));
- for(let k=0;k<6&&todo.length;k++){
-  todo=todo.filter(over);
-  todo.forEach(t=>{t.f-=.08;t.ps.forEach((p,i)=>{p.style.fontSize=t.base[i]*t.f+"px"})});
+ ds.forEach(d=>d.querySelectorAll(".w1,.w2").forEach(e=>e.classList.remove("w1","w2")));
+ for(const next of ["w1","w2",""]){
+  const turn=[];
+  for(let k=0;k<6&&todo.length;k++){
+   todo=todo.filter(over);
+   if(next)todo=todo.filter(t=>{if(!wide(t)||Math.min(...t.base)*(t.f-.08)>=LEAST&&k<5)return true;turn.push(t);return false});
+   todo.forEach(t=>{t.f-=.08;t.ps.forEach((p,i)=>{p.style.fontSize=t.base[i]*t.f+"px"})});
+  }
+  if(!next)break;
+  // these start again at their full size, free to turn
+  turn.forEach(t=>{t.f=1;t.d.classList.remove("w1");t.d.classList.add(next);t.ps.forEach((p,i)=>{p.style.fontSize=t.base[i]+"px"})});
+  done.push(...todo);todo=turn;
  }
+ todo=todo.concat(done);
  // still too long at the smallest size: only then may a word (English, numbers) be cut
  todo.filter(over).forEach(t=>t.ps.forEach(p=>{p.style.overflowWrap="anywhere"}));
 }
@@ -1722,6 +1741,8 @@ async function bookSheets(){
  const hd={b:true,sz:12,fill:"DFE9F5"},td={sz:12};
  out.push({key:"list",name:"清單",cols:[13,9,12,12,11,30,13],freeze:1,filter:"A1:G"+(rows.length+1),rows:[["分頁","位置","貨架","格子名稱","Item","品名","標示"],...rows].map((r,i)=>({c:r.map((v,j)=>[j,i?td:hd,v])})),page:{}});
  return out}
+// the page is measured again once its fonts are there
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener("loadingdone",()=>{if(!printing){drawnKey="";draw()}});
 if(liveOk)BOOK.page({ready:()=>live===3&&!pending,sheets:bookSheets});
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 let exporting=false;
