@@ -767,10 +767,10 @@ function othersIn(k,D,shown){const S=new Set(shown.map(x=>x[0])),at={},ids=[];
   if(!at[i]){at[i]=p;ids.push(i)}else if((firstExp(p,i)[1]||"9999")<(firstExp(at[i],i)[1]||"9999"))at[i]=p}
  return ids.map(i=>[i,at[i]])}
 // one of them restocked too (a double tap, or dragged up): red, from that very pallet, no other one comes down for it
-// The same lines as they are shown: a product stands with every pallet on the racks that comes down with it, the one it had
+// The same lines as they are shown: a product stands with every pallet that comes down with it (in 收發 too, for what is restocked), the one it had
 // first, so there may be several lines of it; they are one product all the same. What was taken out of a pallet by hand
 // is not shown there (off, for what is restocked).
-const onPals=(k,L,D,off)=>L.flatMap(([i,p])=>p?[[i,p]].concat(D.filter(q=>q!==p&&!inRecv(q)&&holds(q,i)&&!(off&&outOf(k,q,i))).map(q=>[i,q])):[[i,p]]);
+const onPals=(k,L,D,off)=>L.flatMap(([i,p])=>p?[[i,p]].concat(D.filter(q=>q!==p&&(off||!inRecv(q))&&holds(q,i)&&!(off&&outOf(k,q,i))).map(q=>[i,q])):[[i,p]]);
 // restocked (again): no pallet that comes down is without it any more
 function backIn(ch,i){for(const p of picks(list)){const k=`p:${list}:${p}`;if(!outOf(list,p,i))continue;const v=(k in ch?ch[k]:val(k));if(Array.isArray(v)&&!isOnly(v)){const w=v.filter(x=>x!==i);ch[k]=w.length?w:1}}}
 function addOther(i){const P=plan(list),D=downs(list,P),o=othersIn(list,D,linesIn(list,P).concat(waiting(list,P))).find(x=>x[0]===i);if(o)addPallet(i,o[1],true)}
@@ -1152,15 +1152,15 @@ function goRack(r,dir){if(r===cur)return;if(r===OTC)wasOn=cur;cur=r;try{sessionS
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true);if(sel)restart();drawOtc();if(r===OTC)picSync()}
 // 補貨 stands in the order of 工作清單 and 純補貨, top to bottom. layout.html, which draws them, says which order that is
 // (SEQ: o the items of its lines, one after the other, g those of them in the bracket 新到貨可能翻). What is not in there yet goes where it will stand:
-// 新到貨 first, then the products of one pallet together, each with every pallet it comes down on (onPals).
+// 新到貨 first (by pallet too), then the products of one pallet together, each with every pallet it comes down on (onPals).
 let SEQ=jget("rack-seq",{o:[],g:[]});
 const byPallet=L=>{const R=[];for(const x of L)if(!R.includes(x))R.push(...(x[1]?L.filter(y=>y[1]===x[1]):[x]));return R};
 function asListed(A,D){
  const at=new Map(SEQ.o.map((i,n)=>[i,n])),f=new Set(freshOf(list,D).map(x=>x[0])),fresh=x=>f.has(x[0])&&(!at.has(x[0])||SEQ.g.includes(x[0]));
  const own=A.filter(fresh).concat(A.filter(x=>!fresh(x))),R=own.filter(x=>at.has(x[0])).sort((a,b)=>at.get(a[0])-at.get(b[0]));
  own.forEach((x,n)=>{if(!at.has(x[0]))R.splice(n?R.indexOf(own[n-1])+1:0,0,x)});
- const L=onPals(list,R,D,true),g=x=>fresh(x)&&inRecv(x[1]),S=L.filter(g).concat(byPallet(L.filter(x=>!g(x))));
- return [S,S.map(x=>g(x)?"":x[1]||"")]}
+ const L=onPals(list,R,D,true),g=x=>fresh(x)&&inRecv(x[1]),S=byPallet(L.filter(g)).concat(byPallet(L.filter(x=>!g(x))));
+ return [S,S.map(x=>x[1]||"")]}
 // A part of the list runs down its four columns, one after the other, as low as it can be. from = for each line the pallet
 // it comes from ("" = none): neighbours from the same one have the bracket ［ of 工作清單 and stay in one column, only
 // more than six may run on in the next, with a bracket there too. lines = its lines, top = its first row; returns the next.
@@ -1184,7 +1184,7 @@ function sendDue(n){if(n!==dueSent){dueSent=n;tell({cmd:"due",n})}}
 // bracket. A pallet with only others stays behind the one it stood behind before, or comes last.
 let palsWere=[];
 function together(A,from,O){
- const R=[],G=[],key=g=>g.p||"#"+g.L[0][0][0];   // without a pallet (收發): by its item
+ const R=[],G=[],key=g=>g.p||"#"+g.L[0][0][0];   // without a pallet: by its item
  A.forEach((x,n)=>{const g=from[n]&&G.find(g=>g.p===from[n]);if(g)g.L.push([x,"a"]);else G.push({p:from[n],L:[[x,"a"]]})});
  const more=[];for(const x of O){let g=G.concat(more).find(g=>g.p===x[1]);if(!g)more.push(g={p:x[1],L:[]});g.L.push([x,"o"])}
  for(const g of more){let n=palsWere.indexOf(g.p),at=n<0?G.length:0;while(--n>=0){const k=G.findIndex(h=>key(h)===palsWere[n]);if(k>=0){at=k+1;break}}G.splice(at,0,g)}

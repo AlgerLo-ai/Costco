@@ -75,7 +75,7 @@ body.pure #fe,body.pure #fc{display:none!important}
 .wrb .ln{line-height:1.35;overflow-wrap:anywhere}
 .wrb .ln:empty{height:.6em}
 .wrb .hint{color:#98a1ad;font-size:15px}
-/* 新到貨可能翻: the products from 收發, held together by a bracket */
+/* 新到貨可能翻: the products from 收發, held together by a bracket on the right; those of one pallet also have theirs on the left */
 .wrb .grp{display:flex;width:max-content;max-width:100%;-webkit-column-break-inside:avoid;break-inside:avoid;border-radius:6px}
 .wrb .gl{min-width:0}
 .wrb .gb{flex:none;width:.35em;margin:.25em .25em .25em .35em;border:2px solid #000;border-left:0;border-radius:0 .35em .35em 0}
@@ -1403,18 +1403,19 @@ function noteParts(k=wk,L=work){
  const S=new Set(F.map(f=>f[0])),out=new Set(L.out||[]),rk=[].concat(...Object.values(L.rk||{}).filter(Array.isArray)).map(rkUnit);
  const read=lineReader(rk.filter(u=>u.item),F.concat(Q).map(f=>({item:f[0],n:f[1]}))),on=new Map(),t=[];for(const q of Q)on.set(q[0],(on.get(q[0])||[]).concat(q[2]));
  for(const l of lines){const x=l&&read(l),i=x&&S.has(x.key)?x.key:"",m=x?x.key:"="+l.replace(TURN,""),P=x&&on.get(x.key)||[""],q=P.filter(p=>p.startsWith("000:")),n=i&&!out.has(i);
-  t.push(m);if(n)g.push({l,i,p:q[0]||"",m});
+  t.push(m);if(n)for(const p of q.length?q:[""])g.push({l,i,p,m});
   // one line in the text, drawn with every pallet that brings it
   for(const p of n?P.filter(p=>p&&!q.includes(p)):P)o.push({l,i:q.includes(p)?i:"",p,m})}
  while(g.length&&o.length&&!o[0].l)o.shift();
  // what comes from the same pallet follows the first of it; only drawn, the text of 補貨 stays in its order
- const r=[],seen=new Set();for(const x of o){if(!x.p){r.push(x);continue}if(seen.has(x.p))continue;seen.add(x.p);r.push(...o.filter(y=>y.p===x.p))}
- return {g,o:r,t}}   // t: the lines of the text, without what is drawn twice
+ const by=L=>{const r=[],seen=new Set();for(const x of L){if(!x.p){r.push(x);continue}if(seen.has(x.p))continue;seen.add(x.p);r.push(...L.filter(y=>y.p===x.p))}return r};
+ return {g:by(g),o:by(o),t}}   // t: the lines of the text, without what is drawn twice
 function noteHTML(){
  const {g,o}=noteParts(),mk=isPure()&&work.mk||{},
-  ln=x=>{const m=String(x.l&&mk[x.m]||"").replace(/[^buyrs]/g,"");return `<div class="ln${isPure()&&x.m&&x.m[0]==="="?" fr":""}"${x.i?` data-i="${esc(x.i)}"`:""}${isPure()&&x.l?` data-m="${esc(x.m)}"`:""}>${m?`<span class="mk ${m.split("").map(c=>"k"+c).join(" ")}">${esc(x.l)}</span>${m.includes("s")?"★":""}`:esc(x.l)}</div>`};
- return (g.length?`<div class="grp"><div class="gl">${g.map(ln).join("")}</div><div class="gb"></div><div class="gn">${FRESH.join("\n")}</div></div>`:"")+o.map((x,k)=>{const a=x.p&&o[k-1]&&o[k-1].p===x.p,b=x.p&&o[k+1]&&o[k+1].p===x.p;
-  return (b&&!a?`<div class="pg"><div class="pb"></div>`:"")+ln(x)+(a&&!b?"</div>":"")}).join("")}
+  ln=x=>{const m=String(x.l&&mk[x.m]||"").replace(/[^buyrs]/g,"");return `<div class="ln${isPure()&&x.m&&x.m[0]==="="?" fr":""}"${x.i?` data-i="${esc(x.i)}"`:""}${isPure()&&x.l?` data-m="${esc(x.m)}"`:""}>${m?`<span class="mk ${m.split("").map(c=>"k"+c).join(" ")}">${esc(x.l)}</span>${m.includes("s")?"★":""}`:esc(x.l)}</div>`},
+  draw=L=>L.map((x,k)=>{const a=x.p&&L[k-1]&&L[k-1].p===x.p,b=x.p&&L[k+1]&&L[k+1].p===x.p;
+   return (b&&!a?`<div class="pg"><div class="pb"></div>`:"")+ln(x)+(a&&!b?"</div>":"")}).join("");
+ return (g.length?`<div class="grp"><div class="gl">${draw(g)}</div><div class="gb"></div><div class="gn">${FRESH.join("\n")}</div></div>`:"")+draw(o)}
 // the bracket needs a little margin, also between the columns
 const palGap=(ls,g)=>{const has=!!ls.querySelector(".pg");ls.classList.toggle("pals",has);return has?`calc(${g}px + .45em)`:g+"px"};
 // a line held and dragged: dropped anywhere outside the bracket = out of it, on the bracket (or the field that shows when
@@ -1559,7 +1560,7 @@ const tellRack=()=>{if(EMBED&&rackOn)parent.postMessage({from:"layout",mode,rack
 // in the order of its text (what is drawn by pallet, 貨架 puts together the same way), and which of them are in the bracket 新到貨可能翻
 let seqSent="",seqT=0;
 function tellSeq(){if(!EMBED)return;clearTimeout(seqT);seqT=setTimeout(()=>{if(!rackOn)return;
- const {g,t}=noteParts("work",lists.work),items=L=>L.filter(m=>m&&m[0]!=="="),first=items(g.map(x=>x.m)),seq=items(t),s=JSON.stringify([seq,first]);
+ const {g,t}=noteParts("work",lists.work),items=L=>L.filter(m=>m&&m[0]!=="="),first=[...new Set(items(g.map(x=>x.m)))],seq=items(t),s=JSON.stringify([seq,first]);
  if(s!==seqSent){seqSent=s;parent.postMessage({from:"layout",mode,rack:{cmd:"seq",seq,fresh:first}},"*")}},0)}
 function rackLines(d){
  const k=d.k,dev=String(d.dev||""),old=String(d.old||"");if(!LISTS[k]||!dev||!Array.isArray(d.want))return;
