@@ -514,6 +514,14 @@ test(phone+": 清空清單 takes the 待對 of earlier days off and gives it to 
  {const Z=p.f("layout.html");await p.tab("工作清單");await p.pass(500);await Z.waitForSelector("#fc",{state:"visible"});await Z.tap("#fc");await Z.locator('dialog[open] button:text-is("清空")').tap();await p.pass(3000);await p.tab("貨架")}
  await p.until(async()=>{await p.pass(500);return await fr()===""},"gone");await N.tap("#undo");A.equal(await fr(),now);
  A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": the 待對 from before the rule stay when 清空清單 is tapped before 2026-12-28 19:00, and go when it is tapped after",async()=>{
+ const g=locked();g.env.shift+=new Date(2026,11,28,18,50)-g.now();const p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};Object.assign(o.kv,{"c:311:A1":{t,v:[["555001","2809","5"]]},"c:311:A2":{t,v:[["555002","2809","5"]]},"n:0311101":{t,v:"1"},"m:work:555002":{t,v:"u"}});
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html"),Y=p.f("layout.html");await R.waitForSelector("#list .l");
+ const frames=()=>R.$$eval(".c.ck",a=>a.map(c=>c.dataset.pos).sort().join()),empty=async()=>{await p.tab("工作清單");await p.pass(500);await Y.waitForSelector("#fc",{state:"visible"});await Y.tap("#fc");await Y.locator('dialog[open] button:text-is("清空")').tap();await p.pass(3000);await p.tab("貨架");await p.pass(1000)};
+ await empty();await p.until(async()=>{await p.pass(300);return await frames()==="311:A1,311:A2"},"before 19:00");await p.pass(20*60000);A.equal(await frames(),"311:A1,311:A2","nothing goes by itself at 19:00");
+ await empty();await p.until(async()=>{await p.pass(300);return await frames()==="311:A2"},"after 19:00");A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 清空清單 dates that list tomorrow, over the ends of a month and a year; the other list keeps its date",async()=>{
  for(const [at,from,next,shown,slip] of [["2026-12-31T23:30:00+08:00","2026-12-31","2027-01-01","1/1（五）","1/1"],["2027-02-28T08:00:00+08:00","2027-02-28","2027-03-01","3/1（一）","3/1"]]){
   const g=server();g.env.shift=Date.parse(at)-Date.now();const r=g.post({action:"lock",op:"join",code:code(g),pw:PW,dev:"f".repeat(32)});A.ok(r.ok);g.tok=r.token;
