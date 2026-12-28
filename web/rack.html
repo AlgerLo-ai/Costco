@@ -268,7 +268,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .bay{flex:1;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:2px dashed var(--bl);border-radius:14px;background:rgba(255,255,255,.95);color:var(--bl);font-size:18px;font-weight:700}
 .bay.w{border-color:var(--wa);color:var(--wd)}.bay.out{border-color:hsl(357,82%,50%);color:hsl(357,82%,45%)}
 .bay.w.now{border-style:solid;background:#fff4cc}
-.bay.over{background:var(--bl);color:#fff}.bay.w.over{background:var(--wf)}.bay.out.over{background:hsl(357,82%,50%)}
+.off .bay{border-color:#c5cbd3!important;color:#9aa3ae!important}.bay.over{background:var(--bl);color:#fff}.bay.w.over{background:var(--wf)}.bay.out.over{background:hsl(357,82%,50%)}
 /* a pallet, as wide as a place on the rack and drawn like it: the sign like a price card (blue on top, red when the pallet comes down), what is on it, the wood */
 .ld{position:absolute;display:flex;flex-direction:column;box-sizing:border-box;transform-origin:50% 100%;cursor:pointer;transition:left .25s,top .25s}
 .ld *{pointer-events:none}.ld.src{opacity:.25}.busy .ld{transition:none}
@@ -293,10 +293,6 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 #drop,#del{position:fixed;left:8px;right:8px;bottom:18px;height:78px;border:2px dashed var(--bl);border-radius:14px;background:rgba(255,255,255,.95);color:var(--bl);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:7;pointer-events:none}
 #drop.over{background:var(--bl);color:#fff}
 /* a whole pallet: 補貨 on the left, 刪除 on the right */
-/* a line of 補貨 is held: the bar for 待補 at the bottom, the one for 補貨 at the top */
-/* a line of 補貨: both the full width, one above the other, so it makes no difference which of the columns it came from */
-#drop.st{bottom:84px;height:58px}#del.st{left:8px;height:58px}
-#drop.up{bottom:auto;height:56px}#drop.ye{border-color:var(--wa);color:var(--wd)}#drop.ye.over{background:var(--wf);color:#fff}
 #drop.two{right:calc(34% + 5px)}#del{left:calc(66% + 5px)}
 #gh{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:#fff;border:2px solid var(--bl);border-radius:8px;padding:6px 10px;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 /* picked up as on the iPhone home screen: what is held grows a little and follows the finger, its place stays open.
@@ -825,10 +821,9 @@ function addPallet(i,pos,red){
  hold(ch,list,i,false);
  if(!inRecv(pos)){keepDowns(ch);for(const p of D)if(P[i]===p&&!val(key(p))&&key(p) in ch)ch[key(p)]=[ONLY,i,ONLY]}
  commit(ch)}
-// A line dragged from 待補 up to 補貨 = red, from 補貨 down to 待補 = 待補 (held, if it would come along right away). mark = the
-// button 待補: nothing is held, what comes along stays in the list; only what lies in 收發, red by itself, needs it.
-function moveLine(i,up,mark){
- if(up){setMark(i,"u");return}
+// Item i is 待補 from now on (held, if it would come along right away: its pallet was put on 待補 on the floor). mark = the
+// button or bay 待補: nothing is held, what comes along stays in the list; only what lies in 收發, red by itself, needs it.
+function moveLine(i,mark){
  askAgain(i);const ch={[`m:${list}:${i}`]:"s"},real=kv;let still=false;sendBack(ch,i,true);
  for(const p of cellsOf(RECV)){const v=val(`p:${list}:${p}`);if(v&&carriedAll(list,p).indexOf(i)>=0)still=true}
  if(!still&&!mark){kv=Object.assign({},kv);for(const k in ch)kv[k]={t:Infinity,v:ch[k]};try{still=!waiting(list,plan(list)).some(x=>x[0]===i)}finally{kv=real}}
@@ -837,7 +832,7 @@ function moveLine(i,up,mark){
 // product stays 要補; with none left it is 待補 (moveLine). A pallet that another product needs comes down all the same.
 function waitPallet(i,pos){
  const P=plan(list),D=downs(list,P),rest=D.filter(p=>p!==pos&&holds(p,i));
- if(!rest.length||!linesIn(list,P).some(x=>x[0]===i)){moveLine(i,false);return}
+ if(!rest.length||!linesIn(list,P).some(x=>x[0]===i)){moveLine(i);return}
  if(P[i]!==pos&&!carried(list,pos).includes(i))return;   // it does not come down for it anyway
  const ch={},key=p=>`p:${list}:${p}`,v=val(key(pos));
  // the others are held on to, and no other pallet is looked for
@@ -1223,7 +1218,7 @@ $("vdim").addEventListener("click",e=>{if(e.target===$("vdim"))leaveView()});
 // 補貨 or 待補; the one it is already takes that back, the other one changes it
 function twoOf(o,item,before){
  for(const [w,t] of [["a","補貨"],["w","待補"]]){const b=document.createElement("button");b.type="button";b.dataset.w=w;b.textContent=t;o.append(b);
-  b.onclick=()=>{const i=item();if(before)before();if(b.classList.contains("on"))wantIt(i,false);else if(w==="a")wantIt(i,true);else moveLine(i,false,true)}}
+  b.onclick=()=>{const i=item();if(before)before();if(b.classList.contains("on"))wantIt(i,false);else if(w==="a")wantIt(i,true);else moveLine(i,true)}}
  return o}
 // listed = it stands under 補貨 in the list below; 待補 that comes along with a pallet does too, and is still 待補
 function showTwo(o,i,listed){const on=mark(i)==="s"&&!recvReds(list).has(i)?"w":listed||isRed(list,i)?"a":"";for(const w of o.children){w.classList.toggle("on",w.dataset.w===on);w.setAttribute("aria-pressed",w.dataset.w===on)}}
@@ -1844,12 +1839,11 @@ function addOtc(){
 // ---- held: to another place, to the other cabinet at the edge of the screen, or onto a bay
 function liftOtc(s){
  const r=s.el.getBoundingClientRect();s.i=s.el.dataset.i;s.n=+s.el.parentNode.dataset.n;s.k=+s.el.dataset.k;s.was=JSON.stringify(pal(shelf(s.n)));s.dx=G.x-r.left;s.dy=G.y-r.top;
- const g=$("gh"),k=copy(s.el),u=uOf(s.n)+"px";k.style.setProperty("--u",u);g.textContent="";g.className="opal";g.append(k);g.style.setProperty("--u",u);g.hidden=false;s.el.classList.add("src");$("ob").hidden=s.i===EMPTY;
+ const g=$("gh"),k=copy(s.el),u=uOf(s.n)+"px";k.style.setProperty("--u",u);g.textContent="";g.className="opal";g.append(k);g.style.setProperty("--u",u);g.hidden=false;s.el.classList.add("src");if(s.i!==EMPTY)showBays("");
  s.bar=document.createElement("div");s.bar.className="obar";moveOtc(G.x,G.y)}
-const bayOtc=(x,y)=>{const b=$("ob");if(b.hidden||!moved(x,y)||y<b.getBoundingClientRect().top-6)return null;return Array.from(b.children).find(e=>x<=e.getBoundingClientRect().right+4)||b.lastElementChild};
 function moveOtc(x,y){
  const d=drag;$("gh").style.transform=`translate(${x-d.dx}px,${y-d.dy-18}px)`;
- const b=bayOtc(x,y);for(const e of $("ob").children)e.classList.toggle("over",e===b);
+ const b=overBay(x,y);for(const e of $("ob").children)e.classList.toggle("over",e===b);
  const e=!b&&Math.hypot(x-G.x,y-G.y)>14?posAt(x,y-14):null,s=e&&e.closest("#grid .osh"),q=s&&d.i!==EMPTY?e.closest(".ops,.opd.no"):null;d.to=null;
  if(d.q!==q){if(d.q)d.q.classList.remove("over");if(q)q.classList.add("over");d.q=q}
  if(!s)d.bar.remove();
@@ -1860,11 +1854,11 @@ function moveOtc(x,y){
  const side=y<$("grid").getBoundingClientRect().bottom?x>innerWidth-26?1:x<26?0:-1:-1;
  if(side!==d.side){d.side=side;clearTimeout(d.st);if(side>=0&&side!==oAt)d.st=setTimeout(()=>{if(drag!==d)return;const w=panes[OTC].firstChild;w.scrollTo({left:side?w.scrollWidth:0,behavior:calm()?"auto":"smooth"});setTimeout(()=>{if(drag===d)moveOtc(G.nx,G.ny)},450)},350)}}
 function dropOtc(x,y,ok){
- const d=drag,b=ok?bayOtc(x,y):null,g=$("gh"),h={node:g.cloneNode(true),r:g.firstElementChild.getBoundingClientRect()};drag=null;clearTimeout(d.st);$("grid").classList.remove("hold");
+ const d=drag,b=ok?overBay(x,y):null,g=$("gh"),h={node:g.cloneNode(true),r:g.firstElementChild.getBoundingClientRect()};drag=null;clearTimeout(d.st);$("grid").classList.remove("hold");
  d.bar.remove();if(d.q)d.q.classList.remove("over");d.el.classList.remove("src");$("ob").hidden=true;for(const e of $("ob").children)e.classList.remove("over");g.hidden=true;g.className="";g.textContent="";noClick=Date.now()+60;
  let n=d.n,k=d.k;const from="c:"+shelf(d.n),L=pal(shelf(d.n)).slice(),same=JSON.stringify(L)===d.was;
  if(b){const w=b.dataset.k,P=plan(list),on=linesIn(list,P).some(x=>x[0]===d.i);
-  if(w==="a")wantIt(d.i,true);else if(w==="w")on?moveLine(d.i,false,true):setMark(d.i,"s");else if(on||mark(d.i))wantIt(d.i,false)}
+  if(w==="a")wantIt(d.i,true);else if(w==="w")on?moveLine(d.i,true):setMark(d.i,"s");else if(on||mark(d.i))wantIt(d.i,false)}
  else if(ok&&d.to&&same&&!(d.to.n!==d.n&&d.i!==EMPTY&&pal(shelf(d.to.n)).some(x=>x[0]===d.i))){
   const [it]=L.splice(d.k,1),ch={};n=d.to.n;k=d.to.k;
   // into an empty place: nothing else moves on that shelf. Its old place stays empty on its own shelf, and on a divided one
@@ -1919,30 +1913,25 @@ function lift(){
  if(s.kind==="item"){liftItem(s);return}
  $("gh").textContent=s.kind==="cell"?"":s.label;$("gh").hidden=false;
  if(s.kind==="cell"){const c=cellEl[s.pos],r=c.getBoundingClientRect(),k=copy(c);s.dx=G.x-r.left;s.dy=G.y-r.top;$("gh").className="pal";$("gh").append(k);cellBars(s)}
- if(s.kind==="row"){s.y0=G.y;const b=$("drop"),u=s.from!=="a";b.textContent=u?"補貨":"待補";b.className=u?"up":"ye st";$("del").className=u?"":"st";$("del").textContent=u?"刪除":"不補";$("del").hidden=s.from==="o";b.hidden=false;bars(s)}
+ if(s.kind==="row"){s.now=s.from==="o"?"out":mark(s.key)==="s"&&!recvReds(list).has(s.key)?"w":"a";showBays(s.now)}
  clearInterval(drag.iv);drag.iv=setInterval(edge,30);move(G.x,G.y)}
 function cellBars(s){cellEl[s.pos].classList.add("src");$("drop").textContent="補貨";$("drop").className="two";$("del").className="";$("del").textContent="刪除";$("drop").hidden=$("del").hidden=false;s.was=JSON.stringify(pal(s.pos))}
 // A pallet brought along from the floor points at nothing before the finger has moved: what is under it came there by itself
 const armed=d=>d.kind==="cell"&&!d.hung||d.live;
-// The list has two parts: a 補貨 (with o, 同版其他, between its lines) and w 待補. target = the part a held line is over, or the bar stands for.
+// The list has two parts: a 補貨 (with o, 同版其他, between its lines) and w 待補. target = the part a held line is over, or the bay stands for.
 // 缺貨 (x) at the bottom is no part of its own: its lines are a (red) or w (待補), and nothing happens to a line let go there.
-function target(d,x,y){if(!moved(x,y))return "";d.live=true;   // still where it was held, or back there: nothing
- const b=$("drop").getBoundingClientRect(),q=$("del").getBoundingClientRect(),on=r=>y>=r.top-6&&y<=r.bottom+6;
- if(d.from==="w"&&x>=q.left-5&&(d.fq?on(q):y>=q.top-6))return "out";
- // a bar in its usual place reaches to the end of the screen; one that was moved is only as big as it looks, with nothing behind it
- if(d.from==="a"){if(d.fb?y<=b.bottom+6:y>=b.top-6)return d.fb?y>=b.top-3?"w":y>=q.top-6?"o":"":y>=q.top-3?"o":"w"}
- else if(d.fb?on(b):y<=b.bottom+6)return "a";
- if(y<=listTop())return "out";
- let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.getBoundingClientRect().top<=y)s=h.dataset.s;return s===d.from||s==="x"||d.from==="o"&&s==="a"?"":s}   // 同版其他 goes up on the bar 補貨 only
+function target(d,x,y){const b=overBay(x,y);if(b)return b.dataset.k;if(!moved(x,y))return "";d.live=true;   // still where it was held, or back there: nothing
+ if(y>=$("ob").getBoundingClientRect().top-6)return "";
+ if(y<=listTop())return d.from==="a"?"out":"";
+ let s="a";for(const h of $("list").querySelectorAll(".by"))if(h.getBoundingClientRect().top<=y)s=h.dataset.s;return s===d.from||s==="x"||s===d.now||d.from==="o"&&s==="a"?"":s}   // 同版其他 goes up on 補貨 only
 // What is held has to go this far before letting go does anything
 const moved=(x,y)=>Math.hypot(x-G.x,y-G.y)>=60;
-// The bars for a held line. One that would be under the finger, or closer to it than AWAY, stands on its other side instead.
-const AWAY=80;
-function bars(s){
- const y=s.y0,b=$("drop"),q=$("del"),put=(e,t)=>{e.style.top=Math.max(4,t)+"px";e.style.bottom="auto"},r=e=>e.getBoundingClientRect();
- if(s.from==="a"){const h=r(q).bottom-r(b).top;if(s.fb=y>r(b).top-AWAY){put(q,y-AWAY-h);put(b,r(q).bottom+4)}return}   // 不補 is the one further away
- put(b,r($("sc")).top+4);if(s.fb=y<r(b).bottom+AWAY)put(b,y+AWAY);
- if(s.from==="w"&&(s.fq=y>r(q).top-AWAY))put(q,y-AWAY-r(q).height)}
+// The bays at the bottom, always in the same places as on the floor of a window: 補貨, 待補, 不補, without what the held product is
+// already. A finger that is over them when they come up has to leave them first: let go there it does nothing.
+function showBays(now){const b=$("ob");for(const e of b.children)e.style.visibility=e.dataset.k===now?"hidden":"";b.hidden=false}
+function leftBay(on){const d=drag;if(d.free===undefined){d.free=!on;d.under=on}else if(!on&&moved(G.nx,G.ny))d.free=true;return on&&d.free&&(d.under||moved(G.nx,G.ny))}
+function overBay(x,y){const b=$("ob");if(b.hidden)return null;const on=leftBay(y>=b.getBoundingClientRect().top-6);b.classList.toggle("off",!drag.free);if(!on)return null;
+ const e=Array.from(b.children).find(e=>x<=e.getBoundingClientRect().right+4)||b.lastElementChild;return e.style.visibility?null:e}
 // A product in a pallet's window: up or down = its place in the order, onto 刪除 at the bottom = off the pallet.
 // It moves among the rows of its own colour only: the colours are always in order.
 // It is the row that moves, not the item: the same item can be on a pallet twice with different 效期.
@@ -2107,7 +2096,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)setJig(fals
 // on the page did something with this tap: − took its row away. That is not beside, so the next − is there at once
 addEventListener("click",e=>{if(!jig||!e.target.closest||!e.target.isConnected||Date.now()<noClick)return;const t=e.target;
  if(t.closest("#dim")?t.matches(".box,.bl,.nn"):!t.closest(".c:not(:empty),.dim,#rks button,#undo,#ok,#pop,.opd,.ops"))setJig(false)});
-function overDrop(x,y){if(drag&&drag.kind==="cell"&&!moved(x,y))return false;const r=$("drop").getBoundingClientRect();return !$("drop").hidden&&y>=(drag&&drag.kind==="item"?Math.max(r.top-6,$("bl").getBoundingClientRect().bottom):r.top-6)}   // never on top of the products themselves
+function overDrop(x,y){if($("drop").hidden)return false;const r=$("drop").getBoundingClientRect();if(drag&&drag.kind==="cell")return leftBay(y>=r.top-6);return y>=(drag&&drag.kind==="item"?Math.max(r.top-6,$("bl").getBoundingClientRect().bottom):r.top-6)}   // never on top of the products themselves
 const overDel=(x,y)=>!$("del").hidden&&overDrop(x,y)&&x>=$("del").getBoundingClientRect().left-5;
 function move(x,y){
  if(!G)return;G.nx=x;G.ny=y;
@@ -2115,7 +2104,7 @@ function move(x,y){
  if(drag.kind==="otc"){moveOtc(x,y);return}
  if(drag.kind==="item"&&!drag.away){moveItem(x,y);return}
  if(drag.in){moveIn(x,y);return}
- if(drag.kind==="row"){const g=$("gh"),w=g.offsetWidth;g.style.transform=`translate(${Math.max(4,Math.min(innerWidth-w-4,x-w/2))}px,${Math.max(4,y-70)}px)`;const t=target(drag,x,y);$("drop").classList.toggle("over",t===(drag.from==="a"?"w":"a"));$("del").classList.toggle("over",t==="out"||drag.from==="a"&&t==="o");return}
+ if(drag.kind==="row"){const g=$("gh"),w=g.offsetWidth;g.style.transform=`translate(${Math.max(4,Math.min(innerWidth-w-4,x-w/2))}px,${Math.max(4,y-70)}px)`;const t=target(drag,x,y);for(const e of $("ob").children)e.classList.toggle("over",e.dataset.k===t);return}
  // the holding finger only points at a pallet once it has moved: just letting go puts the product back
  if((drag.away||drag.hung)&&!drag.live)drag.live=Math.abs(x-drag.lx)>24||Math.abs(y-drag.ly)>24;
  const on=armed(drag);
@@ -2129,7 +2118,7 @@ function move(x,y){
 function edge(){
  // a pallet or product carried to an end of the rack numbers slides them
  if(drag&&!drag.in&&drag.kind!=="row"&&armed(drag)){const K=$("rks"),r=K.getBoundingClientRect(),v=G.ny>r.bottom?0:G.nx<r.left+26?-6:G.nx>r.right-26?6:0,a=K.scrollLeft;if(v){K.scrollLeft=a+v;if(K.scrollLeft!==a){move(G.nx,G.ny);return}}}
- if(!drag||drag.in||!armed(drag)||drag.fb||overDrop(G.nx,G.ny))return;const s=$("sc"),r=s.getBoundingClientRect(),low=$("drop").hidden?r.bottom:$("drop").getBoundingClientRect().top-8,y=G.ny;
+ if(!drag||drag.in||!armed(drag)||overDrop(G.nx,G.ny))return;const s=$("sc"),r=s.getBoundingClientRect(),bar=["drop","ob"].map($).find(e=>!e.hidden),low=bar?bar.getBoundingClientRect().top-8:r.bottom,y=G.ny;
  // beside the first or last position in view the rack slides on; one lifted there has to be moved outwards first
  const w=strips[cur],x=G.nx,x0=drag.away?drag.lx:G.x;if(Math.abs(x-x0)>40)drag.far=true;
  if(w&&y>=r.top&&y<=low){const q=w.getBoundingClientRect(),h=y>q.bottom?0:x<q.left+40&&(drag.far||x<x0-8)?-8:x>q.right-30&&(drag.far||x>x0+8)?8:0,a=w.scrollLeft;
@@ -2139,7 +2128,7 @@ function drop(x,y,ok){
  if(drag.kind==="otc"){dropOtc(x,y,ok);return}
  const d=drag,low=overDrop(x,y),del=overDel(x,y),to=d.kind==="row"?target(d,x,y):"";drag=null;$("grid").classList.remove("hold");clearInterval(d.iv);clearTimeout(d.rt);clearTimeout(d.dt);
  const gh=$("gh"),g=d.held={node:gh.cloneNode(true),r:((d.away?gh.querySelector(".card:last-of-type"):gh.firstElementChild)||gh).getBoundingClientRect()};
- $("gh").hidden=$("drop").hidden=$("del").hidden=true;$("drop").classList.remove("over","two","up","ye","st");for(const e of [$("drop"),$("del")])e.style.top=e.style.bottom="";$("del").classList.remove("over");
+ $("gh").hidden=$("drop").hidden=$("del").hidden=$("ob").hidden=true;$("drop").classList.remove("over","two");for(const e of $("ob").children)e.classList.remove("over");$("del").classList.remove("over");
  if(d.to)d.to.classList.remove("over");if(d.kind==="cell")cellEl[d.pos].classList.remove("src");if(d.hung)d.hung.classList.remove("held");gh.className="";gh.textContent="";noClick=Date.now()+60;
  if(d.kind==="item")dropItem(d,low,ok);
  else if(ok){const e=posAt(x,y);
@@ -2147,9 +2136,9 @@ function drop(x,y,ok){
    else if(low||armed(d)&&e&&e.closest("#zone")){take(d.pos,true);land(cellEl[d.pos],g)}
    else if(d.to&&d.to.dataset.pos.startsWith(cur)&&JSON.stringify(pal(d.pos))===d.was){const to=d.to.dataset.pos,k=copy(cellEl[to]),r=cellEl[to].getBoundingClientRect(),two=pal(to).length;swap(d.pos,to);land(cellEl[to],g);if(two)land(cellEl[d.pos],{node:k,r})}   // both fly
    else land(cellEl[d.pos],g)}
-  else if(to==="w")moveLine(d.key,false);
-  else if(to==="a"){if(d.from==="o")addOther(d.key);else moveLine(d.key,true)}
-  else if((to==="o"&&d.from==="a")||(to==="out"&&d.from!=="o"))turnOff(d.key)}
+  else if(to==="w")moveLine(d.key,true);
+  else if(to==="a")wantIt(d.key,true);
+  else if(to==="out")turnOff(d.key)}
  else if(d.kind==="cell")land(cellEl[d.pos],g);
  if(late)draw();align()}
 function up(x,y,ok){if(!G)return false;clearTimeout(G.tm);const g=G;let used=false;
