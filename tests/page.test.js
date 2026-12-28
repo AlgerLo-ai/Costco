@@ -935,6 +935,25 @@ test(phone+": 貨架 like the iPhone: one − after the other, to the last row, 
  await m.tap(1,await m.empty());await p.pass(500);await wait(300);await m.hold(1,await m.cell("B3"));await m.to(1,await m.mid("#del"));await m.lift(1);A.equal(await m.names("B3"),"");await go("pallet");await wait(350);await p.pass(500);
  await R.tap("#ok");A.equal(await m.jig(),false);await m.end()});
 
+test(phone+": 貨架: a finger that stays on a 效期 being typed picks nothing up; a touch that never ends leaves nothing in the air; 效期 can be tapped while it jiggles",async()=>{
+ const m=await moving(phone),{p,R,wait}=m,all=await m.all(),still=async s=>{A.equal(await R.isVisible("#gh"),false,s);A.equal(await R.isVisible("#drop"),false,s);A.deepEqual(await R.$$eval(".src,#bl.sort",a=>a.map(e=>e.className)),[],s);A.deepEqual(await m.all(),all,s)};
+ const cellOf=(n,f)=>R.locator(`#bl .l:has(.nm:text-is("${n}")) [data-f="${f}"]`).evaluate(c=>{const b=c.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}),field=()=>R.evaluate(()=>{const a=document.activeElement;return a.closest("#bl")?a.value:null});
+ // as in his recording: 效期 tapped, then a finger that stays beside the field, on its row, on the one below, on the field itself
+ await m.open("A2");await m.tap(1,await cellOf("乙品","e"));await p.pass(400);A.equal(await field(),"2802");
+ const [x,y]=await m.mid("#bl input"),h=await R.$eval("#bl .l",l=>l.offsetHeight);
+ for(const q of [[x,y-h/2+2],[x,y+h/2-2],[x-60,y],[x,y+h],[x,y]]){await m.press(1,q);await p.pass(900);await wait(60);await still("held at "+q);A.equal(await m.jig(),false);await m.to(1,[q[0]+30,q[1]+4]);await m.lift(1);A.equal(await field(),"2802","still typing");await p.pass(400)}
+ await p.shot("typing");await R.fill("#bl input","2901");await R.press("#bl input","Enter");A.equal((await m.kept("A2"))[1][1],"2901");await p.pass(1500);await R.tap("#undo2");await p.pass(400);A.deepEqual(await m.all(),all);
+ // the end of the touch never comes: the finger's pointer, the window, or the next touch says it
+ await R.evaluate(()=>{window.mute=true;for(const n of ["touchend","touchcancel"])addEventListener(n,e=>{if(window.mute)e.stopImmediatePropagation()},true)});
+ const hold=async()=>{await wait(350);await p.pass(500);await m.hold(1,await m.row("丁品"));A.ok(await R.isVisible("#gh"));A.ok(await R.isVisible("#drop"))};
+ await hold();await m.lift(1);await p.pass(200);await wait(350);await still("the pointer is up");A.equal(await R.$$eval(".air",a=>a.length),0);
+ await R.evaluate(()=>{addEventListener("pointerup",e=>{if(window.mute)e.stopImmediatePropagation()},true)});   // later than the page's own: only the timer is left to see
+ await hold();await R.evaluate(()=>dispatchEvent(new Event("blur")));await wait(350);await still("the window lost the focus");await m.lift(1);
+ await hold();await R.evaluate(()=>{Object.defineProperty(document,"hidden",{value:true,configurable:true});document.dispatchEvent(new Event("visibilitychange"));delete document.hidden});await wait(350);await still("in the background");await R.evaluate(()=>{window.mute=false});await m.lift(1);await p.pass(400);A.equal(await R.isVisible("#vdim"),false,"no tap when the finger goes");
+ // while it jiggles: 效期 and 數量 open at once
+ await hold();await m.lift(1);await wait(400);await p.pass(400);A.ok(await m.jig());await m.tap(1,await cellOf("甲品","e"));A.equal(await field(),"2801");A.equal(await m.jig(),false);await p.pass(400);await R.fill("#bl input","2902");await R.press("#bl input","Enter");A.equal((await m.kept("A2"))[0][1],"2902");await p.pass(1500);
+ await hold();await m.lift(1);await wait(400);await p.pass(400);await m.tap(1,await cellOf("甲品","q"));A.equal(await field(),"1");await R.press("#bl input","Enter");await m.end()});
+
 test(phone+": 貨架 like the iPhone: what another device changes while a pile is held is neither lost nor doubled",async()=>{
  const m=await moving(phone),{p,R,wait}=m;await p.pass(3000);await p.until(async()=>{await p.pass(500);return /600008/.test(JSON.stringify(m.g.gs.lockedRack_(m.g.SP)))},"on the server");
  const other=async kv=>{const t=m.g.now()+5;for(const k in kv)kv[k]=[t,kv[k]];A.ok(m.g.post({action:"rack",op:"put",token:m.g.tok,d:Buffer.from(JSON.stringify(kv)).toString("base64")}).ok);await p.until(async()=>{await p.pass(5000);return (await p.evaluate(k=>JSON.parse(localStorage.getItem("rack-v1")).kv[k].t,Object.keys(kv)[0]))===t},"came in")};
