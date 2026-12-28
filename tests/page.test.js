@@ -446,24 +446,28 @@ test(phone+": 缺貨 stands at the very bottom of 補貨, red before 待補, and
  const small=R.locator('.l[data-key="555002"] .tn');A.equal(await small.textContent(),"12/28");A.deepEqual(await small.evaluate(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect(),l=e.parentNode.getBoundingClientRect(),m=e.previousSibling.getBoundingClientRect();return [s.color,s.fontSize,r.left===l.left,r.bottom<l.bottom,r.top>m.bottom-4]}),["rgb(123, 130, 142)","11px",true,true,true]);A.equal(await R.locator('.l[data-key="555006"] .tn').textContent(),"");
  // held and dragged with a finger: onto the heading 缺貨 or, out of stock, onto the others of a pallet = nothing; 待補 = 待補, 補貨 = red
  const cdp=await p.context().newCDPSession(p),touch=(type,x,y)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y}]});
- const drag=async(key,to)=>{await R.evaluate(()=>{document.getElementById("sc").scrollTop=1e5;document.activeElement.blur()});const a=await R.locator(`.l[data-key="${key}"] .nm`).boundingBox(),x=a.x+15,y=a.y+8;
-  await touch("touchStart",x,y);await p.pass(500);const t=await R.locator(to).boundingBox();await touch("touchMove",x,t.y+t.height/2+30);await touch("touchMove",x,t.y+t.height/2);await touch("touchEnd");await p.pass(200)};
+ const drag=async(key,to)=>{await R.evaluate(k=>{const s=document.getElementById("sc"),l=document.querySelector(`.l[data-key="${k}"]`);s.scrollTop=1e5;document.activeElement.blur();if(l.getBoundingClientRect().top<s.getBoundingClientRect().top)l.scrollIntoView({block:"center"})},key);const a=await R.locator(`.l[data-key="${key}"] .nm`).boundingBox(),x=a.x+15,y=a.y+8;
+  await touch("touchStart",x,y);await p.pass(500);const t=await R.locator(to).boundingBox();const tx=/#ob/.test(to)?t.x+t.width/2:x;await touch("touchMove",x,y-70);await touch("touchMove",tx,t.y+t.height/2+30);await touch("touchMove",tx,t.y+t.height/2);await touch("touchEnd");await p.pass(200)};
  const before="555001,555007,#待補,555004,#缺貨,555002,555006,555005",yellow=()=>R.$eval('.l[data-key="555002"]',l=>l.dataset.s);   // 555002 has an OD, so it stays the first
 
- // the bars keep away from the finger, wherever the line is; let go near where it was held, or back there = nothing
- const H=await R.evaluate(()=>innerHeight),F=await R.evaluate(()=>frameElement.getBoundingClientRect().top),sides=new Set();
- for(const key of ["555001","555007","555004","555002"])for(const at of ["low","high","mid"]){
-  await R.evaluate(([k,at])=>{const z=document.getElementById("zone"),s=document.getElementById("sc");z.style.paddingTop=z.style.paddingBottom="900px";const l=document.querySelector(`.l[data-key="${k}"]`).getBoundingClientRect(),r=s.getBoundingClientRect();s.scrollTop+=l.top-(at==="low"?innerHeight-46:at==="high"?r.top+4:(r.top+innerHeight)/2)},[key,at]);
-  const a=await R.locator(`.l[data-key="${key}"] .nm`).boundingBox(),x=a.x+15,y=a.y+8,was=(await seen()).join();await touch("touchStart",x,y);await p.pass(500);
-  const B=await R.$$eval("#drop,#del",e=>e.filter(e=>!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,e.textContent]})),fy=y-F;
-  for(const [t,b,n] of B){A.ok(t>fy?t-fy>=79:fy-b>=79,key+" "+at+" "+n+" "+[t,b,fy]);A.ok(t>=0&&b<=H,"on the screen "+[key,at,n,t,b,H]);sides.add(n+(t>fy?"↓":"↑"))}
-  if(B.length===2)A.ok(B[0][1]<=B[1][0]||B[1][1]<=B[0][0],"apart");if(key==="555002")await p.shot("bars-"+at);
-  await touch("touchMove",x,y-50);A.equal(await R.$$eval("#drop.over,#del.over",e=>e.length),0);const [t,b]=B[0];await touch("touchMove",x,F+(t+b)/2);await p.pass(50);A.equal(await R.$$eval("#drop.over",e=>e.length),1,key+" "+at);
-  await touch("touchMove",x+20,y+40);await touch("touchEnd");await p.pass(200);A.equal((await seen()).join(),was,key+" "+at)}
- A.deepEqual([...sides].sort(),["不補↑","不補↓","刪除↑","刪除↓","待補↑","待補↓","補貨↑","補貨↓"].sort());
+ // the bays stand at the bottom, always in the same places, without what the product is already. Let go near where it was held, or back there = nothing;
+ // held where they come up, the finger has to leave them first
+ const F=await R.evaluate(()=>frameElement.getBoundingClientRect().top),spots=new Set(),over=()=>R.$$eval("#ob .over",e=>e.map(e=>e.dataset.k).join());
+ for(const [key,can] of [["555001","待補,不補"],["555007","補貨,待補"],["555004","補貨,不補"],["555002","待補,不補"]])for(const at of ["low","high","mid"]){
+  await R.evaluate(([k,at])=>{const z=document.getElementById("zone"),s=document.getElementById("sc");z.style.paddingTop=z.style.paddingBottom="900px";const l=document.querySelector(`.l[data-key="${k}"]`).getBoundingClientRect(),r=s.getBoundingClientRect();s.scrollTop+=l.top-(at==="low"?innerHeight-70:at==="high"?r.top+4:(r.top+innerHeight)/2)},[key,at]);
+  const a=await R.locator(`.l[data-key="${key}"] .nm`).boundingBox(),x=a.x+15,y=a.y+8,was=(await seen()).join(),what=key+" "+at;await touch("touchStart",x,y);await p.pass(500);
+  const B=await R.$$eval("#ob .bay",e=>e.map(e=>{const r=e.getBoundingClientRect();return [e.textContent,getComputedStyle(e).visibility==="visible",r.left,r.right,r.top,r.bottom]}));spots.add(JSON.stringify(B.map(b=>[b[0]].concat(b.slice(2)))));A.equal(B.filter(b=>b[1]).map(b=>b[0]).join(),can,what);
+  if(key==="555002"||key==="555007")await p.shot("bays-"+key.slice(-1)+"-"+at);const [,,l,r,t,b]=B.find(b=>b[1]),mx=(l+r)/2,my=F+(t+b)/2;
+  if(at==="low"){A.ok(y>=F+t&&y<=F+b,"under the finger "+[y,F,t,b,what]);A.ok(await R.$("#ob.off"));for(const q of B){await touch("touchMove",(q[2]+q[3])/2,my);A.equal(await over(),"",what)}await touch("touchEnd");await p.pass(200);A.equal((await seen()).join(),was,what+" let go there");await touch("touchStart",x,y);await p.pass(500)}
+  await touch("touchMove",x,y-50);await p.pass(50);A.equal(await over(),"",what);await touch("touchMove",x,Math.min(y,F+t)-90);await touch("touchMove",mx,my);await p.pass(50);A.equal((await over()).length>0,true,what);A.equal(await R.$("#ob.off"),null);
+  await touch("touchMove",x+15,at==="low"?y-56:y+30);await touch("touchEnd");await p.pass(200);A.equal((await seen()).join(),was,what);A.equal(await R.isVisible("#ob"),false)}
+ A.equal(spots.size,1,"always the same places");
  await R.evaluate(()=>{const z=document.getElementById("zone");z.style.paddingTop="";z.style.paddingBottom="260px"});   // the lines stand higher, with the bars below them, not over the headings
  await drag("555006",'.l[data-key="555007"]');A.equal((await seen()).join(),before);await drag("555004",'.by[data-s="x"]');A.equal((await seen()).join(),before);
- await drag("555002",'.by[data-s="w"]');await p.until(async()=>await yellow()==="w","待補 now");A.equal((await seen()).join(),before);await drag("555002","#drop");await p.until(async()=>await yellow()==="a","red again");A.equal((await seen()).join(),before);
+ await drag("555002",'.by[data-s="w"]');await p.until(async()=>await yellow()==="w","待補 now");A.equal((await seen()).join(),before);await drag("555002",'#ob [data-k="a"]');await p.until(async()=>await yellow()==="a","red again");A.equal((await seen()).join(),before);
+ // grey onto 待補: restocked with its pallet, as 待補; onto 不補: grey again
+ const seven=()=>p.evaluate(()=>(JSON.parse(localStorage.getItem("rack-v1")).kv["m:work:555007"]||{}).v||""),part=()=>R.$eval('.l[data-key="555007"]',l=>l.dataset.s);
+ await drag("555007",'#ob [data-k="w"]');A.deepEqual([await seven(),await part()],["s","a"]);await drag("555007",'#ob [data-k="out"]');A.deepEqual([await seven(),await part()],["","o"]);A.equal((await seen()).join(),before);
  // it came in: back in its own place; all in stock = no 缺貨
  await put({"c:311:A3":[["555002","2807","4"],["555006","2807","4"]]});await is("555001,555007,555006,555002,#待補,555004,#缺貨,555005","back up");
  await put({"c:205:A1":[["555005","2807","4"]]});await is("555001,555007,555006,555002,#待補,555005,555004","none left out");
