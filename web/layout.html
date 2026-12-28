@@ -1312,9 +1312,10 @@ const lineOf=x=>label(x.item,nameOf(x)||x.item);   // line for a product dragged
 // 2026-12-24 places were written too (「品名 item 311 A1、收發 3」), and the item was often left out.
 const PLACE="(?:\\d{3} [ABC]\\d{1,2}|收發 (?:10|[1-9]))(?!\\d)";
 const cutPlace=(t,p)=>t.replace(new RegExp("(^|[\\s、,，]+)"+p+"(?!\\d)([、,，]\\s*(?="+PLACE+"))?"),(m,a,b)=>b?a:"");
-// Behind the 品名 貨架 may write （翻） or （大翻） (what 效期 is on the floor and what comes down): turn. It is no part of the
+// Behind the 品名 貨架 may write （翻）, （大翻）, （併） or （翻,併） (what 效期 is on the floor and what comes down): turn. It is no part of the
 // name, and also goes behind the name of a line typed by hand, where it is the only thing 貨架 changes (setTurn).
-const TURN=/（大?翻）/;
+// Typed by hand it counts too, also as (翻,併): it is replaced, so it never stands there twice.
+const TURN=/ ?[（(](?:大?翻(?:[,，、]併)?|併)[）)]/;
 function rkUnit(e){
  const s0=String(e),own=s0[0]!=="+",turn=(TURN.exec(s0)||[""])[0],s=s0.replace(turn,""),t=own?s:s.slice(1),m=new RegExp("^(.+?)((?:[ 、]"+PLACE+")+)$").exec(t),n=m?m[1]:t,x=/^(.+) (\d{5,7})$/.exec(n);
  return {own,turn,n:x?x[1]:n,item:x?x[2]:"",pos:m?m[2].match(new RegExp(PLACE,"g")):[]}}
