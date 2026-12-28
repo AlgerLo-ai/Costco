@@ -1479,7 +1479,7 @@ test(phone+": 匯出, locked only PDF and JPG, unlocked also Excel: one file wit
  A.deepEqual(await ask(M),["PDF","JPG"]);await p.shot("export-locked");await p.pass(3000);A.doesNotMatch(await M.evaluate(()=>document.body.innerText),/Excel/);A.equal(p.frames().filter(f=>/layout|rack/.test(f.url())).length,0);await M.tap("dialog[open] #dn");
  // what is on the server: a list and a pallet
  const b64=o=>Buffer.from(JSON.stringify(o)).toString("base64"),t=g.now()-1000;
- A.ok(g.post({action:"rack",op:"put",token:g.tok,d:b64({"c:311:A2":[t,[["555001","2805","12"],["555002","2806","3",1]]],"c:311:A4":[t,[["555009","2805","1"],["555002","2901","4"]]],"m:work:555009":[t,"u"],"m:work:555002":[t,"s"],"c:205:C18":[t,[["555003","","7"]]],"c:001:A9":[t,[["555001","",""],["00000","",""],["555003","",""]]],"m:work:555001":[t,"u"]})}).ok);
+ A.ok(g.post({action:"rack",op:"put",token:g.tok,d:b64({"c:311:A2":[t,[["555001","2805","12"],["555002","2806","3",1]]],"c:311:A4":[t,[["555009","2805","1"],["555002","2901","4"]]],"m:work:555009":[t,"u"],"m:work:555002":[t,"s"],"c:205:C18":[t,[["555003","","7"]]],"c:001:A9":[t,[["555001","",""],["00000","",""],["555003","",""],["555010","",""]]],"c:205:B9":[t,[["555010","2905",""]]],"m:work:555001":[t,"u"]})}).ok);
  A.ok(g.post({action:"work",op:"put",token:g.tok,k:"work",ts:t,id:"abcd1234",i:0,n:1,d:b64({date:"2026-12-28",rows:[{slot:"D1",item:"555002",name:"機密乙"}],note:"手寫一行",ts:t})}).ok);
  // from MVM right after unlocking: 貨架 was never open
  await unlock(p);await p.tab("MVM");await p.until(()=>M.evaluate(()=>document.body.classList.contains("edit")),"unlocked MVM");
@@ -1490,7 +1490,7 @@ test(phone+": 匯出, locked only PDF and JPG, unlocked also Excel: one file wit
  const names=[...z["xl/workbook.xml"].matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]);
  A.deepEqual(names,["FY27 MVM","FY26 MVM","預計排面","純補貨","工作清單","待動排面","貨架","OTC","Layout","Layout老闆","清單","貨架明細"]);
  const T=z["xl/sharedStrings.xml"].match(/<si>.*?<\/si>/gs),of=n=>z[`xl/worksheets/sheet${names.indexOf(n)+1}.xml`].replace(/ t="s"><v>(\d+)<\/v>/g,(m,i)=>">"+T[i]);
- for(const [n,re] of [["FY27 MVM",/<v>271301<\/v>/],["FY27 MVM",/P13W3W4/],["FY26 MVM",/<v>260101<\/v>/],["預計排面",/機密甲/],["純補貨",/手寫一行/],["純補貨",/藥局下貨單/],["純補貨",/機密甲/],["工作清單",/機密乙/],["貨架",/機密丙/],["貨架",/E81721/],["Layout",/機密甲/],["Layout老闆",/機密乙/],["清單",/<v>555001<\/v>/],["OTC",/<v>555003<\/v>/],["OTC",/<v>12<\/v>/],["貨架明細",/>2805</],["貨架明細",/要補/]])A.match(of(n),re,n);
+ for(const [n,re] of [["FY27 MVM",/<v>271301<\/v>/],["FY27 MVM",/P13W3W4/],["FY26 MVM",/<v>260101<\/v>/],["預計排面",/機密甲/],["純補貨",/手寫一行/],["純補貨",/藥局下貨單/],["純補貨",/機密甲/],["工作清單",/機密乙/],["貨架",/機密丙/],["貨架",/E81721/],["Layout",/機密甲/],["Layout老闆",/機密乙/],["清單",/<v>555001<\/v>/],["OTC",/<v>555003<\/v>/],["OTC",/<v>12<\/v>/],["OTC",/<v>555010<\/v>[\s\S]*>N</],["貨架明細",/>2805</],["貨架明細",/要補/]])A.match(of(n),re,n);
  A.equal((of("FY27 MVM").match(/<v>270501<\/v>/g)||[]).length,1,"each special once");A.doesNotMatch(of("待動排面"),/機密/);
  A.equal((of("貨架").match(/<v>555002<\/v>/g)||[]).length,2,"待補 with both pallets that come down");
  // the pages are as they were
@@ -1776,6 +1776,19 @@ test(phone+": OTC: a file made anew leaves 311, 205 and every other rack exactly
  await p.until(async()=>{await p.pass(800);const v=g.post({action:"rack",op:"get",token:g.tok}).kv["c:001:A16"];return v&&JSON.stringify(v).includes("600006")},"sent");
  A.equal(await here(),h0);A.equal(there(),t0);A.equal(await seen(),s0);await p.pass(500);await R.tap("#undo");await p.pass(3000);A.equal(await here(),h0);A.equal(await seen(),s0);
  await R.setInputFiles("#file",{name:"別的.txt",mimeType:"text/plain",buffer:Buffer.from("hello")});A.match(await R.innerText("#mdim"),/這不是貨架備份檔[\s\S]*別的\.txt/);
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": OTC: on the racks without a 數量 is N, on the tag and in the card; a missing 效期 and the racks' own window keep —",async()=>{
+ const g=locked(),{p,R,tag,area}=await otcPage(g,{"c:205:B1":[["600002","2905",""]],"c:205:B2":[["600003","",""]]});await R.tap("#otc");await otcIn(p,R);
+ A.deepEqual(await tag(600002),["N",""]);A.deepEqual(await tag(600003),["N",""]);A.deepEqual(await tag(600001),["150",""]);A.equal((await tag(600004))[0],"0");
+ const row=()=>R.$$eval("#rowsO .f",e=>e.map(x=>x.textContent).join());
+ await area(1);await R.tap('.opd[data-i="600002"]');await p.pass(500);A.equal(await row(),"2905,N");await p.shot("otc-n");
+ // the N is no contents: the field is empty, left empty it is N again; a number takes its place
+ await R.tap('#rowsO [data-f="q"]');A.equal(await R.inputValue("#rowsO input"),"");await R.press("#rowsO input","Enter");await p.pass(1000);A.equal(await row(),"2905,N");
+ A.equal(await p.evaluate(()=>JSON.stringify(JSON.parse(localStorage["rack-v1"]).kv["c:205:B1"].v)),'[["600002","2905",""]]');
+ await p.pass(500);await R.tap("#rowsO [data-open]");await p.pass(500);A.match((await R.innerText("#bl")).replace(/\s+/g," "),/2905 —/);await R.evaluate(()=>document.getElementById("dim").click());await p.pass(500);
+ if(!await R.isVisible("#rowsO")){await area(1);await R.tap('.opd[data-i="600002"]');await p.pass(500)}
+ await R.tap('#rowsO [data-f="q"]');await R.fill("#rowsO input","24");await R.press("#rowsO input","Enter");await p.pass(1500);A.equal(await row(),"2905,24");A.equal((await tag(600002))[0],"24");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": OTC: a tap enlarges one door in place of the cabinet; there a shelf gets 2 to 5 even places, as a 排位 bay in 工作清單",async()=>{
