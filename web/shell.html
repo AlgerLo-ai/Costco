@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-v="__VER__">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -167,7 +167,7 @@ function send(f,m){try{f.contentWindow.postMessage(m,"*")}catch(e){}}
 function show(t){asked=false;
  if(t==="key"){tab=t;return mark()}
  tab=t;try{sessionStorage.setItem(KEY,t)}catch(e){}
- if(plan()&&layReady&&layMode!==t)send(lay,{cmd:"mode",m:t});mark();if((t==="rack"||t==="pure"||t==="work")&&rackReady)send(rack,{cmd:"shown"})}
+ if(plan()&&layReady&&layMode!==t)send(lay,{cmd:"mode",m:t});mark();if((t==="rack"||t==="pure"||t==="work")&&rackReady)send(rack,{cmd:"shown"});renew()}
 $("tabs").addEventListener("click",function(e){var b=e.target.closest("button[data-t]");if(b&&Date.now()>noClick)show(b.getAttribute("data-t"))});
 $("ex").onclick=function(){var f=tab==="mvm"?mvm:tab==="rack"?rack:lay;$("ex").textContent="匯出";send(f,{cmd:"export"});if(LOCK.open())book(f)};
 // ---- Excel (only unlocked): every tab as a sheet, in the order of the tabs, then 清單 and 貨架明細. Each page gives its own sheets
@@ -270,6 +270,19 @@ LOCK.watch(function(open){if(open&&LOCK.view()!==kind){kind=LOCK.view();layReady
 function state(again){if(!LOCK.token())LOCK.api({action:"lock",op:"state"}).then(function(r){if(LOCK.token())return;if(!r||!r.ok){if(again>0)setTimeout(function(){state(again-1)},4000);return}
  if(r.on){if(off())LOCK.put({})}else if(!off())LOCK.put({on:0})})}
 state(3);document.addEventListener("visibilitychange",function(){if(!document.hidden)state(1)});
+// ---- A phone keeps a page open for days and would never see a newer one. At the start and each time the page is looked at again,
+// index.html is asked for; if it is another one (data-v), the page loads anew at once, on the same tab. Not while something is
+// typed, not saved yet or a file is being chosen, and not once the user has gone on: then with the next tab tapped or the next return.
+var VER=document.documentElement.getAttribute("data-v"),newer="",back=0,FRESH="shell-new";
+function typing(){return document.activeElement&&document.activeElement.tagName==="INPUT"||[mvm,lay,rack].some(function(f){try{var w=f.contentWindow,a=w.document.activeElement;
+ return !!(w.unsent&&w.unsent())||!!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)}catch(e){return false}})}
+function renew(){if(!newer||busy||typing()||$("ex").textContent==="…")return;
+ try{if(sessionStorage.getItem(FRESH)===newer)return;sessionStorage.setItem(FRESH,newer)}catch(e){return}   // tried once: never round and round
+ location.reload()}
+function look(){if(document.hidden)return;var t=back=Date.now();
+ fetch(location.pathname+location.search,{cache:"no-cache"}).then(function(r){return r.ok?r.text():""}).then(function(s){
+  var m=/ data-v="([0-9a-f]{10})"/.exec(s);if(!m)return;newer=m[1]===VER?"":m[1];if(back===t&&Date.now()-t<4000)renew()},function(){})}
+document.addEventListener("visibilitychange",look);addEventListener("pageshow",function(e){if(e.persisted)look()});look();
 mark();
 })();
 </script>

@@ -12,14 +12,14 @@ let browser;test.before(async()=>{browser=await chromium.launch()});test.after((
 function server(t){const g=make(t||tabs());g.down=false;g.log=[];return g}
 async function device(g,phone){
  const c=await browser.newContext({...PHONES[phone||"iPhone"],defaultBrowserType:undefined,deviceScaleFactor:1});await c.clock.install({time:g.now()});
- const errors=[];
+ const errors=[],p0={newer:""};
  await c.route("**/*",async r=>{const u=new URL(r.request().url());
-  if(u.href.startsWith(SITE)){const f=path.join(DOCS,u.pathname.slice(8)||"index.html");return fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||"text/plain"}):r.fulfill({status:404})}
+  if(u.href.startsWith(SITE)){if(p0.newer&&/^\/Costco\/(index\.html)?$/.test(u.pathname))return r.fulfill({body:fs.readFileSync(path.join(DOCS,"index.html"),"utf8").replace(/data-v="[0-9a-f]+"/,`data-v="${p0.newer}"`),contentType:"text/html"});const f=path.join(DOCS,u.pathname.slice(8)||"index.html");return fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||"text/plain"}):r.fulfill({status:404})}
   if(u.host==="script.google.com"){if(g.down)return r.abort();const q=r.request();g.log.push({m:q.method(),u:u.href,b:q.postData()});if(g.slow)await new Promise(x=>setTimeout(x,g.slow));
    if(q.method()==="POST")return r.fulfill({contentType:"application/json",headers:{"access-control-allow-origin":"*"},body:JSON.stringify(g.post(JSON.parse(q.postData())))});
    return r.fulfill({contentType:"text/javascript",body:g.get(Object.fromEntries(u.searchParams))})}
   return r.abort()});
- const p=await c.newPage();p.on("pageerror",e=>errors.push(String(e)));p.errors=errors;
+ const p=await c.newPage();p.on("pageerror",e=>errors.push(String(e)));p.errors=errors;p.site=p0;
  p.f=n=>p.frames().find(f=>f.url().includes(n));p.tabs=()=>p.$$eval("#tabs button",b=>b.map(x=>x.textContent));
  p.tab=async t=>p.tap(`#tabs button:text-is("${t}")`);
  p.until=async(f,what)=>{for(let i=0;i<120;i++){try{if(await f())return}catch(e){}await new Promise(r=>setTimeout(r,50))}throw Error("not in time: "+what)};
@@ -1411,6 +1411,32 @@ test(phone+": OTC: contents from a file go round what was put in by hand",async(
  await R.tap("#undo");A.deepEqual(await all(),was);A.equal(await R.$$eval(".osh.fix",e=>e.length),0);await put();await R.tap('#mn button:text-is("換成新的")');A.deepEqual(await all(),want);
  // the photos in the sheet become the new ones too
  await p.until(async()=>{await p.pass(800);const s=g.ss.getSheetByName("OTC照片");return s&&s.getRange(2,1,s.getLastRow()-1,3).getValues().filter(r=>r[2]===now[0][1]).length===3},"new photos sent");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": a newer version: an open page takes it by itself on the way back, not while something is typed or a file is chosen",async()=>{
+ const g=locked(),{p,wait}=await otcPage(g),R=()=>p.f("rack.html"),ver=()=>p.$eval("html",e=>e.getAttribute("data-v")),V=await ver();A.match(V,/^[0-9a-f]{10}$/);
+ const again=()=>p.evaluate(()=>document.dispatchEvent(new Event("visibilitychange"))),stays=async(v,what)=>{await again();await wait(700);A.equal(await ver(),v,what);A.equal(await p.evaluate(()=>window.kept),1,what)};
+ const kv=()=>p.evaluate(()=>JSON.stringify(Object.entries(JSON.parse(localStorage["rack-v1"]).kv).sort()));
+ await p.evaluate(()=>{window.kept=1});await stays(V,"the same version");
+ p.site.newer="0123456789";await R().tap("#find");await stays(V,"typing");await R().evaluate(()=>document.activeElement.blur());
+ await R().evaluate(()=>{const f=document.getElementById("file");f.addEventListener("click",e=>e.preventDefault(),{once:true});f.click()});await stays(V,"choosing a file");
+ await p.pass(601000);await wait(300);const was=await kv();await again();await p.until(async()=>await ver()==="0123456789","the newer one");await p.until(async()=>!!await R().$(".c"),"rack again");
+ A.equal(await p.textContent("#tabs .on"),"貨架");A.equal(await kv(),was);
+ // back on the old one (a copy kept somewhere): one try, no going round
+ await p.evaluate(()=>{window.kept=1;document.documentElement.setAttribute("data-v","x")});await stays("x","tried already");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": OTC: a file made anew leaves 311, 205 and every other rack exactly as they are, here and in the sheet",async()=>{
+ const g=locked(),{p,R,at}=await otcPage(g);await R.tap("#otc");await otcIn(p,R);await p.pass(3000);
+ const here=()=>p.evaluate(()=>{const kv=JSON.parse(localStorage["rack-v1"]).kv;return JSON.stringify(Object.keys(kv).filter(k=>!k.startsWith("c:001:")).sort().map(k=>[k,kv[k]]))}),there=()=>{const kv=g.post({action:"rack",op:"get",token:g.tok}).kv;return JSON.stringify(Object.keys(kv).filter(k=>!k.startsWith("c:001:")).sort().map(k=>[k,kv[k]]))};
+ const seen=async()=>{const o={};for(const r of ["311","205"]){await R.locator(`#rks .rk[data-r="${r}"]`).tap();await p.pass(500);o[r]=await R.$$eval(".pn.on .c",e=>e.map(c=>c.dataset.pos+"|"+c.innerText))}return JSON.stringify(o)};
+ const h0=await here(),t0=there(),s0=await seen();A.ok(/c:311:/.test(h0)&&/c:205:/.test(h0)&&/c:311:/.test(t0),"there is something on them");
+ // the name was changed, and an app put something round the contents
+ const txt="\ufeff\n"+JSON.stringify({app:"costco-otc",v:2,all:{1:["600003","600001"],16:["600006"],"311:A1":["600002"]},wide:{1:2},pics:{},kv:{"c:311:A1":{v:null,t:9e12},"c:205:A1":{v:null,t:9e12}}})+"\n\n";
+ await R.setInputFiles("#file",{name:"文件 2.json",mimeType:"application/json",buffer:Buffer.from(txt)});await R.tap('#mn button:text-is("換成新的")');await p.until(async()=>(await at(1)).join()==="600003,600001","in");await p.pass(3000);
+ await p.until(async()=>{await p.pass(800);const v=g.post({action:"rack",op:"get",token:g.tok}).kv["c:001:A16"];return v&&JSON.stringify(v).includes("600006")},"sent");
+ A.equal(await here(),h0);A.equal(there(),t0);A.equal(await seen(),s0);await p.pass(500);await R.tap("#undo");await p.pass(3000);A.equal(await here(),h0);A.equal(await seen(),s0);
+ await R.setInputFiles("#file",{name:"別的.txt",mimeType:"text/plain",buffer:Buffer.from("hello")});A.match(await R.innerText("#mdim"),/這不是貨架備份檔[\s\S]*別的\.txt/);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": OTC: a tap enlarges one door in place of the cabinet; there a shelf gets 2 to 5 even places, as a 排位 bay in 工作清單",async()=>{

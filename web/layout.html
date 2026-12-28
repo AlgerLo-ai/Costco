@@ -841,6 +841,7 @@ async function swapBays(a,b){
 // Changes show at once; they are saved to the sheet in the background, one after another.
 // The server answers with the whole 排面 list, which replaces the local copy once nothing else is waiting.
 let saving=Promise.resolve(),pending=0;
+window.unsent=()=>pending>0;   // web/shell.html asks before it loads a newer version
 let failed="";
 function commit(params,local){
  if(VIEW)return;

@@ -547,6 +547,7 @@ let ce=null;const jobs=[];   // the open cell box; changes being saved, oldest f
 // While a cell is open or a change is on its way, an answer from before it is not shown; it is read again afterwards.
 let missed=false;
 const editBusy=()=>!!ce||jobs.length>0;
+window.unsent=()=>editBusy()||sending>0||dlg.open;   // web/shell.html asks before it loads a newer version
 const unlocked=()=>LOCK.open()&&!!LOCK.token()&&!LOCK.view();   // may change it
 function setEdit(on,every){edit=on;all=every;$("add").classList.toggle("on",on);document.body.classList.toggle("edit",on)}
 async function loadLive(){
