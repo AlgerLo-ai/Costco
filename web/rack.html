@@ -1203,7 +1203,6 @@ $("bl").addEventListener("click",e=>{
    if(autoRed(x[0],box)||isRed(list,x[0])){ch[k]=out.concat([x[0]]);if(isRed(list,x[0]))ch[`m:${list}:${x[0]}`]=null}else ch[k]=out.length?out:1;
    hold(ch,list,x[0],false);commit(ch);return}
   setMark(x[0],!m?"s":m==="s"?"u":null);return}
- if(jig)return;   // there a tap is only for −
  edit(c,n,f==="e"?1:2)});
 const isMonth=v=>/^(0[1-9]|1[0-2])$/.test(v),okExp=v=>v===""||isMonth(v)||/^\d\d(0[1-9]|1[0-2])$/.test(v);
 // 效期 as typed: YYMM, or only a month 01–12 (no year starts like that). A month alone is always shown as those two
@@ -1775,7 +1774,9 @@ let G=null,noClick=0;
 const posAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest?e:null};
 function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&!isField(t)&&t.closest("#list .l"),b=t.closest&&!isField(t)&&t.closest("#bl .l"),o=t.closest&&!t.closest(".omi")&&t.closest("#grid .opd");
  G={x,y,nx:x,ny:y,grid:!!(cur!==OTC&&t.closest&&t.closest("#grid")&&!t.closest(".sw:not(.fit)")),src:o?{kind:"otc",el:o}:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:l.dataset.s,out:l.classList.contains("no")}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
- if(VIEW)G.src=null;   // nothing is picked up, the racks still turn
+ // While a 效期 or 數量 is typed no row is picked up: a finger that stays there moves the cursor or the ends of what is
+ // selected, whose handles reach over the rows above and below
+ if(VIEW||b&&$("bl").querySelector("input"))G.src=null;   // VIEW: nothing is picked up, the racks still turn
  if(G.src&&!(c&&!pal(c.dataset.pos).length))G.tm=setTimeout(()=>lift(),jig?200:400)}
 function lift(){
  const s=G.src;if((s.kind==="item"||s.kind==="otc")&&!s.el.isConnected)return;
@@ -2020,14 +2021,14 @@ function up(x,y,ok){if(!G)return false;clearTimeout(G.tm);const g=G;let used=fal
  G=null;return used}
 const T=document.body;
 // id = the finger that started, two = the other finger while a product is held
-let id=0,two=null;
+let id=0,two=null,off=false;   // off: put back while the finger may still be there (lost); when it goes it is no tap
 const byId=(l,i)=>Array.from(l).find(t=>t.identifier===i),stop=e=>{if(e.cancelable)e.preventDefault()};
 T.addEventListener("touchstart",e=>{const t=e.changedTouches[0];
  if(e.touches.length>1){
   if(G&&drag&&drag.kind==="item"){stop(e);if(!two)two={id:t.identifier,x:t.clientX,y:t.clientY,lx:t.clientX,ly:t.clientY,pan:false}}
   else up(0,0,false);
   return}
- two=null;id=t.identifier;down(t.clientX,t.clientY,e.target)},{passive:false});
+ two=null;off=false;id=t.identifier;down(t.clientX,t.clientY,e.target)},{passive:false});
 T.addEventListener("touchmove",e=>{if(!G)return;
  const o=two&&byId(e.changedTouches,two.id);
  if(o){if(Math.abs(o.clientX-two.x)>12||Math.abs(o.clientY-two.y)>12)two.pan=true;   // the other finger scrolls
@@ -2039,7 +2040,7 @@ T.addEventListener("touchmove",e=>{if(!G)return;
 T.addEventListener("touchend",e=>{
  const t=byId(e.changedTouches,id),o=two&&(byId(e.changedTouches,two.id)||(t?{clientX:two.x,clientY:two.y}:null));
  if(o){const w=two;two=null;stop(e);if(!w.pan)tap2(w.x,w.y)}   // both up at once: the tap counts first
- if(t&&up(t.clientX,t.clientY,true))stop(e)},{passive:false});
+ if(t&&(up(t.clientX,t.clientY,true)||off))stop(e)},{passive:false});
 T.addEventListener("touchcancel",e=>{if(two&&byId(e.changedTouches,two.id))two=null;
  if(byId(e.changedTouches,id)||!e.touches.length){two=null;up(0,0,false)}});
 for(const g of ["gesturestart","gesturechange"])document.addEventListener(g,e=>{if(drag)e.preventDefault()},{passive:false});   // iOS: two fingers would zoom
@@ -2047,7 +2048,15 @@ let touchAt=0;T.addEventListener("touchstart",()=>touchAt=Date.now(),{passive:tr
 T.addEventListener("mousedown",e=>{if(e.button===0&&Date.now()-touchAt>800&&!isField(e.target))down(e.clientX,e.clientY,e.target)});
 addEventListener("mousemove",e=>{if(G&&Date.now()-touchAt>800)move(e.clientX,e.clientY)});
 addEventListener("mouseup",e=>{if(G&&Date.now()-touchAt>800)up(e.clientX,e.clientY,true)});
-addEventListener("blur",()=>{if(drag)up(0,0,false)});
+// The iPhone can take a touch away for itself (selecting text, Control Center) and never say that it ended. Then nothing may
+// stay in the air: whatever else says that the finger is gone puts it back, and nothing is changed.
+const lost=()=>{if(drag){two=null;up(0,0,false);off=true}};
+addEventListener("blur",lost);addEventListener("pagehide",lost);document.addEventListener("visibilitychange",()=>{if(document.hidden)lost()});
+let ptr=0,seenAt=0;   // the pointer of the finger that holds; when its touch was last heard of
+addEventListener("pointerdown",e=>{if(e.isPrimary)ptr=e.pointerId},true);
+T.addEventListener("touchmove",()=>seenAt=Date.now(),{passive:true,capture:true});
+for(const [n,ms] of [["pointerup",80],["pointercancel",600]])addEventListener(n,e=>{const d=drag,t=Date.now();if(!d||e.pointerId!==ptr||e.pointerType==="mouse")return;
+ setTimeout(()=>{if(drag===d&&(n==="pointerup"||seenAt<=t))lost()},ms)},true);
 T.addEventListener("contextmenu",e=>{if(!isField(e.target))e.preventDefault()});
 addEventListener("click",e=>{if(Date.now()<noClick){e.stopPropagation();e.preventDefault()}},true);
 $("grid").addEventListener("click",e=>{const c=e.target.closest(".c");if(!c)return;
