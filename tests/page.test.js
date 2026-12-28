@@ -483,6 +483,31 @@ test(phone+": 清空清單 of 工作清單 takes only what was restocked, in the
  await p.tab("貨架");await p.pass(1000);await R.locator('button:visible:text-is("復原")').first().tap();await p.until(async()=>/"555002","2806","5"/.test(JSON.stringify(await qty())),"taken back on 貨架");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 清空清單 takes the 待對 of earlier days off and gives it to the pallets of today; twice, or with nothing to bring down, loses none of today's; 復原 brings all back",async()=>{
+ const g=locked();{const d=new Date(g.now()+24*HOUR);d.setHours(20,0,0,0);g.env.shift+=d-g.now()}
+ const p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ // A1 and A2 framed before today ("1" = by an older copy of the page), A1 comes down again, A3 comes down, A4 has a plain name key beside it
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};[1,2,3,4].forEach(n=>{o.kv["n:60000"+n]={t,v:"商品"+n};o.kv["c:311:A"+n]={t,v:[["60000"+n,"2809","5"]]}});
+  Object.assign(o.kv,{"c:205:B12":{t,v:[["600004","2901","7"]]},"n:0311101":{t,v:"1"},"n:0311102":{t,v:"1"},"n:0205212":{t,v:"0102"},"n:012345":{t,v:"膠膜"},"m:work:600001":{t,v:"u"},"m:work:600003":{t,v:"u"}});
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-24*HOUR);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html"),Y=p.f("layout.html");await R.waitForSelector("#list .l");
+ const frames=()=>R.$$eval(".c.ck",a=>a.map(c=>c.dataset.pos).sort().join()),qty=()=>p.evaluate(()=>{const k=JSON.parse(localStorage.getItem("rack-v1")).kv;return [1,2,3,4].map(n=>k["c:311:A"+n].v[0][2]).join()+"|"+k["c:205:B12"].v[0][2]+"|"+k["n:012345"].v});
+ const empty=async()=>{await p.tab("工作清單");await p.pass(500);await Y.waitForSelector("#fc",{state:"visible"});await Y.tap("#fc");const b=Y.locator('dialog[open] button:text-is("清空")');await b.waitFor();A.match(await Y.locator("dialog[open]").innerText(),/前一天的待對會清掉/);await b.tap();await p.pass(3000);await p.tab("貨架");await p.pass(1000)};
+ const is=(v,w)=>p.until(async()=>{await p.pass(500);return await frames()===v},w),onServer=k=>{const x=JSON.parse(JSON.stringify(g.gs.lockedRack_(g.SP).kv))[k];return x&&x[1]};
+ const was="205:B12,311:A1,311:A2",q0="5,5,5,5|7|膠膜";A.equal(await frames(),was);
+ await empty();await is("311:A1,311:A3","only today's");A.equal(await qty(),",5,,5|7|膠膜");
+ await R.tap("#undo");A.equal(await frames(),was);A.equal(await qty(),q0,"one step back");
+ // cleared again after 復原 (the red marks are not part of it), then twice more by mistake; one framed by hand today stays too
+ for(const i of ["600001","600003"]){await R.fill("#need",i);await R.press("#need","Enter")}await empty();await is("311:A1,311:A3","again");
+ await R.tap('.c[data-pos="311:A4"]');await p.pass(400);await R.tap("#chk");await R.evaluate(()=>document.getElementById("dim").click());const now="311:A1,311:A3,311:A4";A.equal(await frames(),now);
+ for(let i=0;i<2;i++){await empty();await p.pass(65000);A.equal(await frames(),now,"by mistake")}
+ await p.until(async()=>{await p.pass(1000);return onServer("n:0311103")&&onServer("n:0311102")===null},"synced");
+ // the next day, with nothing to bring down: what is left of yesterday goes, and 復原 brings it back
+ await p.pass(24*HOUR);if((await p.tabs()).length===2)await unlock(p);await p.tab("貨架");await p.pass(2000);
+ const N=p.f("rack.html"),fr=()=>N.$$eval(".c.ck",a=>a.map(c=>c.dataset.pos).sort().join());await p.until(async()=>await fr()===now,"still there in the morning");
+ {const Z=p.f("layout.html");await p.tab("工作清單");await p.pass(500);await Z.waitForSelector("#fc",{state:"visible"});await Z.tap("#fc");await Z.locator('dialog[open] button:text-is("清空")').tap();await p.pass(3000);await p.tab("貨架")}
+ await p.until(async()=>{await p.pass(500);return await fr()===""},"gone");await N.tap("#undo");A.equal(await fr(),now);
+ A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 清空清單 dates that list tomorrow, over the ends of a month and a year; the other list keeps its date",async()=>{
  for(const [at,from,next,shown,slip] of [["2026-12-31T23:30:00+08:00","2026-12-31","2027-01-01","1/1（五）","1/1"],["2027-02-28T08:00:00+08:00","2027-02-28","2027-03-01","3/1（一）","3/1"]]){
   const g=server();g.env.shift=Date.parse(at)-Date.now();const r=g.post({action:"lock",op:"join",code:code(g),pw:PW,dev:"f".repeat(32)});A.ok(r.ok);g.tok=r.token;

@@ -440,7 +440,8 @@ const jset=(k,v)=>{if(!mayKeep(k))return false;try{localStorage.setItem(k,JSON.s
 //   c:001:A5        a shelf of the OTC cabinets, not a rack: [[item, "", ""], …] from left to right (see OTC)
 //   n:145212        品名 typed here for an item the「item」tab doesn't have
 //   n:012345        雜物 without an item (膠膜): six digits from 0 stand for it in c:, this is its name (see sunId)
-//   n:0311203       待對 (dashed frame) of a pallet: 0, rack, level 1–3, place (no item starts with 0; see fk)
+//   n:0311203       待對 (dashed frame) of a pallet: 0, rack, level 1–3, place (no item starts with 0; see fk):
+//                   "MMDD", the day it was given, or "1" from before 2026-12-28
 const KEY="rack-v1",KRE=/^(c:\d{3}:[ABC]\d{1,2}|r:\d{3}|m:work2?:\d{5,7}|p:work2?:\d{3}:[ABC]\d{1,2}|n:\d{5,7})$/;
 // 收發 (receiving area) is kept as rack 000, only level A: the key format, also checked by the Apps Script, stays as it is
 const OTC="OTC",OR="001",RECV="000",FIXED=["311","205",RECV],LK=["work"],sizeOf=r=>r==="311"?9:r===RECV?10:18,lvOf=r=>r===RECV?["A"]:["A","B","C"],rackName=r=>r===RECV?"收發":r===OR?OTC:r;
@@ -450,6 +451,7 @@ const isOt=k=>k.startsWith("c:"+OR+":")&&!isOd(k);
 const isOd=k=>/^c:\d{3}:[ABC]0{1,2}$/.test(k);
 const okVal=(k,v)=>v===null||(isFl(k)?!!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length>0&&Object.keys(v).every(i=>/^\d{5,7}$/.test(i)&&Array.isArray(v[i])&&v[i].length>0&&v[i].every(e=>/^\d{4}m?$/.test(e))):k[0]==="c"?Array.isArray(v)&&v.length>0&&v.every(x=>Array.isArray(x)&&/^\d{5,7}$/.test(x[0])&&/^(\d{4})?$/.test(x[1])&&/^\d{0,4}$/.test(x[2])&&(x[3]===undefined||x[3]===1)):k[0]==="m"?v==="u"||v==="s"||v==="n":k[0]==="n"?typeof v==="string"&&!!v:v===1||k[0]==="p"&&Array.isArray(v)&&v.length>0&&v.every(i=>/^\d{5,7}$/.test(i)));
 const fk=p=>`n:0${p.slice(0,3)}${"ABC".indexOf(p[4])+1}${pad(p.slice(5))}`;   // the key of a pallet's 待對
+const dayTag=t=>{const d=new Date(t);return pad(d.getMonth()+1)+pad(d.getDate())};
 const val=k=>{const x=kv[k];return x?x.v:null};
 // 雜物: has a name but no item; otherwise a product like any other, restocked too. Its number is made from the name and never
 // shown, so the same name is the same thing on every pallet and device; the next one is taken when another name has it already.
@@ -876,20 +878,22 @@ function sendLines(){if(VIEW||!linked||liveOk&&!Object.keys(NAMES).length)return
 // 清空清單 (cl = when that list was last emptied): only what was restocked goes: the added pallets and the marks, red or
 // 待補, of what came down or stood in 收發. What nothing brought (（缺貨）, its pallet cancelled, 待補) stays with its
 // 現場效期, and red is written into the emptied list again. What was on
-// its 下貨單 is 待對 then: other people took goods off and nobody knows how many, so the 數量 there are blanked (item,
+// its 下貨單 is 待對 then, and the 待對 of earlier days goes (stale; what got it that same day stays, so clearing twice loses nothing): other people took goods off and nobody knows how many, so the 數量 there are blanked (item,
 // 效期 and order stay); what stood in 收發 for that list is taken off. Done once for all devices: only on a table that is up to date (after an exchange), as long as
 // something marked before cl is left, and with the time cl+1, so two devices write the same and whatever was typed after
 // the clearing is newer. The device where it was tapped (rack-clear-here) goes first, any other one a minute later.
+const FRAMES=1798441200000;   // clearings from before 2026-12-28 15:00 (Taipei) leave the 待對 of earlier days
 const SINCE=1798108345000;   // clearings from before this rule blank nothing
 let CL={},upto=0;
 const due=k=>CL[k]?keys(`m:${k}:`).concat(keys(`p:${k}:`)).filter(x=>kv[x].t<=CL[k]&&!(x[0]==="m"&&val(x)==="s")):[];
+const stale=k=>CL[k]>FRAMES?keys("n:0").filter(x=>/^n:0\d{3}[1-3]\d\d$/.test(x)&&kv[x].t<=CL[k]&&val(x)!==dayTag(CL[k])):[];
 function cleared(cl){CL={};for(const k of LK)CL[k]=+(cl||{})[k]||0;linked=true;readDisk();
  if(VIEW){draw();return}   // a device that may change it does that
- if(sync.on&&LK.some(k=>due(k).length))syncNow();else sweep();draw()}
+ if(sync.on&&LK.some(k=>due(k).length||stale(k).length))syncNow();else sweep();draw()}
 function sweep(){
  readDisk();const here=jget("rack-clear-here",{}),old={};let n=0;
  const put=(k,v,t,back)=>{if(kv[k]&&kv[k].t>=t)return;if(back&&JSON.stringify(val(k))!==JSON.stringify(v))old[k]=[val(k),v];kv[k]={t,v};last=Math.max(last,t);n++};
- for(const k of LK){const D=due(k),t=CL[k]+1;if(!D.length)continue;
+ for(const k of LK){const D=due(k),S=stale(k),t=CL[k]+1;if(!D.length&&!S.length)continue;
   const mineIs=!sync.on||here[k]===CL[k],wait=CL[k]+60000-Date.now();
   if(!mineIs&&wait>0){clearTimeout(sweep.tm);sweep.tm=setTimeout(syncNow,wait+500);continue}
   upto=CL[k];const P=plan(k),slip=CL[k]>SINCE?downs(k,P):[],R=recvReds(k),M=marks(k),stay=M.filter(i=>!R.has(i)&&!P[i]),came=M.filter(i=>val(`m:${k}:${i}`)==="s"&&stay.indexOf(i)<0).map(i=>`m:${k}:${i}`),down=downs(k,P),fl={};
@@ -902,7 +906,8 @@ function sweep(){
     if(val(l)&&kv[c].t<=CL[k]){put(c,null,t,mineIs);put(l,null,t,mineIs);if(val(fk(p)))put(fk(p),null,t,mineIs)}
     continue}
    if(L.some(x=>x[2])&&kv[c].t<=CL[k])put(c,L.map(x=>{const y=x.slice();y[2]="";return y}),t,mineIs);
-   if(L.length&&!val(fk(p)))put(fk(p),"1",t,mineIs)}
+   if(L.length)put(fk(p),dayTag(CL[k]),t,mineIs)}
+  for(const x of S)put(x,null,t,mineIs);   // not those of the pallets above, which are newer now
   for(const x of Array.from(new Set(D.concat(came,Object.keys(fl))))){if(kv[x]&&kv[x].t>=t)continue;const pos=x.slice(k.length+3);
    if(x[0]==="p"&&inRecv(pos)&&pal(pos).length){put(x,val(x),t);sent[k]="?";mine[k]=true}   // put in 收發 after the clearing
    else{let v=null;if(isFl(x)){const add=fl[x]||{};for(const i in Object.assign({},val(x),add)){const e=floor(k,i),n=e.concat((add[i]||[]).filter((d,j,a)=>a.findIndex(o=>o.slice(0,4)===d.slice(0,4))===j&&!e.some(o=>o.slice(0,4)===d.slice(0,4)))).sort();if(n.length)(v=v||{})[i]=n}}   // remembered for the next time
@@ -1268,7 +1273,7 @@ $("dim").addEventListener("click",e=>{if(e.target!==$("dim")||popShut)return;   
  if(!halfTyped())closeBox()});
 function halfTyped(){if(!(fi.value||fo.value||fe.value||fq.value)||$("fa").classList.contains("wait"))return false;$("fa").classList.add("wait");return true}
 $("take").onclick=()=>take(box,!DN.has(box));
-$("chk").onclick=()=>{const k=fk(box);commit({[k]:val(k)?null:"1"})};
+$("chk").onclick=()=>{const k=fk(box);commit({[k]:val(k)?null:dayTag(Date.now())})};
 $("undo").onclick=$("undo2").onclick=undo;
 
 // ---------- top row ----------
