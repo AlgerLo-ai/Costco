@@ -591,6 +591,7 @@ function undo(){const a=document.activeElement,re=pressed;pressed=false;if(Date.
  if(a&&a.className.indexOf("fl")===0)a.blur();readDisk();
  const K=usable();if(re&&!undid||!K.length){draw();return}
  const ch={},o={};for(const k of K){o[k]=did[k];ch[k]=did[k][undid?1:0]}
+ if(loose)for(const k of LK)sent[k]="?";   // the list was emptied by its own page: its lines are written again
  did=o;commit(ch,true);undid=!undid;if(loose){const u=jget("rack-undo",null);jset("rack-undo",{at:u?u.at:Date.now(),o,un:undid})}draw()}
 function showUndo(){const no=!usable().length;for(const b of [$("undo"),$("undo2")]){b.hidden=no;b.classList.toggle("re",undid);const t=undid?"取消\n復原":"復原";if(b.textContent!==t)b.textContent=t}}
 
@@ -949,42 +950,44 @@ function sendLines(){if(VIEW||!linked||liveOk&&!Object.keys(NAMES).length)return
 // 待補, of what came down or stood in 收發. What nothing brought (（缺貨）, its pallet cancelled, 待補) stays with its
 // 現場效期, and red is written into the emptied list again. What was on
 // its 下貨單 is 待對 then, and the 待對 of earlier days goes (stale; what got it that same day stays, so clearing twice loses nothing): other people took goods off and nobody knows how many, so the 數量 there are blanked (item,
-// 效期 and order stay); what stood in 收發 for that list is taken off. Done once for all devices: only on a table that is up to date (after an exchange), as long as
-// something marked before cl is left, and with the time cl+1, so two devices write the same and whatever was typed after
+// 效期 and order stay); 收發 is emptied, all of it, restocked or not (wiped). Done once for all devices: only on a table that is up to date (after an exchange), as long as
+// something marked before cl, or a pallet put in 收發 before it, is left, and with the time cl+1, so two devices write the same and whatever was typed after
 // the clearing is newer. The device where it was tapped (rack-clear-here) goes first, any other one a minute later.
 const FRAMES=1798455600000;   // clearings from before 2026-12-28 19:00 (Taipei) leave the 待對 of earlier days
+const WIPE=1798475400000;   // clearings from before 2026-12-29 00:30 (Taipei) leave in 收發 what was not restocked
 const SINCE=1798108345000;   // clearings from before this rule blank nothing
 let CL={},upto=0;
 const due=k=>CL[k]?keys(`m:${k}:`).concat(keys(`p:${k}:`)).filter(x=>kv[x].t<=CL[k]&&!(x[0]==="m"&&val(x)==="s")):[];
 const stale=k=>CL[k]>FRAMES?keys("n:0").filter(x=>/^n:0\d{3}[1-3]\d\d$/.test(x)&&kv[x].t<=CL[k]&&val(x)!==dayTag(CL[k])):[];
+const wiped=k=>CL[k]>WIPE?cellsOf(RECV).filter(p=>pal(p).length&&kv["c:"+p].t<=CL[k]):[];
 function cleared(cl){CL={};for(const k of LK)CL[k]=+(cl||{})[k]||0;linked=true;readDisk();
  if(VIEW){draw();return}   // a device that may change it does that
- if(sync.on&&LK.some(k=>due(k).length||stale(k).length))syncNow();else sweep();draw()}
+ if(sync.on&&LK.some(k=>due(k).length||stale(k).length||wiped(k).length))syncNow();else sweep();draw()}
 function sweep(){
  readDisk();const here=jget("rack-clear-here",{}),old={};let n=0;
  const put=(k,v,t,back)=>{if(kv[k]&&kv[k].t>=t)return;if(back&&JSON.stringify(val(k))!==JSON.stringify(v))old[k]=[val(k),v];kv[k]={t,v};last=Math.max(last,t);n++};
- for(const k of LK){const D=due(k),S=stale(k),t=CL[k]+1;if(!D.length&&!S.length)continue;
+ for(const k of LK){const D=due(k),S=stale(k),A=wiped(k),t=CL[k]+1;if(!D.length&&!S.length&&!A.length)continue;
   const mineIs=!sync.on||here[k]===CL[k],wait=CL[k]+60000-Date.now();
   if(!mineIs&&wait>0){clearTimeout(sweep.tm);sweep.tm=setTimeout(syncNow,wait+500);continue}
-  upto=CL[k];const P=plan(k),slip=CL[k]>SINCE?downs(k,P):[],R=recvReds(k),M=marks(k),stay=M.filter(i=>!R.has(i)&&!P[i]),came=M.filter(i=>val(`m:${k}:${i}`)==="s"&&stay.indexOf(i)<0).map(i=>`m:${k}:${i}`),down=downs(k,P),fl={};
+  upto=CL[k];const P=plan(k),slip=CL[k]>SINCE?downs(k,P):[],R=recvReds(k),M=marks(k),W=CL[k]>WIPE?A:slip.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)&&kv["c:"+p].t<=CL[k]),
+   // what stood only in 收發 is not wanted any more either
+   left=allCells().filter(p=>W.indexOf(p)<0),gone=i=>W.some(p=>holds(p,i))&&!left.some(p=>holds(p,i)),stay=M.filter(i=>!R.has(i)&&!P[i]&&!gone(i)),came=M.filter(i=>val(`m:${k}:${i}`)==="s"&&stay.indexOf(i)<0).map(i=>`m:${k}:${i}`),down=downs(k,P),fl={};
   // what is restocked now stands on the sales floor too: its 效期 joins the ones remembered
   for(const [i,q] of linesIn(k,P)){if(!q)continue;const E=[];for(const p of down)for(const x of pal(p))if(x[0]===i&&x[1])E.push(x[1]+(x[3]?"m":""));if(E.length)(fl[flKey(k,i)]=fl[flKey(k,i)]||{})[i]=E}
   upto=0;
   stay.filter(i=>isRed(k,i)).forEach((i,j)=>{const x=`m:${k}:${i}`;put(x,val(x),t+1+j);sent[k]="?";mine[k]=true});   // in the same order
-  for(const p of slip){const L=pal(p),c="c:"+p;
-   if(inRecv(p)){const l=`p:${k}:${p}`;   // 收發: restocked, so the place is empty again (not what is there for the other list)
-    if(val(l)&&kv[c].t<=CL[k]){put(c,null,t,mineIs);put(l,null,t,mineIs);if(val(fk(p)))put(fk(p),null,t,mineIs)}
-    continue}
+  for(const p of W)for(const x of ["c:"+p,`p:${k}:${p}`,fk(p)])if(val(x))put(x,null,t,mineIs);
+  for(const p of slip){if(inRecv(p))continue;const L=pal(p),c="c:"+p;
    if(L.some(x=>x[2])&&kv[c].t<=CL[k])put(c,L.map(x=>{const y=x.slice();y[2]="";return y}),t,mineIs);
    if(L.length)put(fk(p),dayTag(CL[k]),t,mineIs)}
   for(const x of S)put(x,null,t,mineIs);   // not those of the pallets above, which are newer now
   for(const x of Array.from(new Set(D.concat(came,Object.keys(fl))))){if(kv[x]&&kv[x].t>=t)continue;const pos=x.slice(k.length+3);
    if(x[0]==="p"&&inRecv(pos)&&pal(pos).length){put(x,val(x),t);sent[k]="?";mine[k]=true}   // put in 收發 after the clearing
    else{let v=null;if(isFl(x)){const add=fl[x]||{};for(const i in Object.assign({},val(x),add)){const e=floor(k,i),n=e.concat((add[i]||[]).filter((d,j,a)=>a.findIndex(o=>o.slice(0,4)===d.slice(0,4))===j&&!e.some(o=>o.slice(0,4)===d.slice(0,4)))).sort();if(n.length)(v=v||{})[i]=n}}   // remembered for the next time
-    put(x,v,t,isFl(x)&&mineIs);if(did)delete did[x]}}}
+    put(x,v,t,mineIs);if(did)delete did[x]}}}
  if(!n)return;
  jset("rack-sent",sent);jset("rack-mine",mine);if(did&&!Object.keys(did).length)setDid(null);
- if(Object.keys(old).length)setDid(old,true);   // 復原 brings 數量 and frames back
+ if(Object.keys(old).length)setDid(old,true);   // 復原 brings all of it back: 收發, 數量, frames, and what was in 補貨
  save();draw();pushSoon()}
 addEventListener("message",e=>{if(e.source!==parent||!e.data||!EMBED)return;const d=e.data;
  if(d.cmd==="export")openMenu();
@@ -1142,7 +1145,7 @@ function draw(){
    // half the width of the letters it squashes says how far away their middle is; a second line of the same item stays as it is
    const w=Math.min(3,Array.from(nameOf(sel)).reduce((a,x)=>a+(x<"\u0100"?.56:1),0))/2;
    c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--m",l?-1:1);if(l)m.classList.add("lf");c.append(m)}}
- clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=D.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
+ clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=cellsOf(RECV).filter(p=>pal(p).length).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
  if(sel)document.querySelectorAll("#chips .rk").forEach(b=>{if(hit[b.dataset.r]){b.classList.add("has");const q=document.createElement("span");q.className="sq";q.textContent=b.textContent;b.textContent="";b.append(q,MAN.still())}});pace();
  showUndo();fxSync();
  drawList(P);drawOtc(P);if(box)drawBox();if(!$("sdim").hidden)drawSlip();

@@ -534,6 +534,30 @@ test(phone+": the 待對 from before the rule stay when 清空清單 is tapped b
  const frames=()=>R.$$eval(".c.ck",a=>a.map(c=>c.dataset.pos).sort().join()),empty=async()=>{await p.tab("工作清單");await p.pass(500);await Y.waitForSelector("#fc",{state:"visible"});await Y.tap("#fc");await Y.locator('dialog[open] button:text-is("清空")').tap();await p.pass(3000);await p.tab("貨架");await p.pass(1000)};
  await empty();await p.until(async()=>{await p.pass(300);return await frames()==="311:A1,311:A2"},"before 19:00");await p.pass(20*60000);A.equal(await frames(),"311:A1,311:A2","nothing goes by itself at 19:00");
  await empty();await p.until(async()=>{await p.pass(300);return await frames()==="311:A2"},"after 19:00");A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": 清空清單 empties all of 收發, restocked or not, in every row; the racks keep their pallets; one 復原 brings all of it back, one more takes it away again",async()=>{
+ const g=locked();{const d=new Date(g.now()+24*HOUR);d.setHours(20,0,0,0);g.env.shift+=d-g.now()}
+ const p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ // 收發: 2排前 restocked; the others cancelled by hand, with 6 waiting (待補) and 8 on a rack too; ?排 twice, RTV前, 廁所前. 311 A1 comes down, 205 B3 does not
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},x=(n,q)=>["60000"+n,"2809",q||""];for(let i=1;i<=9;i++)o.kv["n:60000"+i]={t,v:"商品"+i};
+  Object.entries({"000:A21":[x(1)],"000:C24":[x(2),x(8)],"000:B80":[x(6)],"000:B01":[x(3)],"000:C01":[x(4)],"000:A1":[x(5)],"000:A95":[x(7)],"311:A1":[x(9,"5")],"205:B3":[x(8,"7"),x(1,"4")]}).forEach(([k,v])=>{o.kv["c:"+k]={t,v};
+   if(k.startsWith("000"))o.kv["p:work:"+k]={t,v:k==="000:A21"?1:v.map(e=>e[0])}});
+  Object.assign(o.kv,{"m:work:600006":{t,v:"s"},"m:work:600008":{t,v:"s"}});
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html"),Y=p.f("layout.html");await R.waitForSelector("#list .l");
+ const all=()=>p.evaluate(()=>{const k=JSON.parse(localStorage.getItem("rack-v1")).kv;return JSON.stringify(Object.keys(k).filter(x=>k[x].v!==null).sort().map(x=>[x,k[x].v]))}),recv=s=>(s.match(/c:000:\w+/g)||[]).join(),note=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")||"{}").note||"");
+ await R.fill("#need","600009");await R.press("#need","Enter");
+ await p.until(async()=>{await p.pass(1000);return /商品1/.test(await note())&&/商品9/.test(await note())},"in the list");
+ const was=await all(),n0=await note();A.equal(recv(was).split(",").length,7);
+ const empty=async()=>{await p.tab("工作清單");await p.pass(500);await Y.waitForSelector("#fc",{state:"visible"});await Y.tap("#fc");const b=Y.locator('dialog[open] button:text-is("清空")');await b.waitFor();const t=await Y.locator("dialog[open]").innerText();await b.tap();await p.pass(3000);await p.tab("貨架");await p.pass(1000);return t};
+ A.match(await empty(),/收發的 7 版會清空/);await p.until(async()=>{await p.pass(500);return recv(await all())===""},"empty");
+ const gone=await all();A.doesNotMatch(gone,/:000:/);A.match(gone,/\["c:205:B3",\[\["600008","2809","7"\],\["600001","2809","4"\]\]\]/);A.match(gone,/\["c:311:A1",\[\["600009","2809",""\]\]\]/);A.match(gone,/m:work:600008/,"waits for the rack");A.doesNotMatch(gone,/m:work:60000[69]/);
+ await p.until(async()=>{await p.pass(1000);return await note()===""},"the list too");await R.tap('.rk[data-r="000"]');await p.pass(500);await p.shot("recv-emptied");
+ await R.tap("#undo");A.equal(await all(),was,"all of it back");await p.until(async()=>{await p.pass(1000);return await note()===n0},"in the list again");await p.shot("recv-back");
+ await p.pass(1000);await R.tap("#undo");A.equal(await all(),gone,"取消復原");await p.until(async()=>{await p.pass(1000);return await note()===""},"and out of it");
+ // by mistake once more, with nothing left to take: 復原 still knows the first one, on this device after a reload too
+ await empty();A.equal(await all(),gone);await p.go();await p.tab("貨架");await p.pass(3000);const N=p.f("rack.html");await N.waitForSelector("#undo:not([hidden])");await N.tap("#undo");A.equal(await all(),was,"after a reload");
+ await p.until(async()=>{await p.pass(1000);const k=g.gs.lockedRack_(g.SP).kv;return ["A21","C24","B80","B01","C01","A1","A95"].every(x=>k["c:000:"+x]&&k["c:000:"+x][1])},"on the server");await p.pass(90000);A.equal(await all(),was,"and it stays");
+ A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 清空清單 dates that list tomorrow, over the ends of a month and a year; the other list keeps its date",async()=>{
  for(const [at,from,next,shown,slip] of [["2026-12-31T23:30:00+08:00","2026-12-31","2027-01-01","1/1（五）","1/1"],["2027-02-28T08:00:00+08:00","2027-02-28","2027-03-01","3/1（一）","3/1"]]){
   const g=server();g.env.shift=Date.parse(at)-Date.now();const r=g.post({action:"lock",op:"join",code:code(g),pw:PW,dev:"f".repeat(32)});A.ok(r.ok);g.tok=r.token;
