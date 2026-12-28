@@ -1324,7 +1324,7 @@ $("zw").querySelectorAll(".pl").forEach((b,k)=>{b.dataset.n=ROWS+1+k;b.onclick=(
 function rows(b,L,pos,f,seq){   // data-n = the place in L, data-r = the colour group
  b.textContent="";b.classList.toggle("nq",inRecv(pos));
  (seq||byColour(L,f)).forEach(k=>{const x=L[k],l=el(b,"l"),d=el(l,"dt");d.dataset.f="d";el(d,"d "+(autoRed(x[0],pos)?"u":mark(x[0])));
-  el(l,"n",itemOf(x[0]));el(l,"nm "+colour(x[0],pos),known(x[0]));el(l,"v",expOf(x)||"—").dataset.f="e";if(!inRecv(pos))el(l,"v",x[2]||"—").dataset.f="q";l.dataset.n=k;l.dataset.r=f(x[0]);l.x=x});
+  el(l,"n",itemOf(x[0]));el(l,"nm "+colour(x[0],pos),known(x[0]));el(l,"v",expOf(x)||"—").dataset.f="e";if(!inRecv(pos))el(l,"v",x[2]||NOQ).dataset.f="q";l.dataset.n=k;l.dataset.r=f(x[0]);l.x=x});
 }
 $("bl").addEventListener("click",e=>{
  const c=e.target.closest("[data-f]"),l=e.target.closest(".l");if(!l)return;
@@ -1347,6 +1347,7 @@ const isMonth=v=>/^(0[1-9]|1[0-2])$/.test(v),okExp=v=>v===""||isMonth(v)||/^\d\d
 // digits. For 先進先出 it is kept with a year, fixed when it is typed: the year of the same item on the racks (the
 // earliest, only years that were typed), or 2028 when there is none.
 function yearOf(i){let y="";for(const p of allCells())for(const x of pal(p))if(x[0]===i&&x[1]&&!x[3]&&(!y||x[1].slice(0,2)<y))y=x[1].slice(0,2);return y||"28"}
+const NOQ="🈶";   // goods without a 數量, everywhere
 function putExp(x,v){const y=x.slice(0,3);y[1]=v;if(isMonth(v)){y[1]=yearOf(x[0])+v;y[3]=1}return y}
 // Leaving the field keeps what was typed a moment later: a tap on the next row still finds that row where it was
 let late2=null;
@@ -1357,7 +1358,7 @@ function edit(c,n,at){
  const l=c.parentNode,pos=l.dataset.pos||box,again=()=>{if(l.dataset.pos)drawOtc();else if(box)drawBox()},was=JSON.stringify(pal(pos)[n]),i=document.createElement("input");i.maxLength=4;i.setAttribute("inputmode","numeric");i.value=at===1?expOf(pal(pos)[n]):pal(pos)[n][at];
  boxed="";c.textContent="";c.removeAttribute("data-f");c.appendChild(i);i.focus();i.select();let done=false;
  const fin=()=>{if(done)return;done=true;clearTimeout(i.tm);if(late2===fin)late2=null;if(l.isConnected)n=+l.dataset.n;
-  const v=digits(i,4),L=pal(pos).map(x=>x.slice());i.remove();c.dataset.f=at===1?"e":"q";c.textContent=(at===1&&!okExp(v)?L[n]&&expOf(L[n]):v)||(at===2&&l.dataset.pos?NOQ:"—");
+  const v=digits(i,4),L=pal(pos).map(x=>x.slice());i.remove();c.dataset.f=at===1?"e":"q";c.textContent=(at===1&&!okExp(v)?L[n]&&expOf(L[n]):v)||(at===2?NOQ:"—");
   if(JSON.stringify(L[n])!==was||!(at===2||okExp(v))||(at===1?expOf(L[n]):L[n][2])===v){again();return}
   if(at===2&&/^0+$/.test(v)){   // none left: the row goes
    L.splice(n,1);const ch={};putPallet(ch,pos,L);if(l.isConnected){const P=l.parentNode;l.remove();for(const r of P.children)if(r.dataset.pos===l.dataset.pos&&+r.dataset.n>n)r.dataset.n-=1}
@@ -1761,7 +1762,6 @@ function leaveArea(){flush();if(typing())document.activeElement.blur();ov="";are
 function settle(){clearTimeout(settle.tm);settle.tm=setTimeout(()=>{const w=panes[OTC].firstChild;if(!oz||cur!==OTC||w.scrollWidth<=w.clientWidth+4||cabOf(oz)===oAt)return;if(drag||G){settle();return}if(ov&&!inOtc(ov).some(n=>areaOf(n)===oz)){area(0);drawOtc()}else leaveArea()},160)}
 const shelfEl=n=>panes[OTC].querySelector(`.osh[data-n="${n}"]`);
 // how many are on the racks (收發 too): NOQ when it is there but no 數量 is known, "120+" when one of several is not
-const NOQ="N";
 function counts(){const C={};for(const p of allCells())for(const x of pal(p)){const c=C[x[0]]=C[x[0]]||[0,false];if(x[2]&&!inRecv(p))c[0]+=+x[2];else c[1]=true}
  return i=>{const c=C[i];return !c?"0":c[0]?c[0]+(c[1]?"+":""):NOQ}}
 function drawOtc(P){
