@@ -64,7 +64,9 @@ def main():
     mvm = page("template.html", "mvm.html", SNAPSHOT=snap)
     layout = page("layout.html", "layout.html", BOARDS=boards)
     rack = page("rack.html", "rack.html")
-    page("shell.html", "index.html", MVM=mvm, LAY=layout, RACK=rack)
+    # the version an open page compares itself with
+    ver = hashlib.sha256("".join([read("shell.html"), read("lock.js"), read("xlsx.js"), mvm, layout, rack]).encode()).hexdigest()[:10]
+    page("shell.html", "index.html", MVM=mvm, LAY=layout, RACK=rack, VER=ver)
     for path in sorted(DOCS.glob("*.html")):
         print(f"{path.relative_to(ROOT)}  {path.stat().st_size:,} bytes")
 

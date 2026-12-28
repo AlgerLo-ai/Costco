@@ -2103,11 +2103,15 @@ async function hand(blob,name){   // the share sheet on the iPhone (it has 儲�
 async function backup(){
  const d=new Date(),name=`貨架備份_${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.txt`;
  await hand(new Blob([JSON.stringify({app:"costco-rack",v:1,at:d.toISOString(),kv})],{type:"text/plain"}),name)}
+// While a file or a photo is chosen (Android hides the page for that) web/shell.html must not load a newer version
+let picking=0;for(const n of ["file","pf"])$(n).addEventListener("click",()=>{picking=Date.now()});
+window.unsent=()=>Date.now()-picking<600000||!$("mdim").hidden;
 $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new FileReader();r.onload=()=>{
- let o=null;try{o=JSON.parse(r.result)}catch(e){}
+ // what some app put before or after the contents does not matter, nor does the file's name
+ let o=null;try{const s=r.result;o=JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1))}catch(e){}
  if(o&&o.app==="costco-otc"&&o.all){newOtc(o);return}
  if(o&&o.app==="costco-otc"&&o.shelves){takeOtc(o);return}
- if(!o||o.app!=="costco-rack"||!o.kv){menu("這不是貨架備份檔","",[["關閉",()=>{}]]);return}
+ if(!o||o.app!=="costco-rack"||!o.kv){menu("這不是貨架備份檔",f.name,[["關閉",()=>{}]]);return}
  const got={};for(const k in o.kv){const x=o.kv[k];if(KRE.test(k)&&x&&x.t>0&&okVal(k,x.v))got[k]=x}
  const all=()=>{const ch={};const old=!Object.keys(got).some(isOt);for(const k in kv)if(kv[k].v!==null&&!(got[k]&&got[k].v!==null)&&!(old&&isOt(k)))ch[k]=null;for(const k in got)if(got[k].v!==null)ch[k]=got[k].v;commit(ch)};
  const both=()=>{const ch={};for(const k in got)if(!kv[k]||got[k].t>kv[k].t)ch[k]=got[k].v;commit(ch)};
