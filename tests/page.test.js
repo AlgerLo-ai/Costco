@@ -741,6 +741,23 @@ test(phone+": a product stands with every pallet that comes down with it, 待補
  await press("補貨");A.equal(await own(),"n");A.equal(await down(),"205:A7,205:A8");await press("待補");A.equal(await own(),"s");A.equal((await list()).split("小善存").length,3,"still with both");A.equal(await down(),"205:A7,205:A8");
  await R.evaluate(()=>document.getElementById("vdim").click());A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": 補貨 and 待補 one right after the other: the list has what is pressed last; pressed anew, a line deleted there by hand comes back",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};
+  Object.assign(o.kv,{"n:600001":{t,v:"小善存"},"n:600002":{t,v:"新寶"},"c:205:A7":{t,v:[["600001","2806","48"],["600002","2809","9"]]},"c:205:B3":{t,v:[["600001","2806","96"],["600003","2809","9"]]},"p:work:205:A7":{t,v:["00000"]},"p:work:205:B3":{t,v:["00000"]}});
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");await R.fill("#need","600002");
+ const note=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")||"{}").note||""),has=async(v,w)=>{await p.until(async()=>{await p.pass(700);return await note()===v},w);for(let k=0;k<6;k++)await p.pass(700);A.equal(await note(),v,w)};
+ await has("新寶","written");await R.locator('#list .l[data-key="600001"]').first().tap();await p.pass(3000);
+ const press=(...L)=>R.evaluate(L=>{for(const t of L)[...document.querySelectorAll("#want button")].find(b=>b.textContent===t).click()},L);
+ await press("補貨");await has("新寶\n小善存","restocked");await press("補貨","補貨");await has("新寶\n小善存","off and on again");await press("補貨");await has("新寶","off");await press("補貨","補貨","補貨");await has("新寶\n小善存","on, off, on");
+ // deleted by hand in 純補貨: it stays away whatever else changes, until it is asked for again
+ await R.evaluate(()=>document.getElementById("vdim").click());await p.tab("純補貨");const Y=p.f("layout.html");await Y.tap("#stage .wrb .ln");await Y.waitForSelector("#rbd[open]");await Y.fill("#rbt","新寶");await Y.tap("#rbc");await p.pass(500);A.equal(await note(),"新寶");
+ await p.tab("貨架");await R.fill("#need","600003");await R.press("#need","Enter");await has("新寶\n600003","stays away");await R.fill("#need","600001");await has("新寶\n600003\n小善存","typed anew");A.deepEqual(await Y.$$eval("#stage .wrb .pg",a=>a.map(x=>[...x.querySelectorAll(".ln")].map(l=>l.textContent).join())),["新寶,小善存","600003,小善存"]);
+ // a line that got lost that way before 2026-12-28 17:40 is back when the page is loaded anew, once: whether the list still counts it as written or not
+ for(const v of [6,6,7]){await p.evaluate(v=>{localStorage.setItem("rack-lines-v",v);const o=JSON.parse(localStorage.getItem("worklist-v1"));o.note=o.note.replace(/\n小善存/,"");localStorage.setItem("worklist-v1",JSON.stringify(o))},v);await p.go();await p.tab("貨架");await has("新寶\n600003"+(v===6?"\n小善存":""),"loaded anew "+v)}
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 補貨 in 貨架 has the order of 工作清單 and 純補貨: 收發 first, one pallet together, and follows what is changed there",async()=>{
  const g=locked(),p=await device(g,phone),nm=["葉黃素","鈣","鎂","五合一","口罩","磷蝦油","菌","鐵"],at=["311:A1","311:B2","205:A10","311:B2","000:A1","311:B2","205:A10","000:A2"];
  await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);let n=0;

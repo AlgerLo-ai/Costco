@@ -810,11 +810,11 @@ function dropLine(i){
  hold(ch,list,i,false);
  for(const p of keys(`p:${list}:`).filter(x=>!isFl(x)).map(x=>x.slice(list.length+3))){const c=carriedAll(list,p),k=`p:${list}:${p}`;if(c.indexOf(i)<0)continue;if(isOnly(val(k))){ch[k]=lessItem(val(k),i);continue}ch[k]=c.length>1||inRecv(p)?(val(k)===1?[]:val(k)).concat([i]):null}
  commit(ch)}
-function setMark(i,v){const ch={[`m:${list}:${i}`]:v};if(v)backIn(ch,i);if(v!=="u")sendBack(ch,i);hold(ch,list,i,false);commit(ch)}
+function setMark(i,v){if(v)askAgain(i);const ch={[`m:${list}:${i}`]:v};if(v)backIn(ch,i);if(v!=="u")sendBack(ch,i);hold(ch,list,i,false);commit(ch)}
 // Pallet pos brought down for item i (put on 補貨 on the floor): beside those that come down already, which all stay until
 // they are taken out one by one. No other pallet is looked for: 待補 (red: any product) turns red without that ("n").
 function addPallet(i,pos,red){
- const ch={},key=p=>`p:${list}:${p}`,v=val(key(pos)),P=plan(list),D=downs(list,P);
+ askAgain(i);const ch={},key=p=>`p:${list}:${p}`,v=val(key(pos)),P=plan(list),D=downs(list,P);
  if(val(`m:${list}:${i}`)!=="s"&&D.includes(pos)&&(P[i]===pos||carried(list,pos).includes(i)))return;
  if(Array.isArray(v)&&!isOnly(v)){const w=v.filter(x=>x!==i);ch[key(pos)]=w.length?w:1}
  else if(inRecv(pos))ch[key(pos)]=1;
@@ -829,7 +829,7 @@ function addPallet(i,pos,red){
 // button 待補: nothing is held, what comes along stays in the list; only what lies in 收發, red by itself, needs it.
 function moveLine(i,up,mark){
  if(up){setMark(i,"u");return}
- const ch={[`m:${list}:${i}`]:"s"},real=kv;let still=false;sendBack(ch,i,true);
+ askAgain(i);const ch={[`m:${list}:${i}`]:"s"},real=kv;let still=false;sendBack(ch,i,true);
  for(const p of cellsOf(RECV)){const v=val(`p:${list}:${p}`);if(v&&carriedAll(list,p).indexOf(i)>=0)still=true}
  if(!still&&!mark){kv=Object.assign({},kv);for(const k in ch)kv[k]={t:Infinity,v:ch[k]};try{still=!waiting(list,plan(list)).some(x=>x[0]===i)}finally{kv=real}}
  if(still)hold(ch,list,i,true);commit(ch)}
@@ -928,12 +928,18 @@ const DEV=jget("rack-dev","")||(d=>{jset("rack-dev",d);return d})(Math.random().
 // sent = the lines last written there by this device ("?" = changed on another device since), mine = this device has
 // something to write: only the device where the change was made writes it, the others would only repeat it.
 const sent=jget("rack-sent",{}),mine=jget("rack-mine",{});let linked=false;for(const k of LK)if(!sent[k])sent[k]="[]";
+// again: products marked by hand since. A line deleted in the list stays away, but one asked for anew is written again
+let anew=jget("rack-again",[]);
+function askAgain(i){if(VIEW)return;if(!anew.includes(i))anew.push(i);jset("rack-again",anew);mine[list]=true;jset("rack-mine",mine);clearTimeout(askAgain.tm);askAgain.tm=setTimeout(sendLines,0)}
 const tell=m=>{if(EMBED)parent.postMessage(Object.assign({from:"rack"},m),"*")};
 // The lines written before the last change of their form (places and items behind the names) are written anew, once
 function upgrade(){
  if(!jget("rack-names-v",0)&&(!liveOk||localStorage.getItem("rack-names"))){jset("rack-names-v",1);for(const k of nameKeys()){const i=k.slice(2);if(NAMES[i]&&NAMES[i]!==val(k)&&given(i))renamed(i,[NAMES[i]],val(k))}}
- if(jget("rack-lines-v",1)>5)return;jset("rack-lines-v",6);today();for(const k of LK)if((picks(k).length||marks(k).length)&&sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
-function sendLines(){if(VIEW||!linked||liveOk&&!Object.keys(NAMES).length)return;if(Object.keys(REN).length)tell({cmd:"names",ren:REN});for(const k of LK){if(!mine[k]||due(k).length)continue;const w=linesOf(k);if(sent[k]===JSON.stringify(w)){delete mine[k];jset("rack-mine",mine)}else tell({cmd:"lines",k,dev:sync.on?"sync":DEV,old:DEV,want:w})}}
+ if(jget("rack-lines-v",1)>6)return;jset("rack-lines-v",7);today();
+ // a line could get lost when 補貨 and 待補 were pressed one right after the other: those of 2026-12-28 are asked for once more
+ if(Date.now()<1798516800000){anew=anew.concat(marks(list).filter(i=>isRed(list,i)&&kv[`m:${list}:${i}`].t>1798387200000&&!anew.includes(i)));jset("rack-again",anew);if(anew.length)mine[list]=true}
+ for(const k of LK)if((picks(k).length||marks(k).length)&&sent[k]!==JSON.stringify(linesOf(k)))mine[k]=true;jset("rack-mine",mine)}
+function sendLines(){if(VIEW||!linked||liveOk&&!Object.keys(NAMES).length)return;if(Object.keys(REN).length)tell({cmd:"names",ren:REN});for(const k of LK){if(!mine[k]||due(k).length)continue;const w=linesOf(k),I=anew.filter(i=>w.some(l=>l.endsWith(" "+i)));if(sent[k]===JSON.stringify(w)&&!I.length){if(anew.length)jset("rack-again",anew=[]);delete mine[k];jset("rack-mine",mine)}else tell({cmd:"lines",k,dev:sync.on?"sync":DEV,old:DEV,want:w,again:I})}}
 // 清空清單 (cl = when that list was last emptied): only what was restocked goes: the added pallets and the marks, red or
 // 待補, of what came down or stood in 收發. What nothing brought (（缺貨）, its pallet cancelled, 待補) stays with its
 // 現場效期, and red is written into the emptied list again. What was on
@@ -978,7 +984,9 @@ function sweep(){
 addEventListener("message",e=>{if(e.source!==parent||!e.data||!EMBED)return;const d=e.data;
  if(d.cmd==="export")openMenu();
  else if(d.cmd==="cleared"){DATES=d.date||{};slipSent="";cleared(d.cl)}
- else if(d.cmd==="lines-ok"&&(d.dev===DEV||d.dev==="sync")){sent[d.k]=JSON.stringify(d.want);jset("rack-sent",sent);sendLines()}
+ else if(d.cmd==="lines-ok"&&(d.dev===DEV||d.dev==="sync")){sent[d.k]=JSON.stringify(d.want);jset("rack-sent",sent);jset("rack-again",anew=anew.filter(i=>!(d.again||[]).includes(i)));
+  // changed back while that was being written: written once more
+  if(sent[d.k]!==JSON.stringify(linesOf(d.k))){mine[d.k]=true;jset("rack-mine",mine)}sendLines()}
  else if(d.cmd==="names-ok"){for(const i in d.ren)if(JSON.stringify(REN[i])===JSON.stringify(d.ren[i]))delete REN[i];jset("rack-renames",REN)}
  else if(d.cmd==="seq"&&Array.isArray(d.seq)){SEQ={o:d.seq.map(String),g:(d.fresh||[]).map(String)};jset("rack-seq",SEQ);draw()}
  else if(d.cmd==="shown")pull()});

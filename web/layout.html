@@ -1550,7 +1550,7 @@ if(EMBED){document.documentElement.classList.add("embed");
 // 貨架 (rack.html, in the frame next to this one; index.html passes the messages on): what is marked there for a list is
 // written into that list's 補貨, 品名 only; a product already there keeps its line. rk = what each device's 貨架 has there
 // (rkUnit), so only its own lines are ever taken out again; what was typed by hand stays, and a line deleted by hand is not
-// put back. cl = when the list was last emptied (清空清單), which clears the marks on 貨架 too.
+// put back until it is marked anew on 貨架 (again). cl = when the list was last emptied (清空清單), which clears the marks on 貨架 too.
 // The lists are read again first (one change after another), so another device's newer list is not replaced.
 let rackOn=false,rackQ=Promise.resolve();
 const tellRack=()=>{if(EMBED&&rackOn)parent.postMessage({from:"layout",mode,rack:{cmd:"cleared",cl:{work:lists.work.cl||0,work2:lists.work2.cl||0},date:{work:lists.work.date,work2:lists.work2.date}}},"*")};
@@ -1570,6 +1570,7 @@ function rackLines(d){
  delete RK[dev];if(old)delete RK[old];
  const others=new Set([].concat(...Object.values(RK)).map(e=>{const u=rkUnit(e);return u.item||u.n})),wants=new Map(want.map(w=>[w.item||w.n,w]));
  const read=lineReader(Array.from(had.values()),want),find=key=>out.findIndex(l=>{const x=read(l);return x?x.key===key:l.trim()===key});
+ for(const i of d.again||[])if(find(i)<0)had.delete(i);   // asked for anew on 貨架: written again, also if it was deleted here
  had.forEach((h,key)=>{if(wants.has(key)||others.has(key))return;const i=out.findIndex(l=>isOwn(l,h));if(i>=0){out.splice(i,1);return}
   if(h.turn){const j=find(key);if(j>=0&&out[j].includes(h.turn))out[j]=setTurn(out[j],read(out[j]),"")}});
  const place=[];   // the lines 貨架 wrote, in its order
@@ -1585,7 +1586,7 @@ function rackLines(d){
  place.map(x=>x[0]).sort((a,b)=>a-b).forEach((i,n)=>{out[i]=place[n][1]});
  const own=want.map(rkText);if(own.length)RK[dev]=own;
  if(JSON.stringify([out.join("\n"),RK])!==was){setNote(L,{lines:out,rk:RK});saveList(k);if(isW()&&wk===k)draw()}
- parent.postMessage({from:"layout",mode,rack:{cmd:"lines-ok",k,dev,want:d.want}},"*");
+ parent.postMessage({from:"layout",mode,rack:{cmd:"lines-ok",k,dev,want:d.want,again:d.again||[]}},"*");
 }
 // A 品名 changed on 貨架 changes in both lists too: ren = item → {from: old names, to}. In 補貨 only the name at the start of
 // the line is replaced, what is typed behind it stays; a line whose old name other items have as well is left alone.
