@@ -1220,7 +1220,7 @@ test(phone+": 只能看: four tabs, everything can be looked up, nothing can be 
  await R.tap('.c[data-pos="311:A2"]');await p.pass(500);A.equal(await R.isVisible("#dim"),true);A.deepEqual((await controls(R)).filter(c=>!/^rk|^(find|fx|otc|slip)$/.test(c)),[]);await p.shot("view-pallet");
  await R.tap("#bl .l:nth-child(1) .v");await p.pass(500);A.equal(await R.isVisible("#vdim"),true);A.match(await R.innerText("#vdim .box"),/薑黃[\s\S]*2805/);A.equal(await R.inputValue("#vb textarea"),"2801");A.equal(await R.isVisible("#want"),false);await p.pass(4000);await p.shot("view-goods");
  // the floor under it: a tap opens the pallet, it can't be dragged
- {const [x,y]=await F.mid(R,"#vdim .ld");await F.drag([x,y],[x,y+200]);A.equal(await R.isHidden("#gh"),true);A.equal(await R.isVisible("#vdim .bays"),false)}
+ {const [x,y]=await F.mid(R,"#vdim .ld");await F.drag([x,y],[x,y+200]);A.equal(await R.isHidden("#gh"),true);A.equal(await R.isVisible("#vdim .bays"),false);await new Promise(r=>setTimeout(r,100))}   // a tap 0 ms after a drag can get lost, no finger is that quick
  if(!await R.isVisible("#dim")){await R.tap("#vdim .ld");await p.pass(500)}A.equal(await R.isVisible("#dim"),true);await R.evaluate(()=>{document.getElementById("dim").click()});await p.pass(500);await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(500);await R.evaluate(()=>{const d=document.getElementById("dim");if(!d.hidden)d.click()});await p.pass(500);
  // 補貨: one tap is the window, two change nothing; 缺貨 has no field either
  for(const i of ["600001","600002","600003","600004"]){const l=await R.$(`#list .l[data-key="${i}"]`);A.ok(l,i);await l.tap();await p.pass(500);A.equal(await R.isVisible("#vdim"),true,i);A.ok(await R.evaluate(()=>[...document.querySelectorAll("#vb textarea")].every(t=>t.readOnly)));if(i==="600004")await p.shot("view-out");await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(500)}
@@ -1401,6 +1401,16 @@ test(phone+": OTC: held, a product goes to another place, to the other cabinet a
 test(phone+": OTC: contents from a file go round what was put in by hand",async()=>{
  const g=locked(),{p,R,wait,at,area,add,shut}=await otcPage(g);await R.tap("#otc");for(const [n,i] of [[1,"600002"],[9,"600006"]]){await area(0);if(n>8){await R.evaluate(()=>document.querySelector(".ow").scrollTo({left:999,behavior:"instant"}));await wait(300)}await add(n);await R.fill("#ai",i);await R.tap("#ag");await shut();A.deepEqual(await at(n),[i])}
  await otcIn(p,R);A.deepEqual(await at(1),["600001","00000","600002"]);A.deepEqual(await at(9),["600004","600005","600006"]);await R.tap("#undo");A.deepEqual(await at(9),["600006"]);
+ // made anew: only what is in the file is left, with its photos and places; asked first; one step back; the racks as they were
+ await area(0);await otcIn(p,R);const kv=()=>p.evaluate(()=>JSON.parse(localStorage["rack-v1"]).kv),pics=()=>R.$$eval(".opd img",e=>e.map(m=>[m.closest(".opd").dataset.i,m.src])),old=await pics(),all=()=>Promise.all([1,2,3,9,16].map(at)),was=await all(),racks=o=>JSON.stringify(Object.entries(o).filter(([k])=>!k.startsWith("c:001")).sort()),r0=racks(await kv());
+ const neu=await p.evaluate(()=>{const v=document.createElement("canvas");v.width=300;v.height=400;const g=v.getContext("2d");g.fillStyle="#0aa";g.fillRect(0,0,300,400);const d=v.toDataURL("image/jpeg",.8);return JSON.stringify({app:"costco-otc",v:2,all:{1:["600003","600001"],16:["600006"]},wide:{1:2,16:3},pics:{600001:d,600003:d,600006:d}})});
+ const put=()=>R.setInputFiles("#file",{name:"n.txt",mimeType:"text/plain",buffer:Buffer.from(neu)});
+ await p.pass(1000);await put();await R.waitForSelector("#mdim",{state:"visible"});A.match(await R.innerText("#mdim"),/3 個商品/);await R.tap('#mn button:text-is("取消")');A.deepEqual(await all(),was);
+ await put();await R.tap('#mn button:text-is("換成新的")');const want=[["600003","600001"],[],[],[],["600006"]];await p.until(async()=>(await R.$$(".opd img")).length===3,"new photos");A.deepEqual(await all(),want);A.equal(await R.$$eval(".osh.fix",e=>e.map(s=>s.dataset.n).join()),"1,16");
+ const now=await pics();A.equal(new Set(now.map(x=>x[1])).size,1);A.notEqual(now.find(x=>x[0]==="600001")[1],old.find(x=>x[0]==="600001")[1]);A.equal(racks(await kv()),r0);
+ await R.tap("#undo");A.deepEqual(await all(),was);A.equal(await R.$$eval(".osh.fix",e=>e.length),0);await put();await R.tap('#mn button:text-is("換成新的")');A.deepEqual(await all(),want);
+ // the photos in the sheet become the new ones too
+ await p.until(async()=>{await p.pass(800);const s=g.ss.getSheetByName("OTC照片");return s&&s.getRange(2,1,s.getLastRow()-1,3).getValues().filter(r=>r[2]===now[0][1]).length===3},"new photos sent");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": OTC: a tap enlarges one door in place of the cabinet; there a shelf gets 2 to 5 even places, as a 排位 bay in 工作清單",async()=>{

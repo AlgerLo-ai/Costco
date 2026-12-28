@@ -1753,6 +1753,18 @@ async function takeOtc(o){
  if(Object.keys(ch).length)commit(ch);goRack(OTC);$("sc").scrollTop=0;
  for(const i in o.pics||{})if(good(i)&&!PIC[i]&&/^data:image\/(jpeg|png|webp);base64,/.test(o.pics[i])&&o.pics[i].length<49000)await picPut(i,t,o.pics[i],0);
  drawOtc();picSync()}
+// The same made anew ({all: shelf → items, wide: shelf → places, pics}): after a yes both cabinets are only what is in the file,
+// with its photos. One step for 復原, which brings the places back; the racks and what is known of a product stay as they are.
+// An older page does not know "all" and leaves such a file alone, so the two can't be mixed.
+function newOtc(o){
+ const seen=new Set(),ch={};
+ for(const n of OSH){const w=+(o.wide||{})[n]||0,L=(o.all[n]||[]).map(String).filter(i=>i===EMPTY||/^\d{5,7}$/.test(i)&&!isSun(i)&&!seen.has(i)&&seen.add(i)).map(i=>[i,"",""]),k=w>=2&&w<=5?w:0;
+  ch["c:"+shelf(n)]=tidy(n,L,k);ch[wideKey(n)]=k?[[EMPTY,"",String(k)]]:null}
+ if(!seen.size){menu("這份檔案沒有商品","",[["關閉",()=>{}]]);return}
+ menu("OTC 整個換成新的",`${seen.size} 個商品`,[["換成新的",async()=>{
+  const t=Date.now(),P=o.pics||{};ov="";area(0);commit(ch);goRack(OTC);$("sc").scrollTop=0;
+  for(const i in P)if(seen.has(i)&&/^data:image\/(jpeg|png|webp);base64,/.test(P[i])&&P[i].length<49000)await picPut(i,t,P[i],0);
+  drawOtc();picSync()}],["取消",()=>{}]])}
 function otcSheet(td,th){
  const n=counts(),M=[];for(const s of OSH)pal(shelf(s)).forEach((x,k)=>{if(x[0]===EMPTY)return;const [a,b]=placeOf(s).split(" ");M.push([a,b,s%2?"左":"右",k+1,+x[0],nameOf(x[0]),/^\d+$/.test(n(x[0]))?+n(x[0]):n(x[0])])});
  if(!M.length)return [];M.unshift(["櫃","層","門","順序","Item","品名","貨架數量"]);
@@ -2092,6 +2104,7 @@ async function backup(){
  await hand(new Blob([JSON.stringify({app:"costco-rack",v:1,at:d.toISOString(),kv})],{type:"text/plain"}),name)}
 $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new FileReader();r.onload=()=>{
  let o=null;try{o=JSON.parse(r.result)}catch(e){}
+ if(o&&o.app==="costco-otc"&&o.all){newOtc(o);return}
  if(o&&o.app==="costco-otc"&&o.shelves){takeOtc(o);return}
  if(!o||o.app!=="costco-rack"||!o.kv){menu("這不是貨架備份檔","",[["關閉",()=>{}]]);return}
  const got={};for(const k in o.kv){const x=o.kv[k];if(KRE.test(k)&&x&&x.t>0&&okVal(k,x.v))got[k]=x}
