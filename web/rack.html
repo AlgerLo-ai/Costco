@@ -1357,7 +1357,7 @@ function edit(c,n,at){
  const l=c.parentNode,pos=l.dataset.pos||box,again=()=>{if(l.dataset.pos)drawOtc();else if(box)drawBox()},was=JSON.stringify(pal(pos)[n]),i=document.createElement("input");i.maxLength=4;i.setAttribute("inputmode","numeric");i.value=at===1?expOf(pal(pos)[n]):pal(pos)[n][at];
  boxed="";c.textContent="";c.removeAttribute("data-f");c.appendChild(i);i.focus();i.select();let done=false;
  const fin=()=>{if(done)return;done=true;clearTimeout(i.tm);if(late2===fin)late2=null;if(l.isConnected)n=+l.dataset.n;
-  const v=digits(i,4),L=pal(pos).map(x=>x.slice());i.remove();c.dataset.f=at===1?"e":"q";c.textContent=(at===1&&!okExp(v)?L[n]&&expOf(L[n]):v)||"—";
+  const v=digits(i,4),L=pal(pos).map(x=>x.slice());i.remove();c.dataset.f=at===1?"e":"q";c.textContent=(at===1&&!okExp(v)?L[n]&&expOf(L[n]):v)||(at===2&&l.dataset.pos?NOQ:"—");
   if(JSON.stringify(L[n])!==was||!(at===2||okExp(v))||(at===1?expOf(L[n]):L[n][2])===v){again();return}
   if(at===2&&/^0+$/.test(v)){   // none left: the row goes
    L.splice(n,1);const ch={};putPallet(ch,pos,L);if(l.isConnected){const P=l.parentNode;l.remove();for(const r of P.children)if(r.dataset.pos===l.dataset.pos&&+r.dataset.n>n)r.dataset.n-=1}
@@ -1760,9 +1760,10 @@ function leaveArea(){flush();if(typing())document.activeElement.blur();ov="";are
 // slid to the other cabinet: this one is whole again
 function settle(){clearTimeout(settle.tm);settle.tm=setTimeout(()=>{const w=panes[OTC].firstChild;if(!oz||cur!==OTC||w.scrollWidth<=w.clientWidth+4||cabOf(oz)===oAt)return;if(drag||G){settle();return}if(ov&&!inOtc(ov).some(n=>areaOf(n)===oz)){area(0);drawOtc()}else leaveArea()},160)}
 const shelfEl=n=>panes[OTC].querySelector(`.osh[data-n="${n}"]`);
-// how many are on the racks (收發 too): "—" when no 數量 is known, "120+" when one of several is not
+// how many are on the racks (收發 too): NOQ when it is there but no 數量 is known, "120+" when one of several is not
+const NOQ="N";
 function counts(){const C={};for(const p of allCells())for(const x of pal(p)){const c=C[x[0]]=C[x[0]]||[0,false];if(x[2]&&!inRecv(p))c[0]+=+x[2];else c[1]=true}
- return i=>{const c=C[i];return !c?"0":c[0]?c[0]+(c[1]?"+":""):"—"}}
+ return i=>{const c=C[i];return !c?"0":c[0]?c[0]+(c[1]?"+":""):NOQ}}
 function drawOtc(P){
  const on=cur===OTC;$("otc").classList.toggle("on",on);if(!on||!panes[OTC]||!$("grid").clientWidth){if(!on)$("oi").hidden=true;return}
  if(drag){late=true;return}P=P||plan(list);
@@ -1809,7 +1810,7 @@ function drawCard(P){
  const r=$("rowsO");if(r.querySelector("input"))return;r.textContent="";   // a 效期 / 數量 is being typed
  const e=x=>x[1]||"9999",L=allCells().flatMap(p=>pal(p).map((x,n)=>({p,x,n}))).filter(o=>o.x[0]===i).sort((a,b)=>D.includes(b.p)-D.includes(a.p)||(e(a.x)<e(b.x)?-1:e(a.x)>e(b.x)?1:0));
  L.forEach(o=>{const l=el(r,"or");l.dataset.pos=o.p;l.dataset.n=o.n;const t=el(l,"p"),s=show(o.p).split(" ");t.classList.toggle("z",zoneOf(o.p)>0);t.dataset.open=1;t.append(s[0]+" ");t.appendChild(document.createElement("b")).textContent=s[1]||"";
-  el(l,"f",expOf(o.x)||"—").dataset.f="e";if(!inRecv(o.p))el(l,"f",o.x[2]||(VIEW?"":"—")).dataset.f="q"});
+  el(l,"f",expOf(o.x)||"—").dataset.f="e";if(!inRecv(o.p))el(l,"f",o.x[2]||(VIEW?"":NOQ)).dataset.f="q"});
  if(!L.length){const l=el(r,"or");el(l,"p none","貨架沒有")}}
 $("oi").addEventListener("click",e=>{
  const f=e.target.closest("[data-f]"),p=e.target.closest("[data-open]");
