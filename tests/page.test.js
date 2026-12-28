@@ -954,6 +954,28 @@ test(phone+": 貨架: a finger that stays on a 效期 being typed picks nothing 
  await hold();await m.lift(1);await wait(400);await p.pass(400);A.ok(await m.jig());await m.tap(1,await cellOf("甲品","e"));A.equal(await field(),"2801");A.equal(await m.jig(),false);await p.pass(400);await R.fill("#bl input","2902");await R.press("#bl input","Enter");A.equal((await m.kept("A2"))[0][1],"2902");await p.pass(1500);
  await hold();await m.lift(1);await wait(400);await p.pass(400);await m.tap(1,await cellOf("甲品","q"));A.equal(await field(),"1");await R.press("#bl input","Enter");await m.end()});
 
+test(phone+": 貨架, the floor: a pallet held, another finger on the grey: back on the racks with it in the hand, to any place of any rack",async()=>{
+ const m=await moving(phone),{p,R,wait}=m,all=await m.all(),kv=async k=>p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv["c:"+k]||{}).v||null,k),a2=await kv("205:A2"),on=()=>R.$eval(".rk.on",b=>b.dataset.r),place=pos=>m.mid(`.pn.on .c[data-pos="${pos}"]`);
+ const floor=async()=>{await wait(350);await p.pass(500);if(await m.jig())await R.tap("#ok");await p.pass(500);await R.tap('#list .l[data-key="600003"]');await p.pass(900);await wait(200);A.ok(await R.isVisible("#vdim .ld"))};
+ const grey=w=>R.$eval(`#${w} .yd`,e=>{const r=e.getBoundingClientRect();return [r.left+8,r.top+20]}),up=async w=>{await m.press(1,await m.mid(`#${w} .ld[data-pos="205:A2"]`));await p.pass(300);await wait(60);A.ok(await R.isVisible(`#${w} .bays`))};
+ const away=async w=>{await m.tap(2,await grey(w));await wait(60);A.equal(await R.isVisible("#"+w),false,"closed");A.equal(await R.evaluate(()=>document.body.classList.contains("under")),false);A.ok(await R.isVisible("#gh .sg"),"still in the hand");A.ok(await m.jig());A.deepEqual(await m.all(),all,"nothing is saved yet")};
+ const done=async()=>{await wait(400);await p.pass(200);A.equal(await R.isVisible("#gh"),false);A.equal(await R.$$eval(".held,.src,.over",a=>a.length),0);A.equal(await R.isVisible("#drop"),false)};
+ // only the grey does it: not the window, not the pallet's way out of it
+ await R.tap('.rk[data-r="311"]');await floor();await up("vdim");await m.tap(2,await m.mid("#vi"));A.ok(await R.isVisible("#vdim"));const [x,y]=await grey("vdim");await m.to(1,[x+20,y+30]);await p.pass(1500);A.ok(await R.isVisible("#vdim"));A.ok(await R.isVisible("#vdim .bays"));
+ // back on the rack that was open; let go at once: nothing
+ await away("vdim");A.equal(await on(),"311");await p.shot("floor-rack");await m.lift(1);await done();A.deepEqual(await m.all(),all);A.equal(JSON.stringify(await kv("205:A2")),JSON.stringify(a2));A.equal(await R.isVisible("#dim"),false);A.equal(await R.isVisible("#vdim"),false);
+ // the finger moves, the pallet hangs above it; onto an empty place of the rack that is there
+ await floor();await up("vdim");await away("vdim");let q=await place("311:B5");A.equal(await kv("311:B5"),null);await m.to(1,q);A.deepEqual(await R.$$eval(".c.over",a=>a.map(c=>c.dataset.pos)),["311:B5"]);
+ {const g=await R.$eval("#gh .sg",e=>{const b=e.getBoundingClientRect();return [b.left+b.width/2,b.bottom]});A.ok(Math.abs(g[0]-q[0])<8&&g[1]<q[1],"above the finger")}await p.shot("floor-over");
+ await m.lift(1);await done();A.deepEqual(await kv("311:B5"),a2);A.equal(await kv("205:A2"),null);A.deepEqual(await m.all(),all);A.ok(await m.jig(),"goes on");await R.tap("#undo");A.deepEqual(await kv("205:A2"),a2);A.equal(await kv("311:B5"),null);
+ // the other finger chooses the rack; occupied = the two change places
+ const b3=await kv("205:B3");await floor();await up("vdim");await away("vdim");await m.tap(2,await m.mid('.rk[data-r="205"]'));await wait(60);A.equal(await on(),"205");await m.to(1,await place("205:B3"));await m.lift(1);await done();A.deepEqual([await kv("205:B3"),await kv("205:A2")],[a2,b3]);await R.tap("#undo");A.deepEqual([await kv("205:A2"),await kv("205:B3")],[a2,b3]);
+ // one held on a rack's number opens it; from 下貨單 too
+ await R.tap('.rk[data-r="311"]');await wait(350);await p.pass(500);await R.tap("#ok");await p.pass(500);await R.tap("#slip");await p.pass(900);await wait(200);await up("sdim");await away("sdim");await m.to(1,await m.mid('.rk[data-r="205"]'));await p.pass(500);await wait(60);A.equal(await on(),"205");await m.to(1,await place("205:C2"));await m.lift(1);await done();A.deepEqual(await kv("205:C2"),a2);A.equal(await kv("205:A2"),null);await R.tap("#undo");A.deepEqual(await m.all(),all);A.deepEqual(await kv("205:A2"),a2);
+ // from OTC: the rack the pallet is on; taken away by the phone, nothing changes
+ await wait(350);await p.pass(500);await R.tap("#ok");await p.pass(500);await R.evaluate(()=>document.getElementById("otc").click());await p.pass(500);await R.tap("#slip");await p.pass(900);await wait(200);await up("sdim");await away("sdim");A.equal(await on(),"205");await m.to(1,await place("205:B3"));m.F={};await m.send("touchCancel",[]);await done();A.deepEqual(await m.all(),all);A.deepEqual(await kv("205:A2"),a2);
+ await p.pass(500);await R.tap("#ok");await m.end()});
+
 test(phone+": 貨架 like the iPhone: what another device changes while a pile is held is neither lost nor doubled",async()=>{
  const m=await moving(phone),{p,R,wait}=m;await p.pass(3000);await p.until(async()=>{await p.pass(500);return /600008/.test(JSON.stringify(m.g.gs.lockedRack_(m.g.SP)))},"on the server");
  const other=async kv=>{const t=m.g.now()+5;for(const k in kv)kv[k]=[t,kv[k]];A.ok(m.g.post({action:"rack",op:"put",token:m.g.tok,d:Buffer.from(JSON.stringify(kv)).toString("base64")}).ok);await p.until(async()=>{await p.pass(5000);return (await p.evaluate(k=>JSON.parse(localStorage.getItem("rack-v1")).kv[k].t,Object.keys(kv)[0]))===t},"came in")};
