@@ -909,7 +909,7 @@ function sendLines(){if(VIEW||!linked||liveOk&&!Object.keys(NAMES).length)return
 // 效期 and order stay); what stood in 收發 for that list is taken off. Done once for all devices: only on a table that is up to date (after an exchange), as long as
 // something marked before cl is left, and with the time cl+1, so two devices write the same and whatever was typed after
 // the clearing is newer. The device where it was tapped (rack-clear-here) goes first, any other one a minute later.
-const FRAMES=1798441200000;   // clearings from before 2026-12-28 15:00 (Taipei) leave the 待對 of earlier days
+const FRAMES=1798455600000;   // clearings from before 2026-12-28 19:00 (Taipei) leave the 待對 of earlier days
 const SINCE=1798108345000;   // clearings from before this rule blank nothing
 let CL={},upto=0;
 const due=k=>CL[k]?keys(`m:${k}:`).concat(keys(`p:${k}:`)).filter(x=>kv[x].t<=CL[k]&&!(x[0]==="m"&&val(x)==="s")):[];
