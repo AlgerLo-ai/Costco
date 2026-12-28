@@ -195,8 +195,8 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .hd #take:not(.in){background:var(--bl);border-color:var(--bl);color:#fff}
 .hd #take.in{color:#111;border:2px solid #111}
 /* the product: 補貨 and 待補 in their colours, full = what it is now */
-#want{flex:none;align-self:center;margin-left:auto;display:flex;gap:6px}#want button{width:60px;height:42px;padding:0;font-size:17px;font-weight:700;background:#fff;border:2px solid var(--re);color:var(--re)}
-#want [data-w="w"]{border-color:var(--wf);color:var(--wa)}#want .on{background:var(--re);color:#fff}#want [data-w="w"].on{background:var(--wf);color:#111}
+.two{flex:none;display:flex;gap:6px}#want{align-self:center;margin-left:auto}.two button{width:60px;height:42px;padding:0;font-size:17px;font-weight:700;background:#fff;border:2px solid var(--re);color:var(--re)}
+.two [data-w="w"]{border-color:var(--wf);color:var(--wa)}.two .on{background:var(--re);color:#fff}.two [data-w="w"].on{background:var(--wf);color:#111}
 .hd #chk{margin-left:8px;min-width:60px;font-size:16px;font-weight:700;color:var(--bl);border-color:var(--bl)}
 .hd #chk.in{color:#111;border:2px dashed #111}
 .bl{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:42px;border-top:1px solid #e3e6eb}
@@ -365,8 +365,8 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 /* the product, where the red doors are */
 #oi{margin:0 calc(-1*var(--e));padding:8px 8px 10px;background:linear-gradient(#c3191f,#a81318)}
 .ic{max-width:560px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:8px;padding:8px 12px 7px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.oh{display:flex;align-items:center;gap:7px;min-height:42px;padding-bottom:6px;font-size:19px;line-height:1.2;font-weight:700}.oh span{flex:none}.oh b{flex:1;min-width:0;overflow-wrap:anywhere}
-.oh i{flex:none;font-style:normal;font-weight:400;font-size:15px;color:var(--mu)}.oh .wt{flex:none;width:72px;height:40px;background:var(--bl);border-color:var(--bl);color:#fff;font-size:18px;font-weight:700}.oh .wt.in{background:#fff;color:#111;border:2px solid #111}
+.oh{display:flex;align-items:center;gap:6px;min-height:42px;padding-bottom:6px;font-size:19px;line-height:1.2;font-weight:700}.oh span{flex:none}.oh>span:not(.wt){font-size:16px}.oh b{flex:1;min-width:0;overflow-wrap:anywhere}
+.oh i{flex:none;font-style:normal;font-weight:400;font-size:15px;color:var(--mu)}.oh .wt{gap:4px}.oh .wt button{width:46px;height:40px;font-size:16px}
 #chips~* .ph,.dim .ph{flex:none;width:42px;height:42px;padding:0;overflow:hidden;border:1px solid var(--bd);background:#f3f5f8 center/contain no-repeat;color:#6b7280}.ph svg{display:block;margin:auto;width:24px;height:24px}
 /* one line per pallet: place, 效期, 數量. 現場效期 stands once, right of the first line */
 .ol{display:flex;gap:6px;align-items:flex-start;border-top:1px solid #e3e6eb;padding-top:5px}#rowsO{flex:none;display:grid;gap:5px}
@@ -408,7 +408,7 @@ body.view .fw:has(textarea:placeholder-shown){visibility:hidden}
  <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="otc">OTC</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
 </div>
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div class="bl" id="sl"></div></div></div>
-<div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span><span id="want"><button type="button" data-w="a">補貨</button><button type="button" data-w="w">待補</button></span></div><div id="vb"></div></div></div>
+<div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span><span id="want" class="two"></span></div><div id="vb"></div></div></div>
 <div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt"></span><button type="button" id="take">補</button><button type="button" id="chk">待對</button></span><button type="button" id="undo2" hidden>復原</button></div><div id="rw" hidden>第<span></span>排</div><div id="zw" hidden><button type="button">前</button><button type="button">中</button><button type="button">後</button><button type="button" class="pl">RTV前</button><button type="button" class="pl">廁所前</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fs">雜物</button></div>
  <div class="ad"><input id="fo" placeholder="雜物" autocomplete="off" enterkeyhint="next" aria-label="雜物" hidden><input id="fi" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="fe" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="效期" aria-label="效期"><input id="fq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="數量" aria-label="數量"><button type="button" id="fa">新增</button></div></div></div>
 <div class="dim" id="cdim" hidden><div class="box"><div class="hd"><span id="ct"></span></div><div class="bl sort" id="cl"></div></div></div>
@@ -780,7 +780,7 @@ function turnOff(i){
  const Q=plan(list),D=downs(list,Q),L=had.filter(p=>D.includes(p)&&bare(Q,p)),one=did;if(!L.length)return;
  menu("",L.map(show).join("、")+" 是否整版取消",[["整版取消",()=>joined(one,()=>{
   const ch={},P=plan(list);for(const p of L)if(bare(P,p))ch[`p:${list}:${p}`]=null;commit(ch)})],["保留",()=>{}]])}
-// 補貨 in a product's window, 補 on its OTC card: restocked, as if its item had been typed; from the pallet it already comes down with, or
+// 補貨 in a product's window or on its OTC card: restocked, as if its item had been typed; from the pallet it already comes down with, or
 // lies on in 收發, if there is one. 取消 takes that back (turnOff).
 function wantIt(i,on){
  if(!on){turnOff(i);return}
@@ -1183,12 +1183,18 @@ function openGoods(i){
 function leaveView(){const b=back,i=view;closeView();if(!b)return;if(b.slip)openSlip();if(pal(b.pos).length){openBox(b.pos,false,i);$("bl").scrollTop=b.top}noClick=Date.now()+350}
 $("vdim").addEventListener("click",e=>{if(e.target===$("vdim"))leaveView()});
 // 補貨 or 待補; the one it is already takes that back, the other one changes it
-$("want").onclick=e=>{const b=e.target.closest("button"),i=view;if(!b)return;endHaul();viewAny=true;if(b.classList.contains("on"))wantIt(i,false);else if(b.dataset.w==="a")wantIt(i,true);else moveLine(i,false)};   // the window stays, also when the product leaves the list
+function twoOf(o,item,before){
+ for(const [w,t] of [["a","補貨"],["w","待補"]]){const b=document.createElement("button");b.type="button";b.dataset.w=w;b.textContent=t;o.append(b);
+  b.onclick=()=>{const i=item();if(before)before();if(b.classList.contains("on"))wantIt(i,false);else if(w==="a")wantIt(i,true);else moveLine(i,false)}}
+ return o}
+// listed = it stands under 補貨 in the list below
+function showTwo(o,i,listed){const on=listed||isRed(list,i)?"a":mark(i)==="s"?"w":"";for(const w of o.children){w.classList.toggle("on",w.dataset.w===on);w.setAttribute("aria-pressed",w.dataset.w===on)}}
+twoOf($("want"),()=>view,()=>{endHaul();viewAny=true});   // the window stays, also when the product leaves the list
 function drawView(all,D,reds){   // all, D and reds as in drawList
  if(!view)return;const n=all.findIndex(x=>x[0]===view);if(n<0&&!viewAny){closeView();return}
  const i=view,none=!stocked().has(i),od=none&&n>=0,b=$("vb"),kind=od?"od":"fl";let loads=[];
  $("vi").textContent=itemOf(i);$("vt").textContent=nameOf(i)+(od?"（缺貨）":n>=0&&n<reds?turn(list,i,D):"");
- {const on=n>=0&&n<reds||isRed(list,i)?"a":mark(i)==="s"?"w":"";for(const w of $("want").children){w.classList.toggle("on",w.dataset.w===on);w.setAttribute("aria-pressed",w.dataset.w===on)}}   // as it stands in the list below
+ showTwo($("want"),i,n>=0&&n<reds);
  if(!vf||b.dataset.kind!==kind){b.dataset.kind=kind;b.textContent="";
   if(!od)el(b,"").id="vp";
   const l=document.createElement("label");el(l,"k",od?"OD":"現場效期");vf=od?odField(i):floorField(list,i);l.append(vf);el(l,"ck");b.append(l)}
@@ -1732,12 +1738,12 @@ function drawCard(P){
  const b=$("oi"),i=ov;if(!i||!inOtc(i).length){ov="";b.hidden=true;b.textContent="";of=null;return}
  if(b.dataset.i!==i||!b.firstChild){b.dataset.i=i;b.textContent="";const c=el(b,"ic"),h=el(c,"oh");
   const p=document.createElement("button");p.type="button";p.className="ph";p.setAttribute("aria-label","照片");if(!VIEW)p.onclick=()=>askPic(d=>newPic(i,d));h.append(p);
-  h.append(document.createElement("span"),document.createElement("b"));el(h,"").outerHTML="<i>OTC</i>";const w=document.createElement("button");w.type="button";w.className="wt";w.onclick=()=>wantIt(i,!w.classList.contains("in"));h.append(w);
+  h.append(document.createElement("span"),document.createElement("b"));el(h,"").outerHTML="<i>OTC</i>";h.append(twoOf(el(h,"two wt"),()=>i));
   const l=el(c,"ol");el(l,"").id="rowsO";of=floorField(list,i);of.placeholder="效期";const f=document.createElement("label");f.className="fw";el(f,"").outerHTML="<span>現場</span>";f.append(of);l.append(f)}
  b.hidden=false;
- const D=downs(list,P),q=s=>b.querySelector(s),w=q(".wt"),on=isRed(list,i)||linesIn(list,P).some(x=>x[0]===i),pic=PIC[i]?PIC[i].d:"";
+ const D=downs(list,P),q=s=>b.querySelector(s),pic=PIC[i]?PIC[i].d:"";
  if(b.pic!==pic||!q(".ph").firstChild&&!pic){b.pic=pic;thumb(q(".ph"),pic)}
- q(".oh span").textContent=i;q(".oh b").textContent=known(i);w.textContent=on?"取消":"補";w.classList.toggle("in",on);
+ q(".oh span").textContent=i;q(".oh b").textContent=known(i);showTwo(q(".wt"),i,linesIn(list,P).some(x=>x[0]===i));
  if(document.activeElement!==of)of.show();
  const r=$("rowsO");if(r.querySelector("input"))return;r.textContent="";   // a 效期 / 數量 is being typed
  const e=x=>x[1]||"9999",L=allCells().flatMap(p=>pal(p).map((x,n)=>({p,x,n}))).filter(o=>o.x[0]===i).sort((a,b)=>D.includes(b.p)-D.includes(a.p)||(e(a.x)<e(b.x)?-1:e(a.x)>e(b.x)?1:0));
