@@ -957,17 +957,16 @@ function sendLines(){if(VIEW||!linked||liveOk&&!Object.keys(NAMES).length)return
 // 清空清單 (cl = when that list was last emptied): only what was restocked goes: the added pallets and the marks, red or
 // 待補, of what came down or stood in 收發. What nothing brought (（缺貨）, its pallet cancelled, 待補) stays with its
 // 現場效期, and red is written into the emptied list again. What was on
-// its 下貨單 is 待確認 (pale blue) then, and the 待確認 and 標記 of earlier days go (stale; what got them that same day stays, so clearing twice loses nothing): other people took goods off and nobody knows how many, so the 數量 there are blanked (item,
+// its 下貨單 is 待確認 (pale blue) then, and every 待確認 and 標記 from before goes (stale; tapped again with nothing to clear, layout.html leaves cl as it is, so the new ones stay): other people took goods off and nobody knows how many, so the 數量 there are blanked (item,
 // 效期 and order stay); 收發 is emptied, all of it, restocked or not (wiped). Done once for all devices: only on a table that is up to date (after an exchange), as long as
 // something marked before cl, or a pallet put in 收發 before it, is left, and with the time cl+1, so two devices write the same and whatever was typed after
 // the clearing is newer. The device where it was tapped (rack-clear-here) goes first, any other one a minute later.
-const FRAMES=1798455600000;   // clearings from before 2026-12-28 19:00 (Taipei) leave the marks of earlier days
-const WIPE=1798475400000;   // clearings from before 2026-12-29 00:30 (Taipei) leave in 收發 what was not restocked
+const RULE=1798479000000;   // a clearing from before this was live (2026-12-29) takes no marks and nothing out of 收發 afterwards
 const SINCE=1798108345000;   // clearings from before this rule blank nothing
 let CL={},upto=0;
 const due=k=>CL[k]?keys(`m:${k}:`).concat(keys(`p:${k}:`)).filter(x=>kv[x].t<=CL[k]&&!(x[0]==="m"&&val(x)==="s")):[];
-const stale=k=>CL[k]>FRAMES?keys("n:0").filter(x=>/^n:0\d{3}[1-6]\d\d$/.test(x)&&kv[x].t<=CL[k]&&val(x)!==dayTag(CL[k])):[];
-const wiped=k=>CL[k]>WIPE?cellsOf(RECV).filter(p=>pal(p).length&&kv["c:"+p].t<=CL[k]):[];
+const stale=k=>CL[k]>RULE?keys("n:0").filter(x=>/^n:0\d{3}[1-6]\d\d$/.test(x)&&kv[x].t<=CL[k]):[];
+const wiped=k=>CL[k]>RULE?cellsOf(RECV).filter(p=>pal(p).length&&kv["c:"+p].t<=CL[k]):[];
 function cleared(cl){CL={};for(const k of LK)CL[k]=+(cl||{})[k]||0;linked=true;readDisk();
  if(VIEW){draw();return}   // a device that may change it does that
  if(sync.on&&LK.some(k=>due(k).length||stale(k).length||wiped(k).length))syncNow();else sweep();draw()}
@@ -977,7 +976,7 @@ function sweep(){
  for(const k of LK){const D=due(k),S=stale(k),A=wiped(k),t=CL[k]+1;if(!D.length&&!S.length&&!A.length)continue;
   const mineIs=!sync.on||here[k]===CL[k],wait=CL[k]+60000-Date.now();
   if(!mineIs&&wait>0){clearTimeout(sweep.tm);sweep.tm=setTimeout(syncNow,wait+500);continue}
-  upto=CL[k];const P=plan(k),slip=CL[k]>SINCE?downs(k,P):[],R=recvReds(k),M=marks(k),W=CL[k]>WIPE?A:slip.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)&&kv["c:"+p].t<=CL[k]),
+  upto=CL[k];const P=plan(k),slip=CL[k]>SINCE?downs(k,P):[],R=recvReds(k),M=marks(k),W=CL[k]>RULE?A:slip.filter(p=>inRecv(p)&&val(`p:${k}:${p}`)&&kv["c:"+p].t<=CL[k]),
    // what stood only in 收發 is not wanted any more either
    left=allCells().filter(p=>W.indexOf(p)<0),gone=i=>W.some(p=>holds(p,i))&&!left.some(p=>holds(p,i)),stay=M.filter(i=>!R.has(i)&&!P[i]&&!gone(i)),came=M.filter(i=>val(`m:${k}:${i}`)==="s"&&stay.indexOf(i)<0).map(i=>`m:${k}:${i}`),down=downs(k,P),fl={};
   // what is restocked now stands on the sales floor too: its 效期 joins the ones remembered
@@ -1153,7 +1152,7 @@ function draw(){
    // half the width of the letters it squashes says how far away their middle is; a second line of the same item stays as it is
    const w=Math.min(3,Array.from(nameOf(sel)).reduce((a,x)=>a+(x<"\u0100"?.56:1),0))/2;
    c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--m",l?-1:1);if(l)m.classList.add("lf");c.append(m)}}
- clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const D=downs(k,plan(k)),r=cellsOf(RECV).filter(p=>pal(p).length).length;o[k]=[D.filter(p=>!inRecv(p)).length,r]}jset("rack-down",o);sendSlip()},300);   // for the question of 清空清單
+ clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const wait=due(k).length||wiped(k).length;o[k]=[wait?0:downs(k,plan(k)).filter(p=>!inRecv(p)).length,wait?0:cellsOf(RECV).filter(p=>pal(p).length).length,linesOf(k).length]}jset("rack-down",o);sendSlip()},300);   // for 清空清單: what it would take here (nothing while the last one is still to be done), and the lines 貨架 has in 補貨
  if(sel)document.querySelectorAll("#chips .rk").forEach(b=>{if(hit[b.dataset.r]){b.classList.add("has");const q=document.createElement("span");q.className="sq";q.textContent=b.textContent;b.textContent="";b.append(q,MAN.still())}});pace();
  showUndo();fxSync();
  drawList(P);drawOtc(P);if(box)drawBox();if(!$("sdim").hidden)drawSlip();

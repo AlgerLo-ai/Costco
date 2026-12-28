@@ -1003,16 +1003,19 @@ $("fk").onclick=async()=>{
 $("fc").onclick=$("pbc").onclick=async()=>{
  if(!isW())return;
  if(fenceEdit)setFenceEdit(false);
- const k=wk,nm=wName(),other=k==="work"?"待動排面":"工作清單";
- let nd=0,nr=0;try{const v=JSON.parse(localStorage.getItem("rack-down"))[k];if(Array.isArray(v)){nd=+v[0]||0;nr=+v[1]||0}}catch(e){}   // pallets on its 下貨單 (written by rack.html)
- const day=dayOf(1);   // the new list is for the next day's restocking
- const W=k==="work",cut=`${nm}上的商品、備註、陳列方式、排位、自由區域的格子和標籤、補貨${W?"、排面指示":""}都會清掉，日期改成明天 ${fmtDate(day)}。`;
- if(!await ask(`清空${isPure()?"純補貨和":""}${nm}？`,W?`工作清單、純補貨、貨架的補貨三張一起清。${nd?`下貨單上的 ${nd} 版會變成淡藍（待確認），數量清空、效期留著。`:""}前一天的淡藍和虛線會清掉。${nr?`收發的 ${nr} 版會清空。`:""}${cut}貨架補貨裡缺貨、還沒補到的會留著。${other}不會動。`:`${cut}${other}、純補貨、貨架不會動。`,"清空"))return;
+ const k=wk,nm=wName();
+ const W=k==="work",day=dayOf(1);   // the new list is for the next day's restocking
+ const down=()=>{try{const v=JSON.parse(localStorage.getItem("rack-down"))[k];if(Array.isArray(v))return v.map(n=>+n||0)}catch(e){}return [0,0,0]};   // [pallets of 下貨單 and of 收發, lines in 補貨], written by rack.html
+ const nr=W?down()[1]:0;
+ if(!await ask(W?"清空清單？":`清空${nm}？`,nr?`收發 ${nr} 版也會清掉`:"","清空"))return;
  if(!lists[k])return;
  // the 補貨 box keeps its place and size; everything else in the free area goes
- const L=lists[k],rb=L.free.find(b=>b.rb)||RB0();
- lists[k]={date:day,rows:[],note:"",pos:{},fs:{...(L.fs||{})},boxes:[],free:[{...rb}],cl:Date.now()};saveList(k);
- if(wk===k)work=lists[k];draw(true);
+ const L=lists[k],rb=L.free.find(b=>b.rb)||RB0(),[d,r,own]=down();
+ // nothing to clear here nor on 貨架 (tapped twice): only the date, cl stays, and with it what the last one marked there
+ const some=L.rows.length||L.boxes.length||L.free.some(b=>!b.rb)||Object.values(L.pos||{}).some(Boolean)||L.ins||L.mk||W&&(d||r)||L.note.split("\n").filter(l=>l.trim()).length>(W?own||0:0);
+ lists[k]=!some?{...L,date:day}:{date:day,rows:[],note:"",pos:{},fs:{...(L.fs||{})},boxes:[],free:[{...rb}],cl:Date.now()};saveList(k);
+ if(wk===k)work=lists[k];draw(true);if(!some){if(W)tellRack();return}
+ try{const v=JSON.parse(localStorage.getItem("rack-down")||"{}");v[k]=[0,0,own||0];localStorage.setItem("rack-down",JSON.stringify(v))}catch(e){}
  try{const h=JSON.parse(localStorage.getItem("rack-clear-here")||"{}");h[k]=lists[k].cl;localStorage.setItem("rack-clear-here",JSON.stringify(h))}catch(e){}   // 貨架 on this device does its part first
  if(W){parent.postMessage({from:"layout",mode,wake:true},"*");tellRack()}
 };
