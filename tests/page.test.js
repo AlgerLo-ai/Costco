@@ -1427,7 +1427,11 @@ test(phone+": OTC: a tap enlarges one door in place of the cabinet; there a shel
  // slid to the other cabinet: whole again
  await R.evaluate(()=>{const w=document.querySelector(".ow");w.scrollTo({left:w.scrollWidth,behavior:"instant"})});await p.pass(400);await p.until(async()=>{await p.pass(200);return await big()===""},"whole again");await R.evaluate(()=>document.querySelector(".ow").scrollTo({left:0,behavior:"instant"}));await wait(100);
  // a rack in between: the whole cabinet
- await area(1);await R.tap("#rks .rk");await R.tap("#otc");A.equal(await big(),"");
+ await area(1);await R.tap("#rks .rk");await R.tap("#otc");A.equal(await big(),"");await p.pass(500);
+ // its button once more: the rack that was there before, from the whole cabinet and from a large door; two quick taps stay
+ const on=()=>R.$$eval("#chips .rk.on",b=>b.map(e=>e.textContent).join()),otc=()=>R.isVisible(".ow");
+ await R.locator('#rks .rk[data-r="205"]').tap();await R.tap("#otc");await R.evaluate(()=>document.getElementById("otc").click());A.equal(await otc(),true,"two quick taps");await p.pass(500);await R.tap("#otc");A.deepEqual([await otc(),await on()],[false,"205"]);await p.pass(500);
+ await R.tap("#otc");await area(1);A.equal(await R.innerText(".odr.zo .bk"),"‹ 返回");await R.tap("#otc");A.deepEqual([await otc(),await on(),await R.isVisible("#oi")],[false,"205",false]);await p.pass(500);await R.tap("#otc");A.equal(await big(),"");await p.pass(500);
  // five places; the order stays; a tap on the same number: as before
  await area(1);A.equal(await W(1),"2 3 4 5");await pick(1,5);A.equal(await W(1),"2 3 4 5*");A.equal(await W(3),"2 3 4 5");A.deepEqual(await at(1),["600001","00000","600002"]);await even(1,5);await p.shot("otc-places");
  // fewer: the empty place goes, no product; never below the products
@@ -1453,6 +1457,6 @@ test(phone+": OTC: a tap enlarges one door in place of the cabinet; there a shel
 test(phone+": OTC with the Apps Script from before it: places are kept and sent, photos wait here",async()=>{
  const g=locked(),post=g.post;g.post=q=>q.action==="otc"?{ok:false,error:"不支援的動作"}:post(q);const {p,R,at}=await otcPage(g);await R.tap("#otc");await otcIn(p,R);
  await p.until(async()=>{await p.pass(800);return /c:001:A9/.test(JSON.stringify(post({action:"rack",op:"get",token:g.tok})))},"places sent");A.equal(g.ss.getSheetByName("OTC照片"),null);
- await p.go();await p.until(async()=>(await p.f("rack.html").$$(".opd img")).length===4,"after a reload");g.post=post;await p.pass(130000);await p.until(async()=>{await p.pass(21000);const s=g.ss.getSheetByName("OTC照片");return s&&s.getLastRow()===5},"sent once it can be");
+ await p.go();await p.until(async()=>(await p.f("rack.html").$$(".opd img")).length===4,"after a reload");{const F=p.f("rack.html");await p.pass(500);await F.tap("#otc");A.deepEqual([await F.isVisible(".ow"),await F.$$eval("#chips .rk.on",b=>b.map(e=>e.textContent).join())],[false,"311"]);await p.pass(500);await F.tap("#otc")}g.post=post;await p.pass(130000);await p.until(async()=>{await p.pass(21000);const s=g.ss.getSheetByName("OTC照片");return s&&s.getLastRow()===5},"sent once it can be");
  A.deepEqual(p.errors,[]);await p.context().close()});
 }
