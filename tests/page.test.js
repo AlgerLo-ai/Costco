@@ -920,6 +920,21 @@ test(phone+": 貨架 like the iPhone: − takes a row off, 復原 brings it back
  await R.locator('#bl .l:has(.nm:text-is("乙品")) .dt').tap();A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("rack-v1")).kv["m:work:600002"].v),"s","the circle again");A.deepEqual(await m.all(),all);
  await m.end()});
 
+test(phone+": 貨架 like the iPhone: one − after the other, to the last row, and on in the next pallet; only ✓ or a tap beside ends it",async()=>{
+ const m=await moving(phone),{p,R,wait}=m,go=async s=>{A.ok(await m.jig(),s);A.ok(await R.isVisible("#ok"),s)};
+ const minus=async n=>{const [,y]=await m.row(n),[x]=await m.mid("#bl .dt");await m.tap(1,[x,y]);await go("after "+n);await wait(330)};
+ // as in his recording: held on the rack, opened, one after the other
+ await m.hold(1,await m.cell("A4"));await m.lift(1);await wait(350);await p.pass(400);await m.tap(1,await m.cell("A4"));await p.pass(400);await wait(350);A.equal(await m.see(),"己庚");
+ await minus("己品");A.equal(await m.see(),"庚");A.match(await R.$eval("#bl .l .d",d=>getComputedStyle(d).backgroundImage),/gradient/,"still −");await p.shot("minus-next");await minus("庚品");A.equal(await m.see(),"");A.ok(await R.isVisible("#dim"));
+ // back on the rack and into the next one
+ await m.tap(1,await m.empty());A.equal(await R.isVisible("#dim"),false);await go("closed");await p.shot("minus-rack");await p.pass(500);await wait(300);
+ await m.tap(1,await m.cell("A2"));await p.pass(400);await wait(350);for(const n of ["乙品","丁品","丙品"])await minus(n);A.equal(await m.names("A2"),"甲戊");
+ // 復原, and a product or a whole pallet dragged onto 刪除: it goes on too
+ await R.tap("#undo2");await go("復原");A.equal(await m.names("A2"),"甲丙戊");await wait(300);await p.pass(400);
+ await m.hold(1,await m.row("戊品"));await m.to(1,await m.mid("#drop"));await m.lift(1);A.equal(await m.names("A2"),"甲丙");await go("dropped");await wait(350);await p.pass(400);
+ await m.tap(1,await m.empty());await p.pass(500);await wait(300);await m.hold(1,await m.cell("B3"));await m.to(1,await m.mid("#del"));await m.lift(1);A.equal(await m.names("B3"),"");await go("pallet");await wait(350);await p.pass(500);
+ await R.tap("#ok");A.equal(await m.jig(),false);await m.end()});
+
 test(phone+": 貨架 like the iPhone: what another device changes while a pile is held is neither lost nor doubled",async()=>{
  const m=await moving(phone),{p,R,wait}=m;await p.pass(3000);await p.until(async()=>{await p.pass(500);return /600008/.test(JSON.stringify(m.g.gs.lockedRack_(m.g.SP)))},"on the server");
  const other=async kv=>{const t=m.g.now()+5;for(const k in kv)kv[k]=[t,kv[k]];A.ok(m.g.post({action:"rack",op:"put",token:m.g.tok,d:Buffer.from(JSON.stringify(kv)).toString("base64")}).ok);await p.until(async()=>{await p.pass(5000);return (await p.evaluate(k=>JSON.parse(localStorage.getItem("rack-v1")).kv[k].t,Object.keys(kv)[0]))===t},"came in")};
@@ -1373,7 +1388,7 @@ test(phone+": OTC: held, a product goes to another place, to the other cabinet a
  const onto=async(i,k)=>{const a=await hold(`.opd[data-i="${i}"]`),b=await rect(`#ob [data-k="${k}"]`);await go(a,b);A.equal(await R.$eval("#ob .over",e=>e.dataset.k),k);await T("touchEnd");await p.pass(600);await wait(300)};
  await onto(600001,"a");A.equal((await tag(600001))[1],"u");await onto(600001,"w");A.equal((await tag(600001))[1],"s");await onto(600001,"out");A.equal((await tag(600001))[1],"");A.deepEqual(await at(9),["600004","600001","600005"]);
  // − takes one off the shelf, nothing else; a tap on a product does nothing while it jiggles
- a=await rect('.opd[data-i="600005"]');await T("touchStart",a[0],a[1]);await T("touchEnd");A.equal(await R.isVisible("#oi"),false);await R.locator('.opd[data-i="600005"] .omi').evaluate(e=>e.click());A.deepEqual(await at(9),["600004","600001"]);await R.tap("#undo");A.deepEqual(await at(9),["600004","600001","600005"]);
+ a=await rect('.opd[data-i="600005"]');await T("touchStart",a[0],a[1]);await T("touchEnd");A.equal(await R.isVisible("#oi"),false);await R.locator('.opd[data-i="600005"] .omi').evaluate(e=>e.click());A.deepEqual(await at(9),["600004","600001"]);A.equal(await jig(),true,"goes on after −");await R.tap("#undo");A.deepEqual(await at(9),["600004","600001","600005"]);
  // ✓, and a quick second tap is not one on OTC; ＋ at the end of a shelf
  await R.tap("#ok");A.equal(await jig(),false);await p.pass(500);await R.evaluate(()=>document.querySelector(".ow").scrollTo({left:0,behavior:"instant"}));await hold('.opd[data-i="600002"]');await T("touchEnd");await wait(300);await p.pass(100);
  await add(2);A.equal(await R.innerText("#at"),"左櫃 第1層");await R.fill("#ai","600003");await p.pass(500);await R.tap("#ag");A.equal(await R.isVisible("#adim"),true,"already on that shelf");
