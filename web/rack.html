@@ -129,6 +129,12 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 /* 收發: the rows are columns, 前 中 後 at the left as A/B/C on a rack, a thin line above each; tp = where the top beam is on a rack, for the stick figure */
 .sw .h.rh{margin:0;padding:0;background:none;font-size:14px;font-weight:700;height:20px;line-height:20px;white-space:nowrap}
 .ln{align-self:start;height:1px;margin-top:-5px;background:#d5d9df;z-index:-1}.tp{position:absolute;left:0;right:0;top:0;height:1px}
+/* no frames for what is empty: a row is a pale lane, as marked on a floor, and its blank part (.nw) is the place for one more pallet, up to the
+   edges of what is around it. A frame as big as a pallet shows there only under the finger */
+.aisle{z-index:-2;background:#f6f7f9;margin:-5px 0 0;pointer-events:none}
+.stk{display:flex;flex-direction:column;gap:9px}
+.sw .c.nw{position:relative;border:0;background:none;box-shadow:none;border-radius:0;padding:0;margin:-4px -2px;min-height:38px;overflow:visible}.stk .c.nw{flex:1;margin-top:-9px;min-height:62px}
+.nw.over,.nw:active{z-index:2}.nw.over::before,.jig .nw.over::before,body:not(.jig) .nw:active::before{content:"";position:absolute;left:2px;right:2px;top:4px;height:44px;box-sizing:border-box;border:1px solid var(--bl);border-radius:4px;background:#dcebfb}.nw.over::before{box-shadow:0 0 0 2px var(--bl)}.stk .nw::before{top:9px!important}
 /* the item marked: white on blue, the pallet itself keeps its look */
 .c.hit{position:relative;overflow:visible}
 .c.hit div.sel{--g:var(--bl);background:var(--g);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl)}.c.st div.sel{animation:glow 1s ease-in-out infinite}
@@ -1049,23 +1055,32 @@ function buildGrid(){
  for(const r in strips)strips[r].classList.toggle("fit",sizeOf(r)<=n);
  if(was!==step)slideBack();
 }
-// 收發, as it stands on the floor: a column for each row, beside each other and sliding as a rack does. In 1排 to 8排 前, 中 and 後
-// are one below the other, each with an empty place behind its pallets; what is neither is at the bottom, only when there is some. RTV前
-// and 廁所前 are just filled from the top, and so is ?排, the first column, there as long as a pallet has no row yet.
-// The cells that stay are only moved: a finger may be on one
+// 收發, as it stands on the floor: a column for each row, beside each other and sliding as a rack does. In 1排 to 8排 前, 中 and 後 are one
+// below the other, only as high as what stands there; what is neither is at the bottom, when there is some. RTV前 and 廁所前 are just
+// filled from the top, and so is ?排, the first column, there as long as a pallet has no row yet: these three are stacks of their own.
+// The blank rest of each part is one cell too, the free place (.nw, see draw). The cells that stay are only moved: a finger may be on one
 function buildRecv(){
- const g=strips[RECV].firstChild,on=p=>pal(p).length>0,old=noRow.filter(on),C=[],H=[],L=[];let y=2,x=2;
- const N=Array.from({length:ROWS},(_,i)=>i+1),at=(n,z)=>{const f=z||n>ROWS?freeIn(n,z):"";return inZone(n,z).filter(p=>on(p)||p===f)},x0=old.length?3:2;
- for(const z of [1,2,3,0]){const S=N.map(n=>at(n,z)),h=Math.max(...S.map(s=>s.length));if(!h)continue;L.push([ZONES[z],y,h]);S.forEach((s,k)=>s.forEach((p,i)=>C.push([p,y+i,x0+k])));y+=h}
- if(old.length)H.push(0);H.push(...N,ROWS+1,ROWS+2);
- for(const n of H){const s=n?n>ROWS?at(n,0):[]:old;s.forEach((p,i)=>C.push([p,2+i,x]));y=Math.max(y,2+s.length);x++}
+ const g=strips[RECV].firstChild,on=p=>pal(p).length>0,old=noRow.filter(on),C=[],H=[],L=[];let y=2;const x0=old.length?3:2;
+ const at=(n,z)=>[inZone(n,z).filter(on),z||n>ROWS?freeIn(n,z):""];
+ // a part: its pallets, and below the fullest column a strip that stays blank, so there is always a place to tap
+ for(const z of [1,2,3,0]){const S=Array.from({length:ROWS},(_,k)=>at(k+1,z)),h=Math.max(...S.map(s=>s[0].length));if(!h&&!z)continue;L.push([ZONES[z],y,h+1]);
+  S.forEach(([P,f],k)=>{P.forEach((p,i)=>C.push([p,y+i+"/"+(x0+k),x0+k]));if(f)C.push([f,`${y+P.length}/${x0+k}/${y+h+1}`,x0+k])});y+=z?h+1:h}
+ if(old.length)H.push(0);for(let n=1;n<=COLN;n++)H.push(n);
+ const K=H.map((n,i)=>[n,i+2]).filter(([n])=>!n||n>ROWS);for(const [n,x] of K){const [P,f]=n?at(n,0):[old,""];for(const p of f?P.concat(f):P)C.push([p,"",x,n])}
  const now=JSON.stringify([C,L]);if(g.is===now)return;g.is=now;
- g.style.gridTemplateColumns=`14px repeat(${H.length},var(--w))`;g.querySelectorAll(".h,.lv,.ln,.fz,.tp").forEach(e=>e.remove());
+ g.style.gridTemplateColumns=`14px repeat(${H.length},var(--w))`;g.style.gridTemplateRows=`repeat(${y-1},auto) 1fr`;   // the last one takes what a stack is higher, so the parts keep their height
+ g.querySelectorAll(".h,.lv,.ln,.fz,.tp,.aisle").forEach(e=>e.remove());
  const all=new Set(C.map(c=>c[0]));for(const p in cellEl)if(inRecv(p)&&!all.has(p)){cellEl[p].remove();delete cellEl[p];delete drawn[p]}
- const put=(c,t,a)=>{const e=el(g,c,t);e.style.gridArea=a};put("tp","","auto");g.lastChild.style.gridArea="";
- put("fz","",`1/1/${y}/2`);H.forEach((n,i)=>put("h rh",rowName(n),`1/${i+2}`));
- for(const [t,a,h] of L){put("ln","",`${a}/1/auto/-1`);put("lv",t,`${a}/1/${a+h}/2`)}
- for(const [p,r,c] of C){const e=cellEl[p]||(cellEl[p]=el(g,"c"));e.dataset.pos=p;e.style.gridArea=r+"/"+c;e.col=c-1;e.end=c===H.length+1}}
+ const put=(c,t,a)=>{const e=el(g,c,t);e.style.gridArea=a};el(g,"tp");
+ put("fz","",`1/1/${y+1}/2`);H.forEach((n,i)=>{put("aisle","",`2/${i+2}/-1`);put("h rh",rowName(n),`1/${i+2}`)});
+ for(const [t,a,h] of L){put("ln","",`${a}/1/auto/${x0+ROWS}`);put("lv",t,`${a}/1/${a+h}/2`)}
+ const T=g.stk=g.stk||{};for(const n of [0,ROWS+1,ROWS+2]){const k=K.find(k=>k[0]===n);if(!k){if(T[n]){T[n].remove();delete T[n]}continue}(T[n]=T[n]||el(g,"stk")).style.gridArea=`2/${k[1]}/-1`}
+ const N={};for(const [p,a,x,n] of C){const to=n===undefined?g:T[n],e=cellEl[p]||(cellEl[p]=el(to,"c"));e.dataset.pos=p;e.style.gridArea=a;e.col=x-1;e.end=x===H.length+1;
+  if(to!==g){const i=N[n]=(N[n]||0)+1;if(to.children[i-1]!==e)to.insertBefore(e,to.children[i-1]||null)}}}
+// how much smaller a name has to be to stand whole in the width of three Chinese characters (收發; on the racks it is cut off)
+const nameIn={};
+function nameFit(d,t){let k=nameIn[t];if(!k){const c=nameFit.c=nameFit.c||document.createElement("canvas").getContext("2d");c.font="600 100px "+getComputedStyle(document.body).fontFamily;k=nameIn[t]=Math.max(.45,Math.min(1,2.97/(c.measureText(t).width/100||1)))}
+ d.style.cssText=k<1?`font-size:${k.toFixed(3)}em;width:${(3/k).toFixed(3)}em;line-height:${(1.35/k).toFixed(3)}`:""}
 // While it jiggles nothing snaps: once it has come to rest and no finger is on it, it slides to the nearest position by itself
 const ENDS="onscrollend" in window;
 function align(){const s=strips[cur];if(!jig||drag||!s||!s.clientWidth)return;if(G){clearTimeout(align.tm);align.tm=setTimeout(align,140);return}
@@ -1089,9 +1104,9 @@ function draw(){
   const html=JSON.stringify([L.map(x=>[x[0],nameOf(x[0]),colour(x[0],p)]),h?sel:"",dn.has(p),!!val(fk(p))]);
   if(drawn[p]===html)continue;drawn[p]=html;
   const c=cellEl[p],old=Array.from(c.children).filter(e=>e.tagName==="DIV");   // the lines are kept and only filled in anew: a finger on one that was removed would be lost
-  for(const e of Array.from(c.children))if(old.indexOf(e)<0||old.indexOf(e)>=L.length)e.remove();c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"");
+  for(const e of Array.from(c.children))if(old.indexOf(e)<0||old.indexOf(e)>=L.length)e.remove();c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"")+(inRecv(p)&&!L.length?" nw":"");
   if(h)c.style.setProperty("--n",L.findIndex(x=>x[0]===sel));
-  L.forEach((x,k)=>{const on=h&&x[0]===sel,d=old[k]||el(c,"");d.className=(colour(x[0],p)+(on?" sel":"")).trim();d.textContent=on?"":nameOf(x[0]);d.style.opacity="";d.dataset.i=x[0];if(on){const q=d.appendChild(document.createElement("span"));q.className="sq";q.textContent=nameOf(x[0])}});
+  L.forEach((x,k)=>{const on=h&&x[0]===sel,d=old[k]||el(c,"");d.className=(colour(x[0],p)+(on?" sel":"")).trim();d.textContent=on?"":nameOf(x[0]);d.style.opacity="";if(inRecv(p))nameFit(d,nameOf(x[0]));d.dataset.i=x[0];if(on){const q=d.appendChild(document.createElement("span"));q.className="sq";q.textContent=nameOf(x[0])}});
   if(h){const i=+p.slice(5),m=MAN.still(),l=inRecv(p)?c.end:i===sizeOf(p.slice(0,3));
    // half the width of the letters it squashes says how far away their middle is; a second line of the same item stays as it is
    const w=Math.min(3,Array.from(nameOf(sel)).reduce((a,x)=>a+(x<"\u0100"?.56:1),0))/2;
