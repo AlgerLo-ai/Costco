@@ -1578,6 +1578,7 @@ test(phone+": 只能看: 匯出 on 貨架 shows 純補貨, and nothing on it can
  let n=0;for(const e of await Y.$$("#stage .wdate,#stage .wrb,#stage .ln,#stage .fx.sc:not(:empty)")){const b=await e.boundingBox();if(!b)continue;n++;const x=b.x+Math.min(b.width/2,40),y=b.y+Math.min(b.height/2,30);
   await p.touchscreen.tap(x,y);await p.touchscreen.tap(x,y);await p.pass(500);A.equal(await Y.$$eval("dialog[open]",a=>a.length),0,await e.textContent())}
  for(const q of [".wdate",".wrb .ln"]){const e=await Y.$("#stage "+q);await F.drag(await F.mid(Y,e),[250,300]);A.equal(await Y.$$eval(".ghost",a=>a.length),0)}
+ await new Promise(r=>setTimeout(r,1200));   // a tap while the page still glides from that drag only stops it
  await p.tap("#ex");await Y.waitForSelector("dialog[open] .ch");A.deepEqual(await Y.$$eval("dialog[open] .ch",a=>a.map(x=>x.textContent)),["PDF","JPG","Excel"]);await Y.tap("dialog[open] #dn");
  await p.pass(60000);await new Promise(r=>setTimeout(r,400));A.equal(await Y.evaluate(()=>document.getElementById("stage").innerText),text);A.equal(await keep(),k0);readsOnly(g.asked());A.equal(g.state(),was);
  // the server too says no to a change sent by hand
