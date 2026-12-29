@@ -1804,6 +1804,20 @@ test(phone+": 貨架 finds an item by its 品名, in 尋找 and in 欲補",async
  for(const s of [390,360]){await p.setViewportSize({width:s,height:660});await p.pass(300);A.ok(await R.evaluate(()=>[...document.querySelectorAll("#chips>*,#zone .k>*")].every(e=>{const b=e.getBoundingClientRect();return !b.width||b.right<=innerWidth})),"fits "+s);A.ok(await R.evaluate(()=>{const b=[...document.querySelectorAll("#zone .k>*")].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect().top+e.offsetHeight/2);return Math.max(...b)-Math.min(...b)<8}),"one row "+s)}
  await p.shot("name-360");A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": MVM, ⓧ empties the search: only while something is typed, whole list back, keyboard stays",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await p.until(async()=>/P5W1W2/.test(await mvmText(p)),"MVM");await p.setViewportSize({width:375,height:640});const M=p.f("mvm.html");
+ const tb=()=>M.textContent("#tb"),before=await tb();A.ok(!await M.isVisible("#qx"),"nothing typed");await p.shot("qx-0");
+ await M.tap("#q");await p.keyboard.type("益生菌");A.ok(await M.isVisible("#qx"));A.notEqual(await tb(),before);await p.shot("qx-1");
+ for(const w of [375,360]){await p.setViewportSize({width:w,height:640});const [x,t,q]=await M.evaluate(()=>["qx","td0","q"].map(i=>{const b=document.getElementById(i).getBoundingClientRect();return {l:b.left,r:b.right,w:b.width,h:b.height}}));
+  A.ok(x.w>=44&&x.h>=44,"easy to hit");A.ok(x.r+6<=t.l,"apart from 今天起");A.ok(x.l>q.l+150,"room to type")}
+ await M.evaluate(()=>{window.blurs=0;document.getElementById("q").addEventListener("blur",()=>window.blurs++)});
+ await M.tap("#qx");A.equal(await M.inputValue("#q"),"");A.equal(await tb(),before,"the whole period again");A.ok(!await M.isVisible("#qx"));
+ A.equal(await M.evaluate(()=>document.activeElement.id),"q");A.equal(await M.evaluate(()=>window.blurs),0,"the keyboard never left");
+ await p.keyboard.type("27050");A.equal(await M.inputValue("#q"),"27050");A.ok(await M.isVisible("#qx"));
+ await M.evaluate(()=>document.getElementById("q").dispatchEvent(new CompositionEvent("compositionstart",{bubbles:true})));await M.tap("#qx");A.equal(await M.inputValue("#q"),"");A.equal(await M.evaluate(()=>document.activeElement.id),"q","also half-typed 注音");
+ await M.tap("#td0");A.ok(await M.evaluate(()=>document.getElementById("td0").classList.contains("on")));A.ok(!await M.isVisible("#qx"));
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": MVM lists what fits in the item tab apart from the specials, and only while unlocked",async()=>{
  const g=locked(named()),p=await device(g,phone);await p.go();await p.until(async()=>/P5W1W2/.test(await mvmText(p)),"MVM");const M=()=>p.f("mvm.html"),items=()=>M().$$eval("#all:not([hidden]) p",a=>a.map(x=>[...x.children].map(c=>c.textContent).join(" ")));
  // locked: specials only, and nothing of the item tab is asked for or kept
