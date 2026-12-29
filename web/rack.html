@@ -165,6 +165,9 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .c.over{border-color:var(--bl);background:#dcebfb;box-shadow:0 0 0 2px var(--bl)}
 .u,.s{font-weight:600}
 .u{color:var(--re)}.s{color:var(--wa)}.c.dn .s{color:var(--wd)}
+/* where it comes down from, on a pallet that stays up (fromOf) */
+.c div[data-from]::after{content:attr(data-from);display:block;margin-top:-3px;padding-bottom:2px;font-size:11px;line-height:11px;font-weight:700;letter-spacing:-.2px;color:var(--re)}
+.c.hit div.sel[data-from]::after{color:#fff}.c:is(.a1,.a2) div.sel[data-from]:not(.sel~.sel)::after{color:var(--re)}
 /* the floor under the rack: a thick line from edge to edge */
 #zone{border-top:4px solid #2b2f36;margin:0 calc(-1*var(--e));padding:0 var(--e);padding-top:8px;min-height:110px}
 #zone .lb{font-weight:700;font-size:16px;padding:0 2px}
@@ -1187,6 +1190,11 @@ try{const r=sessionStorage.getItem("rack-cur");if(r&&(r===OTC||racks().indexOf(r
 const autoRed=(i,p)=>!!p&&inRecv(p)&&carried(list,p).indexOf(i)>=0;   // red because it lies in 收發
 const mark=i=>isRed(list,i)?"u":val(`m:${list}:${i}`)||"";   // as it is shown
 const colour=(i,p)=>autoRed(i,p)?"u":mark(i);
+// A product that is restocked, on a pallet that stays up: black, and small below its name the place it comes down from, or how many pallets
+// when there are several. So red letters without the pale red fill mean one thing only: nothing comes down for it yet. 待補 stays yellow
+let LISTED=new Set();   // the items in 補貨 (see draw)
+const fromOf=(i,p)=>{if(DN.has(p)||mark(i)==="s"||!LISTED.has(i))return "";const F=[...DN].filter(q=>holds(q,i)&&!outOf(list,q,i)),q=F[0];
+ return F.length>1?F.length+"板":!q?"":inRecv(q)?"收發":q.slice(0,3)===p.slice(0,3)?show(q).slice(4):show(q)};
 // Every pallet is shown by colour: red, 待補, then the rest, each in the order they are kept in. Only what is
 // shown is sorted, never what is kept: without its mark a product is back in its place. Rows of the same item stand together, where the
 // first of them is kept, the earliest 效期 first (none = last). byColour = rows of L, first to last
@@ -1268,14 +1276,14 @@ function draw(){
  const K=$("rks"),kx=K.scrollLeft;document.querySelectorAll("#chips .rk").forEach(b=>b.remove());
  for(const r of rs){const b=document.createElement("button");b.type="button";b.className="rk"+(r===cur?" on":"");b.dataset.r=r;b.textContent=rackName(r);K.insertBefore(b,$("plus"))}
  K.scrollLeft=kx;if(!draw.k&&K.clientWidth){draw.k=true;seek(false)}ends();
- const hit={},P=plan(list),dn=DN=new Set(downs(list,P));
+ const hit={},P=plan(list),dn=DN=new Set(downs(list,P));LISTED=new Set(linesIn(list,P).map(x=>x[0]));
  for(const p in cellEl){const L=sorted(p),h=!!sel&&L.some(x=>x[0]===sel);if(h)hit[p.slice(0,3)]=1;
-  const html=JSON.stringify([L.map(x=>[x[0],nameOf(x[0]),colour(x[0],p)]),h?sel:"",dn.has(p),!!val(fk(p)),!!val(qk(p)),inPlace(p).length>1]);
+  const F=L.map(x=>fromOf(x[0],p)),html=JSON.stringify([L.map((x,k)=>[x[0],nameOf(x[0]),colour(x[0],p),F[k]]),h?sel:"",dn.has(p),!!val(fk(p)),!!val(qk(p)),inPlace(p).length>1]);
   if(drawn[p]===html)continue;drawn[p]=html;
   const c=cellEl[p],old=Array.from(c.children).filter(e=>e.tagName==="DIV");   // the lines are kept and only filled in anew: a finger on one that was removed would be lost
   for(const e of Array.from(c.children))if(old.indexOf(e)<0||old.indexOf(e)>=L.length)e.remove();c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"")+(val(qk(p))?" qb":"")+(inPlace(p).length>1?" tw":"")+(inRecv(p)&&!L.length?" nw":"");
-  if(h)c.style.setProperty("--n",L.findIndex(x=>x[0]===sel));
-  L.forEach((x,k)=>{const on=h&&x[0]===sel,d=old[k]||el(c,"");d.className=(colour(x[0],p)+(on?" sel":"")).trim();d.textContent=on?"":nameOf(x[0]);d.style.opacity="";if(inRecv(p))nameFit(d,nameOf(x[0]));d.dataset.i=x[0];if(on){const q=d.appendChild(document.createElement("span"));q.className="sq";q.textContent=nameOf(x[0])}});
+  if(h){const n=L.findIndex(x=>x[0]===sel);c.style.setProperty("--n",n+F.slice(0,n).filter(Boolean).length*.463)}   // a place below a name is .463 of a line
+  L.forEach((x,k)=>{const on=h&&x[0]===sel,d=old[k]||el(c,"");d.className=((F[k]?"":colour(x[0],p))+(on?" sel":"")).trim();if(F[k])d.dataset.from=F[k];else delete d.dataset.from;d.textContent=on?"":nameOf(x[0]);d.style.opacity="";if(inRecv(p))nameFit(d,nameOf(x[0]));d.dataset.i=x[0];if(on){const q=d.appendChild(document.createElement("span"));q.className="sq";q.textContent=nameOf(x[0])}});
   if(h){const i=+p.slice(5),m=MAN.still(),l=inRecv(p)?c.end:i===sizeOf(p.slice(0,3));
    // half the width of the letters it squashes says how far away their middle is; a second line of the same item stays as it is
    const w=Math.min(3,Array.from(nameOf(sel)).reduce((a,x)=>a+(x<"\u0100"?.56:1),0))/2;
@@ -1729,7 +1737,7 @@ let hauling=null;
 function clearYard(Y){endHaul();letGo(Y);Y.in.textContent="";Y.E.clear();Y.L=[];Y.y.scrollLeft=Y.y.scrollTop=0}
 // A pallet for the floor: its sign, and the products as its place on the rack shows them, the one whose window it is (i) marked.
 // dn: it comes down, pale red
-const loadOf=(p,dn,i)=>({pos:p,sign:show(p),dn,ck:!!val(fk(p)),qb:!!val(qk(p)),goods:sorted(p).map(x=>[nameOf(x[0]),colour(x[0],p),x[0]===i])});
+const loadOf=(p,dn,i)=>({pos:p,sign:show(p),dn,ck:!!val(fk(p)),qb:!!val(qk(p)),goods:sorted(p).map(x=>[nameOf(x[0]),fromOf(x[0],p)?"":colour(x[0],p),x[0]===i])});
 // how wide a name is, in its own font size
 const PEN=document.createElement("canvas").getContext("2d");
 const emsOf=n=>{PEN.font="600 100px "+getComputedStyle(document.body).fontFamily;return Math.max(1,PEN.measureText(n).width/100)};
