@@ -81,11 +81,6 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 @keyframes k-hop{0%,26%,42%,46%,62%,100%{translate:0 0}34%,54%{translate:0 -.5em}30%,38%,50%,58%{translate:0 -.38em}}
 @keyframes tilt{0%,9%{rotate:0deg;translate:0 0}12%{rotate:calc(-26deg*var(--m,1));translate:calc(-.3em*var(--m,1)) 0}16%{rotate:calc(-17deg*var(--m,1));translate:calc(-.3em*var(--m,1)) 0}20%,68%{rotate:calc(-20deg*var(--m,1));translate:calc(-.3em*var(--m,1)) 0}78%{rotate:calc(3deg*var(--m,1));translate:0 0}84%,100%{rotate:0deg;translate:0 0}}
 @keyframes glow{50%{box-shadow:0 0 0 1px var(--bl),0 0 0 3px #9cc7ec}}
-/* its run (MAN.play): over everything but 尋找 and 清除, which stop it; a tap anywhere else goes on to the window */
-#run{position:fixed;left:0;right:0;top:0;bottom:0;z-index:4;touch-action:none}
-#run+canvas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:6;pointer-events:none}
-.running .man{display:none}.running #find,.running #fx,.running .tx{position:relative;z-index:5}.running .sw{scroll-snap-type:none}
-.jumping .pn.on .h{opacity:0}
 #need{width:84px}#find::placeholder,#need::placeholder{font-size:14px}
 #chips #fx{padding:0 5px;color:var(--bl);border-color:var(--bl)}#chips #fx.go{font-weight:700}#find{width:72px}
 #newr{width:48px}
@@ -157,7 +152,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .c.a1 div.sel:not(.sel~.sel) .sq,.c.a2 div.sel:not(.sel~.sel) .sq{position:relative;z-index:1;width:100%;overflow:hidden;background:var(--g);border-radius:2px;box-shadow:0 0 0 2px var(--bl)}
 .st.a1 .sq{transform-origin:50% 50%;animation:flip 2s linear}.st.a2 .sq{transform-origin:calc(50% - 50%*var(--m,1)) 100%;animation:tilt 2s linear}
 .st:not(.go) .man,.st:not(.go) .man *,.st:not(.go) .sq,.st:not(.go) .sel{animation-play-state:paused!important}
-.running .sq,.jig .sq,.jig .man,.jig .man *,.sel~.sel .sq{animation:none!important}
+.jig .sq,.jig .man,.jig .man *,.sel~.sel .sq{animation:none!important}
 @media (prefers-reduced-motion:reduce){.man,.man *,.sq,.c.hit div.sel{animation:none!important}}
 /* comes down for the chosen list (the same pallets as 下貨單); drawn on and beside the border, so nothing moves */
 .c.dn{background:#ffe3e3}.c.dn:not(.ck){border-color:hsl(0,45%,80%)}
@@ -504,7 +499,7 @@ body.view .fw:has(textarea:placeholder-shown){visibility:hidden}
 <div class="dim" id="mdim" hidden><div class="box"><div class="hd"><span id="mt"></span></div><div id="ms"></div><div class="mn" id="mn"></div></div></div>
 <div class="dim" id="adim" hidden><div class="box"><div class="hd"><span id="at"></span></div><div id="al"></div><div class="oa"><button type="button" class="ph" id="ap" aria-label="照片"></button><div><input id="ai" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="an" autocomplete="off" placeholder="品名" aria-label="品名"></div><button type="button" id="ag">新增</button></div></div></div>
 <input type="file" id="pf" accept="image/*" hidden><input type="file" id="file" accept=".txt,.json,text/plain,application/json" hidden>
-<div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="ob" hidden><div class="bay" data-k="a">補貨</div><div class="bay w" data-k="w">待補</div><div class="bay out" data-k="out">不補</div></div><div id="gh" hidden></div><div id="pop" hidden></div><div id="run" hidden></div><div id="warn" hidden></div>
+<div id="drop" hidden></div><div id="del" hidden>刪除</div><div id="ob" hidden><div class="bay" data-k="a">補貨</div><div class="bay w" data-k="w">待補</div><div class="bay out" data-k="out">不補</div></div><div id="gh" hidden></div><div id="pop" hidden></div><div id="warn" hidden></div>
 <script>
 __LOCK__LOCK.guard();
 __BOOK____ITEMS____STICKMAN__</script>
@@ -1547,7 +1542,7 @@ function addRack(){if($("newr").hidden)return;const v=digits($("newr"),3);$("new
  if(v.length!==3)return;if(v===OR){goRack(OTC);return}const isNew=racks().indexOf(v)<0;if(isNew)commit({["r:"+v]:1});goRack(v);$("sc").scrollTop=0}
 $("newr").oninput=()=>{if(digits($("newr"),3).length===3){addRack();$("newr").blur()}};
 $("newr").onblur=addRack;enter($("newr"),addRack);
-// ---- what was found: the run of the stick figure (stickman.js) to the pallet to take, then its window
+// ---- what was found: the pallet to take in view, its window, and what the stick figures beside it do
 const holds=(p,i)=>pal(p).some(x=>x[0]===i);
 // the pallet to take: the one that comes down for it, else the one that would (its earliest 效期, on a pallet that comes down
 // for something else if it can be, then level C and the smaller 數量: see earliest)
@@ -1565,7 +1560,7 @@ function pace(){
  const seen=new Map(H.map(h=>[h.querySelector(".sel")||h,h]));
  for(const [e,h] of Array.from(eyes))if(seen.get(e)!==h){eye.unobserve(e);eyes.delete(e);if(!H.includes(h)){inSight.delete(h);stand(h)}}
  for(const [e,h] of seen)if(!eyes.has(e)){eyes.set(e,h);eye.observe(e)}
- const still=calm()||b.contains("running")||b.contains("jig")||!!document.querySelector(".dim:not([hidden])");
+ const still=calm()||b.contains("jig")||!!document.querySelector(".dim:not([hidden])");
  for(const h of H){const c=h.classList,k=spot(h),n=done.get(k)||0,go=!still&&inSight.has(h)&&n<ROUNDS;
   if(n>=ROUNDS)stand(h);
   else if(go&&!c.contains("st"))c.add("st","a"+act)
@@ -1573,38 +1568,26 @@ function pace(){
 // A new action for all of them, not the one before
 function restart(){const o=[0,1,2].filter(x=>x!==act);act=o[Math.floor(Math.random()*o.length)];actOf="";document.querySelectorAll(".st").forEach(stand);eye.disconnect();eyes.clear();inSight.clear();pace()}
 document.addEventListener("animationend",e=>{if(e.animationName!=="tick")return;const h=e.target.closest(".c,.rk");if(!h)return;done.set(spot(h),(done.get(spot(h))||0)+1);stand(h);void h.offsetWidth;pace()});
-{const o=new MutationObserver(pace);document.querySelectorAll(".dim").forEach(d=>o.observe(d,{attributes:true,attributeFilter:["hidden"]}));let was="";new MutationObserver(()=>{const n=["running","jig"].filter(x=>document.body.classList.contains(x)).join();if(n!==was){was=n;pace()}}).observe(document.body,{attributes:true,attributeFilter:["class"]})}
-let toRun=null;   // the pallet it runs to
-function runEnd(){if(!toRun)return false;toRun=null;MAN.stop();$("run").hidden=true;document.body.classList.remove("running","jumping");return true}
-// that pallet in view at once
+{const o=new MutationObserver(pace);document.querySelectorAll(".dim").forEach(d=>o.observe(d,{attributes:true,attributeFilter:["hidden"]}));let was=false;new MutationObserver(()=>{const n=document.body.classList.contains("jig");if(n!==was){was=n;pace()}}).observe(document.body,{attributes:true,attributeFilter:["class"]})}
+// a pallet in view at once
 function bring(p){p=homeOf(p);goRack(p.slice(0,3));const c=cellEl[p];if(!c)return;if(!inView(c)){const s=c.closest(".sw");if(s)s.scrollLeft=slideTo(s,p)}c.scrollIntoView({block:"nearest",inline:"nearest"})}
 // how far the rack slides for it: two positions stay in view on its left
 const slideTo=(s,p)=>Math.max(0,Math.min(s.scrollWidth-s.clientWidth,((inRecv(p)?cellEl[p].col:+homeOf(p).slice(5))-3)*stepOf(p.slice(0,3))));
 function showFound(i){
- if(cur===OTC&&inOtc(i).length){runEnd();sel="";$("find").classList.remove("bad");if(typing())document.activeElement.blur();ov=i;if(oz&&!inOtc(i).some(n=>areaOf(n)===oz))area(0);draw();seeOtc(i,true);return}   // OTC is on the screen: there
- runEnd();const p=bestOf(i);if(typing())document.activeElement.blur();if(p){sel=i;draw();restart()}
- const show=cut=>{runEnd();if(p)bring(p);openView(i,true,!!cut)};   // cut = by a tap: no second run either, the pallets just stand there
- if(!p||calm()||!$("grid").clientWidth){show();return}
- toRun=homeOf(p);const at=toRun;document.body.classList.add("running");$("run").hidden=false;$("run").onclick=show;
- const S=$("sc");let s=null,x0=0,x1=0,y0=0,y1=0;
- MAN.play({text:nameOf(i)+"！",
-  view(){let a=0,b=innerHeight;try{const vv=parent.visualViewport;if(EMBED&&vv){const y=frameElement.getBoundingClientRect().top;a=Math.max(0,vv.offsetTop-y);b=Math.min(b,vv.offsetTop+vv.height-y)}}catch(e){}return [a,b]},
-  open(){goRack(p.slice(0,3));const c=cellEl[at],r=c.getBoundingClientRect(),q=S.getBoundingClientRect();s=c.closest(".sw");
-   y0=S.scrollTop;const a=r.top+y0,b=r.bottom+y0;y1=b>q.bottom-12?Math.min(b-q.bottom+12,Math.max(0,a-q.top-4)):0;
-   if(s){x0=x1=s.scrollLeft;if(!inView(c))x1=slideTo(s,at)}return [x1-x0,y1-y0]},
-  scroll(k){if(y0!==y1)S.scrollTop=y0+(y1-y0)*k},slide(k){if(s&&x1!==x0)s.scrollLeft=x0+(x1-x0)*k},up(k){if(y0)S.scrollTop=y0*(1-k)},down(k){if(y1)S.scrollTop=y1*k},
-  rack(){const n=panes[p.slice(0,3)];return [n.querySelector(".g"),n.querySelector(".bm.t,.tp"),Array.from(n.querySelectorAll(".h:not(.rh)"))]},hide(on){document.body.classList.toggle("jumping",on)},
-  goal(){const c=cellEl[at];return [c,c.querySelector(".sel")||c]},done:show},$("run"))}
+ if(typing())document.activeElement.blur();
+ if(cur===OTC&&inOtc(i).length){sel="";$("find").classList.remove("bad");ov=i;if(oz&&!inOtc(i).some(n=>areaOf(n)===oz))area(0);draw();seeOtc(i,true);return}   // OTC is on the screen: there
+ const p=bestOf(i);if(p){sel=i;draw();restart();bring(p)}
+ openView(i,true)}
 // not slid out of the rack's window, to the left or right
 // (nor so near its right end that the stick figure beside it is cut off, unless it can't slide any further)
 function inView(c){const s=c.closest(".sw");if(!s)return true;const a=c.getBoundingClientRect(),b=s.getBoundingClientRect();return a.right+(s.scrollLeft<s.scrollWidth-s.clientWidth-2?16:0)<=b.right&&a.left>=b.left+(s===strips[RECV]?SIDE+4:18)}
-let shown="";   // what is in the field and was run to already
+let shown="";   // what is in the field and was shown already
 function find(done){   // done: nothing more will be typed
  const v=digits($("find"),7),at=allCells(),on=v.length>=5&&at.some(p=>holds(p,v)),more=v.length>=5&&at.some(p=>pal(p).some(x=>x[0]!==v&&x[0].startsWith(v)));
- runEnd();shown="";sel=on?v:"";$("find").classList.toggle("bad",v.length>=5&&!on&&!more);draw();
+ shown="";sel=on?v:"";$("find").classList.toggle("bad",v.length>=5&&!on&&!more);draw();
  if(on?done||!more:v.length>=5&&known(v)&&(done||!more&&!longer(v))){shown=v;showFound(v)}}
 $("find").oninput=()=>find();enter($("find"),()=>{find(true);$("find").blur()});
-$("find").onfocus=()=>{runEnd();setTimeout(()=>{try{$("find").setSelectionRange(0,9)}catch(e){}},0)};
+$("find").onfocus=()=>{setTimeout(()=>{try{$("find").setSelectionRange(0,9)}catch(e){}},0)};
 $("find").onblur=()=>setTimeout(()=>{if(!typing()&&$("find").value&&$("find").value!==shown)find(true)},0);
 $("fx").addEventListener("mousedown",e=>e.preventDefault());
 // The button beside 尋找: 清除 while something is in the field or marked, else 品名
@@ -1643,8 +1626,8 @@ function byName(host,btn,label,pick){
     for(const s of [itemOf(i),P?show(P[0])+(P.length>1?" +"+(P.length-1):""):"—"])l.appendChild(document.createElement("span")).textContent=s;l.dataset.i=i}
    pop.hidden=false;pop.scrollTop=0;popPlace()},
   take(i){popHide();pick(i,me)}};
- t.oninput=()=>{runEnd();if(me.item){me.item="";sel="";draw()}me.show();me.sync()};
- t.onfocus=t.onclick=()=>{runEnd();if(t.value&&!me.item)me.show()};
+ t.oninput=()=>{if(me.item){me.item="";sel="";draw()}me.show();me.sync()};
+ t.onfocus=t.onclick=()=>{if(t.value&&!me.item)me.show()};
  t.onblur=()=>setTimeout(()=>{if(document.activeElement!==t&&!t.value&&!t.hidden)me.off()},0);   // nothing typed: the number field again
  enter(t,()=>{if(popOf===me&&pop.childElementCount===1)me.take(pop.firstChild.dataset.i);else t.blur()});
  if(btn){btn.addEventListener("mousedown",e=>e.preventDefault());btn.onclick=()=>me.flip()}
@@ -1796,7 +1779,7 @@ function toRack(Y){
  const e=Y.press.e,pos=e.dataset.pos,r=Y.press.r,k=$("gh").firstElementChild,g=$("gh");if(!G||!pal(pos).length||homeOf(pos)!==pos)return;   // the second pallet of 重複 has no place of its own there
  letGo(Y);Y.late=false;Y.dim.classList.add("held");
  closeView();
- if(sel||toRun||finding()||!nameFind.t.hidden)clearFind();
+ if(sel||finding()||!nameFind.t.hidden)clearFind();
  draw();g.textContent="";g.className="ldg";k.style.animation="none";g.append(k);g.hidden=false;
  drag={kind:"cell",pos,hung:Y.dim,dx:r.width/2,dy:r.height+10};G.x=G.nx;G.y=G.ny;
  if(cur===OTC)goRack(pos.slice(0,3));$("sc").scrollTop=0;$("grid").classList.add("hold");setJig(true);cellBars(drag);rest();
@@ -2372,7 +2355,7 @@ function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&!isFie
  if(G.src&&!(c&&!pal(c.dataset.pos).length))G.tm=setTimeout(()=>lift(),jig?200:400)}
 function lift(){
  const s=G.src;if((s.kind==="item"||s.kind==="otc")&&!s.el.isConnected)return;
- if(s.kind!=="row"&&(sel||toRun||finding()||!nameFind.t.hidden))clearFind();   // first the search and its figures go, then it jiggles
+ if(s.kind!=="row"&&(sel||finding()||!nameFind.t.hidden))clearFind();   // first the search and its figures go, then it jiggles
  drag=s;$("grid").classList.add("hold");if(typing())document.activeElement.blur();
  if(late2){flush();if(s.kind==="item")s.n=+s.el.dataset.n}
  if(s.kind!=="row")setJig(true);
