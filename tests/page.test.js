@@ -1363,6 +1363,26 @@ test(phone+": 筆記: the user's own text, on the server for the admin alone, un
  // the 速記 of old are moved into their column without it; there after opening anew
  await p.until(()=>/205/.test((g.gs.lockedRack_(g.SP).kv[NOTE]||[])[1]),"on the server");await p.go();await p.until(()=>p.f("rack.html"),"rack");await p.pass(3000);const Q=p.f("rack.html");await Q.waitForSelector("#sk:not([hidden])");await Q.locator("#skm button").nth(2).tap();A.equal(await Q.inputValue("#skf"),"訂 3 箱\n問小陳\n205");
  A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": 縮排: only what holds something, each level under its own numbers; kept on this phone; 展開 brings the rack back as it was",async()=>{
+ const g=locked(),kv={};for(let k=1;k<10;k++)kv["n:70000"+k]="品名"+k;const L=(...K)=>K.map(k=>["70000"+k,"28"+String(k).padStart(2,"0"),String(k*12)]);
+ for(const n of [1,3,4,9,10,11,14,17])kv["c:205:A"+n]=L(n%8+1,(n+2)%8+1);for(const n of [3,6,18])kv["c:205:B"+n]=L(1,2,3,4,5);kv["c:205:A17"]=L(9);kv["c:205:C12"]=L(6);kv["c:311:A2"]=L(7);kv["c:311:C5"]=L(8);kv["m:work:700007"]="u";
+ const p=await sheetOf(g,phone,kv),R=p.R;await R.tap('.rk[data-r="205"]');await p.pass(400);
+ const see=()=>R.evaluate(()=>{const G=document.querySelector(".pn.on .g"),b=e=>e.getBoundingClientRect(),C=[...G.querySelectorAll(".c")].filter(c=>c.offsetWidth),H=[...G.querySelectorAll(".h")].filter(h=>h.offsetWidth);
+  return {at:C.map(c=>c.dataset.pos.slice(4)).join(),named:C.every(c=>H.some(h=>h.textContent===c.dataset.pos.slice(5)&&Math.abs((b(h).left+b(h).right-b(c).left-b(c).right)/2)<1&&b(h).bottom<=b(c).top+4)),n:H.length,heavy:H.every(h=>+getComputedStyle(h).fontWeight>=800),whole:H.every(h=>h.scrollWidth<=h.clientWidth),lv:[...G.querySelectorAll(".lv")].filter(e=>e.offsetWidth).map(e=>e.textContent).join(),posts:[...G.querySelectorAll(".pr")].filter(e=>e.offsetWidth).length,over:H.some(h=>C.some(c=>b(h).bottom>b(c).top+1&&b(h).top<b(c).bottom-1&&b(h).left<b(c).right&&b(h).right>b(c).left)),h:b(G).height,w:G.offsetWidth,left:G.parentNode.scrollLeft}});
+ const kept=()=>p.evaluate(()=>JSON.stringify(Object.entries(JSON.parse(localStorage.getItem("rack-v1")).kv).filter(x=>x[1].v!=null).map(([k,x])=>[k,x.v]).sort())),was=await kept(),a=await see();
+ A.equal(a.at.split(",").length,54);A.equal(a.n,18);A.equal(a.lv,"A,B,C");A.equal(await R.innerText("#tight"),"縮排");
+ await R.tap("#tight");await p.pass(400);const b=await see();A.equal(b.at,"A1,A3,A4,A9,A10,A11,A14,A17,B3,B6,B18,C12");A.ok(b.named,"every pallet right under its number");A.equal(b.n,12);A.ok(b.heavy&&b.whole&&!b.over,JSON.stringify(b));A.equal(b.lv,"A,B,C");A.equal(b.posts,0);A.ok(b.w<a.w);A.equal(await R.innerText("#tight"),"展開");await p.shot("tight");
+ // a pallet opens as always; one that is emptied is gone, and is there again when something is put on it
+ await R.tap('.c[data-pos="205:C12"]');await p.pass(400);A.match(await R.innerText("#bt"),/205 C12/);await R.evaluate(()=>document.getElementById("dim").click());await p.pass(500);A.equal(await R.isVisible("#dim"),false);
+ let n=0;const put=o=>p.evaluate(([o,t])=>{const s=JSON.parse(localStorage.getItem("rack-v1"));for(const k in o)s.kv[k]={t,v:o[k]};s.rev=t;localStorage.setItem("rack-v1",JSON.stringify(s));localStorage.setItem("rack-v1-rev",String(t));document.querySelector('iframe[src*="rack"]').contentWindow.dispatchEvent(new StorageEvent("storage",{key:"rack-v1-rev"}))},[o,g.now()+ ++n]);
+ await put({"c:205:C12":null});await p.until(async()=>(await see()).lv==="A,B","an empty level is gone");await put({"c:205:C12":L(6)});await p.until(async()=>(await see()).at===b.at,"back again");A.equal(await kept(),was);
+ // found while it is tight: slid to the pallet, whatever its number is
+ await R.fill("#find","700009");await found(p,R);await p.pass(500);A.ok(await R.$eval('.c[data-pos="205:A17"]',c=>{const r=c.getBoundingClientRect();return c.classList.contains("hit")&&r.left>=0&&r.right<=innerWidth}),"in view");await p.shot("tight-found");await R.tap("#fx");await p.pass(300);
+ await R.tap('.rk[data-r="311"]');await p.pass(400);A.equal((await see()).at,"A2,C5");await p.shot("tight-311");await R.tap('.rk[data-r="000"]');await p.pass(400);A.equal(await R.isVisible("#tight"),false);await R.tap("#otc");await p.pass(500);A.equal(await R.isVisible("#tight"),false);await R.tap("#otc");
+ for(const w of [360,375]){const v=p.viewportSize();await p.setViewportSize({width:w,height:v.height});await R.tap('.rk[data-r="205"]');await p.pass(400);A.ok(await R.evaluate(()=>{const B=[...document.querySelectorAll("#zone .k>*")].map(e=>e.getBoundingClientRect()).filter(b=>b.width);return B.every((b,i)=>b.right<=innerWidth-4&&Math.abs(b.top+b.height/2-B[1].top-B[1].height/2)<2&&(i<3||b.left>=B[i-1].right+2))}),"one row at "+w);if(w===360)await p.shot("tight-360");await p.setViewportSize(v)}
+ A.equal(await p.evaluate(()=>localStorage.getItem("rack-tight")),"1");
+ await R.tap('.rk[data-r="205"]');await p.pass(300);await R.tap("#tight");await p.pass(400);const c=await see();A.deepEqual({...c,left:0},{...a,left:0},"exactly as before");A.equal(await kept(),was);A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 速記 only looking: number and 速記 alone, a pallet on one line; a tapped product is marked on every rack, on the tabs too, and nothing changes; with ✓♾ eight on a line and the same pallet stays at the top",async()=>{
  const g=locked(),W=["B6B12","NM綜","銀男","小善","善女","克Zn","新","善男","28D","咀C","膠生","口"],I=k=>String(600101+k),kv={};W.forEach((w,k)=>{kv["n:"+I(k)]="品"+w;});kv["n:0010701"]="600101=B6B12";W.forEach((w,k)=>kv[`n:0001${7}${String(k+1).padStart(2,"0")}`]=I(k)+"="+w);delete kv["n:0010701"];
  const L=(...K)=>K.map((k,j)=>[I(k),"28"+String(j%12+1).padStart(2,"0"),String([108,48,60,72,170,252,24,1080][j%8])]);
@@ -2203,13 +2223,13 @@ test(phone+": 只能看: four tabs, everything can be looked up, nothing can be 
  A.equal(await stage(),same,"the list is as it was");
  await p.tab("純補貨");await p.until(async()=>/藥局下貨單/.test(await stage()),"純補貨");await p.pass(1500);await p.shot("view-pure");A.deepEqual(await controls(Y),["px","pbv"]);A.doesNotMatch(await stage(),/排面指示/);
  // 貨架: looks like ever, without what is there to change it
- await p.tab("貨架");const R=p.f("rack.html");await p.until(async()=>(await R.$$(".pn.on .c div")).length>=3,"the racks");await p.pass(1500);await p.shot("view-rack");A.deepEqual((await controls(R)).filter(c=>!/^rk/.test(c)),["find","fx","otc","slip"]);
+ await p.tab("貨架");const R=p.f("rack.html");await p.until(async()=>(await R.$$(".pn.on .c div")).length>=3,"the racks");await p.pass(1500);await p.shot("view-rack");A.deepEqual((await controls(R)).filter(c=>!/^rk/.test(c)),["find","fx","tight","otc","slip"]);
  A.deepEqual(await R.$$eval(".rk",b=>b.map(x=>x.dataset.r)),["311","205","000","402"]);A.equal(await R.isHidden("#st"),true);
  // held and dragged: nothing is picked up
  for(const q of ['.c[data-pos="311:A2"]',"#list .l"]){const [x,y]=await F.mid(R,q);await F.drag([x,y],[x+60,y+90]);A.ok(!await R.evaluate(()=>document.body.classList.contains("jig")));for(const h of ["#gh","#drop","#del"])A.equal(await R.isHidden(h),true)}
  // a pallet, from it a product, and back; an empty place opens nothing
  await R.tap('.c[data-pos="311:A5"]');await p.pass(500);A.equal(await R.isVisible("#dim"),false);
- await R.tap('.c[data-pos="311:A2"]');await p.pass(500);A.equal(await R.isVisible("#dim"),true);A.deepEqual((await controls(R)).filter(c=>!/^rk|^(find|fx|otc|skb|slip)$/.test(c)),[]);await p.shot("view-pallet");
+ await R.tap('.c[data-pos="311:A2"]');await p.pass(500);A.equal(await R.isVisible("#dim"),true);A.deepEqual((await controls(R)).filter(c=>!/^rk|^(find|fx|tight|otc|skb|slip)$/.test(c)),[]);await p.shot("view-pallet");
  await R.tap("#bl .l:nth-child(1) .v");await p.pass(500);A.equal(await R.isVisible("#vdim"),true);A.match(await R.innerText("#vdim .box"),/薑黃[\s\S]*2805/);A.equal(await R.inputValue("#vb textarea"),"2801");A.equal(await R.isVisible("#want"),false);await p.pass(4000);await p.shot("view-goods");
  // the floor under it: a tap opens the pallet, it can't be dragged
  {const [x,y]=await F.mid(R,"#vdim .ld");await F.drag([x,y],[x,y+200]);A.equal(await R.isHidden("#gh"),true);A.equal(await R.isVisible("#vdim .bays"),false);await new Promise(r=>setTimeout(r,400))}   // a tap 0 ms after a drag can get lost, no finger is that quick
