@@ -99,6 +99,12 @@ dialog button.no{background:#e9edf2;color:var(--ink)}
 dialog .bt .ch{background:var(--blue);min-width:64px}
 /* 匯出: the list drawn off screen at the computer layout, whatever the screen */
 .embed #ex{display:none}.embed #td0{right:6px}.embed .qw input{padding-right:84px}
+/* ⓧ empties the search, there only while something is typed; the browser's own small one is off */
+#q::-webkit-search-cancel-button{display:none}
+#qx{display:none;position:absolute;right:140px;top:0;width:44px;height:100%;padding:0;border:0;background:none;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#qx svg{width:22px;height:22px}#qx:active svg{opacity:.6}#qx:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.embed #qx{right:80px}
+#q:not(:placeholder-shown)+#qx{display:flex}.qw #q:not(:placeholder-shown){padding-right:186px}.embed .qw #q:not(:placeholder-shown){padding-right:126px}
 #exp{position:absolute;left:-20000px;top:0;background:#fff;color:var(--ink)}
 #exp .pg{background:#fff;padding:0}
 #exp h2{margin:0 0 6px;font-size:16px;line-height:1.3;color:var(--blue);font-weight:700}
@@ -127,7 +133,7 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
    <select id="fy" aria-label="年度"></select>
    <select id="pick" aria-label="期間"></select>
   </div>
-  <div class="qw"><input id="q" type="search" placeholder="搜尋 ITEM 或品名" aria-label="搜尋 ITEM 或品名" autocomplete="off"><button type="button" id="td0">今天起</button><button type="button" id="ex">匯出</button></div>
+  <div class="qw"><input id="q" type="search" placeholder="搜尋 ITEM 或品名" aria-label="搜尋 ITEM 或品名" autocomplete="off"><button type="button" id="qx" aria-label="清空搜尋"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="10" fill="#7d8896"/><path d="M7.4 7.4l7.2 7.2M14.6 7.4l-7.2 7.2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></button><button type="button" id="td0">今天起</button><button type="button" id="ex">匯出</button></div>
  </div>
 </header>
 <main>
@@ -495,6 +501,10 @@ function status(t){$("st").textContent=t}
 $("fy").addEventListener("change",()=>{fromToday=false;fillPick();render()});
 $("pick").addEventListener("change",()=>{fromToday=false;$("q").value="";render()});
 $("q").addEventListener("input",()=>{fromToday=false;loadNames();render()});$("q").addEventListener("focus",loadNames);
+// ⓧ: the keyboard stays. Half-typed 注音 is ended first (blur), or the keyboard would put it back.
+{let half=false;const q=$("q"),x=$("qx");q.addEventListener("compositionstart",()=>half=true);q.addEventListener("compositionend",()=>half=false);
+x.addEventListener("mousedown",e=>e.preventDefault());
+x.addEventListener("click",()=>{if(half)q.blur();q.value="";fromToday=false;render();q.focus()})}
 $("td0").addEventListener("click",()=>{fromToday=!fromToday;if(fromToday)$("q").value="";render()});
 
 rebuild();fillFy();fillPick();render();
