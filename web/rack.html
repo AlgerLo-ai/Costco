@@ -447,13 +447,17 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 /* the 效期 over the name and the 數量 under it, both at its right end; the sign has its place before the 效期, also when there is none */
 .kc .n{display:flex;align-items:center;gap:2px;height:11px}.kc .sgn{flex:none;width:12px;height:11px;margin-right:auto}.kc:not(.w) .n{justify-content:flex-end}.kc.w .sgn{margin-right:0}
 .kc svg{display:block;width:12px;height:11px;fill:none;stroke:var(--bl);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.kc svg.f{stroke:var(--gr);stroke-width:3.4}
-#sk .kc.g,.kc.g b{color:#8d95a0;--d:#8d95a0}.kc.r b{color:var(--re)}.kc.y b{color:hsl(42,100%,34%)}
+#sk .kc.g,.kc.g b{color:#8d95a0;--d:#8d95a0}
+/* restocked or 待補: black on pale red or pale yellow; yellow letters look brown on white. The colour reaches 2px beyond the name and takes no room; with the ring it fills it */
+#sk .kc{isolation:isolate}#sk .kc:is(.r,.y) b{align-self:flex-start;color:#111;background:var(--t);box-shadow:0 0 0 2px var(--t);border-radius:3px}.kc.r{--t:#ffc4c7}.kc.y{--t:#ffe37a}
+#sk .kc.o:is(.r,.y):not(:has(.n)) b{background:none;box-shadow:none}.kc.o:is(.r,.y):not(:has(.n))::after{background:var(--t);z-index:-1}
+#sk .kc:is(.hit,.sel):not(.x) b{background:none;box-shadow:none}#sk .kc.o:is(.hit,.sel)::after{background:none}
 /* what comes down: a red ring round the place; in 收發 round the product, with its 效期 */
 .kp>i.dwn::after{content:"";position:absolute;inset:7px -2px 7px 0;border:2px solid var(--re);border-radius:99px}.kp>i.dwn.du::after{inset:0 -2px 0 0;border-radius:11px}
 #sk .kc.v{margin:0 3px;padding:0 9px}.kc.o::after{content:"";position:absolute;inset:0;border:2px solid var(--re);border-radius:14px}.kc.o:not(:has(.n))::after{inset:6px 0;border-radius:99px}
-#sk .kc.hit,#sk .kc.sel{background:var(--bl);color:#fff;--d:#fff}#sk :is(.hit,.sel) b{color:#fff}#sk .kc:is(.hit,.sel) svg{stroke:#fff}
-#sk.chg .kc.hit:not(.sel){background:#d5e6f7;color:#111;--d:#3b424c}#sk.chg .kc.hit:not(.sel) b{color:#111}#sk.chg .kc.hit:not(.sel) svg{stroke:#111}
-#sk .kp.sel .kc:not(.sel){--d:#535b66}#sk .kp.sel .kc:not(.sel) b{color:#111}#sk .kp.sel .kc.g:not(.sel),#sk .kp.sel .kc.g:not(.sel) b{color:#66707d}#sk .kp.sel .kc.r:not(.sel) b{color:var(--re)}#sk .kp.sel .kc.y:not(.sel) b{color:hsl(42,100%,30%)}
+#sk .kc.hit,#sk .kc.sel{background:var(--bl);color:#fff;--d:#fff}#sk .kc:is(.hit,.sel):not(.x) b{color:#fff}#sk .kc:is(.hit,.sel) svg{stroke:#fff}
+#sk.chg .kc.hit:not(.sel){background:#d5e6f7;color:#111;--d:#3b424c}#sk.chg .kc.hit:not(.sel):not(.x) b{color:#111}#sk.chg .kc.hit:not(.sel) svg{stroke:#111}
+#sk .kp.sel .kc:not(.sel){--d:#535b66}#sk .kp.sel .kc:not(.sel) b{color:#111}#sk .kp.sel .kc.g:not(.sel),#sk .kp.sel .kc.g:not(.sel) b{color:#66707d}
 .kp.sel>i{background:var(--bl);color:#fff;border-radius:7px 0 0 7px}.kp.sel>i small{color:#fff!important}.kp.sel>span{background:#d5e6f7}
 #skr{flex:1;overflow-y:auto;padding-bottom:50vh}#sk.fd :is(#skg,#skh,#skp){display:none}
 #skr>div{display:flex;border-bottom:1px solid var(--bd)}#sk #skr .r{flex:1;min-width:0;white-space:normal;text-align:left;padding:9px 12px;font-size:18px}#skr .r small{display:block;font-size:14px;color:var(--mu)}
