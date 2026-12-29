@@ -439,12 +439,13 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #sk .t .kc:not(.w,.o){display:inline-grid;grid-template:calc(11px*var(--z)) calc(16px*var(--z)) calc(11px*var(--z))/minmax(calc(13px*var(--z)),1fr) auto;align-content:center;justify-items:end;line-height:calc(11px*var(--z))}
 .t .kc:not(.w,.o) .n{display:contents}.t .kc:not(.w,.o) b{grid-area:2/1/3/3;line-height:calc(16px*var(--z));justify-self:start}
 .t .kc:not(.w,.o) .n :first-child{grid-area:1/2}.t .kc:not(.w,.o) .n .sgn{position:static;grid-area:1/1}.t .kc:not(.w,.o) .n :last-child{grid-area:3/1/4/3}.t .kc svg.f{width:calc(13px*var(--z))}
-.kc.r b{color:var(--re)}.kc.y b{color:hsl(42,100%,34%)}
+#sk .kc.g,.kc.g b{color:#8d95a0}.kc.r b{color:var(--re)}.kc.y b{color:hsl(42,100%,34%)}
 /* what comes down: a red ring round the place; in 收發 round the product */
 .kp>i.dwn{padding:0 calc(5px*var(--z));margin-right:calc(2px*var(--z))}.kp>i.dwn::after{content:"";position:absolute;inset:7px 0;border:2px solid var(--re);border-radius:99px}.kp>i.dwn.du::after{inset:0;border-radius:11px}
 #sk .kc.o{margin:0 5px 0 8px}.kc.o b{position:relative}.kc.o b::after{content:"";position:absolute;inset:-4px -8px;border:2px solid var(--re);border-radius:99px}.kc.o:not(.w) .n{margin-left:calc(24px*var(--z))}
 #sk .kc.hit,#sk .kc.sel{background:var(--bl);color:#fff}#sk :is(.hit,.sel) b{color:#fff}#sk .kc:is(.hit,.sel) svg{stroke:#fff}
 #sk.chg .kc.hit:not(.sel){background:#d5e6f7;color:#111}#sk.chg .kc.hit:not(.sel) b{color:#111}#sk.chg .kc.hit:not(.sel) svg{stroke:#111}
+#sk .kp.sel .kc:not(.sel) b{color:#111}#sk .kp.sel .kc.g:not(.sel),#sk .kp.sel .kc.g:not(.sel) b{color:#66707d}#sk .kp.sel .kc.r:not(.sel) b{color:var(--re)}#sk .kp.sel .kc.y:not(.sel) b{color:hsl(42,100%,30%)}
 .kp.sel>i{background:var(--bl);color:#fff;border-radius:7px 0 0 7px}.kp.sel>i small{color:#fff!important}.kp.sel>span{background:#d5e6f7}
 #skr{flex:1;overflow-y:auto;padding-bottom:50vh}#sk.fd :is(#skg,#skn,#skp){display:none}
 #skr>div{display:flex;border-bottom:1px solid var(--bd)}#sk #skr .r{flex:1;min-width:0;white-space:normal;text-align:left;padding:9px 12px;font-size:18px}#skr .r small{display:block;font-size:14px;color:var(--mu)}
@@ -460,7 +461,7 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #skl{height:46px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 5px 4px;font-size:19px;white-space:nowrap;overflow:hidden}#skl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#skl .mu{color:var(--mu)}
 #sk #skl .f{position:relative;flex:none;height:40px;min-width:58px;box-sizing:border-box;padding:11px 6px 0;border:1px solid #aeb6c2;border-radius:8px;background:#fff;font-size:20px;line-height:26px;font-variant-numeric:tabular-nums}
 #skl .f small{position:absolute;left:0;right:0;top:1px;font-size:11px;line-height:12px;color:var(--mu)}#sk #skl .f.on{outline:2px solid var(--bl);outline-offset:-1px}#sk #skl .f.old{color:#8a929d}#sk #skl .f.bad,#skl .red{color:var(--re)}
-#skl .to{font-size:23px;color:var(--bl);min-width:38px;text-align:center;border-bottom:2px solid var(--bl)}
+#sk #skl .same{flex:none;height:40px;padding:0 20px;border-radius:8px;background:var(--bl);color:#fff;font-size:20px}#skl .to{font-size:23px;color:var(--bl);min-width:38px;text-align:center;border-bottom:2px solid var(--bl)}
 #skk{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr)) minmax(0,1.1fr);grid-template-rows:38px repeat(12,15.5px);gap:0 5px}
 #sk #skk button{margin:2.5px 0;background:#fff;border-radius:8px;font-size:25px;box-shadow:0 1px 1px #aab2be}#sk #skk button:active{background:#cfd8e4}
 #sk #skk .kw{font-size:17px;margin-bottom:4px}#sk #skk .kl{color:var(--bl);background:#dcebf9;font-size:27px}#sk #skk .kg{background:var(--bl);color:#fff;font-size:34px}#sk #skk .kg:active{background:#00427a}#sk #skk .kx{color:var(--re)}#sk #skk .off{color:#a3abb6;background:#f4f6f9}#sk #skk .kg.off{background:#9db9d3;color:#fff}
@@ -532,6 +533,7 @@ const jset=(k,v)=>{if(!mayKeep(k))return false;try{localStorage.setItem(k,JSON.s
 //   n:0479710       速記: 0, the last five digits of an item with a 7 behind the third (see shKey): "147910=葉"
 //   n:0311503       待確認 (pale blue) of a pallet: the same with level 4–6 (see qk), the day of its 清空清單. Until 2026-12-29 clearing gave
 //                   the dashed frame too, so some of those are from there
+//   n:0311803       with it: what on that pallet nobody has seen since (level 8, 9, 0, see wk): "147910,2803,12|…" = item, 效期, 數量 as it was
 const KEY="rack-v1",KRE=/^(c:\d{3}:[ABC]\d{1,2}|r:\d{3}|m:work2?:\d{5,7}|p:work2?:\d{3}:[ABC]\d{1,2}|n:\d{5,7})$/;
 // 收發 (receiving area) is kept as rack 000: the key format, also checked by the Apps Script, stays as it is. The goods stand on
 // the floor in eight rows (排), or before RTV or the toilets, any number of pallets in each: see rowOf. 000:A1 to A10 are from before
@@ -543,7 +545,7 @@ const isOt=k=>k.startsWith("c:"+OR+":")&&!isOd(k);
 const isOd=k=>/^c:\d{3}:[ABC]0{1,2}$/.test(k);
 const okVal=(k,v)=>v===null||(isFl(k)?!!v&&typeof v==="object"&&!Array.isArray(v)&&Object.keys(v).length>0&&Object.keys(v).every(i=>/^\d{5,7}$/.test(i)&&Array.isArray(v[i])&&v[i].length>0&&v[i].every(e=>/^\d{4}m?$/.test(e))):k[0]==="c"?Array.isArray(v)&&v.length>0&&v.every(x=>Array.isArray(x)&&/^\d{5,7}$/.test(x[0])&&/^(\d{4})?$/.test(x[1])&&/^\d{0,4}$/.test(x[2])&&(x[3]===undefined||x[3]===1)):k[0]==="m"?v==="u"||v==="s"||v==="n":k[0]==="n"?typeof v==="string"&&!!v:v===1||k[0]==="p"&&Array.isArray(v)&&v.length>0&&v.every(i=>/^\d{5,7}$/.test(i)));
 const fk=p=>`n:0${p.slice(0,3)}${"ABC".indexOf(p[4])+1}${pad(p.slice(5))}`;   // the key of a pallet's 標記
-const qk=p=>`n:0${p.slice(0,3)}${"ABC".indexOf(p[4])+4}${pad(p.slice(5))}`,both=p=>[fk(p),qk(p)];   // and of its 待確認
+const qk=p=>`n:0${p.slice(0,3)}${"ABC".indexOf(p[4])+4}${pad(p.slice(5))}`,wk=p=>`n:0${p.slice(0,3)}${"890"["ABC".indexOf(p[4])]}${pad(p.slice(5))}`,both=p=>[fk(p),qk(p),wk(p)];   // and of its 待確認, and what is on it still to be seen
 const dayTag=t=>{const d=new Date(t);return pad(d.getMonth()+1)+pad(d.getDate())};
 const val=k=>{const x=kv[k];return x?x.v:null};
 // 雜物: has a name but no item; otherwise a product like any other, restocked too. Its number is made from the name and never
@@ -682,9 +684,17 @@ function settleTwins(ch){
   on.forEach((p,n)=>{if(p===S[n])return;of(p).forEach((k,j)=>{ch[of(S[n])[j]]=at(k);ch[k]=null});if(box===p)box=S[n]})}}
 // what a pallet's place change does to the 補貨 lists it is in
 function putPallet(ch,pos,list){ch["c:"+pos]=list.length?list:null;if(!inRecv(pos))for(const k of LK){const v=val(`p:${k}:${pos}`);if(v&&!(isOnly(v)?list.length:list.some(x=>v===1||v.indexOf(x[0])<0)))ch[`p:${k}:${pos}`]=null}}
+// 重排: on a pallet that is 待確認, what nobody has seen yet is grey in 速記 and shows its 數量 from before. grey(p) = those rows of it [item, 效期, 數量].
+// A row that was changed since (in the pallet's window) is seen. Without the note (cleared by an older copy of the page): what has no 數量
+const wasOf=L=>L.map(x=>x.slice(0,3).join()).join("|");
+function grey(p){if(!val(qk(p)))return [];const w=val(wk(p)),L=pal(p);if(!w)return L.filter(x=>!x[2]).map(x=>[x[0],x[1],""]);
+ const free=L.slice();return w.split("|").map(x=>x.split(",")).filter(([i,e,q])=>{const n=free.findIndex(x=>x[0]===i&&x[1]===e&&(!x[2]||x[2]===q));if(n>=0)free.splice(n,1);return n>=0})}
+// seen: the grey rows S of pallet p are as they were. ch = the step being made, L = what stands there after it
+function seen(ch,p,S,L){const left=grey(p);for(const [i,e,q] of S){const n=left.findIndex(x=>x[0]===i&&x[1]===e&&x[2]===q);if(n<0)continue;left.splice(n,1);const x=L.find(x=>x[0]===i&&x[1]===e&&!x[2]);if(x)x[2]=q}
+ if(val(qk(p))){ch[wk(p)]=left.length?wasOf(left):null;if(!left.length)ch[qk(p)]=null}}
 function swap(a,b){const ch={["c:"+a]:val("c:"+b),["c:"+b]:val("c:"+a)};
  for(const k of LK){ch[`p:${k}:${a}`]=val(`p:${k}:${b}`);ch[`p:${k}:${b}`]=val(`p:${k}:${a}`)}
- for(const f of [fk,qk]){ch[f(a)]=val(f(b));ch[f(b)]=val(f(a))}
+ for(const f of [fk,qk,wk]){ch[f(a)]=val(f(b));ch[f(b)]=val(f(a))}
  // into or out of 收發: what is in 補貨 because of 收發 does not go along to the rack
  if(inRecv(a)!==inRecv(b)){const R=inRecv(a)?a:b,O=R===a?b:a;let l=LK.find(k=>val(`p:${k}:${O}`));
   for(const k of LK){ch[`p:${k}:${O}`]=null;ch[`p:${k}:${R}`]=k===l?1:null}}
@@ -1048,7 +1058,7 @@ const RULE=1798479000000;   // a clearing from before this was live (2026-12-29)
 const SINCE=1798108345000;   // clearings from before this rule blank nothing
 let CL={},upto=0;
 const due=k=>CL[k]?keys(`m:${k}:`).concat(keys(`p:${k}:`)).filter(x=>kv[x].t<=CL[k]&&!(x[0]==="m"&&val(x)==="s")):[];
-const stale=k=>CL[k]>RULE?keys("n:0").filter(x=>/^n:0\d{3}[1-6]\d\d$/.test(x)&&kv[x].t<=CL[k]):[];
+const stale=k=>CL[k]>RULE?keys("n:0").filter(x=>/^n:0\d{3}[1-68-90]\d\d$/.test(x)&&kv[x].t<=CL[k]):[];
 const wiped=k=>CL[k]>RULE?cellsOf(RECV).filter(p=>pal(p).length&&kv["c:"+p].t<=CL[k]):[];
 function cleared(cl){CL={};for(const k of LK)CL[k]=+(cl||{})[k]||0;linked=true;readDisk();
  if(VIEW){draw();return}   // a device that may change it does that
@@ -1069,7 +1079,7 @@ function sweep(){
   for(const p of W)for(const x of ["c:"+p,`p:${k}:${p}`,...both(p)])if(val(x))put(x,null,t,mineIs);
   for(const p of slip){if(inRecv(p))continue;const L=pal(p),c="c:"+p;
    if(L.some(x=>x[2])&&kv[c].t<=CL[k])put(c,L.map(x=>{const y=x.slice();y[2]="";return y}),t,mineIs);
-   if(L.length)put(qk(p),dayTag(CL[k]),t,mineIs)}
+   if(L.length){put(qk(p),dayTag(CL[k]),t,mineIs);put(wk(p),wasOf(L),t,mineIs)}}
   for(const x of S)put(x,null,t,mineIs);   // not those of the pallets above, which are newer now
   for(const x of Array.from(new Set(D.concat(came,Object.keys(fl))))){if(kv[x]&&kv[x].t>=t)continue;const pos=x.slice(k.length+3);
    if(x[0]==="p"&&inRecv(pos)&&pal(pos).length){put(x,val(x),t);sent[k]="?";mine[k]=true}   // put in 收發 after the clearing
@@ -1493,7 +1503,7 @@ $("dim").addEventListener("click",e=>{if(e.target!==$("dim")||popShut)return;   
 function halfTyped(){if(!(fi.value||fo.value||fe.value||fq.value)||$("fa").classList.contains("wait"))return false;$("fa").classList.add("wait");return true}
 $("take").onclick=()=>take(box,!DN.has(box));
 $("twin").onclick=()=>{const T=inPlace(box),n=T[(T.indexOf(box)+1)%T.length];if(!halfTyped())openBox(n)};
-$("cfm").onclick=()=>commit({[qk(box)]:null});
+$("cfm").onclick=()=>commit({[qk(box)]:null,[wk(box)]:null});
 $("chk").onclick=()=>{const k=fk(box);commit({[k]:val(k)?null:dayTag(Date.now())})};
 for(const b of [$("undo"),$("undo2")]){b.addEventListener("pointerdown",()=>{pressed=undid});b.onclick=undo}
 
@@ -2050,7 +2060,7 @@ const SK=(()=>{
 const G=$("skg"),Q=$("skq"),mk=(p,t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(t==="button")e.type="button";if(x!=null)e.textContent=x;p.append(e);return e};
 const TICK='<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg>',INF='<svg viewBox="0 0 24 24" class="f"><path d="M12 12C9 7.500 2 6.500 2 12s7 4.500 10 0 10-5.500 10 0-7 4.500-10 0z"/></svg>';
 const me={on:false,open,draw:paintAll};
-let chg=0,sel=null,hit="",msg="",want="",one=null,two=mayKeep("rack-view")&&jget("rack-sk-way",2)===2,is="",auto=0,held=0,ht=0,R=[],down=false;   // down: the keypad is put away, until a product or a pallet is tapped
+let chg=0,sel=null,hit="",msg="",want="",one=null,two=mayKeep("rack-view")&&jget("rack-sk-way",2)===2,is="",auto=0,held=0,ht=0,R=[],down=false,D=new Set,GR={};   // down: the keypad is put away, until a product or a pallet is tapped
 const rows=(p,i)=>pal(p).filter(x=>x[0]===i),items=p=>[...new Set(sorted0(p))],sorted0=p=>pal(p).map(x=>x[0]);
 const byE=L=>L.slice().sort((a,b)=>(a[1]||"9999")<(b[1]||"9999")?-1:1);
 // A sign counts until 清空清單: what is remembered as 現場效期 from before (for 翻) is no ✓ of today
@@ -2077,9 +2087,9 @@ const along=(a,b)=>{const k=p=>[+homeOf(p).slice(5),p[4],+p.slice(5)],x=k(a),y=k
 const placesOf=r=>{const L=allCells().filter(p=>p.startsWith(r+":"));if(r===RECV)return L;const e=chg?cellsOf(r).filter(p=>!inPlace(p).length&&(kv["c:"+p]||sel&&sel.p===p)):[];return L.concat(e).sort(along)};
 const page=()=>Math.min(R.length-1,Math.round(G.scrollLeft/(G.clientWidth||1)));
 function here(){const k=page();[...$("skn").children].slice(0,R.length).forEach((n,j)=>{n.classList.toggle("on",j===k);n.setAttribute("aria-pressed",j===k)})}
-function cell(b,i,p,D){
- const L=byE(rows(p,i)),S=signs(marksOf(i),L),c=colour(i,p),recv=inRecv(p),dot=x=>[expOf(x),recv?"":x[2]].filter(Boolean).join("."),w=L.length>1;
- b.className="kc"+(recv&&c==="u"?" o":"")+(c?c==="s"?" y":" r":"")+(w?" w":"")+(hit===i?" hit":"")+(sel&&sel.k==="i"&&sel.i===i&&sel.p===p?" sel":"");b.replaceChildren();
+function cell(b,i,p){
+ const g=(GR[p]||[]).filter(x=>x[0]===i),L=byE(rows(p,i)).map(x=>{const o=!x[2]&&g.find(y=>y[1]===x[1]);if(!o)return x;const y=x.slice();y[2]=o[2];return y}),S=signs(marksOf(i),L),c=colour(i,p),recv=inRecv(p),dot=x=>[expOf(x),recv?"":x[2]].filter(Boolean).join("."),w=L.length>1;
+ b.className="kc"+(recv&&c==="u"?" o":"")+(c?c==="s"?" y":" r":"")+(w?" w":"")+(g.length?" g":"")+(hit===i?" hit":"")+(sel&&sel.k==="i"&&sel.i===i&&sel.p===p?" sel":"");b.replaceChildren();
  if(w)L.forEach((x,k)=>{if(k>1){b.lastChild.append(" "+dot(x));return}if(k===1)mk(b,"b","",word(i));mk(b,"span","n",dot(x)).insertAdjacentHTML("afterbegin",S[k])});
  else{mk(b,"b","",word(i));const n=mk(b,"span","n"),x=L[0];mk(n,"span","",x[1]?expOf(x):"");mk(n,"span","sgn").innerHTML=S[0];mk(n,"span","",recv?"":x[2])}
  b.setAttribute("aria-label",nameOf(i)+L.map((x,k)=>" "+dot(x)+(S[k]?S[k]===TICK?" 打勾":" 翻":"")).join(""))}
@@ -2090,8 +2100,8 @@ function fitAll(){if(!me.on||!G.clientWidth)return;const W=G.clientWidth-6,P=[..
  P.forEach(p=>lines(p,k=>k%8===0));const wide=()=>Math.max(0,...P.map(p=>p.getBoundingClientRect().width));
  for(let z=1,k=0,w;k<6&&(w=wide())>W;k++){z*=W/w*.998;G.style.setProperty("--z",z)}}
 function paintAll(P){
- if(!me.on)return;const D=new Set(downs(list,P||plan(list))),was=R.join();R=racks();
- const S=R.map(r=>placesOf(r).map(p=>[p,D.has(p),inPlace(p).length>1,items(p).map(i=>[i,word(i),rows(p,i),colour(i,p),fresh(i)&&floorAll(list,i)])])),now=JSON.stringify([S,chg,sel&&[sel.k,sel.i,sel.p],hit,two]);
+ if(!me.on)return;D=new Set(downs(list,P||plan(list)));GR={};const was=R.join();R=racks();for(const p of allCells()){const g=grey(p);if(g.length)GR[p]=g}
+ const S=R.map(r=>placesOf(r).map(p=>[p,D.has(p),inPlace(p).length>1,items(p).map(i=>[i,word(i),rows(p,i),colour(i,p),fresh(i)&&floorAll(list,i),(GR[p]||[]).filter(g=>g[0]===i)])])),now=JSON.stringify([S,chg,sel&&[sel.k,sel.i,sel.p],hit,two]);
  $("sk").classList.toggle("chg",!!chg);$("sk").classList.toggle("itm",chg===2);$("skt").hidden=chg!==2;if(sel)down=false;$("skp").hidden=chg!==1||VIEW||down;[...$("skm").children].forEach((b,k)=>{b.classList.toggle("on",k===chg);b.setAttribute("aria-pressed",k===chg)});
  if(was!==R.join()||!$("skn").children.length){$("skn").replaceChildren();R.forEach((r,k)=>{mk($("skn"),"button","",rackName(r)).onclick=()=>G.scrollTo({left:k*G.clientWidth,behavior:calm()?"auto":"smooth"})});
   mk($("skn"),"button","w").onclick=()=>{two=!two;jset("rack-sk-way",two?2:1);paintAll()}}
@@ -2132,11 +2142,16 @@ function done(){const s=sel;sel=null;if(!s||s.k!=="i"||!s.B.some(b=>b.t))return 
 // two changes that belong together, the second right behind the first
 const then=(a,f)=>{if(a&&did===a&&!undid)joined(a,f);else f()};
 function pick(i,p,fresh){
- if(!fresh){const s=sel;done();if(s&&s.k==="i"&&s.i===i&&s.p===p){draw();return}hit="";msg="";if(!rows(p,i).length){draw();return}}
+ if(!fresh){const s=sel;done();if(s&&s.k==="i"&&s.i===i&&s.p===p&&!s.at){draw();return}hit="";msg="";if(!rows(p,i).length){draw();return}
+  const S=(GR[p]||[]).filter(x=>x[0]===i);if(S.length){still(p,S);fresh=did;const L=byE(rows(p,i)).map(x=>x.slice());sel={k:"i",i,p,L,B:L.flatMap(x=>[{v:expOf(x)},{v:x[2]}]),f:1,T:null,one:fresh};draw();return}}
  const L=byE(rows(p,i)).map(x=>x.slice()),n=fresh?L.findLastIndex(x=>!x[1]&&!x[2]):0;
  sel={k:"i",i,p,L,B:L.flatMap(x=>[{v:expOf(x)},{v:x[2]}]),f:2*n+(fresh||inRecv(p)?0:1),T:null,one:fresh};draw()}
+// a tap on a grey product = it is still here, as it was: what is typed after that belongs to the same step
+function still(p,S){const ch={},L=pal(p).map(x=>x.slice());seen(ch,p,S,L);putPallet(ch,p,L);commit(ch)}
+// 沒變: all that is still grey on the pallet; and on to the next one of this rack
+function same(p){still(p,grey(p));const r=p.slice(0,3),L=placesOf(r).filter(q=>grey(q).length),n=L.find(q=>along(p,q)<0)||L[0];hit=msg="";sel=n?{k:"p",p:n,T:{r,l:"",d:""}}:null;if(!n)msg=show(p);draw();see()}
 const rackNow=()=>R[page()]===RECV?"311":R[page()],from=p=>p&&!inRecv(p)?p.slice(0,3):rackNow();
-function place(p){const s=sel;if(s&&s.k==="i")return move(p);if(s&&s.k==="n")return add(s.i,p);if(s&&s.p===p){sel=null;draw();return}
+function place(p){const s=sel;if(s&&s.k==="i"&&!s.at)return move(p);if(s&&s.k==="n")return add(s.i,p);if(s&&s.p===p){sel=null;draw();return}
  done();hit="";msg="";sel={k:"p",p,T:{r:p.slice(0,3),l:"",d:""}};draw()}
 const lane=()=>noRow.find(p=>!pal(p).length)||"";
 function carryAll(p,to){   // the whole pallet: to an empty place, or beside what stands there (重複)
@@ -2144,11 +2159,13 @@ function carryAll(p,to){   // the whole pallet: to an empty place, or beside wha
  if(!t){msg=show(to)+" 滿了";line();return}sel=null;msg=`${show(p)} → ${show(t)}`;swap(p,t)}
 function move(to){const s=sel,p=s.p,i=s.i,a=did;if(to===p){done();draw();return}if(!done()){draw();return}
  if(to===RECV){if(inRecv(p)){draw();return}to=lane();if(!to){msg="收發 滿了";draw();return}}
- const L=pal(p),ch={},f=()=>{putPallet(ch,p,L.filter(x=>x[0]!==i));putPallet(ch,to,pal(to).concat(L.filter(x=>x[0]===i)));commit(ch)};if(!rows(p,i).length){draw();return}
- hit=i;msg=`${word(i)} → ${show(to)}`;then(did!==a?did:null,f)}
+ const L=pal(p),ch={},f=()=>{if(val(qk(to)))seen(ch,to,[],[]);putPallet(ch,p,L.filter(x=>x[0]!==i));putPallet(ch,to,pal(to).concat(L.filter(x=>x[0]===i)));commit(ch)};if(!rows(p,i).length){draw();return}
+ hit=i;msg=`${word(i)} → ${show(to)}`;then(did!==a||s.one&&did===s.one?did:null,f);
+ // it stays chosen where it stands now, for its 數量; a tap on a pallet's number is that pallet then
+ if(!inRecv(to)&&pal(to).length){pick(i,to,did);sel.at=true;sel.f=1;draw()}}
 function add(i,to){if(to===RECV)to=lane();if(!to)return;if(sel&&sel.k!=="n")done();commit({["c:"+to]:pal(to).concat([[i,"",""]])});hit="";
  const k=R.indexOf(to.slice(0,3));sel=null;pick(i,homeOf(to)===to||pal(to).length?to:homeOf(to),did);if(k>=0&&k!==page())G.scrollLeft=k*G.clientWidth;see();here()}
-function wipe(){const s=sel;if(!s||s.k==="n"||!pal(s.p).length)return;sel=null;msg="擦掉 "+(s.k==="i"?word(s.i):show(s.p));const ch={};putPallet(ch,s.p,s.k==="i"?pal(s.p).filter(x=>x[0]!==s.i):[]);commit(ch)}
+function wipe(){const s=sel;if(!s||s.k==="n"||!pal(s.p).length)return;sel=null;msg="擦掉 "+(s.k==="i"?word(s.i):show(s.p));const ch={};putPallet(ch,s.p,s.k==="i"?pal(s.p).filter(x=>x[0]!==s.i):[]);then(s.one||null,()=>commit(ch))}
 const see=()=>{const c=G.querySelector(".sel")||G.querySelector(".hit");if(c)c.scrollIntoView({block:"nearest",inline:"nearest"})};
 const goal=T=>!T?"":T.r===RECV?RECV:T.l&&+T.d>0&&+T.d<=sizeOf(T.r)?`${T.r}:${T.l}${+T.d}`:"";
 function key(k){const s=sel,first=auto;auto=0;
@@ -2169,12 +2186,13 @@ function key(k){const s=sel,first=auto;auto=0;
 function line(){if(VIEW||chg!==1)return;const L=$("skl"),s=sel,T=s&&s.T,to=goal(T);L.replaceChildren();
  if(!s)mk(L,"span","nm",msg);
  else if(T||s.k!=="i"){mk(L,"span","",s.k==="p"?show(s.p):word(s.i));if(s.k==="i")mk(L,"span","mu",show(s.p));mk(L,"span","","→");mk(L,"span","to",T?T.r===RECV?"收發":`${rackName(T.r)} ${T.l}${T.d}`:"");
+  if(s.k==="p"&&!(T&&(T.l||T.r!==s.p.slice(0,3)))&&grey(s.p).length){mk(L,"span","nm","");mk(L,"button","same","沒變").onclick=()=>same(s.p)}
   if(s.k==="p"&&to&&to!==RECV&&to!==homeOf(s.p)&&inPlace(to).length)mk(L,"span","red","重複")}
  else{mk(L,"span","nm",word(s.i));s.B.forEach((b,k)=>{const e=k%2===0;if(!e&&inRecv(s.p))return;const f=mk(L,"button","f"+(k===s.f?" on":"")+(b.t?"":" old")+(e&&b.v.length>1&&!okExp(b.v)?" bad":""),b.v);mk(f,"small","",e?"效期":"數量");f.onclick=()=>{s.f=k;auto=0;line()}})}
  for(const b of $("skk").children){const k=b.dataset.k;b.classList.toggle("off",k==="wipe"?!s||s.k==="n"||!pal(s.p).length:k==="go"?!s||!!(T||s.k!=="i")&&!to:!s&&k!=="new"&&!R.includes(k))}undoB()}
 [["311","311",1,1,1,"kw"],["205","205",1,2,1,"kw"],["收發",RECV,1,3,1,"kw"],["新增","new",1,4,1,"kw"],["擦掉","wipe",1,5,1,"kw kx"],...["A","B","C"].map((t,k)=>[t,t,2+4*k,1,4,"kl"]),...[..."123456789"].map((d,k)=>[d,d,2+3*Math.floor(k/3),2+k%3,3,""]),["0","0",11,2,3,"",3],["⌫","back",2,5,3,""],["→","go",5,5,9,"kg"]]
  .forEach(([t,k,r,c,h,n,w=1])=>{const b=mk($("skk"),"button",n,t);b.dataset.k=k;b.style.gridArea=`${r}/${c}/span ${h}/span ${w}`;if(k==="go")b.setAttribute("aria-label","確定");if(k==="back")b.setAttribute("aria-label","刪除一個字");b.onclick=()=>key(k)});
-[...$("skm").children].forEach((b,k)=>b.onclick=()=>{if(finding())shut();Q.value="";order=[];done();hit=msg="";chg=k;down=false;Q.placeholder=k===2?"尋找":"尋找／新增";if(k===2){readAt=0;readLive()}draw()});
+[...$("skm").children].forEach((b,k)=>b.onclick=()=>{if(finding())shut();Q.value="";order=[];done();hit=msg="";chg=k;down=false;Q.placeholder=k===2?"尋找":"尋找／新增";if(k===2){readAt=0;readLive()}draw();if(k===1)away()});
 // ---- 尋找 and 新增 in one field: 速記, 品名 or item
 function shut(){want="";Q.value="";Q.placeholder=chg===2?"尋找":"尋找／新增";$("skr").hidden=true;$("sk").classList.remove("fd");Q.blur();undoB()}
 function results(){const v=Q.value.trim().toLowerCase(),F=$("skr");F.replaceChildren();if(!v)return;const {at,all}=itemList();
@@ -2188,6 +2206,11 @@ function results(){const v=Q.value.trim().toLowerCase(),F=$("skr");F.replaceChil
 Q.addEventListener("focus",()=>{if(chg===2)return;Q.placeholder=want?"加到 "+show(want):"速記、品名、item";$("skr").hidden=false;$("sk").classList.add("fd");results();undoB()});Q.addEventListener("input",()=>{if(chg===2){order=[];table()}else results()});
 enter(Q,()=>{if(chg===2){Q.blur();return}const r=$("skr").querySelector(".r");if(r)r.click()});
 {const b=$("sku");b.addEventListener("pointerdown",()=>{pressed=undid});b.onclick=()=>{if(finding()){shut();return}if(chg===2){back2();return}const re=pressed;if(dirty()){done();pressed=false}else{sel=null;pressed=re}hit=msg="";undo();draw()}}
+// Nothing done on 貨架 all of yesterday: asked once that day whether every pallet is to be checked
+function away(){const d=new Date();d.setHours(0,0,0,0);const t=+d;if(VIEW||jget("rack-days",0)>=t)return;
+ const last=Math.max(0,...Object.keys(kv).map(k=>kv[k].t).filter(x=>x<t)),n=last?Math.round((t-new Date(last).setHours(0,0,0,0))/864e5):0;if(n<2)return;
+ const P=allCells().filter(p=>!inRecv(p)&&!val(qk(p)));if(!P.length)return;jset("rack-days",t);
+ menu("貨架要全部核對嗎？",`${n-1} 天沒動過`,[["全部核對",()=>{const ch={};for(const p of P){ch[qk(p)]=dayTag(Date.now());ch[wk(p)]=wasOf(pal(p))}commit(ch)}],["不用",()=>{}]])}
 // ---- 商品: the list of all items. A tap on a 速記, 品名 or item opens it for typing, Enter goes on to the same thing in the next line
 let order=[],ed=null,lt=null,lit="";   // order: the lines as they stand (they stay while something is typed); ed {i, k: the cell}; lt: the last change {f(back)}, u = taken back
 const T=$("skt");
