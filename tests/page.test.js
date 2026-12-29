@@ -413,8 +413,10 @@ test(phone+": 補貨 and the others of its pallets are one: 要補 black, the ot
  const grey1=await list();await R.tap("#undo");await p.until(async()=>!(await list()).includes("*鈣鎂鋅"),"undone");A.ok((await list()).includes("*口罩"));A.equal(await R.textContent("#undo"),"取消\n復原");
  await p.pass(400);await R.tap("#undo");await is(grey1,"done again");A.equal(await R.textContent("#undo"),"復原");await p.pass(400);await R.tap("#undo");await p.until(async()=>!(await list()).includes("*鈣鎂鋅"),"undone again");A.ok((await list()).includes("*口罩"));
  await back();await is(start,"as at the start");A.equal(await down(),at0);
- // 收發 is always restocked, 待補 waits for a pallet: two taps change neither
- for(const i of ["600006","600007"]){await R.locator(`#list .l[data-key="${i}"]`).tap();A.equal(await R.isVisible("#vdim"),true,"at once");await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(600);await is(start,i)}
+ // in 收發 too, and nothing is asked: the pallet comes down all the same
+ await two(600006);await is(start.replace("維骨力","*維骨力"),"收發 grey");A.equal(await down(),at0);await two(600006);await is(start,"收發 again");A.equal(await down(),at0);
+ // 待補 waits for a pallet: two taps change nothing
+ for(const i of ["600007"]){await R.locator(`#list .l[data-key="${i}"]`).tap();A.equal(await R.isVisible("#vdim"),true,"at once");await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(600);await is(start,i)}
  // one tap: the window, a moment later; two quick ones on two products are not a double tap
  await R.locator('#list .l[data-key="600002"]').tap();await R.waitForSelector("#vdim",{state:"visible"});A.equal(await R.innerText("#vi"),"600002");await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(600);
  await R.evaluate(()=>{for(const i of ["600002","600003"])document.querySelector(`#list .l[data-key="${i}"]`).click()});await R.waitForSelector("#vdim",{state:"visible"});A.equal(await R.innerText("#vi"),"600003");await R.evaluate(()=>document.getElementById("vdim").click());A.equal(await list(),start);
@@ -872,8 +874,8 @@ test(phone+": what lies in 收發 has the ［ of its pallet too, in 貨架, 工�
  // one alone on its pallet has none; the red one on a rack stands there as well
  await R.fill("#need","600005");await all("葉黃素 口罩 磷蝦油 鐵 鎂 菌 | 葉黃素,口罩 / 口罩,磷蝦油,鐵 / 鐵,鎂","口罩 磷蝦油 鐵 鎂 菌 葉黃素 口罩 | 口罩,磷蝦油,鐵 / 鐵,鎂 / 葉黃素,口罩","葉黃素 口罩 磷蝦油 鐵 鎂 菌 | 葉黃素,口罩 / 口罩,磷蝦油,鐵 / 鐵,鎂","1");
  A.equal(await Y().$$eval("#stage .grp .ln",a=>a.length),5,"新到貨");A.equal(await Y().$eval("#stage .grp .gn",e=>e.textContent),"新到貨","not 可能翻");A.equal(await Y().$eval("#stage .grp .gb",e=>getComputedStyle(e).display!=="none"),true);A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")).note.split("\n").map(l=>l.replace(/（.*）/,"")).sort().join()),["口罩","鐵","磷蝦油","菌","鎂","葉黃素"].sort().join(),"one line each in the text");
- // two taps change nothing there, the window opens as before
- const n0=await rack();await R.locator('#list .l[data-key="600003"]').dblclick();await p.pass(800);A.equal(await rack(),n0);
+ // two taps: grey, still in the ［ of its pallet; two more: as before
+ const n0=await rack(),l3='#list .l[data-key="600003"]';await R.locator(l3).dblclick();await p.pass(800);A.equal(await R.$eval(l3,e=>e.dataset.s),"o");A.equal(await R.$$eval("#list .l",a=>a.length),6);await R.locator(l3).dblclick();await p.pass(800);A.equal(await R.$eval(l3,e=>e.dataset.s),"a");const set=t=>t.split(/ [|/] | |,/).sort().join();await p.until(async()=>{await p.pass(500);return set(await rack())===set(n0)},"as before");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": 工作清單 writes a product once: alone on three pallets, alone and with others, in two brackets, on 收發 and a rack; told apart by item, not by name",async()=>{
@@ -1264,7 +1266,36 @@ test(phone+": 速記 in 打勾: with neither button lit nothing changes; ✓♾ 
  await p.pen(1);const at=()=>R.$eval("#skg",e=>e.getBoundingClientRect().top),y=await at();await R.locator("#skm button").nth(2).tap();await p.pass(200);A.equal(await at(),y,"nothing jumps");A.equal(await R.isVisible("#skw button >> nth=0"),false);A.equal(await R.isVisible("#ska button"),true);await R.locator("#skm button").nth(0).tap();A.equal(await lit(),"00");
  await p.pen(0);await R.tap("#skx");await p.pass(300);await R.tap("#skb");await p.pass(300);A.equal(await lit(),"00");
  // 收發: red or not, no yellow there
- await p.pen(1);await p.rack(2);A.equal(await col("000:A1","600004"),"r");await p.kc("000:A1","600004").tap();await p.pass(400);A.equal(await col("000:A1","600004"),"");await p.kc("000:A1","600004").tap();await p.pass(400);A.equal(await col("000:A1","600004"),"r");
+ await p.pen(1);await p.rack(2);A.equal(await col("000:A1","600004"),"r");for(const [c,o] of [["",1],["",0],["r",1]]){await p.kc("000:A1","600004").tap();await p.pass(400);A.equal(await col("000:A1","600004"),c);A.equal(await p.kc("000:A1","600004").evaluate(b=>b.classList.contains("o")),!!o,"ring")}
+ A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": a pallet comes down though nothing on it is restocked: in 收發 and on a rack, by the circle in its window and in 速記; 取消 keeps it up",async()=>{
+ const g=locked(),p=await sheetOf(g,phone,{...GOODS,"n:600006":"己鐵","c:000:A21":[["600001","2808",""]],"c:000:A31":[["600002","2809",""],["600003","2809",""]],"c:000:A41":[["600001","2901",""]],"c:311:A1":[["600004","2809","5"]],"c:311:A2":[["600005","2809","5"],["600006","2809","5"]],
+  "p:work:000:A21":1,"p:work:000:A31":1,"p:work:000:A41":1,"m:work:600004":"u"}),R=p.R,all="000:A21,000:A31,000:A41";
+ const down=()=>R.$$eval(".c.dn",a=>a.map(c=>c.dataset.pos).sort().join()),list=()=>R.$$eval("#list .l",a=>a.map(l=>(l.dataset.s==="o"?"*":"")+l.dataset.key.slice(-1)).sort().join("")),
+  note=async()=>{for(let k=0;k<8;k++)await p.pass(700);return p.evaluate(()=>(JSON.parse(localStorage.getItem("worklist-v1")).note.match(/60000\d|甲葉黃素|乙魚油|丙鈣|丁維C|戊口罩|己鐵/g)||[]).filter((x,k,a)=>a.indexOf(x)===k).sort().join())},
+  slip=async()=>{await R.tap("#slip");await p.pass(400);const s=await slipAt(R);await R.evaluate(()=>document.getElementById("sdim").click());await p.pass(700);return s},
+  open=async q=>{await R.evaluate(q=>document.querySelector(`.rk[data-r="${q.slice(0,3)}"]`).click(),q);await p.pass(500);await R.tap(`.c[data-pos="${q}"]`);await p.pass(600);A.equal(await R.isVisible("#take"),true,q)},shut=async()=>{await R.evaluate(()=>document.getElementById("dim").click());await p.pass(500)},
+  dot=async k=>{await R.locator("#bl .dt").nth(k).tap();await p.pass(500);A.equal(await R.isVisible("#mdim"),false,"nothing is asked")},dots=()=>R.$$eval("#bl .d",a=>a.map(d=>d.className.slice(2)||"-").join("")),take=()=>R.textContent("#take");
+ A.equal(await down(),all+",311:A1");A.equal(await list(),"1234");
+ // 收發, two goods: one off, then the other; the pallet stays, on 下貨單 too
+ await open("000:A31");A.equal(await dots(),"uu");await dot(0);A.equal(await take(),"取消");await dot(await dots()==="-u"?1:0);A.equal(await dots(),"--");A.equal(await take(),"取消","still comes down");await p.shot("down-not-restocked");await shut();
+ A.equal(await list(),"*2*314");A.ok((await slip()).includes("000:A31"));A.equal(await down(),all+",311:A1");A.ok(!/乙魚油|丙鈣/.test(await note()),"not in 工作清單");
+ // one back on: only that one; 復原; what is put there anew is red by itself, the rest stays as it is
+ await open("000:A31");await dot(0);A.deepEqual(await p.val("p:work:000:A31"),["600003"]);await R.tap("#undo2");await p.pass(500);A.deepEqual(await p.val("p:work:000:A31"),["00000"]);
+ await R.fill("#fi","600006");await R.fill("#fe","2809");await R.tap("#fa");await p.pass(600);A.deepEqual(await p.val("p:work:000:A31"),["600002","600003"]);await R.tap("#undo2");await p.pass(500);
+ // 取消 = it stays there, 下這板 = all of it
+ await R.tap("#take");await p.pass(500);A.equal(await take(),"下這板");A.equal(await down(),"000:A21,000:A41,311:A1");A.equal(await list(),"14");await R.tap("#take");await p.pass(500);A.equal(await dots(),"uu");A.equal(await p.val("p:work:000:A31"),1);await shut();
+ // the same product on two pallets: only this one
+ await open("000:A21");await dot(0);A.equal(await take(),"取消");A.deepEqual(await p.val("p:work:000:A21"),["00000"]);A.equal(await p.val("p:work:000:A41"),1);await shut();A.ok((await list()).includes("1")&&!(await list()).includes("*1"));A.equal(await down(),all+",311:A1");await R.tap("#undo");await p.pass(500);
+ // a rack: red → off leaves it coming down, its goods grey; 取消 sends it back
+ await open("311:A1");await dot(0);A.equal(await dots(),"-");A.equal(await take(),"取消");A.equal(await p.val("m:work:600004"),null);await shut();A.ok((await list()).includes("*4"));A.ok((await slip()).includes("311:A1"));A.ok(!/丁維C/.test(await note()));
+ await open("311:A1");await R.tap("#take");await p.pass(500);A.equal(await take(),"下這板");await shut();A.equal(await down(),all);A.ok(!(await list()).includes("4"));
+ // 速記: red with the ring, black with it, black without, red; the other pallet with the same product is not touched, nothing moves
+ await R.tap("#skb");await p.pass(300);await p.rack(2);const look=async(q,i)=>p.kc(q,i).evaluate(b=>(b.classList.contains("r")?"r":"-")+(b.classList.contains("o")?"o":"")),box=()=>R.$$eval('#skg .kc[data-p^="000"]',a=>a.map(b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.width].join()}).join(" ")),tap=async(q,i)=>{await p.kc(q,i).tap();await p.pass(400);A.equal(await R.isVisible("#mdim"),false)};
+ await tap("000:A21","600001");A.equal(await look("000:A21","600001"),"ro","only looking");await p.pen(1);const b0=await box();
+ for(const [a,d] of [["-o",all],["-","000:A31,000:A41"],["ro",all]]){await tap("000:A21","600001");A.equal(await look("000:A21","600001"),a);A.equal(await look("000:A41","600001"),"ro");A.equal(await box(),b0,"nothing moves");A.equal(await down(),d);if(a==="-")await p.shot("sheet-recv-ring")}
+ // two on a pallet: red ↔ black while the other one is restocked; both black, then the whole pallet stays
+ await tap("000:A31","600002");A.equal(await look("000:A31","600002"),"-o");await tap("000:A31","600002");A.equal(await look("000:A31","600002"),"ro");await tap("000:A31","600002");await tap("000:A31","600003");A.equal(await look("000:A31","600002")+await look("000:A31","600003"),"-o-o");await tap("000:A31","600003");A.equal(await look("000:A31","600002")+await look("000:A31","600003"),"--");await R.tap("#sku");await p.pass(500);A.equal(await look("000:A31","600003"),"-o","復原");
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 筆記: the user's own text, on the server for the admin alone, untouched by 清空清單; 現場效期 stays, green in 打勾",async()=>{
  const g=locked(),ck=d=>String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0"),day=n=>ck(new Date(g.now()-n*864e5)),K=n=>`${String((600000+n)%6000).padStart(3,"0")}`,NOTE="n:0000700";

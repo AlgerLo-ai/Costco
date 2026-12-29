@@ -450,7 +450,7 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #sk .kc.g,.kc.g b{color:#8d95a0;--d:#8d95a0}.kc.r b{color:var(--re)}.kc.y b{color:hsl(42,100%,34%)}
 /* what comes down: a red ring round the place; in 收發 round the product, with its 效期 */
 .kp>i.dwn::after{content:"";position:absolute;inset:7px -2px 7px 0;border:2px solid var(--re);border-radius:99px}.kp>i.dwn.du::after{inset:0 -2px 0 0;border-radius:11px}
-#sk .kc.o{margin:0 3px;padding:0 9px}.kc.o::after{content:"";position:absolute;inset:0;border:2px solid var(--re);border-radius:14px}.kc.o:not(:has(.n))::after{inset:6px 0;border-radius:99px}
+#sk .kc.v{margin:0 3px;padding:0 9px}.kc.o::after{content:"";position:absolute;inset:0;border:2px solid var(--re);border-radius:14px}.kc.o:not(:has(.n))::after{inset:6px 0;border-radius:99px}
 #sk .kc.hit,#sk .kc.sel{background:var(--bl);color:#fff;--d:#fff}#sk :is(.hit,.sel) b{color:#fff}#sk .kc:is(.hit,.sel) svg{stroke:#fff}
 #sk.chg .kc.hit:not(.sel){background:#d5e6f7;color:#111;--d:#3b424c}#sk.chg .kc.hit:not(.sel) b{color:#111}#sk.chg .kc.hit:not(.sel) svg{stroke:#111}
 #sk .kp.sel .kc:not(.sel){--d:#535b66}#sk .kp.sel .kc:not(.sel) b{color:#111}#sk .kp.sel .kc.g:not(.sel),#sk .kp.sel .kc.g:not(.sel) b{color:#66707d}#sk .kp.sel .kc.r:not(.sel) b{color:var(--re)}#sk .kp.sel .kc.y:not(.sel) b{color:hsl(42,100%,30%)}
@@ -537,6 +537,7 @@ const jset=(k,v)=>{if(!mayKeep(k))return false;try{localStorage.setItem(k,JSON.s
 //                   "n" red, but its pallet was cancelled: it looks for no other one (see unmark)
 //   p:work:311:B3   a pallet to bring down for a list: 1 = all its products are in 補貨; the items taken out of 補貨 by hand; or
 //                   ["00000", items…] = it comes down (補), and only these are in 補貨 besides the marked ones (see ONLY);
+//                   in 收發 that form is a pallet that comes down though nothing on it that would be red is restocked (see recvVal);
 //                   a second "00000" in it = it comes down for these items only, and no longer without them (see addPallet)
 //   p:work:133:A0   現場效期 of a list (place 0 = no pallet): {item: ["2801", "2805m"]}, m = only the month was typed. An item
 //                   has no key of its own the deployed Apps Script would take, so a few may share one (see flKey)
@@ -613,6 +614,7 @@ function recvRules(ch){
   if(now)for(const x of now)if(cnt(now,x[0])>cnt(was,x[0]))hold(ch,l||list,x[0],false);
   if(!l){ch[p]=1;continue}
   if(p in ch||val(p)===1)continue;
+  if(isOnly(val(p))){const up=now.map(x=>x[0]).filter(i=>cnt(now,i)>cnt(was,i));ch[p]=recvVal(l||list,now,val(p).filter(i=>i!==ONLY&&cnt(now,i)).concat(up),up);continue}
   const out=val(p).filter(i=>cnt(now,i)&&cnt(now,i)<=cnt(was,i));if(out.length<val(p).length)ch[p]=out.length?out:1}}
 // The same for what got there without this rule (an older copy of the page), or was there for 待動排面
 function ensureRecv(){const ch={};settleTwins(ch);   // an older copy of the page knows nothing of 重複
@@ -813,7 +815,16 @@ function hold(ch,k,i,on,sign=HOLD){const key=flKey(k,i),m=Object.assign({},key i
 const marks=k=>{const a=keys(`m:${k}:`).filter(inTime).sort(byT);return a.filter(x=>val(x)!=="s").concat(a.filter(x=>val(x)==="s")).map(x=>x.slice(k.length+3))};
 const isRed=(k,i)=>/[un]/.test(val(`m:${k}:${i}`)||""),seeks=(k,i)=>val(`m:${k}:${i}`)==="u";
 // taken out by hand of what pallet p brings
-const outOf=(k,p,i)=>{const v=val(`p:${k}:${p}`);return Array.isArray(v)&&!isOnly(v)&&v.includes(i)};
+const outOf=(k,p,i)=>{const v=val(`p:${k}:${p}`);return Array.isArray(v)&&(isOnly(v)?inRecv(p)&&holds(p,i)&&!v.includes(i):v.includes(i))};
+// The value of a 收發 pallet with the goods L that comes down, W = the items restocked from it (up: those that are not held any more).
+// With none it comes down all the same (ONLY); 取消 is what keeps it where it is, every item taken out (take)
+function recvVal(k,L,W,up=[]){const I=Array.from(new Set(L.map(x=>x[0]))),w=I.filter(i=>W.includes(i)),out=I.filter(i=>!W.includes(i));
+ return !w.some(i=>up.includes(i)||!held(k,i))?[ONLY,...w]:out.length?out:1}
+// Item i on the 收發 pallet p: restocked ↔ not, only there. The pallet comes down as before
+function recvDot(i,p){const k=`p:${list}:${p}`,v=val(k),m=`m:${list}:${i}`,W=carriedAll(list,p).filter(x=>x!==i),ch={};
+ if(autoRed(i,p)||isRed(list,i)){ch[k]=DN.has(p)?recvVal(list,pal(p),W):(v===1?[]:v).filter(x=>x!==i).concat([i]);if(val(m))ch[m]=null}
+ else ch[k]=recvVal(list,pal(p),W.concat([i]),[i]);
+ hold(ch,list,i,false);commit(ch)}
 // what lies in 收發 and is wanted: red by itself
 function recvReds(k){const R=new Set();for(const p of picks(k))if(inRecv(p))carried(k,p).forEach(i=>R.add(i));return R}
 // Pallets that hold nothing but this one item, best first: level C, then the smaller 數量 (all its rows; none written = unknown, last)
@@ -874,31 +885,30 @@ function linesIn(k,P){
  return byPromo(M.filter(red).map(m).concat(ids.filter(red).map(d),M.filter(i=>!red(i)&&P[i]).map(m),ids.filter(i=>!red(i)).map(d)))}
 // 同版其他: what else is on the pallets that come down, [item, pallet]; not in the list, so not in 工作清單 either
 function othersIn(k,D,shown){const S=new Set(shown.map(x=>x[0])),at={},ids=[];
- for(const p of D)if(!inRecv(p))for(const x of pal(p)){const i=x[0];if(S.has(i))continue;
+ for(const p of D)for(const x of pal(p)){const i=x[0];if(S.has(i))continue;
   if(!at[i]){at[i]=p;ids.push(i)}else if((firstExp(p,i)[1]||"9999")<(firstExp(at[i],i)[1]||"9999"))at[i]=p}
  return ids.map(i=>[i,at[i]])}
 // one of them restocked too (a double tap, or dragged up): red, from that very pallet, no other one comes down for it
 // The same lines as they are shown: a product stands with every pallet that comes down with it (in 收發 too, for what is restocked), the one it had
 // first. It is one product all the same: the list writes it once (single). What was taken out of a pallet by hand
 // is not shown there (off, for what is restocked).
-const onPals=(k,L,D,off)=>L.flatMap(([i,p])=>p?[[i,p]].concat(D.filter(q=>q!==p&&(off||!inRecv(q))&&holds(q,i)&&!(off&&outOf(k,q,i))).map(q=>[i,q])):[[i,p]]);
+const onPals=(k,L,D,off)=>L.flatMap(([i,p])=>p?[[i,p]].concat(D.filter(q=>q!==p&&holds(q,i)&&!(off&&outOf(k,q,i))).map(q=>[i,q])):[[i,p]]);
 // restocked (again): no pallet that comes down is without it any more
-function backIn(ch,i){for(const p of picks(list)){const k=`p:${list}:${p}`;if(!outOf(list,p,i))continue;const v=(k in ch?ch[k]:val(k));if(Array.isArray(v)&&!isOnly(v)){const w=v.filter(x=>x!==i);ch[k]=w.length?w:1}}}
+function backIn(ch,i){for(const p of picks(list)){const k=`p:${list}:${p}`;if(!outOf(list,p,i))continue;const v=(k in ch?ch[k]:val(k));if(isOnly(v)){if(!v.includes(i))ch[k]=recvVal(list,pal(p),v.concat([i]),[i]);continue}if(Array.isArray(v)&&!isOnly(v)){const w=v.filter(x=>x!==i);ch[k]=w.length?w:1}}}
 function addOther(i){const P=plan(list),D=downs(list,P),o=othersIn(list,D,linesIn(list,P).concat(waiting(list,P))).find(x=>x[0]===i);if(o)addPallet(i,o[1],true)}
 // and back (see turnOff): no longer restocked, its mark goes, but every pallet that comes down still does, also with nothing
-// left to restock on it: 取消 or 不補 is what sends a pallet back. What lies in 收發 is always restocked, and what no pallet
-// brings would be on none of them: these stay as they are.
-const canOther=(P,i)=>!recvReds(list).has(i)&&linesIn(list,P).some(x=>x[0]===i&&x[1]);
+// left to restock on it, in 收發 too: 取消 or 不補 is what sends a pallet back. What no pallet brings would be on none of them: it stays as it is.
+const canOther=(P,i)=>linesIn(list,P).some(x=>x[0]===i&&x[1]);
 function toOther(i){
  const P=plan(list),ch={};if(!canOther(P,i))return;
  if(val(`m:${list}:${i}`))ch[`m:${list}:${i}`]=null;hold(ch,list,i,false);
- for(const p of picks(list))if(!inRecv(p)&&carriedAll(list,p).includes(i)){const k=`p:${list}:${p}`,v=val(k);ch[k]=isOnly(v)?lessItem(v,i):(v===1?[]:v).concat([i])}
+ for(const p of picks(list))if(carriedAll(list,p).includes(i)){const k=`p:${list}:${p}`,v=val(k);ch[k]=inRecv(p)?recvVal(list,pal(p),carriedAll(list,p).filter(x=>x!==i)):isOnly(v)?lessItem(v,i):(v===1?[]:v).concat([i])}
  keepDowns(ch);commit(ch)}
 // No longer restocked, whichever way that is said (取消, a double tap, dragged to 不補): it turns grey. Pallets it leaves with
 // nothing to restock still come down until it is said that they should not; that and the change before it are one 復原.
 const bare=(P,p)=>!inRecv(p)&&!carried(list,p).length&&!Object.values(P).includes(p);
 function turnOff(i){
- const P=plan(list);if(!canOther(P,i)){dropLine(i);return}
+ const P=plan(list);if(recvReds(list).has(i)||!canOther(P,i)){dropLine(i);return}
  const had=downs(list,P).filter(p=>holds(p,i)&&!bare(P,p));toOther(i);
  const Q=plan(list),D=downs(list,Q),L=had.filter(p=>D.includes(p)&&bare(Q,p)),one=did;if(!L.length)return;
  menu("",L.map(show).join("、")+" 是否整版取消",[["整版取消",()=>joined(one,()=>{
@@ -925,7 +935,7 @@ function addPallet(i,pos,red){
  askAgain(i);const ch={},key=p=>`p:${list}:${p}`,v=val(key(pos)),P=plan(list),D=downs(list,P);
  if(val(`m:${list}:${i}`)!=="s"&&D.includes(pos)&&(P[i]===pos||carried(list,pos).includes(i)))return;
  if(Array.isArray(v)&&!isOnly(v)){const w=v.filter(x=>x!==i);ch[key(pos)]=w.length?w:1}
- else if(inRecv(pos))ch[key(pos)]=1;
+ else if(inRecv(pos))ch[key(pos)]=v&&v!==1?recvVal(list,pal(pos),v.concat([i]),[i]):1;
  else if(!v)ch[key(pos)]=[ONLY,i,ONLY];
  else if(v!==1&&!v.includes(i))ch[key(pos)]=v.concat([i]);
  if(red)backIn(ch,i);
@@ -1468,9 +1478,9 @@ $("bl").addEventListener("click",e=>{
  if(jig&&f==="d"){if(JSON.stringify(l.x)!==JSON.stringify(x))return;   // −
   const L=pal(box).slice(),ch={};L.splice(n,1);putPallet(ch,box,L);land(l,null);slide($("bl"),()=>commit(ch));return}
  if(f==="d"){const m=val(`m:${list}:${x[0]}`),k=`p:${list}:${box}`,v=val(k);
-  if(inRecv(box)&&v){const out=(v===1?[]:v).filter(i=>i!==x[0]),ch={};   // in 收發: red ↔ not needed
-   if(autoRed(x[0],box)||isRed(list,x[0])){ch[k]=out.concat([x[0]]);if(isRed(list,x[0]))ch[`m:${list}:${x[0]}`]=null}else ch[k]=out.length?out:1;
-   hold(ch,list,x[0],false);commit(ch);return}
+  if(inRecv(box)&&v){recvDot(x[0],box);return}   // in 收發: red ↔ not needed
+  // the pallet comes down already: it still does, only the product is not restocked. 取消 is what keeps the pallet up
+  if(m&&m!=="s"&&DN.has(box)&&!recvReds(list).has(x[0])&&canOther(plan(list),x[0])){toOther(x[0]);return}
   setMark(x[0],!m?"s":m==="s"?"u":null);return}
  edit(c,n,f==="e"?1:2)});
 const isMonth=v=>/^(0[1-9]|1[0-2])$/.test(v),okExp=v=>v===""||isMonth(v)||/^\d\d(0[1-9]|1[0-2])$/.test(v);
@@ -1664,7 +1674,7 @@ function fromList(i,pos){const p=cur===OTC?pos||bestOf(i):"",on=!$("vdim").hidde
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");if(!l)return;e.preventDefault();
  const i=l.dataset.key,s=l.dataset.s,pos=l.dataset.pos,two=tapL===i;clearTimeout(tapT);tapL="";
  if(VIEW||s!=="o"&&(s!=="a"||!canOther(plan(list),i))){fromList(i,pos);return}
- if(two){if(s==="o")addOther(i);else turnOff(i);return}
+ if(two){if(s==="o")addOther(i);else if(recvReds(list).has(i))toOther(i);else turnOff(i);return}
  tapL=i;tapT=setTimeout(()=>{tapL="";if(!drag)fromList(i,pos)},300)});
 let need="u";   // the colour of what is typed in 補貨: red, or 待補 after a tap on the circle
 $("nc").onclick=()=>{need=need==="u"?"s":"u";$("nc").firstChild.className="d "+need;$("need").placeholder=need==="u"?"欲補item":"待補item"};
@@ -2122,7 +2132,7 @@ const dated=()=>chg===1||!chg&&pen===1;   // 效期, 數量 and signs are shown:
 function cell(b,i,p){
  const g=(GR[p]||[]).filter(x=>x[0]===i),L=byE(rows(p,i)).map(x=>{const o=!x[2]&&g.find(y=>y[1]===x[1]);if(!o)return x;const y=x.slice();y[2]=o[2];return y}),S=signs(marksOf(i),L),c=colour(i,p),recv=inRecv(p),dot=x=>[expOf(x),recv?"":x[2]].filter(Boolean).join("."),put=(n,x)=>{const e=expOf(x);if(e)mk(n,"span","ex",e);n.append(dot(x).slice(e.length));return n},w=dated()&&L.length>1,
   F=chg||!dated()||!fresh(i)?[]:floor(list,i).filter(e=>!L.some(x=>x[1]===e.slice(0,4))),fl=n=>{if(F.length&&!L.every(x=>signFor(marksOf(i),x[1])==="✓"))mk(n,"span","fl",floorOf(F[0])+(F.length>1?"+":""))};
- b.className="kc"+(recv&&c==="u"?" o":"")+(c?c==="s"?" y":" r":"")+(w?" w":"")+(g.length?" g":"")+(hit===i?" hit":"")+(sel&&sel.k==="i"&&sel.i===i&&sel.p===p?" sel":"");b.replaceChildren();
+ b.className="kc"+(recv?" v"+(D.has(p)?" o":""):"")+(c?c==="s"?" y":" r":"")+(w?" w":"")+(g.length?" g":"")+(hit===i?" hit":"")+(sel&&sel.k==="i"&&sel.i===i&&sel.p===p?" sel":"");b.replaceChildren();
 const row=k=>{const n=mk(b,"span","n");mk(n,"span","sgn").innerHTML=S[k];return n};
  if(w)L.forEach((x,k)=>{if(k>1){b.lastChild.append(" ");put(b.lastChild,x);return}if(k===1)fl(mk(b,"b","",word(i)));put(row(k),x)});
  else if(!dated())mk(b,"b","",word(i));
@@ -2170,8 +2180,12 @@ const pure=()=>!chg&&!pen||chg===3,setPen=k=>{pen=k;[...$("skw").children].forEa
 [...$("skw").children].forEach((b,j)=>b.onclick=()=>{hit="";setPen(pen===j+1?0:j+1);draw()});setPen(0);
 // where the finger is: a product or a number; nothing between two of them, and nothing while the sheet still rolls
 function aim(e){if(Date.now()-rolled<120)return null;const t=e.target.closest(".kc,[data-pl]");if(!t||!e.detail)return t;const q=t.getBoundingClientRect();return e.clientX<q.left+1||e.clientX>q.right-1||e.clientY<q.top+1||e.clientY>q.bottom-1?null:t}
-// red → yellow → black, as the buttons 補貨 and 待補 in its window do; what lies in 收發 is red or not
-function paint(i,p){const c=colour(i,p);if(!c)return wantIt(i,true);if(c==="s"||recvReds(list).has(i))return wantIt(i,false);moveLine(i,true)}
+// red → yellow → black, as the buttons 補貨 and 待補 in its window do. In 收發, where a pallet has no number to tap, the ring is in
+// it too, for that pallet only: red with the ring → black with it (comes down, not restocked) → no ring (stays there) → red. As long as something else is
+// restocked from the pallet it comes down anyway, so there it is red ↔ black
+function paint(i,p){const c=colour(i,p);
+ if(inRecv(p)&&val(`p:${list}:${p}`)){if(!c&&DN.has(p)&&!pal(p).some(x=>colour(x[0],p)==="u"))take(p,false);else recvDot(i,p);return}
+ if(!c)return wantIt(i,true);if(c==="s"||recvReds(list).has(i))return wantIt(i,false);moveLine(i,true)}
 // ---- fingers: a tap; held = the product's own window (補貨, 待補, 現場效期, its 速記)
 let x0=0,y0=0;
 G.addEventListener("pointerdown",e=>{held=0;clearTimeout(ht);const b=e.target.closest(".kc");if(!b||pure())return;x0=e.clientX;y0=e.clientY;ht=setTimeout(()=>{held=1;const i=b.dataset.i;done();draw();openView(i,true,true);noClick=0},480)});
