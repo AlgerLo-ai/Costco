@@ -1299,6 +1299,20 @@ test(phone+": 速記 in 打勾: with neither button lit nothing changes; ✓♾ 
  // 收發: red or not, no yellow there; the ring stays
  await p.pen(1);await p.rack(2);A.equal(await col("000:A1","600004"),"r");for(const [c,o] of [["",1],["r",1],["",1]]){await p.kc("000:A1","600004").tap();await p.pass(400);A.equal(await col("000:A1","600004"),c);A.equal(await p.kc("000:A1","600004").evaluate(b=>b.classList.contains("o")),!!o,"ring")}
  A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": 速記: a red line under what comes down from another pallet, the ground only where it comes down or nothing does; nothing moves",async()=>{
+ const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2801","5"],["600005","2809","5"]],"c:311:B5":[["600001","2809","5"],["600005","2809","5"]],"c:205:A3":[["600001","2811","5"]],"c:311:A5":[["600002","2809","5"]],"c:000:A21":[["600002","2812",""]],"c:311:A4":[["600003","2809","5"]],"c:311:C1":[["600004","2809","5"]],
+  "p:work:000:A21":1,"m:work:600001":"u","m:work:600003":"n","m:work:600004":"s"}),R=p.R;
+ if(await R.isVisible("#mdim"))await R.evaluate(()=>document.getElementById("mdim").click());
+ const at=(q,i)=>p.kc(q,"60000"+i).evaluate(b=>["fr","r","y"].filter(c=>b.classList.contains(c)).join("")),box=()=>R.$$eval("#skg .kc",a=>a.map(b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.width,r.height].join()}).join(" ")),
+  all=async o=>{for(const k in o)A.equal(await at(k.slice(0,-1),k.slice(-1)),o[k],k)},tap=async(q,i)=>{await p.kc(q,"60000"+i).tap();await p.pass(500);if(await R.isVisible("#mdim"))await R.evaluate(()=>document.getElementById("mdim").click())};
+ await R.tap("#skb");await p.pass(300);
+ await all({"311:A11":"r","311:A15":"","311:B51":"fr","311:B55":"","205:A31":"fr","311:A52":"fr","311:A43":"r","311:C14":"y","000:A212":"r"});await p.shot("sheet-line");
+ // looked for: blue in every place, the ring still there, a dot on the other rack
+ await tap("311:A1",1);A.equal(await p.kc("311:B5","600001").evaluate(b=>getComputedStyle(b).backgroundColor),"rgb(0, 93, 171)");A.equal(await R.$eval('[data-pl="311:A1"]',e=>e.matches(".dwn")),true);await p.shot("sheet-line-found");await tap("311:A1",1);
+ // 紅黃: every tap shows, and nothing moves
+ await p.pen(1);const b0=await box();for(const x of ["y","","fr"]){await tap("311:B5",1);A.equal(await at("311:B5",1),x);A.equal(await box(),b0,"nothing moves")}
+ for(const x of ["","fr"]){await tap("311:A5",2);A.equal(await at("311:A5",2),x);A.equal(await box(),b0)}
+ A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": a pallet comes down though nothing on it is restocked: in 收發 and on a rack, by the circle in its window and in 速記; 取消 keeps it up",async()=>{
  const g=locked(),p=await sheetOf(g,phone,{...GOODS,"n:600006":"己鐵","c:000:A21":[["600001","2808",""]],"c:000:A31":[["600002","2809",""],["600003","2809",""]],"c:000:A41":[["600001","2901",""]],"c:311:A1":[["600004","2809","5"]],"c:311:A2":[["600005","2809","5"],["600006","2809","5"]],
   "p:work:000:A21":1,"p:work:000:A31":1,"p:work:000:A41":1,"m:work:600004":"u"}),R=p.R,all="000:A21,000:A31,000:A41";
