@@ -1465,7 +1465,8 @@ test(phone+": the window of a pallet looks like its paper labels: two beside eac
  const text=()=>R.$$eval("#bl .l",a=>a.map(l=>[".nm",".n",'[data-f="e"]','[data-f="q"]'].map(q=>l.querySelector(q).textContent).join(" "))),box=()=>R.$$eval("#bl .l",a=>a.map(l=>[l.offsetLeft,l.offsetTop,l.offsetWidth,l.offsetHeight]));
  A.deepEqual((await text()).filter(t=>/^[甲戊]/.test(t)),["甲品 600001 28年1月 1","戊品 600005 12月 5"],"a month alone has no year");
  const B=await box();for(let i=2;i<B.length;i++){A.equal(B[i][0],B[i-2][0]);A.ok(B[i][1]>=B[i-2][1]+B[i-2][3],"below, not over it")}A.equal(B[0][1],B[1][1]);A.ok(B[1][0]>B[0][0]+B[0][2]);A.equal(new Set(B.map(b=>b[2]+"x"+b[3])).size,1);A.ok(await R.$eval("#bl",b=>b.scrollWidth<=b.clientWidth));
- for(const q of ["e","q"]){const h=await R.$eval(`#bl [data-f="${q}"]`,e=>[e.offsetWidth,e.offsetHeight]);A.ok(h[0]>130&&h[1]>=32,h.join())}
+ A.ok(await R.$eval("#bl .l",l=>{const e=l.querySelector("[data-f=e]").getBoundingClientRect(),q=l.querySelector("[data-f=q]").getBoundingClientRect();return e.top===q.top&&e.right<=q.left}),"效期 and 數量 on one line, side by side");
+ for(const q of ["e","q"]){const h=await R.$eval(`#bl [data-f="${q}"]`,e=>[e.offsetWidth,e.offsetHeight]);A.ok(h[0]>=(q==='e'?80:62)&&h[1]>=38,h.join())}
  // 丙 is red and stays first; 甲 from beside it to the place of 丁 (left to right, then down), and to the left again
  const at=n=>R.locator(`#bl .l:has(.nm:text-is("${n}"))`).evaluate(c=>{const b=c.getBoundingClientRect();return [b.left+b.width*.45,b.top+b.height/2]});
  A.equal(await m.see(),"丙甲乙丁戊");const d=await at("丁品"),b=await at("乙品");await m.hold(1,await at("甲品"));await m.to(1,d);await wait(350);
@@ -1473,11 +1474,18 @@ test(phone+": the window of a pallet looks like its paper labels: two beside eac
  await m.lift(1);A.equal(await m.see(),"丙乙丁甲戊");A.deepEqual(await m.all(),all);await wait(400);await p.pass(400);await R.tap("#undo2");A.equal(await m.see(),"丙甲乙丁戊");await p.pass(400);
  // more than fit: they slide, and none is squeezed; what is typed on the last one is in sight
  await R.evaluate(()=>document.getElementById("dim").click());await p.pass(400);await m.open("A2");
- for(let i=0;i<7;i++){await R.fill("#fi","60000"+(1+i));await R.fill("#fe","300"+(1+i));await R.fill("#fq","9");await R.press("#fq","Enter");await p.pass(300)}
- A.deepEqual([...new Set((await box()).map(b=>b[3]))],[B[0][3]]);A.ok(await R.$eval("#bl",b=>b.scrollHeight>b.clientHeight));
+ for(let i=0;i<7;i++){await R.fill("#fi","60000"+(1+i));await R.fill("#fe","30"+(i>4?"12":"0"+(1+i)));await R.fill("#fq","1080");await R.press("#fq","Enter");await p.pass(300)}
+ A.deepEqual([...new Set((await box()).map(b=>b[3]))],[B[0][3]]);A.ok(await R.$eval("#bl",b=>b.scrollHeight>b.clientHeight));A.deepEqual(await R.$$eval("#bl .v",a=>a.filter(v=>v.scrollWidth>v.clientWidth).map(v=>v.textContent)),[],"29年12月 and 1080 fit");
  await R.locator('#bl [data-f="q"]').last().tap();const v=p.viewportSize();await p.setViewportSize({width:v.width,height:480});await wait(300);
  A.ok(await R.evaluate(()=>{const b=document.getElementById("bl").getBoundingClientRect(),i=document.querySelector("#bl input").getBoundingClientRect();return i.top>=b.top-1&&i.bottom<=b.bottom+1}),"in sight above the keyboard");
- await p.setViewportSize(v);await R.press("#bl input","Enter");await p.shot("labels-many");await m.end()});
+ await R.press("#bl input","Enter");await p.pass(400);
+ // 新增: a line of its own, the lowest, large and in sight while the keyboard is there; the cursor is back in item, one product after the other
+ await R.tap("#fi");for(const [i,q] of [["600006","11"],["600007","22"]]){await p.keyboard.type(i);A.equal(await R.evaluate(()=>document.activeElement.id),"fe");await p.keyboard.type("3008");A.equal(await R.evaluate(()=>document.activeElement.id),"fq");await p.keyboard.type(q);
+  const G=await R.evaluate(()=>["fa","fi","fe","fq"].map(k=>{const b=document.getElementById(k).getBoundingClientRect();return [b.left,b.top,b.right,b.bottom]}).concat([[innerHeight]])),[a,f,e,n]=G;
+  A.ok(a[3]-a[1]>=54&&a[2]-a[0]>300&&a[3]<=G[4][0],"large and in sight "+a);A.ok(a[1]>f[3]&&a[1]>n[3]&&f[1]===e[1]&&e[1]===n[1]&&e[0]>=f[2]&&n[0]>=e[2],"below the three fields");
+  await R.tap("#fa");A.deepEqual(await R.evaluate(()=>[document.activeElement.id,document.getElementById("fi").value]),["fi",""],"ready for the next one");A.deepEqual((await m.kept("A2")).at(-1),[i,"3008",q]);
+  A.ok(await R.evaluate(()=>{const b=document.getElementById("bl").getBoundingClientRect(),L=[...document.querySelectorAll("#bl .l")],l=L.find(l=>+l.dataset.n===L.length-1).getBoundingClientRect();return l.bottom<=b.bottom+1&&l.bottom>b.top}),"the new one is seen");await p.pass(300)}
+ await p.shot("add-keyboard");await p.setViewportSize(v);await R.evaluate(()=>document.activeElement.blur());await p.shot("labels-many");await m.end()});
 
 test(phone+": 貨架 like the iPhone: − takes a row off, 復原 brings it back, a field ends the jiggling",async()=>{
  const m=await moving(phone),{p,R,wait}=m,all=await m.all();
