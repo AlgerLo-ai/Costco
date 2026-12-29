@@ -453,6 +453,10 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #sk .kc.g,.kc.g b{color:#8d95a0;--d:#8d95a0}
 /* restocked or 待補: black on pale red or pale yellow; yellow letters look brown on white. The colour reaches 2px beyond the name and takes no room; with the ring it fills it */
 #sk .kc{isolation:isolate}#sk .kc:is(.r,.y) b{align-self:flex-start;color:#111;background:var(--t);box-shadow:0 0 0 2px var(--t);border-radius:3px}.kc.r{--t:#ffc4c7}.kc.y{--t:#ffe37a}
+/* restocked from another pallet, this one stays up (fromOf): only a red line under the name, in the space there is; it moves nothing */
+#sk .kc.fr:not(.g) b{color:#111}#sk .kc.fr b{align-self:flex-start;box-shadow:0 1.5px 0 var(--re)}
+/* with a 數量 below it: at the foot of the name itself, clear of the digits */
+#sk .kc.fr:has(.n):not(.hit,.sel) b{box-shadow:none;background:linear-gradient(var(--re),var(--re)) 0 100%/100% 1.5px no-repeat}
 #sk .kc.o:is(.r,.y):not(:has(.n)) b{background:none;box-shadow:none}.kc.o:is(.r,.y):not(:has(.n))::after{background:var(--t);z-index:-1}
 #sk .kc:is(.hit,.sel):not(.x) b{background:none;box-shadow:none}#sk .kc.o:is(.hit,.sel)::after{background:none}
 /* what comes down: a red ring round the place; in 收發 round the product, with its 效期 */
@@ -2144,7 +2148,7 @@ const dated=()=>chg===1||!chg&&pen===1;   // 效期, 數量 and signs are shown:
 function cell(b,i,p){
  const g=(GR[p]||[]).filter(x=>x[0]===i),L=byE(rows(p,i)).map(x=>{const o=!x[2]&&g.find(y=>y[1]===x[1]);if(!o)return x;const y=x.slice();y[2]=o[2];return y}),S=signs(marksOf(i),L),c=colour(i,p),recv=inRecv(p),dot=x=>[expOf(x),recv?"":x[2]].filter(Boolean).join("."),put=(n,x)=>{const e=expOf(x);if(e)mk(n,"span","ex",e);n.append(dot(x).slice(e.length));return n},w=dated()&&L.length>1,
   F=chg||!dated()||!fresh(i)?[]:floor(list,i).filter(e=>!L.some(x=>x[1]===e.slice(0,4))),fl=n=>{if(F.length&&!L.every(x=>signFor(marksOf(i),x[1])==="✓"))mk(n,"span","fl",floorOf(F[0])+(F.length>1?"+":""))};
- b.className="kc"+(recv?" v"+(D.has(p)?" o":""):"")+(c?c==="s"?" y":" r":"")+(w?" w":"")+(g.length?" g":"")+(hit===i?" hit":"")+(sel&&sel.k==="i"&&sel.i===i&&sel.p===p?" sel":"");b.replaceChildren();
+ b.className="kc"+(recv?" v"+(D.has(p)?" o":""):"")+(fromOf(i,p)?" fr":c?c==="s"?" y":" r":"")+(w?" w":"")+(g.length?" g":"")+(hit===i?" hit":"")+(sel&&sel.k==="i"&&sel.i===i&&sel.p===p?" sel":"");b.replaceChildren();
 const row=k=>{const n=mk(b,"span","n");mk(n,"span","sgn").innerHTML=S[k];return n};
  if(w)L.forEach((x,k)=>{if(k>1){b.lastChild.append(" ");put(b.lastChild,x);return}if(k===1)fl(mk(b,"b","",word(i)));put(row(k),x)});
  else if(!dated())mk(b,"b","",word(i));
@@ -2170,7 +2174,7 @@ const wide=b=>{const c=getComputedStyle(b);return b.getBoundingClientRect().widt
 const where=()=>[G.scrollLeft,...[...G.children].map(s=>s.scrollTop)].join();   // spot = how far the sheet was rolled when last seen
 function paintAll(P){
  if(!me.on)return;D=new Set(downs(list,P||plan(list)));GR={};const was=R.join();R=racks();for(const p of allCells()){const g=grey(p);if(g.length)GR[p]=g}
- const S=R.map(r=>placesOf(r).map(p=>[p,D.has(p),inPlace(p).length>1,items(p).map(i=>[i,word(i),rows(p,i),colour(i,p),fresh(i)&&floorAll(list,i),(GR[p]||[]).filter(g=>g[0]===i)])])),now=JSON.stringify([S,chg,pen,sel&&[sel.k,sel.i,sel.p],hit]);
+ const S=R.map(r=>placesOf(r).map(p=>[p,D.has(p),inPlace(p).length>1,items(p).map(i=>[i,word(i),rows(p,i),colour(i,p)+fromOf(i,p),fresh(i)&&floorAll(list,i),(GR[p]||[]).filter(g=>g[0]===i)])])),now=JSON.stringify([S,chg,pen,sel&&[sel.k,sel.i,sel.p],hit]);
  $("sk").classList.toggle("chg",!!chg);$("sk").classList.toggle("itm",chg>1);$("skt").hidden=chg!==2;$("skf").hidden=chg!==3;if(sel)down=false;$("skp").hidden=chg!==1||VIEW||down;[...$("skm").children].forEach((b,k)=>{const o=WAY[k]===(chg===2?1:chg);b.classList.toggle("on",o);b.setAttribute("aria-pressed",o)});
  if(was!==R.join()||!$("skn").children.length){$("skn").replaceChildren();R.forEach((r,k)=>{mk($("skn"),"button","",rackName(r)).onclick=()=>k===page()&&chg===1&&bareRack(r)?gone(r):goTo(k,true)});turned=-1}
  [...$("skn").children].forEach((b,k)=>b.classList.toggle("has",!chg&&!!hit&&placesOf(R[k]).some(p=>rows(p,hit).length)));
@@ -2193,7 +2197,8 @@ const pure=()=>!chg&&!pen||chg===3,setPen=k=>{pen=k;[...$("skw").children].forEa
 // where the finger is: a product or a number; nothing between two of them, and nothing while the sheet still rolls
 function aim(e){if(Date.now()-rolled<120)return null;const t=e.target.closest(".kc,[data-pl]");if(!t||!e.detail)return t;const q=t.getBoundingClientRect();return e.clientX<q.left+1||e.clientX>q.right-1||e.clientY<q.top+1||e.clientY>q.bottom-1?null:t}
 // red → yellow → black, as the buttons 補貨 and 待補 in its window do. In 收發 red ↔ black, for that pallet only, which comes down as before
-function paint(i,p){const c=colour(i,p);
+// Underlined (fromOf) counts as red, also where only what lies in 收發 is restocked: the first tap takes that back
+function paint(i,p){const c=fromOf(i,p)?"u":colour(i,p);
  if(inRecv(p)&&val(`p:${list}:${p}`))return recvDot(i,p);
  if(!c)return wantIt(i,true);if(c==="s"||recvReds(list).has(i))return wantIt(i,false);moveLine(i,true)}
 // ---- fingers: a tap; held = the product's own window (補貨, 待補, 現場效期, its 速記)
