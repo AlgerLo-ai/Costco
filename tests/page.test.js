@@ -962,6 +962,51 @@ test(phone+": 補貨 of 純補貨 on paper: four columns at most, a name too lon
   A.equal(m.cut,0,pw+" cut");A.equal(m.under,0,pw+" under the handle");A.equal(m.out,false,pw+" handle off the sheet");if(pw>=800)A.equal(says,28);if([350,460,1000].includes(pw))await p.shot("pure-w"+pw)}
  A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": the text of one bay of 工作清單 has a size of its own: Aa in its window, a slider, 自動, 復原; it moves with the text and goes with it",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);
+ const n=(slot,name,of)=>({slot,item:"",name,note:true,...(of?{of}:{})}),L0={date:"2026-12-29",rows:[n("W1","甲乙丙 共4板\n「打包下架」\n回報 效期 數量"),{slot:"F16",item:"600002",name:"乙乙乙"},n("F16","翻","600002"),{slot:"F17",item:"600003",name:"丙丙丙"},n("F17","翻","600003"),{slot:"E9",item:"600009",name:"壬"},{slot:"E9",item:"600008",name:"很長很長的一個品名在這裡"}],note:"維骨力",pos:{E9:"排位 2/3 |600009||600008|"},fs:{p:14},boxes:[],
+  free:[{id:"RB",ux:0,uy:0,uw:4,uh:12,name:"",label:false,rb:true},{id:"W1",ux:4,uy:0,uw:4,uh:5,name:"",label:false},{id:"W2",ux:4,uy:6,uw:2,uh:2,name:"Fence",label:true}],ts:g.now()-1000};
+ await p.evaluate(l=>{for(const k of ["worklist-v1","worklist2-v1"])localStorage.setItem(k,JSON.stringify(l))},L0);await p.go();await p.tab("工作清單");const Y=p.f("layout.html");await Y.waitForSelector('.s[data-slot="F16"]');await p.pass(2500);
+ const calm=async()=>{for(let a="",b;;a=b){b=JSON.stringify(await (await Y.$("#stage")).boundingBox());if(a===b)return;await new Promise(r=>setTimeout(r,80))}};
+ const bay=s=>`.s[data-slot="${s}"]`,hit=async s=>{await calm();const b=await (await Y.$(bay(s))).boundingBox();await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);await p.pass(700);await calm()};
+ const px=(s,q=".p")=>Y.$$eval(bay(s)+" "+q,a=>a.map(e=>Math.round(parseFloat(getComputedStyle(e).fontSize)*10)/10)),at=async(k="worklist-v1")=>(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k)).fs.at;
+ const set=async v=>{await Y.$eval("#pt input",(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))},v);await p.pass(500)},shown=()=>Y.textContent("#pt .n");
+ const near=s=>Y.evaluate(s=>{const v=document.getElementById("vp"),b=document.querySelector(`.s[data-slot="${s}"]`).getBoundingClientRect(),t=document.getElementById("pt").getBoundingClientRect();return b.left>=0&&b.right<=v.clientWidth&&b.top>=0&&b.bottom<=t.top},s);
+ await Y.evaluate(()=>{const b=document.querySelector('.gname[data-rack="F"]').getBoundingClientRect(),v=document.getElementById("vp"),e=(t,x)=>v.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:9,isPrimary:true,pointerType:"touch",clientX:x,clientY:300}));e("pointerdown",300);e("pointermove",300-b.left+20);e("pointerup",300-b.left+20)});await calm();
+ const cam=()=>Y.$eval("#stage",e=>e.style.transform),c0=await cam();A.deepEqual(await px("F16"),await px("F17"));const other=await px("F17"),w1=await px("W1");
+ await hit("F16");await p.shot("size-window");await Y.tap("#qz");await p.pass(700);await calm();A.equal(await Y.isVisible("#quad"),false);A.equal(await near("F16"),true);A.equal(await Y.isVisible("#fc"),false);
+ A.equal(await shown(),"14");await p.shot("size-start");await set(18);
+ const f=await px("F16"),big=+await shown();A.ok(big>14&&big<=18,"larger "+big);A.ok(f[0]>other[0]);A.deepEqual(await px("F17"),other,"the others stay");A.ok((await at()).F16>1);await p.shot("size-large");
+ // more than fits goes back to what does
+ await set(48);const m=+await shown();A.ok(m<48);A.equal(+await Y.inputValue("#pt input"),m);A.equal(await Y.$eval(bay("F16"),d=>d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1),true);
+ await set(10);A.equal((await px("F16"))[0],10);
+ // the next bay is tapped; the red text in the free area
+ await set(12);await hit("F17");A.equal(await shown(),"14");A.equal(await near("F17"),true);
+ await Y.tap('#pt [data-z="x"]');await p.pass(700);await calm();A.equal(await cam(),c0,"the map is back");A.equal(await Y.isVisible("#pt"),false);
+ await Y.evaluate(()=>{const v=document.getElementById("vp"),e=(t,x)=>v.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:9,isPrimary:true,pointerType:"touch",clientX:x,clientY:300}));e("pointerdown",10);e("pointermove",190);e("pointerup",190)});await calm();
+ await hit("W1");await Y.tap("#qz");await p.pass(700);await calm();A.equal(await shown(),"16");await set(24);A.ok((await px("W1"))[0]>w1[0]);await p.shot("size-note");
+ // 自動, 復原 and 取消復原
+ await Y.tap('#pt [data-z="0"]');A.deepEqual(await px("W1"),w1);A.equal((await at()).W1,undefined);A.equal(await shown(),"16");await set(22);const w2=await px("W1");await Y.tap('#pt [data-z="x"]');await p.pass(700);await calm();
+ await Y.tap("#fu");A.deepEqual(await px("W1"),w1);await p.pass(400);await Y.tap("#fu");A.deepEqual(await px("W1"),w2);
+ A.ok((await at()).F16<1);
+ // it goes where the text goes, and away with it; the other list has none; the server has it
+ const was=await at();await p.pass(3000);p.setDefaultTimeout(5000);const sent=g.log.filter(x=>x.b&&/"op":"put","k":"work"/.test(x.b)).map(x=>JSON.parse(x.b)).pop();A.deepEqual(JSON.parse(Buffer.from(sent.d,"base64").toString("utf8")).fs.at,was,"sent");A.equal(await at("worklist2-v1"),undefined);
+ await p.go();await p.tab("工作清單");const Z=p.f("layout.html");await Z.waitForSelector(bay("W1"));await p.pass(1500);A.deepEqual(await at(),was,"kept");A.deepEqual(await Z.$$eval(bay("W1")+" .p",a=>a.map(e=>Math.round(parseFloat(getComputedStyle(e).fontSize)*10)/10)),w2);
+ const still=async()=>{for(let a="",b;;a=b){b=JSON.stringify(await (await Z.$("#stage")).boundingBox());if(a===b)return;await new Promise(r=>setTimeout(r,120))}};
+ const tapBay=async s=>{await still();const b=await (await Z.$(bay(s))).boundingBox();const W=p.viewportSize().width;
+  if(b.x<0||b.x+b.width>W){const d=W/2-b.x-b.width/2;await Z.evaluate(d=>{const v=document.getElementById("vp");const x=d<0?innerWidth-5:5;const e=(t,x)=>v.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:9,isPrimary:true,pointerType:"touch",clientX:x,clientY:300}));e("pointerdown",x);e("pointermove",x+d);e("pointerup",x+d)},d);await new Promise(r=>setTimeout(r,500))}
+  await still();const c=await (await Z.$(bay(s))).boundingBox();await p.touchscreen.tap(c.x+c.width/2,c.y+c.height/2);await p.pass(700)};
+ // (the buttons at the bottom lie over F16 on the whole map: the rack comes closer first)
+ await Z.evaluate(()=>{const b=document.querySelector('.gname[data-rack="F"]').getBoundingClientRect(),v=document.getElementById("vp"),e=(t,x)=>v.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:9,isPrimary:true,pointerType:"touch",clientX:x,clientY:300}));e("pointerdown",300);e("pointermove",300-b.left+20);e("pointerup",300-b.left+20)});await new Promise(r=>setTimeout(r,500));
+ {const b=await (await Z.$('.gname[data-rack="F"]')).boundingBox();await p.touchscreen.tap(b.x+b.width/2,b.y+b.height/2);await p.pass(700);await new Promise(r=>setTimeout(r,700))}
+ await tapBay("F16");await Z.tap("#qmv");await p.pass(600);await tapBay("F3");let a=await at();A.equal(a.F3,was.F16);A.equal(a.F16,undefined);
+ await tapBay("F3");for(let i=0;i<2&&await Z.isVisible("#ql .x");i++)await Z.tap("#ql .x");A.equal((await at()).F3,undefined,"gone with the text");await Z.tap("#qc");await p.pass(700);
+ await tapBay("E9");await Z.tap("#qz");await p.pass(700);await new Promise(r=>setTimeout(r,600));const e0=await Z.$$eval(bay("E9")+" .c[data-k]",a=>a.map(e=>parseFloat(getComputedStyle(e).fontSize)));
+ await Z.$eval("#pt input",e=>{e.value=20;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))});const e1=await Z.$$eval(bay("E9")+" .c[data-k]",a=>a.map(e=>parseFloat(getComputedStyle(e).fontSize)));A.ok(e1[0]>e0[0],"the short name of E9 "+e0+" → "+e1);await p.shot("size-places");
+ await Z.tap('#pt [data-z="x"]');await p.pass(700);await new Promise(r=>setTimeout(r,600));
+ await tapBay("W2");await Z.tap("#qz");await p.pass(700);await Z.$eval("#pt input",e=>{e.value=30;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))});A.ok(await Z.$eval(bay("W2")+" .bn",e=>parseFloat(getComputedStyle(e).fontSize))>16,"a label");await p.shot("size-label");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 工作清單 with single taps: a bay opens at once, 移動, 復原, the places of E9, what stands on 預計排面; the boards as before",async()=>{
  const T=tabs();T.item.values.push(["B1","555004","機密丁","",""],["E9","555003","機密丙","",""]);const g=locked(T),p=await device(g,phone);await p.go();await unlock(p);
  const free=[{id:"RB",ux:0,uy:0,uw:4,uh:12,name:"",label:false,rb:true}],L0={date:"2026-12-29",rows:[{slot:"B2",item:"600002",name:"乙"},{slot:"B2",item:"",name:"5月",note:true,of:"600002"},{slot:"E9",item:"600009",name:"壬"}],note:"維骨力\n手寫 2箱",pos:{E9:"排位 2/3 |600009|||"},fs:{},boxes:[{id:"T1",x:250,y:30,t:"請處理",to:"D1"}],free,ts:g.now()-1000};
