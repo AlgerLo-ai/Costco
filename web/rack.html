@@ -213,22 +213,31 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .hd #chk.in{color:#111;border:2px dashed #111}
 /* only while it is 待確認: one tap and it is not */
 .hd #cfm{margin-left:8px;padding:0 9px;font-size:16px;font-weight:700;color:var(--bl);background:#e3edf7;border-color:#8fb4d8}
-.bl{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:42px;border-top:1px solid #e3e6eb}
-.bl .l{grid-template-columns:30px 62px minmax(0,1fr) 56px 44px;font-size:16px;min-height:42px}
-.bl .v,.bl .n,.bl .nm{line-height:42px}
-/* 收發: no 數量, but the row it stands in */
-.bl.nq .l{grid-template-columns:30px 62px minmax(0,1fr) 56px}
+/* a pallet's products as the paper labels hang on it: two beside each other, read left to right, then down (see rows) */
+.box{--lw:calc((min(380px,100vw - 12px) - 30px)/2)}
+.bl{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:42px;border-top:1px solid #e3e6eb;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;padding:6px 0}
+.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:28px 25px 32px 32px;gap:0;align-items:stretch;height:119px;min-height:0;box-sizing:border-box;padding:0 8px;border:1px solid #aeb4be;border-radius:3px;background:#fff;font-size:21px;font-variant-numeric:tabular-nums;color:#111}
+.tk .n,.tk .v{grid-column:1/-1;display:flex;align-items:center;min-width:0;text-align:left;white-space:nowrap;font-size:inherit;line-height:1;color:#111}
+.tk .n{grid-row:2;border-bottom:1px solid #d5d9e0}.tk [data-f=e]{grid-row:3}.tk .v+.v{grid-row:4;border-top:1px solid #d5d9e0}
+.tk .n::before,.tk .v::before{content:"貨號";flex:none;width:40px;font-size:11px;color:var(--mu)}.tk .v::before{content:"到期日"}.tk .v+.v::before{content:"數量"}.tk .n.no::before{content:none}
+.tk .v b{font-weight:400;min-width:2ch;text-align:right}.tk .v i{font-style:normal;font-size:13px;margin:2px 3px 0 2px;color:#444}
+.tk .v{cursor:pointer}
+/* 收發: no 數量 */
+.tk.nq{height:87px;grid-template-rows:28px 25px 32px}
 #rw{flex:none;display:flex;align-items:center;gap:6px;padding:4px 0 8px;font-size:16px;font-weight:700}#rw span{flex:1;display:flex;gap:4px}
 #rw button,#zw button{flex:1;min-width:0;padding:0;height:38px;font-size:17px}:is(#rw,#zw) .on{background:var(--bl);color:#fff}:is(#rw,#zw) :disabled{opacity:.35}
 #zw{flex:none;display:flex;gap:4px;padding-bottom:8px}#zw button{font-weight:700}#zw .pl{flex:1.5;font-size:16px}#zw .pl:nth-child(4){margin-left:12px}
 /* no 雜物 there: only the 品名 of what is typed */
 .nq+.nn{height:auto;min-height:26px}
 /* behind a name is the product's window */
-#bl .nm{position:relative;justify-self:start;max-width:100%;padding-right:14px}#bl .nm::after{content:"›";position:absolute;right:2px;top:-1px;color:#9aa3ad;font-weight:400}.jig #bl .nm::after{content:none}
-#bl .nm.aim{align-self:center;line-height:30px;margin-left:-6px;padding-left:6px;background:var(--bl);color:#fff;border-radius:3px}#bl .nm.aim::after{color:#fff}#bl .nm.aim.u{box-shadow:inset 0 -3px var(--re)}#bl .nm.aim.s{box-shadow:inset 0 -3px #ffc61a}
-.bl .l input{width:100%;text-align:right;padding:0 3px}
+.tk .nm{grid-row:1;grid-column:1;position:relative;justify-self:start;align-self:center;max-width:100%;box-sizing:border-box;padding-right:13px;overflow:visible;line-height:26px;font-weight:600;font-size:min(17px,calc((var(--lw) - 78px)/var(--z,1)))}.tk .nm.w2{white-space:normal;overflow-wrap:anywhere;line-height:13px;font-size:max(9px,min(12px,calc((var(--lw) - 78px)*1.7/var(--z,1))))}
+#bl .nm::after{content:"›";position:absolute;right:2px;top:-1px;color:#9aa3ad;font-weight:400}.jig #bl .nm::after{content:none}
+#bl .nm.aim{margin-left:-5px;padding-left:5px;background:var(--bl);color:#fff;border-radius:3px}#bl .nm.aim::after{color:#fff}#bl .nm.aim.u{box-shadow:inset 0 -3px var(--re)}#bl .nm.aim.s{box-shadow:inset 0 -3px #ffc61a}
+.tk .v input{width:76px;height:29px;font-size:20px;padding:0 5px}
 .d{width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);box-sizing:border-box;background-clip:content-box}
 .dt{height:42px;display:flex;align-items:center;cursor:pointer}
+/* the circle in the corner; what can be touched reaches down over the end of the 貨號 line and out to the edge */
+.tk .dt{grid-column:2;grid-row:1/3;z-index:1;height:auto;margin-right:-8px;padding:4px 7px 0 0;align-items:flex-start;justify-content:flex-end}
 .d.u{background:hsl(357,82%,50%);border-color:hsl(357,82%,50%)}.d.s{background:var(--wf);border-color:var(--wf)}
 .nn{flex:none;height:38px;display:flex;align-items:center;font-size:16px;font-weight:600;color:var(--bl)}
 .nn input{width:150px;font-weight:400;color:#111}
@@ -313,8 +322,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 #gh.pal,#gh.row,#gh.bag{padding:0;border:0;background:none;box-shadow:none;font-weight:400}
 #gh.pal>*,#gh.row>*{animation:lift .26s cubic-bezier(.3,1.5,.5,1) both;box-shadow:0 6px 18px rgba(0,0,0,.34)}
 @keyframes lift{from{scale:1;box-shadow:0 0 0 rgba(0,0,0,0)}}
-#gh.pal>*{scale:1.12}#gh.row>*{scale:1.03;background:#fff;border-radius:9px;border:0}
-#gh.row .l,.air .l{display:grid;grid-template-columns:30px 62px minmax(0,1fr) 56px 44px;font-size:16px;min-height:42px;box-sizing:border-box;background:#fff}
+#gh.pal>*{scale:1.12}#gh.row>*{scale:1.05}
 #gh .c,.air .c,.air .l{margin:0;box-sizing:border-box}
 .pile{position:absolute;left:0;top:-68px;width:148px;height:46px;transition:transform .25s cubic-bezier(.3,1.2,.5,1)}
 #gh.in .pile{transform:translateY(45px)}
@@ -327,7 +335,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 /* jiggling, measured from the iPhone: 3.6 times a second, 1.3 degrees to each side, no two neighbours in step. A row is
    wide, so it turns less. rotate, not transform: that one makes room for what is held */
 @keyframes jig{from{rotate:-1.3deg;translate:0 -.3px}to{rotate:1.3deg;translate:0 .4px}}
-@keyframes jigl{from{rotate:-.32deg;translate:-.4px 0}to{rotate:.32deg;translate:.4px 0}}
+@keyframes jigl{from{rotate:-.6deg;translate:-.4px 0}to{rotate:.6deg;translate:.4px 0}}
 .jig .c:not(:empty){animation:jig .138s ease-in-out infinite alternate}.jig .bl .l{animation:jigl .138s ease-in-out infinite alternate}
 .jig .c:nth-child(2n),.jig .bl .l:nth-child(2n){animation-duration:.146s;animation-delay:-.09s;animation-direction:alternate-reverse}
 .jig .c:nth-child(3n){animation-delay:-.05s}.jig .c:nth-child(5n){animation-duration:.131s;animation-delay:-.11s}.jig .bl .l:nth-child(3n){animation-delay:-.04s}
@@ -339,7 +347,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 .jig #find,.jig .tx,.jig #fx{display:none}
 @media (prefers-reduced-motion:reduce){.jig .c:not(:empty),.jig .bl .l,.jig #ok,#gh>*{animation:none!important}.pile,.card,.bl.sort .l{transition:none!important}}
 /* the window while one of its products is carried to another pallet: unseen, but still there, for the finger on it */
-#cl{padding-bottom:43px;flex-shrink:1}
+#cl{flex-shrink:1}
 .dim.away{opacity:0;pointer-events:none}.dim.held[hidden]{display:block!important;visibility:hidden;pointer-events:none}   /* closed, but the finger is still on a pallet in it (toRack) */
 #drop.del,#del{border-color:hsl(357,82%,50%);color:hsl(357,82%,45%)}
 #drop.del.over,#del.over{background:hsl(357,82%,50%);color:#fff}
@@ -408,7 +416,7 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 @media (prefers-reduced-motion:reduce){.jig .opd,.odr.zo{animation:none!important}}
 @media (max-width:430px){#chips{gap:5px}#chips button{padding:0 8px}#zone .k{gap:4px}#zone .k button:not(#nc){padding:0 7px}}
 @media (max-width:380px){#zone .k{gap:3px;font-size:14px}#zone .k button:not(#nc){padding:0 5px}#zone .lb{padding:0;font-size:15px}#need{width:76px}}
-@media (min-width:600px){#chips{padding:10px 12px 8px}#sc{--e:12px}.box{width:430px;top:24px}#list{max-width:620px}#zone .k{max-width:620px}}
+@media (min-width:600px){#chips{padding:10px 12px 8px}#sc{--e:12px}.box{width:430px;top:24px;--lw:200px}#list{max-width:620px}#zone .k{max-width:620px}}
 /* ---- 速記: every rack on one sheet as it is written by hand, over the whole page; windows open above it.
    效期 and 數量 beside the name, one size of letters for all; a full line, or 8 products, goes on below */
 #skb[hidden]{display:none}#chips #skb:not([hidden]){position:sticky;left:0;z-index:1;padding:0 8px;color:var(--bl);border-color:var(--bl);font-weight:700}
@@ -1384,12 +1392,17 @@ function floorField(k,i){
 // ---------- a pallet's window ----------
 function fit(){   // keep the window above the keyboard (the frame itself does not shrink when it opens)
  let h=innerHeight;try{const vv=parent.visualViewport;if(EMBED&&vv)h=Math.min(h,vv.height+vv.offsetTop-frameElement.getBoundingClientRect().top)}catch(e){}
- document.querySelectorAll(".dim .box").forEach(b=>{b.style.maxHeight=Math.max(190,Math.min(h-b.offsetTop-8,b.parentNode.classList.contains("fld")?innerHeight*.5:1e9))+"px"});
+ const up=h<innerHeight-60;   // the keyboard is there. Without it a pallet's window always leaves room below, to tap beside it
+ document.querySelectorAll(".dim .box").forEach(b=>{b.style.maxHeight=Math.max(190,Math.min(h-b.offsetTop-(!up&&/^c?dim$/.test(b.parentNode.id)?44:8),b.parentNode.classList.contains("fld")?innerHeight*.5:1e9))+"px"});
  // a question stands by itself, its middle at 40% of the height, never as if it were part of the window it is about
+ seeField();
  if(!$("mdim").hidden){const b=$("mdim").firstElementChild;b.style.maxHeight=h-20+"px";b.style.top=Math.max(10,Math.min(h*.4-b.offsetHeight/2,h-10-b.offsetHeight))+"px"}
  for(const Y of [YV,YS])if(!Y.dim.hidden)place2(Y)}
+// what is being typed on a label stays in sight when the keyboard takes room from the window
+function seeField(){const b=$("bl"),i=b.querySelector("input");if(i)intoView(b,i.closest(".l"),i)}
+function intoView(b,l,i){const r=b.getBoundingClientRect(),q=l.getBoundingClientRect(),e=q.height>r.height&&i?i.getBoundingClientRect():q;if(e.top<r.top)b.scrollTop-=r.top-e.top+4;else if(e.bottom>r.bottom)b.scrollTop+=e.bottom-r.bottom+4}
 let aim="";   // the product looked at last: under the finger when the pallet was tapped, or in the window it was opened from. Its name is blue in the window, and nowhere else
-function openBox(pos,from,i){if(VIEW&&!pal(pos).length)return;box=pos;order=null;aim=i||"";ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;{const e=$("bl").querySelector(".aim");if(e)e.scrollIntoView({block:"nearest"})}if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
+function openBox(pos,from,i){if(VIEW&&!pal(pos).length)return;box=pos;order=null;aim=i||"";ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;{const e=$("bl").querySelector(".aim");if(e)intoView($("bl"),e.closest(".l"))}if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
 function closeBox(){if(jig)shrink($("dim"),box);box="";$("dim").hidden=true;if(document.activeElement)document.activeElement.blur();draw()}
 let ranks={};   // the colours when the window was opened: its rows stay where they are while the circles are tapped
 const rankIn=i=>i in ranks?ranks[i]:4;
@@ -1421,10 +1434,14 @@ function toPlace(to){if(!to)return;if(pal(box).length)swap(box,to);else{box=to;d
 for(let n=1;n<=ROWS;n++){const b=document.createElement("button");b.type="button";b.textContent=n;b.dataset.n=n;b.onclick=()=>toRow(n);$("rw").children[0].append(b)}
 $("zw").querySelectorAll(".pl").forEach((b,k)=>{b.dataset.n=ROWS+1+k;b.onclick=()=>toRow(ROWS+1+k)});
 function rows(b,L,pos,f,seq){   // data-n = the place in L, data-r = the colour group
- b.textContent="";b.classList.toggle("nq",inRecv(pos));
- (seq||byColour(L,f)).forEach(k=>{const x=L[k],l=el(b,"l"),d=el(l,"dt");d.dataset.f="d";el(d,"d "+(autoRed(x[0],pos)?"u":mark(x[0])));
-  el(l,"n",itemOf(x[0]));el(l,"nm "+colour(x[0],pos),known(x[0]));el(l,"v",expOf(x)||"—").dataset.f="e";if(!inRecv(pos))el(l,"v",x[2]||NOQ).dataset.f="q";l.dataset.n=k;l.dataset.r=f(x[0]);l.x=x});
+ const recv=inRecv(pos);b.textContent="";b.classList.toggle("nq",recv);
+ (seq||byColour(L,f)).forEach(k=>{const x=L[k],l=el(b,"l tk"+(recv?" nq":"")),d=el(l,"dt"),i=itemOf(x[0]),t=known(x[0]),z=emsOf(t);d.dataset.f="d";el(d,"d "+(autoRed(x[0],pos)?"u":mark(x[0])));
+  el(l,"n"+(i?"":" no"),i);el(l,"nm "+colour(x[0],pos)+(z>9?" w2":""),t).style.setProperty("--z",z);   // a long name gets smaller, a very long one takes two lines
+  putVal(el(l,"v"),x,1);if(!recv)putVal(el(l,"v"),x,2);l.dataset.n=k;l.dataset.r=f(x[0]);l.x=x});
 }
+// a line of the label: 效期 as on paper, 29年7月, a month alone 7月 (no year is shown that was not typed); or 數量
+function putVal(c,x,at){c.dataset.f=at===1?"e":"q";c.textContent="";if(at===2){c.append(x[2]||NOQ);return}if(!x[1]){c.append("—");return}
+ for(const [v,u] of x[3]?[[+x[1].slice(2),"月"]]:[[x[1].slice(0,2),"年"],[+x[1].slice(2),"月"]]){const b=document.createElement("b"),i=document.createElement("i");b.textContent=v;i.textContent=u;c.append(b,i)}}
 $("bl").addEventListener("click",e=>{
  const c=e.target.closest("[data-f]"),l=e.target.closest(".l");if(!l)return;
  if(VIEW){const x=pal(box)[+l.dataset.n];if(x)openGoods(x[0]);return}
@@ -1457,7 +1474,8 @@ function edit(c,n,at){
  const l=c.parentNode,pos=l.dataset.pos||box,again=()=>{if(l.dataset.pos)drawOtc();else if(box)drawBox()},was=JSON.stringify(pal(pos)[n]),i=document.createElement("input");i.maxLength=4;i.setAttribute("inputmode","numeric");i.value=at===1?expOf(pal(pos)[n]):pal(pos)[n][at];
  boxed="";c.textContent="";c.removeAttribute("data-f");c.appendChild(i);i.focus();i.select();let done=false;
  const fin=()=>{if(done)return;done=true;clearTimeout(i.tm);if(late2===fin)late2=null;if(l.isConnected)n=+l.dataset.n;
-  const v=digits(i,4),L=pal(pos).map(x=>x.slice());i.remove();c.dataset.f=at===1?"e":"q";c.textContent=(at===1&&!okExp(v)?L[n]&&expOf(L[n]):v)||(at===2?NOQ:"—");
+  const v=digits(i,4),L=pal(pos).map(x=>x.slice());i.remove();c.dataset.f=at===1?"e":"q";
+  if(l.dataset.pos)c.textContent=(at===1&&!okExp(v)?L[n]&&expOf(L[n]):v)||(at===2?NOQ:"—");else if(L[n])putVal(c,at===2?[L[n][0],"",v]:okExp(v)?putExp(L[n],v):L[n],at);
   if(JSON.stringify(L[n])!==was||!(at===2||okExp(v))||(at===1?expOf(L[n]):L[n][2])===v){again();return}
   if(at===2&&/^0+$/.test(v)){   // none left: the row goes
    L.splice(n,1);const ch={};putPallet(ch,pos,L);if(l.isConnected){const P=l.parentNode;l.remove();for(const r of P.children)if(r.dataset.pos===l.dataset.pos&&+r.dataset.n>n)r.dataset.n-=1}
@@ -2363,7 +2381,7 @@ function overBay(x,y){const b=$("ob");if(b.hidden)return null;const on=leftBay(y
 // It is the row that moves, not the item: the same item can be on a pallet twice with different 效期.
 function liftItem(s){
  const b=$("bl"),r=s.el.getBoundingClientRect(),g=$("gh");
- s.pos=box;s.was=JSON.stringify(pal(box));s.v=s.slot=Array.from(b.children).indexOf(s.el);s.h=s.el.offsetHeight;s.dy=Math.max(0,Math.min(r.height,G.y-r.top));
+ s.pos=box;s.was=JSON.stringify(pal(box));s.v=s.slot=Array.from(b.children).indexOf(s.el);s.dy=Math.max(0,Math.min(r.height,G.y-r.top));
  s.dx=G.x-r.left;s.bag=[{pos:box,n:s.n,x:pal(box)[s.n]}];
  g.textContent="";g.className="row";g.append(copy(s.el));g.hidden=false;
  b.classList.add("sort");s.el.classList.add("src");
@@ -2371,17 +2389,23 @@ function liftItem(s){
  s.iv=setInterval(edgeItem,30);moveItem(G.nx||G.x,G.ny||G.y)}
 // the rows of colour r among L: from the first to behind the last; with none, both where they would be
 function group(L,r){const R=Array.from(L,l=>+l.dataset.r);return [R.filter(x=>x<+r).length,R.filter(x=>x<=+r).length]}
+// The labels of a window stand two beside each other. gridOf = from one to the next, across and down; cellAt = the number of the
+// place under the finger (there may be none); shift = label i of it stands where number j is
+const GAP=6;
+function gridOf(b){const L=b.children,h=L[0]||drag&&drag.el;return {w:(b.clientWidth+GAP)/2,h:(h?h.offsetHeight:128)+GAP}}
+function cellAt(b,x,y){const r=listAt(b),g=gridOf(b),v=Math.max(r.top,Math.min(y,r.bottom-1))-r.top+b.scrollTop-GAP/2;return 2*Math.max(0,Math.floor(v/g.h))+(x>(r.left+r.right)/2?1:0)}
+function shift(l,i,j,g){l.style.transform=i===j?"":`translate(${((j&1)-(i&1))*g.w}px,${((j>>1)-(i>>1))*g.h}px)`}
 function moveItem(x,y){
  const s=drag,b=$("bl"),r=listAt(b),d=overDrop(x,y),L=b.children;
  $("gh").style.transform=`translate(${x-s.dx}px,${y-s.dy}px)`;
  // held still beside the window for a moment: out of it, as out of a folder
- dwell(!d&&outside(b,x,y)?"out":"",500,()=>carry());
+ dwell(!d&&beside(b,x,y)?"out":"",500,()=>carry());
  $("drop").classList.toggle("over",d);
  // let go well outside the list (on the way to 刪除, or back) = nothing happens
  const inList=!d&&y>r.top-60&&y<r.bottom+30;
  const [a,z]=group(L,s.el.dataset.r);
- s.slot=inList?Math.max(a,Math.min(z-1,Math.floor((Math.min(y,r.bottom-1)-r.top+b.scrollTop)/s.h))):s.v;
- for(let i=0;i<L.length;i++){const m=i===s.v?s.slot-s.v:i>s.v&&i<=s.slot?-1:i<s.v&&i>=s.slot?1:0;L[i].style.transform=m?`translateY(${m*s.h}px)`:""}}
+ s.slot=inList?Math.max(a,Math.min(z-1,cellAt(b,x,y))):s.v;const g=gridOf(b);
+ for(let i=0;i<L.length;i++){const m=i===s.v?s.slot-s.v:i>s.v&&i<=s.slot?-1:i<s.v&&i>=s.slot?1:0;shift(L[i],i,i+m,g)}}
 function edgeItem(){const y=G.ny,b=$("bl"),r=b.getBoundingClientRect();if(!drag||overDrop(G.nx,y)||y<r.top-60||y>r.bottom+30)return;
  const v=y<r.top+30?-8:y>r.bottom-30?8:0,a=b.scrollTop;if(!v)return;b.scrollTop=a+v;if(b.scrollTop!==a)moveItem(G.nx,y)}
 // Like moving icons on the iPhone. What is carried is drag.bag, [{pos, n, x}]: the row x, number n of pallet pos when it was
@@ -2399,6 +2423,8 @@ const bagRank=(k,pos)=>pos!==k.pos&&inRecv(pos)?0:rankAt(k.x[0],pos);   // what 
 // where a list stands in its window, also while that one is still growing
 function listAt(b){const w=b.parentNode,left=(w.parentNode.clientWidth-w.offsetWidth)/2,top=w.offsetTop+b.offsetTop;return {left,right:left+w.offsetWidth,top,bottom:top+b.offsetHeight,boxTop:w.offsetTop,boxBottom:w.offsetTop+w.offsetHeight}}
 const outside=(b,x,y)=>{const r=listAt(b);return x<r.left-4||x>r.right+4||y<r.boxTop-4||y>r.boxBottom+8};
+// The labels fill most of the screen, and below the window is 刪除: held still on the head of the window, above the labels, is out of it too
+const beside=(b,x,y)=>outside(b,x,y)||!b.scrollTop&&y<listAt(b).top-14;
 // fn after the finger has been still for ms at what key names
 function dwell(key,ms,fn){const d=drag;if(d.dk===key&&(!key||Math.hypot(G.nx-d.dx0,G.ny-d.dy0)<12))return;d.dk=key;d.dx0=G.nx;d.dy0=G.ny;clearTimeout(d.dt);
  if(key)d.dt=setTimeout(()=>{if(drag===d&&!two)fn()},ms)}
@@ -2435,15 +2461,15 @@ function pickUp(l){
  slide(b,()=>{if(first){const t=b.scrollTop;carry(true);enterPallet(pos,false,true);$("cl").scrollTop=t}else fillIn()},$("cl"));
  pileUp(d.bag[d.bag.length-1],r);d.lx=G.nx;d.ly=G.ny;moveIn(G.nx,G.ny)}   // the window stays open for the next one while the holding finger is still
 function moveIn(x,y){
- const d=drag,b=$("cl"),r=listAt(b),L=b.children;place(x,y);
+ const d=drag,b=$("cl"),L=b.children,g=gridOf(b);place(x,y);
  if(d.sprung&&Math.hypot(x-d.sprung.x,y-d.sprung.y)>24)d.sprung=null;
  const inn=!outside(b,x,y);
- d.slot=d.sprung?L.length:inn?Math.max(0,Math.min(L.length,Math.floor((Math.max(r.top,Math.min(y,r.bottom-1))-r.top+b.scrollTop)/d.h))):-1;
+ d.slot=d.sprung?L.length:inn?Math.min(L.length,cellAt(b,x,y)):-1;
  // room for each one where it will be, among its own colour
  const at=d.slot<0?[]:d.bag.map(k=>slotOf(L,bagRank(k,d.in),d.slot));
- for(let i=0;i<L.length;i++){const n=at.filter(a=>a<=i).length;L[i].style.transform=n?`translateY(${n*d.h}px)`:""}
- b.style.paddingBottom=at.length>1?at.length*d.h+"px":"";
- dwell(!d.sprung&&!inn&&Math.hypot(x-(d.lx||0),y-(d.ly||0))>24?"out":"",500,()=>leave())}
+ for(let i=0;i<L.length;i++){shift(L[i],i,i+at.filter(a=>a<=i).length,g)}
+ b.style.paddingBottom=(Math.ceil((L.length+d.bag.length)/2)-Math.ceil(L.length/2))*g.h+GAP+"px";   // room for all of them, always: the window does not change under the finger
+ dwell(!d.sprung&&beside(b,x,y)&&Math.hypot(x-(d.lx||0),y-(d.ly||0))>24?"out":"",500,()=>leave())}
 const slotOf=(L,rank,slot)=>{const [a,z]=group(L,rank);return Math.max(a,Math.min(z,slot))};
 function edgeIn(){if(!drag||!drag.in||drag.slot<0||drag.sprung)return;const b=$("cl"),r=listAt(b),y=G.ny,v=y<r.top+30?-8:y>r.bottom-30?8:0,a=b.scrollTop;
  if(!v)return;b.scrollTop=a+v;if(b.scrollTop!==a)moveIn(G.nx,y)}
@@ -2505,8 +2531,8 @@ function land(e,g,into,delay){
  const card=g.node.classList.contains("card"),s=card?.5:r.width/t.width;
  run(a,k,[{translate:`${r.left+r.width/2-t.left-t.width/2}px ${r.top+r.height/2-t.top-t.height/2}px`,scale:s,opacity:card?.3:1},{translate:"0 0",scale:1,opacity:1}],300,delay,()=>{e.style.opacity=""})}
 // The rows of b before fn and those of c after it (the same list, made anew): each slides from where it was
-function slide(b,fn,c){c=c||b;const was=new Map(Array.from(b.children,l=>[l.x,l.offsetTop-b.scrollTop]));fn();if(calm())return;
- for(const l of c.children){const y=was.get(l.x),v=y===undefined?0:y-l.offsetTop+c.scrollTop;if(v)l.animate([{translate:`0 ${v}px`},{translate:"0 0"}],{duration:300,easing:"cubic-bezier(.25,.9,.3,1)"})}}
+function slide(b,fn,c){c=c||b;const was=new Map(Array.from(b.children,l=>[l.x,[l.offsetLeft,l.offsetTop-b.scrollTop]]));fn();if(calm())return;
+ for(const l of c.children){const p=was.get(l.x),h=p?p[0]-l.offsetLeft:0,v=p?p[1]-l.offsetTop+c.scrollTop:0;if(h||v)l.animate([{translate:`${h}px ${v}px`},{translate:"0 0"}],{duration:300,easing:"cubic-bezier(.25,.9,.3,1)"})}}
 // a window grows out of its pallet, and shrinks back into it, as a folder does
 function small(w,pos){const c=cellEl[pos]||inRecv(pos)&&$("radd"),r=c&&c.getBoundingClientRect(),d=w.parentNode;if(!r||!r.width||calm())return null;
  return {transform:`translateX(-50%) translate(${r.left+r.width/2-d.clientWidth/2}px,${r.top+r.height/2-w.offsetTop-w.offsetHeight/2}px) scale(.16)`,opacity:0}}
