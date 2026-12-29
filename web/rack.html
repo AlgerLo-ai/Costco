@@ -1748,7 +1748,7 @@ function dropLoad(Y,x,y,ok){
 // that was open, with the pallet still in the hand. From then on it is a pallet lifted on the rack (drag), only drawn as on the floor.
 const inHand=()=>[YV,YS].find(Y=>Y.held);
 function toRack(Y){
- const e=Y.press.e,pos=e.dataset.pos,r=Y.press.r,k=$("gh").firstElementChild,g=$("gh");if(!G||!pal(pos).length)return;
+ const e=Y.press.e,pos=e.dataset.pos,r=Y.press.r,k=$("gh").firstElementChild,g=$("gh");if(!G||!pal(pos).length||homeOf(pos)!==pos)return;   // the second pallet of 重複 has no place of its own there
  letGo(Y);Y.late=false;Y.dim.classList.add("held");
  if(Y===YV)closeView();else closeSlip();
  if(sel||toRun||finding()||!nameFind.t.hidden)clearFind();
