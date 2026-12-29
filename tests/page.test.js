@@ -643,7 +643,7 @@ test(phone+": 補 of a pallet with only 待補 on it asks nothing; with no colou
  await R.tap("#take");await is("鈣鎂鋅,葉黃素","again");await R.tap("#undo2");await is("待補,鈣鎂鋅","復原 too");await shut();
  // its earliest 效期 is on another pallet: that one is still not brought down for it, but it is restocked from the one that comes
  await open("311:C7");await R.tap("#take");A.equal(await R.isVisible("#mdim"),false);await is("鈣鎂鋅,藻油","comes along");A.equal(await framed(),"311:C7");await R.tap("#take");await shut();
- await open("311:C8");await R.tap("#take");await R.waitForSelector("#mdim",{state:"visible"});A.equal(await R.textContent("#ms"),"這版沒有要補、待補的商品");await p.shot("no-colour");await R.tap('#mn button:text-is("只下這版")');A.equal(await framed(),"311:C8");
+ await open("311:C8");await R.tap("#take");await R.waitForSelector("#mdim",{state:"visible"});A.equal(await R.textContent("#ms"),"這板沒有要補、待補的商品");await p.shot("no-colour");await R.tap('#mn button:text-is("只下這板")');A.equal(await framed(),"311:C8");
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": 補貨, several 現場效期 or OD: all seen while typing, the cursor stays where it is put",async()=>{
@@ -1504,6 +1504,17 @@ test(phone+": 貨架 like the iPhone: one finger alone takes a product out of th
  await p.pass(500);await wait(400);await m.tap(1,await m.cell("A2"));await p.pass(400);await wait(350);const was=JSON.stringify(await m.all());await m.hold(1,await m.row("甲品"));await m.tap(2,await m.row("丁品"));await wait(300);await m.to(1,[(await m.cell("A5"))[0],(await R.$eval("#cdim .box",b=>b.getBoundingClientRect().bottom))+30]);await m.lift(1);A.equal(await m.names("A2"),"甲丙丁戊");A.equal(JSON.stringify(await m.all()),was);
  await wait(400);await p.pass(400);await m.tap(1,await m.cell("A2"));await p.pass(400);await wait(350);await m.hold(1,await m.row("甲品"));await m.tap(2,await m.row("丁品"));m.F={};await m.send("touchCancel",[]);await p.pass(100);A.equal(JSON.stringify(await m.all()),was);A.equal(await m.names("A2"),"甲丙丁戊");
  await m.end()});
+
+test(phone+": 下這板 / 取消 on the head of a pallet's window: as wide in both states, everything on one line",async()=>{
+ const m=await moving(phone),{p,R}=m;await p.setViewportSize({width:375,height:762});
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")),x=[["600006","2809","1"]];Object.assign(o.kv,{"c:205:B18":{t,v:x},"c:000:C43":{t,v:x},"c:000:C01":{t,v:x}});o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},m.g.now()-1000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const S=p.f("rack.html"),one=()=>S.evaluate(()=>{const h=document.querySelector("#dim .hd"),B=[...h.querySelectorAll("#bt,button")].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect()),r=h.getBoundingClientRect();return B.every((b,i)=>b.left>=r.left-1&&b.right<=r.right+1&&b.height<40&&(!i||b.left>=B[i-1].right))});
+ for(const pos of ["205:B18","000:C43","000:C01"]){await S.tap(`.rk[data-r="${pos.slice(0,3)}"]`);await p.pass(500);await S.evaluate(q=>document.querySelector(`.c[data-pos="${q}"]`).dispatchEvent(new MouseEvent("click",{bubbles:true})),pos);await p.pass(500);
+  const seen=new Set(),W=new Set();for(let i=0;i<3;i++){seen.add(await S.innerText("#take"));W.add(await S.$eval("#take",b=>b.offsetWidth+"x"+b.offsetHeight));for(const all of [false,true]){await S.evaluate(all=>{document.getElementById("cfm").hidden=!all;document.getElementById("undo2").hidden=false},all);A.ok(await one(),pos+" "+all)}
+   if(pos==="205:B18"){await S.evaluate(()=>{const t=document.getElementById("twin");t.textContent="重複 1/2";t.hidden=false;t.parentNode.classList.add("tight")});A.ok(await one(),"with 重複 too");if(i===0)await p.shot("take-all");await S.evaluate(()=>{const t=document.getElementById("twin");t.hidden=true;t.parentNode.classList.remove("tight")})}
+   if(i===0)await p.shot("take-"+pos.replace(":","-"));await S.tap("#take");await p.pass(400);if(await S.isVisible("#mdim")){A.match(await S.innerText("#mdim"),/這板沒有要補|沒補到/);await S.locator("#mn button").last().tap();await p.pass(400)}}
+  A.deepEqual([...seen].sort(),["下這板","取消"].sort(),pos);A.equal(W.size,1,[...W].join());await S.evaluate(()=>document.getElementById("dim").click());await p.pass(500)}
+ A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": the window of a pallet looks like its paper labels: two beside each other, 效期 as 29年7月, all in sight or slid to; dragging goes across and down",async()=>{
  const m=await moving(phone),{p,R,wait}=m,all=await m.all();await m.open("A2");
