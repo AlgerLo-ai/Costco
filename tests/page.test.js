@@ -1557,6 +1557,23 @@ const controls=f=>f.evaluate(()=>[...document.querySelectorAll("input,textarea,b
 async function finger(p){const c=await p.context().newCDPSession(p),T=(type,...a)=>c.send("Input.dispatchTouchEvent",{type,touchPoints:a.map(([x,y])=>({x,y}))}),wait=ms=>new Promise(r=>setTimeout(r,ms));
  const mid=async(f,e)=>{const h=typeof e==="string"?await f.waitForSelector(e):e;await h.scrollIntoViewIfNeeded();const b=await h.boundingBox();return [b.x+b.width/2,b.y+b.height/2]};
  return {mid,async drag([x,y],[a,b]){await T("touchStart",[x,y]);await wait(60);await p.pass(700);await wait(60);for(let i=1;i<=6;i++){await T("touchMove",[x+(a-x)*i/6,y+(b-y)*i/6]);await wait(15)}await p.pass(200);await T("touchEnd");await wait(60);await p.pass(500);await wait(700)}}}   // the next tap would only stop what still slides
+test(phone+": 只能看: 匯出 on 貨架 shows 純補貨, and nothing on it can be changed",async()=>{
+ const g=viewServer(),was=g.state(),p=await device(g,phone);await p.go();await look(p);await p.pass(4000);const F=await finger(p);
+ await p.tab("貨架");await p.pass(2000);await p.tap("#ex");const Y=p.f("layout.html"),stage=()=>Y.evaluate(()=>document.getElementById("stage").innerHTML);
+ await p.until(async()=>/藥局下貨單/.test(await stage()),"sheet");await p.pass(1500);await p.shot("view-sheet");
+ const text=await Y.evaluate(()=>document.getElementById("stage").innerText);A.match(text,/手寫一行/);A.match(text,/薑黃/);
+ const same=await stage(),keep=()=>p.evaluate(()=>localStorage.getItem("worklist-view")),k0=await keep();
+ const vis=await Y.evaluate(()=>["pbc","pbf","pbm","pt","px","fc"].filter(i=>{const e=document.getElementById(i);return e&&e.getClientRects().length}));A.deepEqual(vis,["px"]);
+ let n=0;for(const e of await Y.$$("#stage .wdate,#stage .wrb,#stage .ln,#stage .fx.sc:not(:empty)")){const b=await e.boundingBox();if(!b)continue;n++;const x=b.x+Math.min(b.width/2,40),y=b.y+Math.min(b.height/2,30);
+  await p.touchscreen.tap(x,y);await p.touchscreen.tap(x,y);await p.pass(500);A.equal(await Y.$$eval("dialog[open]",a=>a.length),0,await e.textContent())}
+ for(const q of [".wdate",".wrb .ln"]){const e=await Y.$("#stage "+q);await F.drag(await F.mid(Y,e),[250,300]);A.equal(await Y.$$eval(".ghost",a=>a.length),0)}
+ await p.tap("#ex");await Y.waitForSelector("dialog[open] .ch");A.deepEqual(await Y.$$eval("dialog[open] .ch",a=>a.map(x=>x.textContent)),["PDF","JPG","Excel"]);await Y.tap("dialog[open] #dn");
+ await p.pass(60000);await new Promise(r=>setTimeout(r,400));A.equal(await Y.evaluate(()=>document.getElementById("stage").innerText),text);A.equal(await keep(),k0);readsOnly(g.asked());A.equal(g.state(),was);
+ // the server too says no to a change sent by hand
+ const t=await p.evaluate(()=>LOCK.token());const L=Buffer.from(JSON.stringify({date:"2030-01-01",rows:[],note:"",ts:g.now()+9e6})).toString("base64");
+ const r=g.post({action:"work",op:"put",token:t,k:"work",ts:g.now()+9e6,id:"abcd9999",i:0,n:1,d:L});A.ok(!r.ok);A.equal(g.state(),was);
+ await Y.tap("#px");await p.until(()=>p.$eval("#rack",f=>f.classList.contains("on")),"back");A.ok(n>5);A.deepEqual(p.errors,[]);await p.context().close()});
+
 test(phone+": 只能看: four tabs, everything can be looked up, nothing can be changed",async()=>{
  const g=viewServer(),was=g.state(),p=await device(g,phone);await p.go();await look(p);A.deepEqual(await p.tabs(),VIEWT);await p.pass(4000);const F=await finger(p);
  A.equal(await p.textContent("#tabs .on"),"MVM");
