@@ -8,10 +8,11 @@ __ERRBANNER__
 <style>
 /* 密碼鎖: only MVM is there for everybody (its public part). The other pages are loaded once this device is unlocked; until
    then the bar has only MVM and 密碼 (the card #lk), and no trace of the others. Unlocked, 密碼 goes and a lock button comes. What is locked is decided by the Apps Script, see web/lock.js. */
-/* 藥局專用 with tabs: MVM | 預計排面 | 純補貨 | 工作清單 | 待動排面 | 貨架 | Layout | Layout老闆. Each page is its own file, shown here in a frame:
+/* 藥局專用 with tabs: MVM | 預計排面 | 工作清單 | 待動排面 | 貨架 | Layout | Layout老闆. Each page is its own file, shown here in a frame:
    MVM = mvm.html (web/template.html), 貨架 = rack.html (web/rack.html, loaded the first time it is opened, or soon after unlocking, for the red number on its tab),
    the others = layout.html (web/layout.html) in embed mode.
-   One 匯出 in the top bar: on MVM it makes the MVM export (half A4), on 貨架 the backup, on the others the floor plan (A4 landscape). */
+   One 匯出 in the top bar: on MVM it makes the MVM export (half A4), on the others the floor plan (A4 landscape). On 貨架 it first shows
+   the sheet 純補貨 (補貨 above, 下貨單 below; drawn by layout.html, no tab of its own since 2026-12-29), and there it exports that sheet. */
 html,body{height:100%;margin:0}
 body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;--top:calc(50px + env(safe-area-inset-top))}
 #bar{position:fixed;left:0;right:0;top:0;height:var(--top);box-sizing:border-box;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;z-index:2}
@@ -97,14 +98,19 @@ __LOCK____XLSX__</script>
 var $=function(id){return document.getElementById(id)},mvm=$("mvm"),lay=$("lay"),rack=$("rack"),KEY="shell-tab-v1";
 var asked=false,tab=null,layMode="main",layReady=false,rackReady=false;
 try{tab=sessionStorage.getItem(KEY)}catch(e){}
-var NAMES={mvm:"MVM",main:"預計排面",pure:"純補貨",work:"工作清單",work2:"待動排面",rack:"貨架",lay:"Layout",boss:"Layout老闆"};
+var NAMES={mvm:"MVM",main:"預計排面",work:"工作清單",work2:"待動排面",rack:"貨架",lay:"Layout",boss:"Layout老闆"};
+if(tab==="pure")tab="rack";   // a phone that stood on the tab 純補貨 when this version came
 if(!NAMES[tab])tab="mvm";
 // 只能看: a password that may only look. It has these tabs, the others do not show at all.
-var VIEW=["mvm","pure","work","rack"];
+var VIEW=["mvm","work","rack"];
 function mine(){return LOCK.view()?VIEW:Object.keys(NAMES)}
 // tab = the page wanted. Locked, any page but MVM is the 密碼 page, and unlocking goes back to it.
 function now(){return LOCK.open()?tab:tab==="mvm"?"mvm":"key"}
 function plan(){return LOCK.open()&&tab!=="mvm"&&tab!=="rack"}   // one of the floor plan's tabs
+// 純補貨 over 貨架, opened with 匯出 there. Any tab tapped, 返回 and locking put it away.
+var sheet=false;
+function putAway(){if(sheet){sheet=false;send(lay,{cmd:"mode",m:"work"})}}
+function openSheet(){sheet=true;if(layReady)send(lay,{cmd:"mode",m:"pure"});if(rackReady)send(rack,{cmd:"shown"});mark()}
 // the tab bar slides sideways where it is wider than the screen; the tab chosen comes to its middle
 var T=$("tabs");
 function ends(){var m=T.scrollWidth-T.clientWidth;T.classList.toggle("ml",T.scrollLeft>2);T.classList.toggle("mr",T.scrollLeft<m-2)}
@@ -158,18 +164,18 @@ function load(f){if(LOCK.open()&&!f.getAttribute("src"))f.src=f.getAttribute("da
 var due=0,early=0;
 function badge(){var b=B.rack,n=LOCK.open()?due:0,i;if(!b)return;i=b.querySelector("i");if(!n){if(i)b.removeChild(i)}else{if(!i)i=b.appendChild(document.createElement("i"));i.setAttribute("data-n",n>99?"99+":n)}b.classList.toggle("n",n>0)}
 function mark(){if(LOCK.open()&&tab!=="key"&&mine().indexOf(tab)<0)tab="mvm";tabs();badge();if(LOCK.open()&&!early&&!rack.getAttribute("src"))early=setTimeout(function(){early=0;load(rack)},1500);var cur=now(),bs=document.querySelectorAll("#tabs button");for(var i=0;i<bs.length;i++)bs[i].classList.toggle("on",bs[i].getAttribute("data-t")===cur);
- var open=LOCK.open();$("key").hidden=!open;$("ex").hidden=cur==="key";mvm.classList.toggle("on",tab==="mvm");rack.classList.toggle("on",tab==="rack"&&open);lay.classList.toggle("on",plan());
- var use=tab==="pure"||tab==="work";rack.classList.toggle("use",use);   // these show what 貨架 knows: the 下貨單, what stands in 收發
+ var open=LOCK.open();$("key").hidden=!open;$("ex").hidden=cur==="key";mvm.classList.toggle("on",tab==="mvm");
+ if(!open||tab!=="rack")putAway();rack.classList.toggle("on",tab==="rack"&&open&&!sheet);lay.classList.toggle("on",plan()||sheet);var use=sheet||tab==="work";rack.classList.toggle("use",use);   // these show what 貨架 knows: the 下貨單, what stands in 收發
  load(lay);if(tab==="rack"||use)load(rack);
  card();
  seek(marked);marked=true}
 function send(f,m){try{f.contentWindow.postMessage(m,"*")}catch(e){}}
-function show(t){asked=false;
+function show(t){asked=false;putAway();
  if(t==="key"){tab=t;return mark()}
  tab=t;try{sessionStorage.setItem(KEY,t)}catch(e){}
- if(plan()&&layReady&&layMode!==t)send(lay,{cmd:"mode",m:t});mark();if((t==="rack"||t==="pure"||t==="work")&&rackReady)send(rack,{cmd:"shown"});renew()}
+ if(plan()&&layReady&&layMode!==t)send(lay,{cmd:"mode",m:t});mark();if((t==="rack"||t==="work")&&rackReady)send(rack,{cmd:"shown"});renew()}
 $("tabs").addEventListener("click",function(e){var b=e.target.closest("button[data-t]");if(b&&Date.now()>noClick)show(b.getAttribute("data-t"))});
-$("ex").onclick=function(){var f=tab==="mvm"?mvm:tab==="rack"?rack:lay;$("ex").textContent="匯出";send(f,{cmd:"export"});if(LOCK.open())book(f)};
+$("ex").onclick=function(){if(tab==="rack"&&!sheet)return openSheet();var f=tab==="mvm"?mvm:lay;$("ex").textContent="匯出";send(f,{cmd:"export"});if(LOCK.open())book(f)};
 // ---- Excel (only unlocked): every tab as a sheet, in the order of the tabs, then 清單 and 貨架明細. Each page gives its own sheets
 // (web/book.js), once it has read them from the spreadsheet; 貨架 before the floor plan, which draws its 下貨單.
 var bookN=0,gives={};
@@ -183,7 +189,8 @@ function book(to){var n=++bookN,d=new Date(),two=function(x){return ("0"+x).slic
  load(lay);var M=sheetsOf(mvm,n);
  sheetsOf(rack,n).then(function(r){return r&&sheetsOf(lay,n).then(function(l){return l&&M.then(function(m){return m&&m.concat(r,l)})})}).then(function(all){
   if(!all)return null;
-  var o=order().concat("list","rows");return XLSX.write(o.reduce(function(a,t){return a.concat(all.filter(function(s){return s.key===t}))},[]))}).catch(function(e){console.error(e);return null}).then(function(b){
+  var o=order().concat("list","rows");o.splice(o.indexOf("rack"),0,"pure");   // 純補貨 stands before 貨架
+  return XLSX.write(o.reduce(function(a,t){return a.concat(all.filter(function(s){return s.key===t}))},[]))}).catch(function(e){console.error(e);return null}).then(function(b){
   if(n!==bookN)return;$("ex").textContent="匯出";
   if(LOCK.open())send(to,b?{cmd:"book",blob:b,name:"藥局專用_"+d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate())+".xlsx"}:{cmd:"book"})})}
 addEventListener("message",function(e){var d=e.data,f=[mvm,lay,rack].filter(function(x){return x.contentWindow===e.source})[0];if(!f||!d||d.from!=="book")return;
@@ -200,8 +207,9 @@ addEventListener("message",function(e){var d=e.data;if(!d||e.source!==rack.conte
 addEventListener("message",function(e){if(e.source!==lay.contentWindow||!e.data||e.data.from!=="layout")return;
  if(e.data.wake){load(rack);return}   // 清空清單: 貨架 has to take part
  if(e.data.rack){send(rack,e.data.rack);return}
+ if(e.data.back){if(sheet){putAway();mark();if(e.data.back==="backup")send(rack,{cmd:"backup"})}return}   // 返回, or 備份／還原 chosen in 匯出
  layMode=e.data.mode;
- if(!layReady){layReady=true;tellOrder();if(rackReady)send(lay,{cmd:"rack-hello"});if(plan()&&layMode!==tab)send(lay,{cmd:"mode",m:tab});return}
+ if(!layReady){layReady=true;tellOrder();if(rackReady)send(lay,{cmd:"rack-hello"});if(sheet)send(lay,{cmd:"mode",m:"pure"});else if(plan()&&layMode!==tab)send(lay,{cmd:"mode",m:tab});return}
  if(plan()&&layMode!==tab){tab=layMode;try{sessionStorage.setItem(KEY,tab)}catch(e2){}mark()}});
 // ---- 密碼鎖: the card. view = open (password) | join (邀請碼) | me | change | invite | code; asked = opened with the lock button
 var L=$("lk"),C=$("card"),view="",shown="",busy=false,waitTo=0,waitTm=0,data={};

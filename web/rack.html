@@ -997,7 +997,7 @@ function sweep(){
  if(Object.keys(old).length)setDid(old,true);   // 復原 brings all of it back: 收發, 數量, frames, and what was in 補貨
  save();draw();pushSoon()}
 addEventListener("message",e=>{if(e.source!==parent||!e.data||!EMBED)return;const d=e.data;
- if(d.cmd==="export")openMenu();
+ if(d.cmd==="backup")openMenu();
  else if(d.cmd==="cleared"){DATES=d.date||{};slipSent="";cleared(d.cl)}
  else if(d.cmd==="lines-ok"&&(d.dev===DEV||d.dev==="sync")){sent[d.k]=JSON.stringify(d.want);jset("rack-sent",sent);jset("rack-again",anew=anew.filter(i=>!(d.again||[]).includes(i)));
   // changed back while that was being written: written once more
@@ -2224,17 +2224,14 @@ $("sc").addEventListener("click",e=>{if(sel&&!jig&&!view&&!e.target.closest(".c,
 // the product at that height, also a little beside its name
 function lineAt(c,e){if(e.target.dataset.i)return e.target.dataset.i;const d=Array.from(c.querySelectorAll("div[data-i]")).find(d=>{const r=d.getBoundingClientRect();return e.clientY>=r.top&&e.clientY<r.bottom});return d?d.dataset.i:""}
 
-// ---------- 匯出 (the button at the top): 備份 / 還原 ----------
+// ---------- 備份 / 還原 (匯出 at the top shows 純補貨 first, web/shell.html; 備份／還原 is one of the choices there) ----------
 function menu(title,text,btns){$("mt").textContent=title;$("mt").parentNode.hidden=!title;$("ms").textContent=text;$("mn").textContent="";
  for(const [t,f] of btns){const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>{$("mdim").hidden=true;f()};$("mn").appendChild(b)}
  $("mdim").hidden=false;fit()}
 $("mdim").addEventListener("click",e=>{if(e.target===$("mdim"))$("mdim").hidden=true});
 const countOf=o=>{const n={};for(const k in o)if(k[0]==="c"&&!isOd(k)&&!isOt(k)&&o[k].v)n[k.slice(2,5)]=(n[k.slice(2,5)]||0)+1;return Object.keys(n).map(r=>`${rackName(r)}：${n[r]} 版`).join("、")||"沒有商品"};
-function openMenu(){if(box)return;if(VIEW){menu("匯出格式","",BOOK.choice().map(([t])=>[t,excel]));return}readDisk();menu("貨架備份",countOf(kv),[...BOOK.choice().map(([t])=>[t,excel]),["備份",backup],["還原",()=>{$("file").value="";$("file").click()}]])}
-// Excel: the whole workbook (web/book.js)
-const askMenu=(msg,x,y,o)=>new Promise(r=>menu(msg,"",o?o.choices.map(([t,v])=>[t,()=>r(v)]):[["關閉",()=>r(false)]]));
-async function excel(){const B=await BOOK.take(askMenu,IOS);if(B)hand(B.blob,B.name)}
-// What 貨架 puts in it: the racks as they are on the screen, below them the 補貨 area, and 貨架明細 with every product on every pallet
+function openMenu(){if(VIEW)return;readDisk();menu("貨架備份",countOf(kv),[["備份",backup],["還原",()=>{$("file").value="";$("file").click()}]])}
+// What 貨架 puts in the Excel file (web/book.js): the racks as they are on the screen, below them the 補貨 area, and 貨架明細 with every product on every pallet
 function bookSheets(){
  readDisk();sendSlip();
  const P=plan(list),D=downs(list,P),C={u:"E81721",s:"C28800"},rows=[],merges=[],num=i=>itemOf(i)?+i:"",exps=L=>L.join("、");   // the red and yellow of the page

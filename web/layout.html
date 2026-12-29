@@ -35,7 +35,7 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 Calibri,Carlito,"Mic
 #tabs button.on{background:var(--blue);color:#fff}
 #tabs button.drop{background:var(--red);color:#fff}
 .embed #tabs,.embed #tr{display:none!important}
-/* 純補貨: one A4 portrait sheet (5 px = 1 mm, without the 0.5 cm margins): 補貨 of 工作清單 above, its 下貨單 below */
+/* 純補貨 (匯出 on 貨架 shows it): one A4 portrait sheet (5 px = 1 mm, without the 0.5 cm margins): 補貨 of 工作清單 above, its 下貨單 below */
 body.pure #fe,body.pure #fc{display:none!important}
 #stage.pure{background:#fff;border-radius:0}
 .pure .wrb{padding:0 6px;border-radius:0}
@@ -110,12 +110,12 @@ body.pure #fe,body.pure #fc{display:none!important}
 /* 標註 on 純補貨, any of them together: b 粗體, u 底線, y 黃底, r 紅字, s ★ (behind the text, so the names stay in line) */
 .mk.kb{font-weight:900}.mk.kr{color:#d0021b}.mk.ku{border-bottom:.08em solid currentColor}.mk.ky{background:#ffe94d;border-radius:.12em;padding:0 .12em;margin:0 -.12em}
 #pb{display:none;position:fixed;right:calc(max(8px,env(safe-area-inset-right)));bottom:max(8px,env(safe-area-inset-bottom));z-index:5;gap:8px}
-#pb #pbc{color:var(--red)}body.pure #pb{display:flex}body.pure.tool #pb{display:none}
-#pb button,#pt button{font:inherit;font-weight:700;font-size:14px;height:36px;padding:0 14px;border:0;border-radius:18px;background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+#pb #pbc{color:var(--red)}#px{display:none;position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));z-index:5}body.pure #px{display:block}body.pure #pb{display:flex}body.pure.tool :is(#pb,#px){display:none}body.pure #st{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 46px);padding:4px 10px;border-radius:10px;background:rgba(43,47,54,.9);font-size:13px}#st:empty{display:none}
+#px,#pb button,#pt button{font:inherit;font-weight:700;font-size:14px;height:36px;padding:0 14px;border:0;border-radius:18px;background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
 #pt{display:none;position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:5;max-width:520px;margin:0 auto;background:#fff;color:#111;border-radius:14px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.45);font-size:15px}
 body.pure.tool #pt{display:block}
 #pt .rw{display:flex;align-items:center;gap:6px;min-height:42px;flex-wrap:wrap}#pt .rw>b{width:3.4em}#pt .rw .n{min-width:2.4em;text-align:center;font-weight:700}
-#pt button{box-shadow:none;background:#eceff3;padding:0 11px;border-radius:9px}#pt button.on{background:var(--blue);color:#fff}#pt .sp{margin-left:auto}#pt .hintx{color:#6b737e;font-size:13px}
+#pt button{box-shadow:none;background:#eceff3;padding:0 11px;border-radius:9px}#pt button.on{background:var(--blue);color:#fff}#pt .sp{margin-left:auto}#pt input{flex:1 1 0;min-width:0;height:32px;margin:0;accent-color:var(--blue);touch-action:none}#pt .hintx{color:#6b737e;font-size:13px}
 .wrb .grp.over,.wrb .gz.over{box-shadow:0 0 0 3px var(--blue);background:#e8f0fb}
 .wrb .gz{position:absolute;left:50%;right:6px;top:4px;height:42px;border:2px dashed var(--blue);border-radius:8px;color:var(--blue);background:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .ghost.lnh{padding:6px 14px;font-size:18px;font-weight:700;white-space:nowrap}
@@ -299,9 +299,9 @@ body.view :is(.wdate,.wrb,.pins,.tbox,#ql li){cursor:inherit}
 </style>
 </head>
 <body>
-<div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="pure">純補貨</button><button type="button" data-m="work">工作清單</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button><button type="button" data-m="boss">Layout老闆</button></div>
+<div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="work">工作清單</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button><button type="button" data-m="boss">Layout老闆</button></div>
 <div id="tr"><button type="button" id="ex">匯出</button></div>
-<button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fu" hidden>復原</button><button type="button" id="fk">複製到工作清單</button><div id="pb"><button type="button" id="pbc">清空清單</button><button type="button" id="pbf">Aa 字體大小</button><button type="button" id="pbm">標註</button></div><div id="pt"></div>
+<button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fu" hidden>復原</button><button type="button" id="fk">複製到工作清單</button><button type="button" id="px">‹ 返回</button><div id="pb"><button type="button" id="pbc">清空清單</button><button type="button" id="pbf">Aa 字體大小</button><button type="button" id="pbm">標註</button></div><div id="pt"></div>
 <div id="st"></div>
 <div id="flip" class="r" hidden></div><div id="flip2" class="l" hidden></div>
 <div id="mvb" hidden><span id="mvt"></span><button type="button" id="mvx">取消</button></div>
@@ -632,7 +632,7 @@ const topBand=()=>portrait()?$("tr").getBoundingClientRect().bottom+6:0;
 function clampCam(){
  const W=vp.clientWidth,H=vp.clientHeight,sw=STW()*cam.s,sh=STH()*cam.s,T=topBand();
  cam.x=sw<=W?(W-sw)/2:Math.min(0,Math.max(W-sw,cam.x));
- cam.y=sh<=H-T?T+(H-T-sh)/2:sh<=H?H-sh:Math.min(0,Math.max(H-sh,cam.y));
+ cam.y=sh<=H-T?isPure()&&portrait()?6:T+(H-T-sh)/2:sh<=H?H-sh:Math.min(0,Math.max(H-sh,cam.y));
 }
 // is the camera (c) at the left / right end of the map?
 const panX=()=>STW()*cam.s>vp.clientWidth+1;
@@ -660,7 +660,7 @@ function view(x,y,w,h,padPx){const W=vp.clientWidth,H=vp.clientHeight,p=padPx??1
 const wholeScale=()=>portrait()&&!isPure()?(vp.clientHeight-topBand()-8)/900:fitScale();
 function fitAll(anim){zoomed=null;
  if(portrait()&&!isPure()){const s=wholeScale();cam={s,x:isW()?0:vp.clientWidth-1500*s,y:topBand()}}
- else view(0,0,STW(),STH(),6);
+ else view(0,0,STW(),STH(),6);   // 純補貨 lies at the top (clampCam), its buttons below it
  apply(anim);document.querySelectorAll(".rack").forEach(r=>r.classList.remove("dim"))}
 function zoomTo(id,anim=true){
  const r=RACKS.find(k=>k.id===id);if(!r)return;zoomed=id;
@@ -1453,16 +1453,24 @@ const PB0=26;
 let pureF={pi:0,pz:0,ps:0,pw:0},wdrag=null,tool="",pen="b";
 const PENS=[["b","粗體"],["u","底線"],["y","黃底"],["r","紅字"],["s","★"]];
 function setTool(t){tool=t;document.body.classList.toggle("tool",!!t);drawTool()}
-function drawTool(msg){const F=work.fs||{};
- $("pt").innerHTML=tool==="fs"?[["pi","指示"],["pz","補貨"],["ps","下貨單"],["pw","寬度"]].filter(x=>x[0]!=="pi"||work.ins).map(([k,t],i)=>`<div class="rw"><b>${t}</b><button type="button" data-f="${k}" data-d="-2" aria-label="${t}縮小">－</button><span class="n">${k==="pw"?Math.round(pureF.pw/10)+"%":pureF[k]}</span><button type="button" data-f="${k}" data-d="2" aria-label="${t}放大">＋</button><button type="button" data-f="${k}" data-d="0" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")+(msg?`<div class="hintx">${msg}</div>`:"")
+const SIZES=[["pi","指示",12,60],["pz","補貨",12,60],["ps","下貨單",12,40],["pw","寬度",300,1000]],sizeOf=k=>k==="pw"?Math.round(pureF.pw/10)+"%":pureF[k];
+function drawTool(){const F=work.fs||{};
+ $("pt").innerHTML=tool==="fs"?SIZES.filter(x=>x[0]!=="pi"||work.ins).map(([k,t,a,z],i)=>`<div class="rw"><b>${t}</b><input type="range" data-f="${k}" aria-label="${t}" min="${Math.min(a,pureF[k])}" max="${Math.max(z,pureF[k])}" step="${k==="pw"?10:1}" value="${pureF[k]}"><span class="n">${sizeOf(k)}</span><button type="button" data-f="${k}" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")
  :tool==="mk"?`<div class="rw">${PENS.map(([k,t])=>`<button type="button" data-p="${k}" class="${pen===k?"on":""}">${t}</button>`).join("")}</div><div class="rw"><span class="hintx">選好樣式，再點商品；再點一次取消</span><button type="button" class="sp" data-p="x">全部清除</button><button type="button" data-x="1">完成</button></div>`:""}
+$("px").onclick=()=>parent.postMessage({from:"layout",mode,back:true},"*");
 $("pbf").onclick=()=>setTool("fs");$("pbm").onclick=()=>setTool("mk");
 $("pt").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!isPure())return;
  if(b.dataset.x){setTool("");return}
  if(b.dataset.p==="x"){if(work.mk&&await ask("清除全部標註？","","清除")&&isPure()){delete work.mk;saveWork();draw()}return}
  if(b.dataset.p){pen=b.dataset.p;drawTool();return}
- let msg="",d=+b.dataset.d;const k=b.dataset.f,was=pureF[k],o={...(work.fs||{})};delete o.pb;if(d)o[k]=k==="pw"?pwOf(was+d*25):Math.max(12,was+d);else delete o[k];
- work.fs=o;draw(true);if(d>0&&pureF[k]<=was){o[k]=was;work.fs=o;draw(true);d=0;msg="已經是放得下的最大"}saveWork();drawTool(msg)});
+ if(b.dataset.f){const o={...(work.fs||{})};delete o.pb;delete o[b.dataset.f];work.fs=o;draw(true);saveWork();drawTool()}});
+// A slider: the sheet follows the finger, and is kept once it is let go. More than fits is not possible: it goes back to what does.
+let slideRaf=0;
+$("pt").addEventListener("input",e=>{const r=e.target,k=r.dataset.f;if(!k||!isPure())return;
+ const o={...(work.fs||{}),[k]:+r.value};delete o.pb;work.fs=o;cancelAnimationFrame(slideRaf);
+ slideRaf=requestAnimationFrame(()=>{slideRaf=0;if(!isPure())return;draw(true);r.parentNode.querySelector(".n").textContent=sizeOf(k)})});
+$("pt").addEventListener("change",e=>{const k=e.target.dataset.f;if(!k||!isPure())return;cancelAnimationFrame(slideRaf);slideRaf=0;
+ work.fs={...(work.fs||{}),[k]:+e.target.value};draw(true);if(pureF[k]<work.fs[k]){work.fs[k]=pureF[k];draw(true)}saveWork();drawTool()});
 // 排面指示: what is to be done with the displays, typed by hand (ins, one text, kept with the list and gone with 清空清單). How a
 // line starts says what it is: *title*, ▲ a point, ①…⑳ a sub-point; anything else belongs to the point above it.
 const NUMS="①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳",insKind=l=>/^\*.+\*$/.test(l)?"t":l[0]==="▲"?"b":l&&NUMS.includes(l[0])?"s":"";
@@ -1547,7 +1555,7 @@ const tellTop=()=>{if(EMBED)parent.postMessage({from:"layout",mode},"*")};
 if(EMBED){document.documentElement.classList.add("embed");
  addEventListener("message",e=>{if(e.source!==parent||!e.data)return;const c=e.data.cmd;
   if(c==="order"&&Array.isArray(e.data.o)){const o=e.data.o.filter(m=>ORDER.includes(m));if(o.length===ORDER.length&&new Set(o).size===o.length){ORDER=o;if(pick)showFlip()}}
-  else if(c==="mode"&&pageHere(e.data.m))setMode(e.data.m);
+  else if(c==="mode"&&pageHere(e.data.m)){if(e.data.m==="pure"){delete views.pure;status("")}setMode(e.data.m)}   // 純補貨 opens as a whole
   else if(c==="export")$("ex").click();
   else if(c==="rack-slip"){slip=(Array.isArray(e.data.rows)?e.data.rows:[]).filter(Array.isArray);for(const k in LISTS){fresh[k]=((e.data.fresh||{})[k]||[]).filter(Array.isArray);pals[k]=((e.data.pals||{})[k]||[]).filter(Array.isArray)}tellSeq();if(isW())draw()}
   else if(/^rack-(lines|names)$/.test(c)&&(VIEW||!LOCK.open()))return;   // 貨架 sends them again
@@ -1769,7 +1777,8 @@ $("ex").onclick=async()=>{
   // Every format is made before the dialog, so a tap on it can open the share sheet at once (it needs a fresh tap).
   const out={pdf:[pdfOf(shot),".pdf","application/pdf"],jpg:[await jpgOf(shot),".jpg","image/jpeg"]};
   status("");
-  const k=await ask("匯出格式",esc(`${pageName()}_${d}`),null,{choices:[["PDF","pdf"],["JPG","jpg"],...BOOK.choice()]}),B=k==="xlsx"&&await BOOK.take(ask,IOS);
+  const k=await ask("匯出格式",esc(`${pageName()}_${d}`),null,{choices:[["PDF","pdf"],["JPG","jpg"],...BOOK.choice(),...(isPure()&&!VIEW?[["備份／還原","backup"]]:[])]}),B=k==="xlsx"&&await BOOK.take(ask,IOS);
+  if(k==="backup")parent.postMessage({from:"layout",mode,back:k},"*");   // that is 貨架's own
   if(B||out[k]){const [blob,ext,type]=B?[B.blob,".xlsx",B.blob.type]:out[k],name=B?B.name:base+ext,file=new File([blob],name,{type}),label=ext.slice(1).toUpperCase().replace("XLSX","Excel");
    // iPhone/iPad: a download opens the file as a page of its own, which then sits in the history as the "next page"
    // (swiping from the right edge brings it back), so there the share sheet is used: it also has 儲存到檔案.
@@ -1851,7 +1860,7 @@ async function loadLayout(again){
  if(p&&p.ok&&VIEW){live|=1;draw();status("");return}   // it gets no boards
  if(p&&Array.isArray(p.layout)){live|=1;takeRows(p,true);draw();
   if(oldServer())return;
-  const at=new Date(p.updatedAt||Date.now());status(`${BOARDS[board]} ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);return}
+  const at=new Date(p.updatedAt||Date.now());if(!isPure())status(`${BOARDS[board]} ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);return}
  status(p&&p.sheets?"Apps Script 需要更新部署，才能新增（目前只能看）":"暫時無法讀取試算表，顯示備份");
  if(!p&&(again||0)<3)setTimeout(()=>loadLayout((again||0)+1),5000);   // a slow answer or a bad connection: try again
 }
