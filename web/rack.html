@@ -217,39 +217,37 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 /* a pallet's products as the paper labels hang on it: two beside each other, read left to right, then down (see rows) */
 .box{--lw:calc((min(380px,100vw - 12px) - 30px)/2)}
 .bl{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:42px;border-top:1px solid #e3e6eb;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;padding:6px 0}
-.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:28px 25px 32px 32px;gap:0;align-items:stretch;height:119px;min-height:0;box-sizing:border-box;padding:0 8px;border:1px solid #aeb4be;border-radius:3px;background:#fff;font-size:21px;font-variant-numeric:tabular-nums;color:#111}
+.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 18px 44px;grid-template-rows:28px 27px 38px;gap:0;align-items:stretch;height:95px;min-height:0;box-sizing:border-box;padding:0 8px;border:1px solid #aeb4be;border-radius:3px;background:#fff;font-size:21px;font-variant-numeric:tabular-nums;color:#111}
 .tk .n,.tk .v{grid-column:1/-1;display:flex;align-items:center;min-width:0;text-align:left;white-space:nowrap;font-size:inherit;line-height:1;color:#111}
-.tk .n{grid-row:2;border-bottom:1px solid #d5d9e0}.tk [data-f=e]{grid-row:3}.tk .v+.v{grid-row:4;border-top:1px solid #d5d9e0}
-.tk .n::before,.tk .v::before{content:"貨號";flex:none;width:40px;font-size:11px;color:var(--mu)}.tk .v::before{content:"到期日"}.tk .v+.v::before{content:"數量"}.tk .n.no::before{content:none}
-.tk .v b{font-weight:400;min-width:2ch;text-align:right}.tk .v i{font-style:normal;font-size:13px;margin:2px 3px 0 2px;color:#444}
-.tk .v{cursor:pointer}
-/* 收發: no 數量 */
-.tk.nq{height:87px;grid-template-rows:28px 25px 32px}
+.tk .n{grid-row:2;border-bottom:1px solid #d5d9e0}
+/* the last line: 效期, and behind a thin line 數量 (收發 has none), each to be tapped over its whole height */
+.tk .v{grid-row:3;grid-column:1;cursor:pointer}.tk .v+.v{position:relative;grid-column:2/-1;justify-content:flex-end;font-weight:600;margin-right:-8px;padding-right:8px}.tk .v+.v::before{content:"";position:absolute;left:0;top:5px;bottom:5px;width:1px;background:#d5d9e0}.tk.nq .v{grid-column:1/-1}
+.tk .v b{font-weight:400;min-width:2ch;text-align:right}.tk .v b:first-child{min-width:0}.tk .v i{font-style:normal;font-size:13px;margin:2px 3px 0 2px;color:#444}
 #rw{flex:none;display:flex;align-items:center;gap:6px;padding:4px 0 8px;font-size:16px;font-weight:700}#rw span{flex:1;display:flex;gap:4px}
 #rw button,#zw button{flex:1;min-width:0;padding:0;height:38px;font-size:17px}:is(#rw,#zw) .on{background:var(--bl);color:#fff}:is(#rw,#zw) :disabled{opacity:.35}
 #zw{flex:none;display:flex;gap:4px;padding-bottom:8px}#zw button{font-weight:700}#zw .pl{flex:1.5;font-size:16px}#zw .pl:nth-child(4){margin-left:12px}
 /* no 雜物 there: only the 品名 of what is typed */
 .nq+.nn{height:auto;min-height:26px}
 /* behind a name is the product's window */
-.tk .nm{grid-row:1;grid-column:1;position:relative;justify-self:start;align-self:center;max-width:100%;box-sizing:border-box;padding-right:13px;overflow:visible;line-height:26px;font-weight:600;font-size:min(17px,calc((var(--lw) - 78px)/var(--z,1)))}.tk .nm.w2{white-space:normal;overflow-wrap:anywhere;line-height:13px;font-size:max(9px,min(12px,calc((var(--lw) - 78px)*1.7/var(--z,1))))}
+.tk .nm{grid-row:1;grid-column:1/3;position:relative;justify-self:start;align-self:center;max-width:100%;box-sizing:border-box;padding-right:13px;overflow:visible;line-height:26px;font-weight:600;font-size:min(17px,calc((var(--lw) - 78px)/var(--z,1)))}.tk .nm.w2{white-space:normal;overflow-wrap:anywhere;line-height:13px;font-size:max(9px,min(12px,calc((var(--lw) - 78px)*1.7/var(--z,1))))}
 #bl .nm::after{content:"›";position:absolute;right:2px;top:-1px;color:#9aa3ad;font-weight:400}.jig #bl .nm::after{content:none}
 #bl .nm.aim{margin-left:-5px;padding-left:5px;background:var(--bl);color:#fff;border-radius:3px}#bl .nm.aim::after{color:#fff}#bl .nm.aim.u{box-shadow:inset 0 -3px var(--re)}#bl .nm.aim.s{box-shadow:inset 0 -3px #ffc61a}
-.tk .v input{width:76px;height:29px;font-size:20px;padding:0 5px}
+.tk .v input{width:76px;height:30px;font-size:20px;padding:0 5px}.tk .v+.v input{width:56px;text-align:right}
 .d{width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);box-sizing:border-box;background-clip:content-box}
 .dt{height:42px;display:flex;align-items:center;cursor:pointer}
 /* the circle in the corner; what can be touched reaches down over the end of the 貨號 line and out to the edge */
-.tk .dt{grid-column:2;grid-row:1/3;z-index:1;height:auto;margin-right:-8px;padding:4px 7px 0 0;align-items:flex-start;justify-content:flex-end}
+.tk .dt{grid-column:3;grid-row:1/3;z-index:1;height:auto;margin-right:-8px;padding:4px 7px 0 0;align-items:flex-start;justify-content:flex-end}
 .d.u{background:hsl(357,82%,50%);border-color:hsl(357,82%,50%)}.d.s{background:var(--wf);border-color:var(--wf)}
 .nn{flex:none;height:38px;display:flex;align-items:center;font-size:16px;font-weight:600;color:var(--bl)}
 .nn input{width:150px;font-weight:400;color:#111}
 #fn.tap{cursor:pointer;text-decoration:underline dotted;text-underline-offset:4px}
 #fdel{margin-left:6px;font-size:14px;font-weight:400;color:hsl(357,70%,45%);border-color:hsl(357,60%,70%)}
 /* right above the item field, which it swaps, and as wide; the 品名 of what is typed comes in the same place */
-#fs{width:82px;align-self:flex-start;margin-top:1px;height:32px;font-size:14px;font-weight:400;color:#111}#fs.on{color:var(--bl);font-weight:700}
-.ad{flex:none;display:flex;gap:5px}
-#fo{flex:1.6 1 0;width:0}
-#fi{width:82px}#fe{width:56px}#fq{width:52px}
-#fa{flex:1;border-color:var(--bl);color:var(--bl);font-weight:700;padding:0 2px}
+#fs{width:36%;align-self:flex-start;margin-top:1px;height:32px;font-size:14px;font-weight:400;color:#111}#fs.on{color:var(--bl);font-weight:700}
+.ad{flex:none;display:flex;flex-wrap:wrap;gap:5px}
+#fi{flex:none;width:36%}#fo{flex:1.6 1 0;width:0}#fe,#fq{flex:1 1 0;width:0}
+/* 新增 has a line of its own, the lowest one: right above the number keys, under the thumb, with 雜物 on the other side of the fields */
+#fa{flex:0 0 100%;height:54px;margin-top:3px;border:2px solid var(--bl);border-radius:10px;color:var(--bl);font-size:20px;font-weight:700}#fa:active{background:#dcebfb}
 #fa.wait{background:var(--bl);color:#fff}
 /* one product of 補貨: item and 品名, every place it is in with its 效期 and 數量, then 現場效期 (out of stock: OD) */
 #vdim .hd{height:auto;min-height:36px;justify-content:flex-start;align-items:baseline;gap:12px}#vi{flex:none}#vi:empty{display:none}#vt{min-width:0;overflow-wrap:anywhere}
@@ -1441,7 +1439,7 @@ $("zw").querySelectorAll(".pl").forEach((b,k)=>{b.dataset.n=ROWS+1+k;b.onclick=(
 function rows(b,L,pos,f,seq){   // data-n = the place in L, data-r = the colour group
  const recv=inRecv(pos);b.textContent="";b.classList.toggle("nq",recv);
  (seq||byColour(L,f)).forEach(k=>{const x=L[k],l=el(b,"l tk"+(recv?" nq":"")),d=el(l,"dt"),i=itemOf(x[0]),t=known(x[0]),z=emsOf(t);d.dataset.f="d";el(d,"d "+(autoRed(x[0],pos)?"u":mark(x[0])));
-  el(l,"n"+(i?"":" no"),i);el(l,"nm "+colour(x[0],pos)+(z>9?" w2":""),t).style.setProperty("--z",z);   // a long name gets smaller, a very long one takes two lines
+  el(l,"n",i);el(l,"nm "+colour(x[0],pos)+(z>9?" w2":""),t).style.setProperty("--z",z);   // a long name gets smaller, a very long one takes two lines
   putVal(el(l,"v"),x,1);if(!recv)putVal(el(l,"v"),x,2);l.dataset.n=k;l.dataset.r=f(x[0]);l.x=x});
 }
 // a line of the label: 效期 as on paper, 29年7月, a month alone 7月 (no year is shown that was not typed); or 數量
@@ -1520,7 +1518,7 @@ function addNow(){
  if(name){ch["n:"+i]=name;if(liveOk){const w=jget("rack-names-new",{});w[i]=name;setPend(w)}}
  if(sun&&!val("n:"+i))commit({["n:"+i]:what},true);   // not part of 復原: the name may be in use on another device by then
  commit(ch);if(name)sendNames();
- clearForm();fi.focus();{const b=$("bl"),l=b.querySelector(`[data-n="${pal(box).length-1}"]`);if(l)l.scrollIntoView({block:"nearest"})}}
+ clearForm();fi.focus();{const b=$("bl"),l=b.querySelector(`[data-n="${pal(box).length-1}"]`);if(l)intoView(b,l)}}
 const enter=(i,fn)=>i.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();fn()}});
 enter(fo,lastQ);enter(fi,()=>(fm.hidden?fe:fm).focus());enter(fm,()=>{if(naming)endName();fe.focus()});enter(fe,lastQ);enter(fq,addNow);
 $("fa").addEventListener("mousedown",e=>e.preventDefault());   // the keyboard stays open for the next product
@@ -2397,7 +2395,7 @@ function group(L,r){const R=Array.from(L,l=>+l.dataset.r);return [R.filter(x=>x<
 // The labels of a window stand two beside each other. gridOf = from one to the next, across and down; cellAt = the number of the
 // place under the finger (there may be none); shift = label i of it stands where number j is
 const GAP=6;
-function gridOf(b){const L=b.children,h=L[0]||drag&&drag.el;return {w:(b.clientWidth+GAP)/2,h:(h?h.offsetHeight:128)+GAP}}
+function gridOf(b){const L=b.children,h=L[0]||drag&&drag.el;return {w:(b.clientWidth+GAP)/2,h:(h?h.offsetHeight:95)+GAP}}
 function cellAt(b,x,y){const r=listAt(b),g=gridOf(b),v=Math.max(r.top,Math.min(y,r.bottom-1))-r.top+b.scrollTop-GAP/2;return 2*Math.max(0,Math.floor(v/g.h))+(x>(r.left+r.right)/2?1:0)}
 function shift(l,i,j,g){l.style.transform=i===j?"":`translate(${((j&1)-(i&1))*g.w}px,${((j>>1)-(i>>1))*g.h}px)`}
 function moveItem(x,y){
