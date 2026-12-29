@@ -1044,7 +1044,10 @@ test(phone+": 商品 in 速記: 速記, 品名 and item changed where they stand
 test(phone+": 速記 with the Apps Script from before its column: kept with the racks, a number cannot be changed",async()=>{
  const g=locked(),post=g.post;g.post=q=>q.action==="items"?{ok:false,error:"不支援的動作"}:post(q);
  const p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2802","30"]]}),R=p.R;await R.tap("#skb");await p.pass(500);await R.locator("#skm button").nth(2).tap();await p.pass(500);
- await R.locator('#skt>div[data-i="600001"] button').nth(0).tap();await R.locator("#skt>div:not(.new) input").fill("葉");await R.locator("#skt>div:not(.new) input").evaluate(e=>e.blur());await p.pass(500);A.equal(await p.val("n:0000701"),"600001=葉");A.equal(await R.locator('#skt>div[data-i="600001"] button').nth(2).isDisabled(),true);
+ await R.locator('#skt>div[data-i="600001"] button').nth(0).tap();await R.locator("#skt>div:not(.new) input").fill("葉");await R.locator("#skt>div:not(.new) input").evaluate(e=>e.blur());await p.pass(500);A.equal(await p.val("n:0000701"),"600001=葉");
+ // a file with 速記: fills in what is blank, and nothing else changes
+ {const was=await p.at("311:A1");await R.setInputFiles("#file",{name:"s.txt",mimeType:"text/plain",buffer:Buffer.from(JSON.stringify({app:"costco-short",short:{600001:"別",600002:"魚",1600002:"丑"}}))});await R.waitForSelector("#mdim:not([hidden])");A.match(await R.innerText("#mdim"),/放進 2 個/);await R.tap("#mn button");A.equal(await p.at("311:A1"),was);A.equal(await p.val("n:0000701"),"600001=葉");A.equal(await p.val("n:0000702"),"600002=魚|1600002=丑")}
+ A.equal(await R.locator('#skt>div[data-i="600001"] button').nth(2).isDisabled(),true);
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 速記 改貨: 數量, 效期, 擦掉, moving, whole pallets; A B C and the digits on one keypad; 重複 keeps both; 復原",async()=>{
  const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2804","30"],["600002","2811","5"]],"c:311:A2":[["600003","2807","9"]],"c:205:A3":[["600004","2809","2"]],"n:0311101":"1228","m:work:600002":"u"}),R=p.R;
