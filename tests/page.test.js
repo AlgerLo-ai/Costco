@@ -993,8 +993,8 @@ test(phone+": 速記 beside 311: ✓ and ♾ for each 效期, only ✓ on the sm
  // held: the product's window, its 速記 there; on the server, so on every device
  {const b=await p.kc("205:B1","600003").boundingBox(),c=await p.context().newCDPSession(p),T=(t,q)=>c.send("Input.dispatchTouchEvent",{type:t,touchPoints:q});await T("touchStart",[{x:b.x+10,y:b.y+20}]);await p.pass(600);await T("touchEnd",[]);await p.pass(400)}
  A.equal(await R.isVisible("#vdim"),true);A.equal(await p.sign("205:B1","600003"),"✓","holding ticks nothing");await R.fill("#vb .short","鈣");await R.press("#vb .short","Enter");await p.pass(300);await p.shot("sheet-window");await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(500);
- A.match(await p.kc("205:B1","600003").textContent(),/^鈣/);A.equal(await p.val("n:0000703"),"600003=鈣");A.equal(await p.val("n:0000703")&&await R.textContent("#zone").then(t=>/鈣/.test(t)),false);
- await p.until(()=>/600003=鈣/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"on the server");
+ A.match(await p.kc("205:B1","600003").textContent(),/^鈣/);A.equal(await p.val("n:0000703"),null,"not with the racks, which others read");A.doesNotMatch(await R.textContent("#zone"),/鈣/);
+ await p.until(()=>g.ss.getSheetByName("item").getDataRange().getDisplayValues().some(r=>r[1]==="600003"&&r[5]==="鈣"),"on the server");
  // still ticked after opening the page anew, and the sheet is open; the racks are the ones from before behind it
  await p.go();await p.tab("貨架");await p.pass(3000);const Q=p.f("rack.html");await Q.waitForSelector("#sk .kc");A.equal(await Q.locator('.kc[data-p="311:A1"][data-i="600002"] svg.f').count(),1);A.equal(await Q.locator('.kc[data-p="205:A3"][data-i="600002"] svg').count(),2);
  await Q.tap("#skx");await p.pass(300);A.equal(await Q.isVisible("#sk"),false);await Q.tap('.c[data-pos="311:A1"]');await p.pass(500);A.equal(await Q.isVisible("#dim"),true);
@@ -1015,6 +1015,36 @@ test(phone+": 速記 is only there with the admin's password; its short names st
  await p.go();await p.tab("貨架");await p.pass(2000);await p.until(async()=>(await Q().$$(".pn.on .c div")).length>=2,"racks again");A.equal(await Q().isVisible("#skb"),false);A.equal(await Q().isVisible("#sk"),false);await p.shot("sheet-colleague");
  // and the admin again on the same device
  await p.evaluate(()=>LOCK.shut());await p.until(async()=>(await p.tabs()).length===2,"locked again");await unlock(p);await p.tab("貨架");await p.pass(1500);await p.until(()=>Q().isVisible("#skb"),"back for the admin");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": 商品 in 速記: 速記, 品名 and item changed where they stand, new ones, 復原; the same in the item tab, on the racks and in the lists",async()=>{
+ const g=locked(),t=g.now()-60000,ok=r=>{A.ok(r.ok,JSON.stringify(r));return r},tab=()=>g.ss.getSheetByName("item").getDataRange().getDisplayValues(),row=i=>tab().filter(r=>r[1]===i).map(r=>[r[0],r[2],r[5]||""].join("/")).join();
+ for(const [i,n] of [["600001","甲葉黃素"],["600002","乙魚油"],["600003","丙鈣"]])ok(g.post({action:"endcap",item:i,name:n,token:g.tok}));ok(g.post({action:"layout",op:"add",slot:"A1",item:"600001",name:"甲葉黃素",token:g.tok}));
+ // 速記 of the day before it had its column: it moves there
+ const p=await sheetOf(g,phone,{"n:0000701":"600001=葉","c:311:A1":[["600001","2802","30"],["600002","2811","5"]]}),R=p.R;await R.fill("#need","600001");await R.press("#need","Enter");await p.pass(3000);
+ await R.tap("#skb");await p.pass(1000);await p.until(()=>/葉/.test(row("600001")),"moved to the tab");await p.until(()=>{const k=g.gs.lockedRack_(g.SP).kv["n:0000701"];return k&&k[1]===null},"and gone from the racks' data");
+ await R.locator("#skm button").nth(2).tap();await p.pass(1000);const L=async()=>R.$$eval("#skt>div:not(.new)",d=>d.map(e=>[...e.children].map(b=>b.textContent).join("/"))),cell=(i,k)=>R.locator(`#skt>div[data-i="${i}"] button`).nth(k),inp=R.locator("#skt>div:not(.new) input");
+ A.deepEqual((await L()).slice(0,2),["葉/甲葉黃素/600001","/乙魚油/600002"]);A.ok((await L()).includes("/丙鈣/600003"));await p.shot("items");A.equal(await R.evaluate(()=>document.querySelector("#skt").scrollWidth<=innerWidth),true);
+ // 速記 one after the other with Enter
+ await cell("600001",0).tap();A.equal(await inp.inputValue(),"葉");await inp.fill("葉黃");await inp.press("Enter");A.equal(await R.evaluate(()=>document.activeElement.closest("[data-i]").dataset.i),"600002");await inp.fill("魚");await p.shot("items-type");await inp.evaluate(e=>e.blur());
+ await p.until(()=>/葉黃/.test(row("600001"))&&/魚/.test(row("600002")),"in the tab");await R.tap("#sku");await p.pass(600);await p.until(()=>row("600002")==="/乙魚油/","復原");A.match(await R.textContent("#sku"),/取消/);await R.tap("#sku");await p.until(()=>/魚$/.test(row("600002")),"取消復原");
+ // 品名: the tab, 預計排面, the racks and the line in 補貨
+ await cell("600001",1).tap();await inp.fill("甲新名");await inp.evaluate(e=>e.blur());await p.until(()=>/甲新名/.test(row("600001"))&&!/甲葉黃素/.test(row("600001")),"品名");
+ // item: a number that is taken is refused; another one goes everywhere
+ await cell("600001",2).tap();await inp.fill("600002");await inp.evaluate(e=>e.blur());await R.waitForSelector("#mdim:not([hidden])");A.match(await R.innerText("#mdim"),/600002 是 乙魚油[\s\S]*沒有改/);await R.tap("#mn button");A.ok((await L()).includes("葉黃/甲新名/600001"));
+ await cell("600001",2).tap();await inp.fill("600009");await inp.evaluate(e=>e.blur());await R.waitForSelector("#mdim:not([hidden])");{const x=await R.innerText("#mdim");A.match(x,/600001 → 600009[\s\S]*甲新名[\s\S]*貨架 1 版，排面 A1/)}await p.shot("items-number");
+ const go=async f=>{await f();for(let n=0;n<8;n++){await p.pass(700);await new Promise(r=>setTimeout(r,60))}};await go(()=>R.locator("#mn button").first().tap());
+ await p.until(async()=>{await p.pass(500);return (await L()).includes("葉黃/甲新名/600009")},"the new number");A.equal(row("600001"),"");A.match(row("600009"),/甲新名\/葉黃/);A.match(await p.at("311:A1"),/^09\/2802\/30/);A.equal(await p.val("m:work:600001"),null);A.equal(await p.val("m:work:600009"),"u");
+ await go(()=>R.tap("#sku"));await p.until(async()=>{await p.pass(500);return (await L()).includes("葉黃/甲新名/600001")},"復原 of the number");A.equal(row("600009"),"");A.match(await p.at("311:A1"),/^01\/2802\/30/);
+ // a new product, and one whose number is there already
+ const N=R.locator("#skt .new input"),plus=R.locator("#skt .new button");await N.nth(1).fill("重複的");await N.nth(2).fill("600003");A.equal(await plus.isDisabled(),true);await N.nth(0).fill("新");await N.nth(1).fill("新貨");await N.nth(2).fill("600020");await plus.tap();await p.until(()=>row("600020")==="/新貨/新","new in the tab");A.equal(tab().filter(r=>r[1]==="600020").length,1);A.equal((await L())[0],"新/新貨/600020");
+ // the field on top finds in the list; typed in the sheet by hand it is here after coming back
+ await R.fill("#skq","魚");A.deepEqual(await L(),["魚/乙魚油/600002"]);await R.fill("#skq","");
+ {const v=tab(),r=v.findIndex(x=>x[1]==="600003");g.ss.getSheetByName("item").getRange(r+1,6).setValue("鈣")}await R.tap("#skx");await R.tap("#skb");await p.pass(500);await p.until(async()=>{await p.pass(300);return (await L().catch(()=>[])).length===0||(await R.locator("#skm button").nth(2).tap(),(await L()).includes("鈣/丙鈣/600003"))},"from the sheet");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": 速記 with the Apps Script from before its column: kept with the racks, a number cannot be changed",async()=>{
+ const g=locked(),post=g.post;g.post=q=>q.action==="items"?{ok:false,error:"不支援的動作"}:post(q);
+ const p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2802","30"]]}),R=p.R;await R.tap("#skb");await p.pass(500);await R.locator("#skm button").nth(2).tap();await p.pass(500);
+ await R.locator('#skt>div[data-i="600001"] button').nth(0).tap();await R.locator("#skt>div:not(.new) input").fill("葉");await R.locator("#skt>div:not(.new) input").evaluate(e=>e.blur());await p.pass(500);A.equal(await p.val("n:0000701"),"600001=葉");A.equal(await R.locator('#skt>div[data-i="600001"] button').nth(2).isDisabled(),true);
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 速記 改貨: 數量, 效期, 擦掉, moving, whole pallets; A B C and the digits on one keypad; 重複 keeps both; 復原",async()=>{
  const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2804","30"],["600002","2811","5"]],"c:311:A2":[["600003","2807","9"]],"c:205:A3":[["600004","2809","2"]],"n:0311101":"1228","m:work:600002":"u"}),R=p.R;

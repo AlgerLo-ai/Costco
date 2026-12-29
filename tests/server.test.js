@@ -19,7 +19,7 @@ test("off until the first password: everything as before",()=>{const g=fresh();
 
 const ALL=[{action:"mvm"},{action:"layout"},{action:"layout",op:"add",slot:"A1",item:"1",name:"x"},{action:"layout",op:"delete",slot:"E9",item:"555001"},{action:"layout",op:"swap",slot:"E9",to:"D1"},{action:"layout",op:"flag",slot:"E9",flag:"MVM"},{action:"layout",op:"geo",slot:"C1",geo:"0,0,1,1"},{action:"layout",op:"pos",slot:"E9",pos:"排位 2/4"},
  {action:"layout2",b:"lay",op:"add",slot:"A1",item:"1",name:"x"},{action:"layout2",b:"boss"},{action:"work",op:"get"},{action:"work",op:"put",k:"work",ts:"9",id:"a",i:"0",n:"1",d:"e30="},{action:"rack",op:"get"},{action:"rack",op:"put",d:"e30="},
- {action:"endcap",item:"5",name:"x"},{action:"endcap",item:"555003",op:"delete"},{action:"add",start:"2026-12-21",end:"2027-01-03",item:"270501",type:"MVM"},{action:"paid",fy:"27",label:"P5W1W2",text:"x"},{action:"note",op:"add",start:"2026-12-21",end:"2027-01-03",l1:"x"},{action:"promo",op:"cell",fy:"27",locs:"[]",v:"{}",old:"[]"},{action:"promo",op:"delete",fy:"27",locs:"[]"},{action:"nothing"},{action:"__proto__"},{action:"constructor"}];
+ {action:"endcap",item:"5",name:"x"},{action:"endcap",item:"555003",op:"delete"},{action:"items",op:"get"},{action:"items",op:"short",item:"555001",v:"x"},{action:"items",op:"renum",item:"555001",to:"555009"},{action:"items",op:"uses",item:"555001",to:"555009"},{action:"add",start:"2026-12-21",end:"2027-01-03",item:"270501",type:"MVM"},{action:"paid",fy:"27",label:"P5W1W2",text:"x"},{action:"note",op:"add",start:"2026-12-21",end:"2027-01-03",l1:"x"},{action:"promo",op:"cell",fy:"27",locs:"[]",v:"{}",old:"[]"},{action:"promo",op:"delete",fy:"27",locs:"[]"},{action:"nothing"},{action:"__proto__"},{action:"constructor"}];
 test("locked: every action is refused without a token, by GET and POST, and nothing changes",()=>{const g=locked();
  const snap=()=>W([g.ss.getSheets().map(s=>s.getDataRange().getDisplayValues()),Object.keys(g.SP._m).filter(k=>!/^lock/.test(k)).map(k=>g.SP._m[k])]),was=snap();
  for(const a of ALL)for(const extra of [{},{who:"1"},{who:1,admin:1},{token:""},{token:"0".repeat(64)},{token:"x"},{token:{a:1}},{token:[g.tok,1]},{pw:"abcd1234"},{pw:PW,on:0}]){
@@ -136,3 +136,28 @@ test("只能看: six places, each with its own password, which stays 只能看 w
  A.ok(L(g,"remove",{at:4,token:g.tok}).ok);A.equal(g.post({action:"rack",op:"get",token:c.token}).locked,true);A.ok(L(g,"close",{token:L(g,"open",{pw:"look0005",dev:dev(45)}).token}))});
 test("只能看: passwords made before there was such a thing keep everything",()=>{const g=locked(),o=JSON.parse(g.SP._m.lock);o.slots=o.slots.slice(0,4);g.SP._m.lock=JSON.stringify(o);
  A.ok(g.post({action:"layout",token:g.tok}).layout);const r=L(g,"open",{pw:PW,dev:dev(2)});A.ok(r.ok&&r.admin);A.equal(r.view,false);A.ok(viewer(g,4,"look1234",40).view)});
+
+// ---- 速記 and another number for an item
+test("速記: a column of the item tab, for the admin alone; it stays with its item when rows go",()=>{const g=filled(),it=(p,t)=>g.post({action:"items",token:t||g.tok,...p}),tab=()=>g.ss.getSheetByName("item").getDataRange().getDisplayValues();
+ A.deepEqual(it({op:"get"}),{ok:true,short:{}});A.deepEqual(it({op:"short",item:"555001",v:" =丑|"}).short,{555001:"丑"});A.equal(tab()[0][5],"速記");
+ A.deepEqual(it({op:"short",item:"600009",v:"新"}).short,{555001:"丑",600009:"新"});A.ok(g.post({action:"endcap",item:"600009",name:"新貨",token:g.tok}).ok);A.equal(tab().filter(r=>r[1]==="600009").length,1,"one row, whichever came first");
+ // nobody else gets it, by no answer
+ g.post({action:"rack",op:"put",token:g.tok,d:b64({"n:0550701":[9,"555001=密語"],"n:0311102":[9,"1228"]})});
+ const c=L(g,"join",{code:L(g,"invite",{at:1,name:"乙",token:g.tok}).code,pw:"yiyi1234",dev:dev(31)}),v=viewer(g,4,"look1234",40);
+ A.equal(g.post({action:"rack",op:"get",token:g.tok}).kv["n:0550701"][1],"555001=密語");
+ for(const t of [c.token,v.token]){for(const p of [{op:"get"},{op:"short",item:"555001",v:"x"},{op:"uses",item:"555001",to:"555009"},{op:"renum",item:"555001",to:"555009"}])A.equal(it(p,t).ok,false);
+  for(const a of ALL.filter(a=>/^(mvm|layout|work|rack)$/.test(a.action)&&(!a.op||a.op==="get")))A.doesNotMatch(W(g.post({...a,token:t})),/丑|"新"|密語/,W(a));A.equal(g.post({action:"rack",op:"get",token:t}).kv["n:0311102"][1],"1228")}
+ // two rows of one item, the older one with the 速記 goes
+ A.ok(g.post({action:"layout",op:"add",slot:"A1",item:"555001",name:"機密甲",token:g.tok}).ok);A.ok(g.post({action:"layout",op:"delete",slot:"E9",item:"555001",token:g.tok}).ok);A.equal(it({op:"get"}).short[555001],"丑");A.equal(tab().filter(r=>r[1]==="555001").length,1);
+ A.equal(it({op:"short",item:"555001",v:""}).short[555001],undefined);A.equal(g.held(),false)});
+test("another number for an item: everywhere but in MVM, never onto one that is taken, and back again exactly",()=>{const g=filled(),ok=r=>{A.ok(r.ok,W(r));return r},it=p=>g.post({action:"items",token:g.tok,...p}),t=g.now()-1000;
+ ok(g.post({action:"layout",op:"add",slot:"E9",item:"600001",name:"薑黃",token:g.tok}));ok(g.post({action:"layout",op:"pos",slot:"E9",pos:"排位 2/4 555001|600001|||",token:g.tok}));ok(g.post({action:"layout",token:g.tok}));ok(g.post({action:"layout2",b:"boss",op:"add",slot:"G1",item:"600001",name:"薑黃",token:g.tok}));
+ ok(g.post({action:"rack",op:"put",token:g.tok,d:b64({"c:311:B1":[t,[["600002","2805","600001"],["600001","2806","6"]]],"n:600001":[t,"薑黃"],"p:work:311:B1":[t,["00000","600001","00000"]],"p:work:001:A0":[t,{600001:["2801m"],600002:["2802"]}],"n:0311201":[t,"1228"]})}));
+ const plain=()=>{const kv=g.post({action:"rack",op:"get",token:g.tok}).kv;for(const k in kv)if(kv[k][1]===null)delete kv[k];else kv[k]=kv[k][1];const lay=g.post({action:"layout",token:g.tok}),w=g.post({action:"work",op:"get",token:g.tok}).lists;
+   return W([Object.entries(kv).sort((a,b)=>a[0]<b[0]?-1:1),lay.layout,lay.boards,lay.names,w.work.data,w.work2.data,Object.keys(g.post({action:"otc",op:"get",token:g.tok}).v)])},was=plain(),mvm=W(g.post({action:"mvm",token:g.tok}).sheets);
+ const u=it({op:"uses",item:"600001",to:"600008"});A.deepEqual([u.taken,Math.floor(u.rack),u.slots.sort().join(),u.work,u.otc,u.mvm],[false,3,"E9,G1",1,1,false]);A.equal(it({op:"uses",item:"600001",to:"271301"}).taken,false,"a number that only MVM has is free");
+ for(const to of ["600002","555002","555003"]){A.equal(it({op:"uses",item:"600001",to}).taken,true);A.equal(it({op:"renum",item:"600001",to}).taken,true)}for(const to of ["","12","012345","600001","6000011234","6x0001"])A.equal(it({op:"renum",item:"600001",to}).ok,false);
+ A.equal(plain(),was,"a refusal changes nothing");
+ const row=g.ss.getSheetByName("item").getDataRange().getDisplayValues().map(r=>r[2]);ok(it({op:"renum",item:"600001",to:"600008"}));const now=plain();
+ A.deepEqual(JSON.parse(now),JSON.parse(was.replace(/600001/g,"600008").replace('["600002","2805","600008"]','["600002","2805","600001"]')));A.deepEqual(g.ss.getSheetByName("item").getDataRange().getDisplayValues().map(r=>r[2]),row,"no row moves");
+ A.equal(W(g.post({action:"mvm",token:g.tok}).sheets),mvm);ok(it({op:"renum",item:"600008",to:"600001"}));A.deepEqual(JSON.parse(plain()),JSON.parse(was),"and back");A.equal(g.held(),false)});
