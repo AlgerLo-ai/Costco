@@ -1806,7 +1806,7 @@ function listRows(){
    const list=W?wItems(S.id):items(S.id),fl=W?"":flagOf(S.id),at=[pageName(),S.id,r.id+" "+r.name,S.bay&&S.bay.name||""];
    if(!list.length&&fl)out.push([...at,"","",fl]);
    list.forEach(x=>out.push([...at,num(x.item),nameOf(x),fl]))}}
- if(W&&work.note.trim()){const N=noteParts(),line=(x,t)=>{if(x.l)out.push([pageName(),"補貨","","",x.m&&x.m[0]!=="="?num(x.m):"",x.l,t])};N.g.forEach(x=>line(x,FRESH.join("")));N.o.forEach(x=>line(x,""))}
+ if(W&&work.note.trim()){const N=noteParts(),line=(x,t)=>{if(x.l)out.push([pageName(),"補貨","","",x.m&&x.m[0]!=="="?num(x.m):"",x.l,t])};seen=new Set(N.g.map(x=>x.n));N.g.forEach(x=>line(x,FRESH.join("")));N.o.forEach(x=>{if(x.n==null||!seen.has(x.n))line(x,"")})}
  return out}
 async function bookSheets(){
  await shooting;
