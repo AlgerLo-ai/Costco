@@ -2114,7 +2114,7 @@ new ResizeObserver(fitAll).observe(G);
 const pure=()=>!chg&&!pen,setPen=k=>{pen=k;[...$("skw").children].forEach((b,j)=>{b.classList.toggle("on",j+1===k);b.setAttribute("aria-pressed",j+1===k)});Q.placeholder=pure()||chg===2?"尋找":"尋找／新增"};
 [...$("skw").children].forEach((b,j)=>b.onclick=()=>{hit="";setPen(pen===j+1?0:j+1);draw()});setPen(0);
 // where the finger is: a product or a number; nothing between two of them, and nothing while the sheet still rolls
-function aim(e){if(Date.now()-rolled<250)return null;const t=e.target.closest(".kc,[data-pl]");if(!t||!e.detail)return t;const q=t.getBoundingClientRect();return e.clientX<q.left+2||e.clientX>q.right-2||e.clientY<q.top+3||e.clientY>q.bottom-3?null:t}
+function aim(e){if(Date.now()-rolled<120)return null;const t=e.target.closest(".kc,[data-pl]");if(!t||!e.detail)return t;const q=t.getBoundingClientRect();return e.clientX<q.left+1||e.clientX>q.right-1||e.clientY<q.top+1||e.clientY>q.bottom-1?null:t}
 // red → yellow → black, as the buttons 補貨 and 待補 in its window do; what lies in 收發 is red or not
 function paint(i,p){const c=colour(i,p);if(!c)return wantIt(i,true);if(c==="s"||recvReds(list).has(i))return wantIt(i,false);moveLine(i,true)}
 // ---- fingers: a tap; held = the product's own window (補貨, 待補, 現場效期, its 速記)
@@ -2124,7 +2124,7 @@ G.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-x0,e.clientY-y0)>8)
 for(const k of["pointerup","pointercancel","pointerleave"])G.addEventListener(k,()=>clearTimeout(ht));
 // the finger that held is still there when the window opens: letting go is no tap beside it
 addEventListener("click",e=>{if(held){held=0;if(me.on){e.stopPropagation();e.preventDefault()}}},true);addEventListener("pointerdown",()=>{held=0},true);
-G.addEventListener("scroll",()=>{clearTimeout(ht);const w=where();if(w!==spot){spot=w;rolled=Date.now()}here()},{passive:true,capture:true});
+G.addEventListener("scroll",()=>{clearTimeout(ht);const w=where(),a=w.split(","),b=spot.split(",");if(a.length!==b.length||a.some((x,k)=>Math.abs(x-b[k])>3)){spot=w;rolled=Date.now()}here()},{passive:true,capture:true});
 G.addEventListener("click",e=>{const b=e.target.closest(".kc"),n=e.target.closest("[data-pl]");
  if(VIEW){if(b)openView(b.dataset.i,true,true);return}
  if(chg){const was=down;if(b)pick(b.dataset.i,b.dataset.p);else if(n)place(n.dataset.pl);else{const s=sel;if(done()){down=true;if(s)hit=msg=""}draw()}if(was&&!down)see();return}
