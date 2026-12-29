@@ -429,7 +429,10 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #skm{flex:none;display:flex;border:1.5px solid var(--bl);border-radius:9px;overflow:hidden}#sk #skm button{height:40px;width:41px;font-size:17px;color:var(--bl)}#sk #skm .on{background:var(--bl);color:#fff}
 #skq{flex:1;width:0;height:42px;border-radius:9px;padding:0 10px;font-size:17px}
 #sk #sku{flex:none;width:52px;height:42px;font-size:16px;border:1px solid var(--bd);border-radius:9px;background:#fff}#sk #sku.re{font-size:13px;line-height:1.15;white-space:pre}#sku:disabled{color:#a3abb6;opacity:1}
-#skh{flex:none;display:flex;border-bottom:1px solid var(--bd)}#skn{flex:1;min-width:0;display:flex}#sk #skn button{flex:1;min-width:0;height:46px;font-size:14px;color:#111}#sk #skn button+button{border-left:1px solid var(--bd)}#sk #skn .on{color:var(--bl);box-shadow:inset 0 -3px var(--bl)}
+#skh{position:relative;flex:none;display:flex;border-bottom:1px solid var(--bd)}#skn{flex:1;min-width:0;display:flex;overflow-x:auto}#sk #skn button{position:relative;flex:1 0 auto;min-width:46px;height:46px;font-size:14px;color:#111}#sk #skn button+button{border-left:1px solid var(--bd)}#sk #skn .on{color:var(--bl);box-shadow:inset 0 -3px var(--bl)}
+/* the product that is marked stands on this rack too. ＋ = another rack, in 改貨, where the two buttons of 打勾 are not */
+#skn .has::after{content:"";position:absolute;left:50%;top:5px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--bl)}
+#ska{position:absolute;right:112px;top:0;width:74px;height:46px;display:none;border-left:1px solid var(--bd)}#sk.chg:not(.itm) #ska{display:flex;align-items:center;justify-content:center}#sk #ska button{width:100%;height:46px;font-size:22px;color:var(--bl)}#ska input{width:66px;height:38px;text-align:center;font-size:18px}
 /* what a tap in 打勾 does: ✓ ♾, or red and yellow; with neither lit nothing. Away from the racks' names, so none is hit for the other */
 #skw{flex:none;display:flex;gap:8px;padding:3px 7px 3px 18px;border-left:1px solid var(--bd)}#sk #skw button{width:76px;height:40px;display:flex;align-items:center;justify-content:center;gap:7px;border:1.5px solid var(--bl);border-radius:10px;background:#fff}
 #skw svg{width:24px;height:22px;fill:none;stroke:var(--bl);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}#skw i{width:19px;height:19px;border-radius:50%;background:var(--re);border:2px solid transparent}#skw i+i{background:var(--wf)}
@@ -437,20 +440,17 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #skg{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
 #skg section{flex:0 0 100%;box-sizing:border-box;height:100%;overflow-x:hidden;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 0 calc(30px + var(--sb,0px)) 3px;border-right:1px solid #111}
 .kp{display:inline-flex;width:max-content;vertical-align:top;margin-right:15px}.kp>*{flex:none}.kp .kl{display:block;white-space:nowrap;height:40px}
-.kp>i{position:relative;display:inline-block;font-style:normal;font-size:18px;letter-spacing:-.5px;color:#007a78;height:40px;line-height:40px}.kp>i:not(.em){padding:0 5px;margin-right:1px}
+.kp>i{position:relative;display:inline-block;font-style:normal;font-size:18px;letter-spacing:-.5px;color:#007a78;height:40px;line-height:40px}.kp>i:not(.em){padding:0 4px}
 .kp>i.du{line-height:22px;padding-top:2px;box-sizing:border-box}.kp .du small{display:block;font-size:11px;line-height:12px;letter-spacing:0}.kp>i.em{color:#a3abb6}
-#sk .kc{display:inline-flex;align-items:center;height:40px;box-sizing:border-box;padding:0 1px 0 2px;letter-spacing:-.4px;vertical-align:top;border-radius:7px;border:1px solid transparent;font-size:12px;line-height:12px;font-variant-numeric:tabular-nums;color:#3b424c;--d:#6b7280}
-.kc .ex{font-size:11px;color:var(--d)}.kc b{letter-spacing:-.2px;font-weight:400;font-size:17px;line-height:18px;color:#111;white-space:nowrap}
-/* the sign stands before the 效期. Beside the name it is over the name's end and takes no room of its own */
-.kc .n{position:relative;display:grid;grid-template-rows:12px 14px 12px;align-content:center;justify-items:start}
-.kc .n :first-child{grid-area:1/1}.kc .n :last-child{grid-area:3/1}.kc .n .sgn{position:absolute;right:100%;top:-1px;height:11px;display:flex;align-items:center}
-.kc svg{width:13px;height:12px;fill:none;stroke:var(--bl);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.kc svg.f{stroke:var(--gr);width:15px;stroke-width:3.4}.kc:not(.w) svg{height:11px}
-#sk .kc.w{flex-direction:column;justify-content:center;align-items:flex-start;line-height:11px;padding-right:3px}.kc.w b{line-height:16px}
-.kc.w .n{display:block;height:11px;padding-left:14px}.kc.w svg{position:absolute;left:0;top:0;height:11px}
+#sk .kc{position:relative;display:inline-flex;flex-direction:column;justify-content:center;align-items:stretch;height:40px;min-width:var(--m,36px);box-sizing:border-box;padding:0 var(--p,2px);letter-spacing:-.4px;vertical-align:top;border-radius:7px;border:1px solid transparent;font-size:var(--e,11px);line-height:11px;font-variant-numeric:tabular-nums;color:#3b424c;--d:#6b7280}
+.kc .ex{color:var(--d)}.kc b{letter-spacing:-.2px;font-weight:400;font-size:var(--f,17px);line-height:16px;color:#111;white-space:nowrap;text-align:left}
+/* the 效期 over the name and the 數量 under it, both at its right end; the sign has its place before the 效期, also when there is none */
+.kc .n{display:flex;align-items:center;gap:2px;height:11px}.kc .sgn{flex:none;width:12px;height:11px;margin-right:auto}.kc:not(.w) .n{justify-content:flex-end}.kc.w .sgn{margin-right:0}
+.kc svg{display:block;width:12px;height:11px;fill:none;stroke:var(--bl);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.kc svg.f{stroke:var(--gr);stroke-width:3.4}
 #sk .kc.g,.kc.g b{color:#8d95a0;--d:#8d95a0}.kc.r b{color:var(--re)}.kc.y b{color:hsl(42,100%,34%)}
-/* what comes down: a red ring round the place; in 收發 round the product */
+/* what comes down: a red ring round the place; in 收發 round the product, with its 效期 */
 .kp>i.dwn::after{content:"";position:absolute;inset:7px 0;border:2px solid var(--re);border-radius:99px}.kp>i.dwn.du::after{inset:0;border-radius:11px}
-#sk .kc.o{margin:0 5px 0 8px}.kc.o b{position:relative}.kc.o b::after{content:"";position:absolute;inset:-4px -8px;border:2px solid var(--re);border-radius:99px}.kc.o:not(.w) .n{margin-left:24px}
+#sk .kc.o{margin:0 3px;padding:0 9px}.kc.o::after{content:"";position:absolute;inset:0;border:2px solid var(--re);border-radius:14px}.kc.o:not(:has(.n))::after{inset:6px 0;border-radius:99px}
 #sk .kc.hit,#sk .kc.sel{background:var(--bl);color:#fff;--d:#fff}#sk :is(.hit,.sel) b{color:#fff}#sk .kc:is(.hit,.sel) svg{stroke:#fff}
 #sk.chg .kc.hit:not(.sel){background:#d5e6f7;color:#111;--d:#3b424c}#sk.chg .kc.hit:not(.sel) b{color:#111}#sk.chg .kc.hit:not(.sel) svg{stroke:#111}
 #sk .kp.sel .kc:not(.sel){--d:#535b66}#sk .kp.sel .kc:not(.sel) b{color:#111}#sk .kp.sel .kc.g:not(.sel),#sk .kp.sel .kc.g:not(.sel) b{color:#66707d}#sk .kp.sel .kc.r:not(.sel) b{color:var(--re)}#sk .kp.sel .kc.y:not(.sel) b{color:hsl(42,100%,30%)}
@@ -460,26 +460,25 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #sk #skr .a{flex:none;min-width:76px;padding:0 12px;color:var(--bl);font-size:17px;border-left:1px solid var(--bd)}#skr p{margin:20px 12px;color:var(--mu)}
 /* 商品: every item with its 速記, 品名 and number, each changed where it stands */
 #skt{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:50vh}#sk.itm :is(#skg,#skh){display:none}#sk.fd :is(#skm,#skf){display:none}
-/* 筆記: what the floor has, by the day it was written down; today's black, older ones grey. Two beside each other, a long one has the line for itself */
-#skf{flex:1;min-height:0;overflow-y:auto;padding-bottom:calc(40px + var(--sb,0px))}#skf h4{margin:0;padding:9px 12px 3px;font-size:14px;font-weight:400;color:#007a78}#skf .was h4{color:var(--mu)}#skf section+section{border-top:1px solid var(--bd);margin-top:5px}
-#skf .nts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#sk #skf button{display:flex;align-items:center;gap:10px;min-width:0;height:44px;padding:0 6px 0 12px;font-size:19px;color:#111;white-space:nowrap;overflow:hidden}#skf button.lg{grid-column:1/-1}
-#skf b{flex:none;font-weight:400;min-width:32px}#sk #skf .on{font-weight:400}#skf span{font-size:17px;font-variant-numeric:tabular-nums}#skf .was span{color:var(--mu)}#sk #skf .on{background:var(--bl);color:#fff}#skf .on span{color:#fff}
-#sk.note #skk{grid-template-columns:0 repeat(4,minmax(0,1fr));grid-template-rows:0 repeat(12,17px);margin-left:-5px}#sk.note #skk :is(.kw,.kl){display:none}#sk.note #skl{overflow-x:auto}#sk.note #skl .f{padding-top:0;line-height:38px;text-align:center}#sk.note #skl .nm{min-width:40px}
-/* in 打勾: what the floor has, where this pallet has another 效期. It stands in the free line between 效期 and 數量 */
-.kc .fl{font-size:11px;line-height:12px;color:var(--gr);letter-spacing:-.4px}.kc .n .fl{grid-area:2/1;align-self:center}.kc.w b .fl{margin-left:2px}.kc.hit .fl{color:#fff}
+/* 筆記: a page of the user's own, typed with the phone's keyboard */
+#skf{flex:1;min-height:0;display:block;box-sizing:border-box;width:100%;margin:0;border:0;border-radius:0;outline:0;resize:none;background:#fff;padding:12px 14px calc(40vh + var(--sb,0px));font:inherit;font-size:19px;line-height:1.55;color:#111;-webkit-user-select:text;user-select:text;overflow-y:auto}
+/* with ✓♾ lit: what the floor has, where this pallet has another 效期. It stands before the 數量, with two 效期 behind the name */
+.kc .fl{color:var(--gr)}.kc:not(.w) .fl{margin-right:auto}.kc.w b .fl{margin-left:3px;font-size:var(--e,11px);letter-spacing:-.4px}.kc.hit .fl{color:#fff}
 #skt>div{display:grid;grid-template-columns:76px minmax(0,1fr) 84px;border-bottom:1px solid var(--bd);min-height:44px;align-items:stretch}
 #sk #skt button{text-align:left;padding:0 8px;font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sk #skt .wo{color:var(--bl);border-right:1px solid var(--bd)}#sk #skt .it{color:var(--mu);font-size:16px;text-align:right}#sk #skt button:disabled{opacity:1}
 #skt input{width:100%;height:42px;box-sizing:border-box;border-radius:6px;padding:0 7px;font-size:18px;min-width:0}#skt .no{color:var(--re);border-color:var(--re)}
 #skt .new{position:sticky;top:0;z-index:1;background:#e9edf3;padding:6px 5px;gap:5px;grid-template-columns:70px minmax(0,1fr) 84px 56px}#sk #skt .new button{background:var(--bl);color:#fff;border-radius:8px;text-align:center;padding:0;font-size:17px}#sk #skt .new button:disabled{background:#9db9d3}#skt>.lit{background:#d5e6f7}
 #skt>div[data-i]{position:relative;overflow:hidden;touch-action:pan-y}#skt>div[data-i]>*{transform:translateX(var(--x,0));transition:transform .2s}#skt>.drag>*{transition:none!important}#sk #skt .del{position:absolute;right:0;top:0;bottom:0;width:84px;padding:0;text-align:center;background:var(--re);color:#fff;transform:translateX(calc(84px + var(--x,0px)))}
 #skp{flex:none;background:#e9edf3;border-top:1px solid #b9c1cc;padding:5px 5px max(8px,calc(var(--sb,0px) - 12px))}
-#skl{height:46px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 5px 4px;font-size:19px;white-space:nowrap;overflow:hidden}#skl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#skl .mu{color:var(--mu)}
-#sk #skl .f{position:relative;flex:none;height:40px;min-width:58px;box-sizing:border-box;padding:11px 6px 0;border:1px solid #aeb6c2;border-radius:8px;background:#fff;font-size:20px;line-height:26px;font-variant-numeric:tabular-nums}
+#skl{height:46px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 5px 4px;font-size:19px;white-space:nowrap;overflow:hidden}#skl .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#skl .fs{flex:0 1 auto;min-width:0;display:flex;gap:4px;overflow-x:auto;padding:1px}#skl .nm:has(+.fs){flex-shrink:0;max-width:40%}#skl .mu{color:var(--mu)}
+#sk #skl .f{position:relative;flex:none;height:40px;min-width:52px;box-sizing:border-box;padding:11px 3px 0;border:1px solid #aeb6c2;border-radius:8px;background:#fff;font-size:20px;line-height:26px;font-variant-numeric:tabular-nums}
 #skl .f small{position:absolute;left:0;right:0;top:1px;font-size:11px;line-height:12px;color:var(--mu)}#sk #skl .f.on{outline:2px solid var(--bl);outline-offset:-1px}#sk #skl .f.old{color:#8a929d}#sk #skl .f.bad,#skl .red{color:var(--re)}
-#sk #skl .same{flex:none;height:40px;padding:0 20px;border-radius:8px;background:var(--bl);color:#fff;font-size:20px}#skl .to{font-size:23px;color:var(--bl);min-width:38px;text-align:center;border-bottom:2px solid var(--bl)}
-#skk{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr)) minmax(0,1.1fr);grid-template-rows:38px repeat(12,15.5px);gap:0 5px}
+#sk #skl .same{flex:none;height:40px;padding:0 14px;border-radius:8px;background:var(--bl);color:#fff;font-size:18px}/* 新增 and 擦掉 at the right end, not close to each other */
+#sk #skl .kw{flex:none;height:40px;padding:0 8px;border-radius:8px;background:#fff;color:var(--bl);font-size:18px;box-shadow:0 1px 1px #aab2be}#sk #skl .kw:active{background:#cfd8e4}#sk #skl .new{margin-left:auto}#sk #skl .kx{color:var(--re);margin-left:8px}#sk #skl .off{color:#a3abb6;background:#f4f6f9}
+#skl .to{font-size:23px;color:var(--bl);min-width:38px;text-align:center;border-bottom:2px solid var(--bl)}
+#skk{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr)) minmax(0,1.1fr);grid-template-rows:repeat(12,15.5px);gap:0 5px}
 #sk #skk button{margin:2.5px 0;background:#fff;border-radius:8px;font-size:25px;box-shadow:0 1px 1px #aab2be}#sk #skk button:active{background:#cfd8e4}
-#sk #skk .kw{font-size:17px;margin-bottom:4px}#sk #skk .kl{color:var(--bl);background:#dcebf9;font-size:27px}#sk #skk .kg{background:var(--bl);color:#fff;font-size:34px}#sk #skk .kg:active{background:#00427a}#sk #skk .kx{color:var(--re)}#sk #skk .off{color:#a3abb6;background:#f4f6f9}#sk #skk .kg.off{background:#9db9d3;color:#fff}
+#sk #skk .kl{color:var(--bl);background:#dcebf9;font-size:27px}#sk #skk .kg{background:var(--bl);color:#fff;font-size:34px}#sk #skk .kg:active{background:#00427a}#sk #skk .off{color:#a3abb6;background:#f4f6f9}#sk #skk .kg.off{background:#9db9d3;color:#fff}
 #sks{flex:none;color:#b94003;font-size:13px;text-align:center}
 #vb .short{height:40px;flex:1;font-size:20px}
 /* 只能看 (VIEW): no button that is there to change something, and what is typed elsewhere stands as plain text */
@@ -493,7 +492,7 @@ body.view .fw:has(textarea:placeholder-shown){visibility:hidden}
 <body>
 <div class="k" id="chips"><div id="rks"><button type="button" id="plus" aria-label="新增貨架">＋</button><input id="newr" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><input id="find" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="尋找item" aria-label="尋找 item"><button type="button" id="fx">品名</button><span id="st" hidden>尚未同步</span><button type="button" id="undo" hidden>復原</button><button type="button" id="ok" aria-label="完成">✓</button></div>
 <div id="sk" hidden><header><button type="button" id="skx" aria-label="回貨架">‹</button><div id="skm" role="group"><button type="button">打勾</button><button type="button">筆記</button><button type="button">改貨</button><button type="button">商品</button></div><input id="skq" type="text" placeholder="尋找" aria-label="尋找或新增" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" id="sku">復原</button></header>
- <div id="skh"><nav id="skn"></nav><div id="skw"><button type="button" aria-label="打勾、翻"><svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg><svg viewBox="0 0 24 24"><path d="M12 12C9 7.500 2 6.500 2 12s7 4.500 10 0 10-5.500 10 0-7 4.500-10 0z"/></svg></button><button type="button" aria-label="補貨、待補"><i></i><i></i></button></div></div><div id="sks" hidden>尚未同步</div><div id="skg"></div><div id="skr" hidden></div><div id="skt" hidden></div><div id="skf" hidden></div><div id="skp" hidden><div id="skl"></div><div id="skk"></div></div></div>
+ <div id="skh"><nav id="skn"></nav><div id="ska"><button type="button" aria-label="新增貨架">＋</button><input inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><div id="skw"><button type="button" aria-label="打勾、翻"><svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg><svg viewBox="0 0 24 24"><path d="M12 12C9 7.500 2 6.500 2 12s7 4.500 10 0 10-5.500 10 0-7 4.500-10 0z"/></svg></button><button type="button" aria-label="補貨、待補"><i></i><i></i></button></div></div><div id="sks" hidden>尚未同步</div><div id="skg"></div><div id="skr" hidden></div><div id="skt" hidden></div><textarea id="skf" aria-label="筆記" autocomplete="off" maxlength="5000" hidden></textarea><div id="skp" hidden><div id="skl"></div><div id="skk"></div></div></div>
 <div id="sc"><div id="grid"></div><div id="oi" hidden></div>
  <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="skb" hidden>速記</button><button type="button" id="otc">OTC</button><button type="button" id="slip" aria-pressed="false">下貨單</button></div><div id="list"></div></div>
 </div>
@@ -2060,16 +2059,18 @@ function otcSheet(td,th){
 const shKey=i=>{const h=String(+i%100000).padStart(5,"0");return `n:0${h.slice(0,3)}7${h.slice(3)}`},shIn=k=>(val(k)||"").split("|").filter(Boolean).map(x=>[x.slice(0,x.indexOf("=")),x.slice(x.indexOf("=")+1)]);
 let SHS=liveOk?jget("rack-short",null):null,PSH=jget("rack-short-new",{});   // PSH: changed here, not in the column yet
 const setShorts=o=>{SHS=o;if(LOCK.open())jset("rack-short",o)},setPsh=o=>{PSH=o;jset("rack-short-new",o)};
+// 筆記: one text of the user's own under a key of that old form, so that the script gives it to the admin alone. 清空清單 leaves it, as it leaves all keys with a 7
+const NOTE="n:0000700";
 const shOf=i=>i in PSH?PSH[i]:SHS&&SHS[i]||(shIn(shKey(i)).find(x=>x[0]===i)||["",""])[1],word=i=>shOf(i)||nameOf(i);
 function setShort(i,v){v=v.replace(/[|=]/g,"").replace(/\s+/g," ").trim().slice(0,8);if(v===nameOf(i))v="";if(v===shOf(i))return;
  if(SHS){setPsh({...PSH,[i]:v});sendShorts();draw();return}
- const L=shIn(shKey(i)).filter(x=>x[0]!==i);if(v)L.push([i,v]);commit({[shKey(i)]:L.map(x=>x.join("=")).join("|")||null},true)}
+ if(shKey(i)===NOTE)return;const L=shIn(shKey(i)).filter(x=>x[0]!==i);if(v)L.push([i,v]);commit({[shKey(i)]:L.map(x=>x.join("=")).join("|")||null},true)}
 // 速記 from a file ({app: "costco-short", short: item → 速記}): only where there is none yet. → how many
-function takeShorts(o){const L=Object.keys(o).filter(i=>/^[1-9]\d{4,6}$/.test(i)&&!shOf(i)).map(i=>[i,String(o[i]).replace(/[|=]/g,"").trim().slice(0,8)]).filter(x=>x[1]);if(!L.length)return 0;
+function takeShorts(o){const L=Object.keys(o).filter(i=>/^[1-9]\d{4,6}$/.test(i)&&!shOf(i)&&shKey(i)!==NOTE).map(i=>[i,String(o[i]).replace(/[|=]/g,"").trim().slice(0,8)]).filter(x=>x[1]);if(!L.length)return 0;
  if(SHS){setPsh({...PSH,...Object.fromEntries(L)});sendShorts();draw();return L.length}
  const ch={};for(const [i,v] of L){const k=shKey(i);ch[k]=(k in ch?ch[k]:shIn(k).map(x=>x.join("=")).join("|"));ch[k]=(ch[k]?ch[k]+"|":"")+i+"="+v}commit(ch,true);return L.length}
 async function readShorts(){if(!liveOk||!mayShort())return;const q=await LOCK.api({action:"items",op:"get"},30000);if(!q||!q.ok||!q.short||!mayShort())return;setShorts(q.short);
- const ch={},w={...PSH};for(const k of keys("n:0").filter(k=>/^n:0\d{3}7\d\d$/.test(k)&&val(k))){for(const [i,v] of shIn(k))if(!(i in w))w[i]=v;ch[k]=null}
+ const ch={},w={...PSH};for(const k of keys("n:0").filter(k=>/^n:0\d{3}7\d\d$/.test(k)&&k!==NOTE&&val(k))){for(const [i,v] of shIn(k))if(!(i in w))w[i]=v;ch[k]=null}
  if(Object.keys(ch).length){setPsh(w);commit(ch,true)}
  draw();sendShorts()}
 async function sendShorts(){if(!liveOk||!SHS||sendShorts.on||!mayShort())return;sendShorts.on=true;
@@ -2088,7 +2089,7 @@ const G=$("skg"),Q=$("skq"),mk=(p,t,c,x)=>{const e=document.createElement(t);if(
 const TICK='<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg>',INF='<svg viewBox="0 0 24 24" class="f"><path d="M12 12C9 7.500 2 6.500 2 12s7 4.500 10 0 10-5.500 10 0-7 4.500-10 0z"/></svg>';
 const WAY=[0,3,1,2];   // chg of the buttons 打勾, 筆記, 改貨, 商品
 const me={on:false,open,draw:paintAll};
-let pen=0,rolled=0,spot="",chg=0,sel=null,hit="",msg="",want="",one=null,is="",auto=0,held=0,ht=0,R=[],down=false,D=new Set,GR={};   // down: the keypad is put away, until a product or a pallet is tapped
+let pen=0,pg=0,turned=-1,form="",rolled=0,spot="",chg=0,sel=null,hit="",msg="",want="",one=null,is="",auto=0,held=0,ht=0,R=[],down=false,D=new Set,GR={};   // down: the keypad is put away, until a product or a pallet is tapped
 const rows=(p,i)=>pal(p).filter(x=>x[0]===i),items=p=>[...new Set(sorted0(p))],sorted0=p=>pal(p).map(x=>x[0]);
 const byE=L=>L.slice().sort((a,b)=>(a[1]||"9999")<(b[1]||"9999")?-1:1);
 // A sign counts until 清空清單: what is remembered as 現場效期 from before (for 翻) is no ✓ of today
@@ -2113,36 +2114,57 @@ function tick(i,e,mo){const M=marksOf(i),c=signFor(M,e),not=L=>L.filter(x=>x.sli
 // ---- the sheet: rack by rack, along the rack, A B C above one another together
 const along=(a,b)=>{const k=p=>[+homeOf(p).slice(5),p[4],+p.slice(5)],x=k(a),y=k(b);return x[0]-y[0]||(x[1]<y[1]?-1:x[1]>y[1]?1:x[2]-y[2])};
 const placesOf=r=>{const L=allCells().filter(p=>p.startsWith(r+":"));if(r===RECV)return L;const e=chg?cellsOf(r).filter(p=>!inPlace(p).length&&(kv["c:"+p]||sel&&sel.p===p)):[];return L.concat(e).sort(along)};
-const page=()=>Math.min(R.length-1,Math.round(G.scrollLeft/(G.clientWidth||1)));
-function here(){const k=page();[...$("skn").children].slice(0,R.length).forEach((n,j)=>{n.classList.toggle("on",j===k);n.setAttribute("aria-pressed",j===k)})}
+const page=()=>{if(G.clientWidth)pg=Math.round(G.scrollLeft/G.clientWidth);return pg=Math.max(0,Math.min(R.length-1,pg))},rackNow=()=>R[page()];   // what is hidden while something is found has no place: the last one counts
+const goTo=(k,slow)=>G.scrollTo({left:k*G.clientWidth,behavior:slow&&!calm()?"smooth":"auto"});
+function here(){const k=page(),N=[...$("skn").children];N.forEach((n,j)=>{n.classList.toggle("on",j===k);n.setAttribute("aria-pressed",j===k)});
+ if(turned!==k){turned=k;const n=N[k],b=$("skn");if(n&&(n.offsetLeft<b.scrollLeft||n.offsetLeft+n.offsetWidth>b.scrollLeft+b.clientWidth))b.scrollLeft=n.offsetLeft-b.clientWidth/2+n.offsetWidth/2;turn()}}
+// 改貨: the rack on the screen is the one that is meant. What is chosen stays chosen when another one is turned to: that is where it goes
+function turn(){const s=sel,r=rackNow();if(!s||chg!==1)return;const own=s.p?s.p.slice(0,3):"";
+ if(!s.T){if(own!==r)s.T={r,l:"",d:""}}else if(s.T.r!==r){s.T.r=r;if(r===RECV)s.T.l=s.T.d=""}
+ if(s.k==="i"&&own===r&&s.T&&!s.T.l)s.T=null;line()}
+const dated=()=>chg===1||!chg&&pen===1;   // 效期, 數量 and signs are shown: in 改貨 and with ✓♾ lit
 function cell(b,i,p){
- const g=(GR[p]||[]).filter(x=>x[0]===i),L=byE(rows(p,i)).map(x=>{const o=!x[2]&&g.find(y=>y[1]===x[1]);if(!o)return x;const y=x.slice();y[2]=o[2];return y}),S=signs(marksOf(i),L),c=colour(i,p),recv=inRecv(p),dot=x=>[expOf(x),recv?"":x[2]].filter(Boolean).join("."),put=(n,x)=>{const e=expOf(x);if(e)mk(n,"span","ex",e);n.append(dot(x).slice(e.length));return n},w=L.length>1,
-  F=chg||!fresh(i)?[]:floor(list,i).filter(e=>!L.some(x=>x[1]===e.slice(0,4))),fl=n=>{if(F.length&&!L.every(x=>signFor(marksOf(i),x[1])==="✓"))mk(n,"span","fl",floorOf(F[0])+(F.length>1?"+":""))};
+ const g=(GR[p]||[]).filter(x=>x[0]===i),L=byE(rows(p,i)).map(x=>{const o=!x[2]&&g.find(y=>y[1]===x[1]);if(!o)return x;const y=x.slice();y[2]=o[2];return y}),S=signs(marksOf(i),L),c=colour(i,p),recv=inRecv(p),dot=x=>[expOf(x),recv?"":x[2]].filter(Boolean).join("."),put=(n,x)=>{const e=expOf(x);if(e)mk(n,"span","ex",e);n.append(dot(x).slice(e.length));return n},w=dated()&&L.length>1,
+  F=chg||!dated()||!fresh(i)?[]:floor(list,i).filter(e=>!L.some(x=>x[1]===e.slice(0,4))),fl=n=>{if(F.length&&!L.every(x=>signFor(marksOf(i),x[1])==="✓"))mk(n,"span","fl",floorOf(F[0])+(F.length>1?"+":""))};
  b.className="kc"+(recv&&c==="u"?" o":"")+(c?c==="s"?" y":" r":"")+(w?" w":"")+(g.length?" g":"")+(hit===i?" hit":"")+(sel&&sel.k==="i"&&sel.i===i&&sel.p===p?" sel":"");b.replaceChildren();
- if(w)L.forEach((x,k)=>{if(k>1){b.lastChild.append(" ");put(b.lastChild,x);return}if(k===1)fl(mk(b,"b","",word(i)));put(mk(b,"span","n"),x).insertAdjacentHTML("afterbegin",S[k])});
- else{mk(b,"b","",word(i));const n=mk(b,"span","n"),x=L[0];mk(n,"span","ex",x[1]?expOf(x):"");fl(n);mk(n,"span","sgn").innerHTML=S[0];mk(n,"span","",recv?"":x[2])}
+const row=k=>{const n=mk(b,"span","n");mk(n,"span","sgn").innerHTML=S[k];return n};
+ if(w)L.forEach((x,k)=>{if(k>1){b.lastChild.append(" ");put(b.lastChild,x);return}if(k===1)fl(mk(b,"b","",word(i)));put(row(k),x)});
+ else if(!dated())mk(b,"b","",word(i));
+ else{const x=L[0];mk(row(0),"span","ex",x[1]?expOf(x):"");mk(b,"b","",word(i));const n=mk(b,"span","n");fl(n);mk(n,"span","",recv?"":x[2])}
  b.setAttribute("aria-label",nameOf(i)+L.map((x,k)=>" "+dot(x)+(S[k]?S[k]===TICK?" 打勾":" 翻":"")).join(""))}
 function lines(p,cut){const B=[...p.querySelectorAll(".kc")],s=p.lastChild;s.replaceChildren();let l;B.forEach((b,k)=>{if(cut(k,b))l=mk(s,"span","kl");l.append(b)})}
-function fitAll(){if(!me.on||!G.clientWidth)return;const W=G.clientWidth-6,P=[...G.querySelectorAll(".kp")];const w=new Map([...G.querySelectorAll(".kc")].map(b=>[b,b.getBoundingClientRect().width])),X=P.map(p=>p.lastChild.getBoundingClientRect().left-p.getBoundingClientRect().left);
- P.forEach((p,j)=>{let x=0,n=0;lines(p,(k,b)=>{const v=w.get(b);if(k&&n<8&&x+v<=W-X[j]){x+=v;n++;return false}x=v;n=1;return true})})}
+// One size of letters for a whole rack, the largest with which every pallet has its first eight products on one line; without 效期 and 數量 all of
+// them. Name, 效期, room at the sides, the least width. A pallet too long even for the smallest goes on below and does not make the others small
+const SIZE=[[17,11,2.5,36],[17,11,1.5,36],[16,11,1,34],[15,10.5,1,33],[14,10,.5,31],[13,9.5,0,29]],PLAIN=[[17,11,5,36],[17,11,3.5,36],[17,11,2.5,30],[16,11,2.5,26],[15,11,2,22],[14,11,1.5,18],[13,11,1.5,0],[12.5,11,.5,0]];
+function fitAll(){if(!me.on||!G.clientWidth)return;const W=G.clientWidth-6,d=dated();
+ for(const s of G.children){const P=[...s.querySelectorAll(".kp")],U=d?SIZE:PLAIN,X=P.map(p=>p.lastChild.getBoundingClientRect().left-p.getBoundingClientRect().left),B=P.map(p=>[...p.querySelectorAll(".kc")]),seen=[];
+  const set=k=>["--f","--e","--p","--m"].forEach((v,j)=>s.style.setProperty(v,U[k][j]+"px"));
+  for(let k=0;k<U.length;k++){set(k);const w=B.map(L=>L.map(wide));seen.push({w,bad:w.map((L,j)=>L.slice(0,d?8:99).reduce((a,b)=>a+b,0)>W-X[j])});if(!seen[k].bad.includes(true))break}
+  let k=seen.length-1;const no=seen[k].bad;if(no.includes(true)){k=seen.findIndex(x=>x.bad.every((b,j)=>!b||no[j]));set(k)}
+  P.forEach((p,j)=>{let x=0,n=0;lines(p,a=>{const v=seen[k].w[j][a];if(a&&n<(d?8:99)&&x+v<=W-X[j]){x+=v;n++;return false}x=v;n=1;return true})})}}
+const wide=b=>{const c=getComputedStyle(b);return b.getBoundingClientRect().width+parseFloat(c.marginLeft)+parseFloat(c.marginRight)};
 const where=()=>[G.scrollLeft,...[...G.children].map(s=>s.scrollTop)].join();   // spot = how far the sheet was rolled when last seen
 function paintAll(P){
  if(!me.on)return;D=new Set(downs(list,P||plan(list)));GR={};const was=R.join();R=racks();for(const p of allCells()){const g=grey(p);if(g.length)GR[p]=g}
- const S=R.map(r=>placesOf(r).map(p=>[p,D.has(p),inPlace(p).length>1,items(p).map(i=>[i,word(i),rows(p,i),colour(i,p),fresh(i)&&floorAll(list,i),(GR[p]||[]).filter(g=>g[0]===i)])])),now=JSON.stringify([S,chg,sel&&[sel.k,sel.i,sel.p],hit]);
- $("sk").classList.toggle("chg",!!chg);$("sk").classList.toggle("itm",chg>1);$("sk").classList.toggle("note",chg===3);$("skt").hidden=chg!==2;$("skf").hidden=chg!==3;if(sel)down=false;$("skp").hidden=chg===3?!sel:chg!==1||VIEW||down;[...$("skm").children].forEach((b,k)=>{b.classList.toggle("on",WAY[k]===chg);b.setAttribute("aria-pressed",WAY[k]===chg)});
- if(was!==R.join()||!$("skn").children.length){$("skn").replaceChildren();R.forEach((r,k)=>{mk($("skn"),"button","",rackName(r)).onclick=()=>G.scrollTo({left:k*G.clientWidth,behavior:calm()?"auto":"smooth"})})}
- if(now!==is){is=now;const y=[...G.children].map(x=>x.scrollTop),x=G.scrollLeft;G.replaceChildren();
+ const S=R.map(r=>placesOf(r).map(p=>[p,D.has(p),inPlace(p).length>1,items(p).map(i=>[i,word(i),rows(p,i),colour(i,p),fresh(i)&&floorAll(list,i),(GR[p]||[]).filter(g=>g[0]===i)])])),now=JSON.stringify([S,chg,dated(),sel&&[sel.k,sel.i,sel.p],hit]);
+ $("sk").classList.toggle("chg",!!chg);$("sk").classList.toggle("itm",chg>1);$("skt").hidden=chg!==2;$("skf").hidden=chg!==3;if(sel)down=false;$("skp").hidden=chg!==1||VIEW||down;[...$("skm").children].forEach((b,k)=>{b.classList.toggle("on",WAY[k]===chg);b.setAttribute("aria-pressed",WAY[k]===chg)});
+ if(was!==R.join()||!$("skn").children.length){$("skn").replaceChildren();R.forEach((r,k)=>{mk($("skn"),"button","",rackName(r)).onclick=()=>k===page()&&chg===1&&bareRack(r)?gone(r):goTo(k,true)});turned=-1}
+ [...$("skn").children].forEach((b,k)=>b.classList.toggle("has",!chg&&!!hit&&placesOf(R[k]).some(p=>rows(p,hit).length)));
+ if(now!==is){is=now;const y0=G.getBoundingClientRect().top,f=JSON.stringify([dated(),chg]),q=f!==form&&G.clientWidth&&G.children[page()]&&[...G.children[page()].children].find(e=>e.getBoundingClientRect().bottom>y0+8),q0=q&&q.getBoundingClientRect().top;form=f;const y=[...G.children].map(x=>x.scrollTop),x=G.scrollLeft;G.replaceChildren();
   S.forEach((L,k)=>{const s=mk(G,"section");s.setAttribute("aria-label",rackName(R[k]));
-   for(const [p,dn,du,I] of L){const e=mk(s,"span","kp"+(sel&&sel.k==="p"&&sel.p===p?" sel":""));
+   for(const [p,dn,du,I] of L){const e=mk(s,"span","kp"+(sel&&sel.k==="p"&&sel.p===p?" sel":""));e.dataset.q=p;
     if(!inRecv(p)){const n=mk(e,"i",(dn?"dwn":"")+(du?" du":"")+(I.length?"":" em"),homeOf(p).slice(4));n.dataset.pl=p;if(du)mk(n,"small","","重複")}
     const l=mk(e,"span");for(const [i] of I){const b=mk(l,"button");b.dataset.i=i;b.dataset.p=p;cell(b,i,p)}}});
-  fitAll();[...G.children].forEach((s,k)=>s.scrollTop=y[k]||0);G.scrollLeft=x;spot=where()}
+  fitAll();[...G.children].forEach((s,k)=>s.scrollTop=y[k]||0);G.scrollLeft=x;
+  // with or without 效期 the lines are others: the pallet at the top stays there
+  if(q){const s=G.children[page()],e=s&&[...s.children].find(e=>e.dataset.q===q.dataset.q);if(e)s.scrollTop+=e.getBoundingClientRect().top-q0}spot=where()}
  here();line();undoB();if(chg===2)table();if(chg===3)notes()}
+const bareRack=r=>!VIEW&&!!val("r:"+r)&&!cellsOf(r).some(p=>inPlace(p).length),gone=r=>menu(rackName(r),"",[["移除",()=>{done();sel=null;commit({["r:"+r]:null})}]]);   // as on 貨架
 const finding=()=>!$("skr").hidden;
-function undoB(){const b=$("sku"),f=finding();if(chg===2&&!f){b.classList.toggle("re",!!lt&&lt.u);b.disabled=!lt;b.textContent=lt&&lt.u?"取消\n復原":"復原";return}b.classList.toggle("re",undid&&!f);b.disabled=!f&&(pure()||!usable().length&&!dirty());b.textContent=f?"取消":undid&&!dirty()?"取消\n復原":"復原"}
+function undoB(){const b=$("sku"),f=finding();if(chg===3&&!f){b.classList.toggle("re",nb.u);b.disabled=nb.t===null||nb.t===F.value;b.textContent=nb.u&&!b.disabled?"取消\n復原":"復原";return}if(chg===2&&!f){b.classList.toggle("re",!!lt&&lt.u);b.disabled=!lt;b.textContent=lt&&lt.u?"取消\n復原":"復原";return}b.classList.toggle("re",undid&&!f);b.disabled=!f&&(pure()||!usable().length&&!dirty());b.textContent=f?"取消":undid&&!dirty()?"取消\n復原":"復原"}
 new ResizeObserver(fitAll).observe(G);
 // pen: what a tap in 打勾 does. 0 = nothing at all (as it is opened), 1 = ✓ ♾, 2 = red, yellow, and the ring round a pallet's number
-const pure=()=>!chg&&!pen,setPen=k=>{pen=k;[...$("skw").children].forEach((b,j)=>{b.classList.toggle("on",j+1===k);b.setAttribute("aria-pressed",j+1===k)});Q.placeholder="尋找"};
+const pure=()=>!chg&&!pen||chg===3,setPen=k=>{pen=k;[...$("skw").children].forEach((b,j)=>{b.classList.toggle("on",j+1===k);b.setAttribute("aria-pressed",j+1===k)});Q.placeholder="尋找"};
 [...$("skw").children].forEach((b,j)=>b.onclick=()=>{hit="";setPen(pen===j+1?0:j+1);draw()});setPen(0);
 // where the finger is: a product or a number; nothing between two of them, and nothing while the sheet still rolls
 function aim(e){if(Date.now()-rolled<120)return null;const t=e.target.closest(".kc,[data-pl]");if(!t||!e.detail)return t;const q=t.getBoundingClientRect();return e.clientX<q.left+1||e.clientX>q.right-1||e.clientY<q.top+1||e.clientY>q.bottom-1?null:t}
@@ -2158,16 +2180,18 @@ addEventListener("click",e=>{if(held){held=0;if(me.on){e.stopPropagation();e.pre
 G.addEventListener("scroll",()=>{clearTimeout(ht);const w=where(),a=w.split(","),b=spot.split(",");if(a.length!==b.length||a.some((x,k)=>Math.abs(x-b[k])>3)){spot=w;rolled=Date.now()}here()},{passive:true,capture:true});
 G.addEventListener("click",e=>{const b=e.target.closest(".kc"),n=e.target.closest("[data-pl]");
  if(VIEW){if(b)openView(b.dataset.i,true,true);return}
- if(chg){const was=down;if(b)pick(b.dataset.i,b.dataset.p);else if(n)place(n.dataset.pl);else{const s=sel;if(done()){down=true;if(s)hit=msg=""}draw()}if(was&&!down)see();return}
- const a=aim(e);if(!pen||!a)return;hit="";
+ if(chg){const was=down;if(b)pick(b.dataset.i,b.dataset.p);else if(n)place(n.dataset.pl);else if(Date.now()-rolled<120)return;else{const s=sel;if(done()){if(s)hit=msg="";else down=!down}draw()}if(was&&!down)see();return}
+ // only looking: a product is marked wherever it stands, on the names of the other racks as well; again, or beside it, nothing is
+ if(!pen){if(Date.now()-rolled<120)return;const i=b?b.dataset.i:"";hit=hit===i?"":i;draw();return}
+ const a=aim(e);if(!a)return;hit="";
  if(pen===2){if(a.dataset.pl)take(a.dataset.pl,!D.has(a.dataset.pl));else paint(a.dataset.i,a.dataset.p);return}
  if(a.dataset.pl)return;const L=byE(rows(a.dataset.p,a.dataset.i)),q=a.getBoundingClientRect(),at=(e.clientY-q.top)/q.height;if(L.length>1&&at>.42&&at<.58)return;   // two 效期: the upper or the lower one
  const x=L[L.length>1&&at>.5?1:0];if(x)tick(a.dataset.i,x[1],x[3]);paintAll()});
 // ---- 改貨. sel: {k:"i", i, p, L: its rows as they were, B: what is in the fields, f: the field} a product; {k:"p", p} a pallet; {k:"n", i} one that has
-// no place yet. T = the place being keyed {r, l, d}. What is typed is kept when it is done, or when something else is touched: one 復原 for all of it.
-const dirty=()=>!!sel&&(sel.k==="i"||sel.k==="f")&&sel.B.some(b=>b.t);
+// no place yet; {k:"g"} a place that is being keyed with nothing chosen. T = the place being keyed {r, l, d}. What is typed is kept when it is done, or when something else is touched: one 復原 for all of it.
+const dirty=()=>!!sel&&sel.k==="i"&&sel.B.some(b=>b.t);
 const step=f=>{const last=one;f();one=did};
-function done(){const s=sel;sel=null;if(s&&s.k==="f"){if(s.B.some(b=>b.t))setFloor(list,s.i,s.B.map(b=>b.v).filter(v=>v&&okExp(v)));return true}if(!s||s.k!=="i"||!s.B.some(b=>b.t))return true;
+function done(){const s=sel;sel=null;if(!s||s.k!=="i"||!s.B.some(b=>b.t))return true;
  const P=pal(s.p).map(x=>x.slice()),out=[];let ch=0;
  for(const [k,x] of s.L.entries()){const e=s.B[2*k],q=s.B[2*k+1];if(!e.t&&!q.t)continue;const n=P.findIndex((y,j)=>JSON.stringify(y)===JSON.stringify(x)&&!out.includes(j));if(n<0){msg="別台剛改過，沒有存";return false}
   if(e.t&&okExp(e.v)&&e.v!==expOf(P[n])){P[n]=putExp(P[n],e.v);ch=1}
@@ -2185,7 +2209,6 @@ function pick(i,p,fresh){
 function still(p,S){const ch={},L=pal(p).map(x=>x.slice());seen(ch,p,S,L);putPallet(ch,p,L);commit(ch)}
 // 沒變: all that is still grey on the pallet; and on to the next one of this rack
 function same(p){still(p,grey(p));const r=p.slice(0,3),L=placesOf(r).filter(q=>grey(q).length),n=L.find(q=>along(p,q)<0)||L[0];hit=msg="";sel=n?{k:"p",p:n,T:{r,l:"",d:""}}:null;if(!n)msg=show(p);draw();see()}
-const rackNow=()=>R[page()]===RECV?"311":R[page()],from=p=>p&&!inRecv(p)?p.slice(0,3):rackNow();
 function place(p){const s=sel;if(s&&s.k==="i"&&!s.at)return move(p);if(s&&s.k==="n")return add(s.i,p);if(s&&s.p===p){sel=null;draw();return}
  done();hit="";msg="";sel={k:"p",p,T:{r:p.slice(0,3),l:"",d:""}};draw()}
 const lane=()=>noRow.find(p=>!pal(p).length)||"";
@@ -2202,66 +2225,60 @@ function add(i,to){if(to===RECV)to=lane();if(!to)return;if(sel&&sel.k!=="n")done
  const k=R.indexOf(to.slice(0,3));sel=null;pick(i,homeOf(to)===to||pal(to).length?to:homeOf(to),did);if(k>=0&&k!==page())G.scrollLeft=k*G.clientWidth;see();here()}
 function wipe(){const s=sel;if(!s||s.k==="n"||!pal(s.p).length)return;sel=null;msg="擦掉 "+(s.k==="i"?word(s.i):show(s.p));const ch={};putPallet(ch,s.p,s.k==="i"?pal(s.p).filter(x=>x[0]!==s.i):[]);then(s.one||null,()=>commit(ch))}
 const see=()=>{const c=G.querySelector(".sel")||G.querySelector(".hit");if(c)c.scrollIntoView({block:"nearest",inline:"nearest"})};
-const goal=T=>!T?"":T.r===RECV?RECV:T.l&&+T.d>0&&+T.d<=sizeOf(T.r)?`${T.r}:${T.l}${+T.d}`:"";
-function key(k){if(chg===3)return noteKey(k);const s=sel,first=auto;auto=0;
- if(k==="new"){want=s&&s.p&&!inRecv(s.p)?s.p:"";const w=want;done();draw();want=w;Q.focus();return}
+const goal=T=>!T?"":T.r===RECV?sel&&sel.p&&inRecv(sel.p)?"":RECV:T.l&&+T.d>0&&+T.d<=sizeOf(T.r)?`${T.r}:${T.l}${+T.d}`:"";
+const find=w=>{want=w;Q.focus()},spotOf=w=>w===RECV?"收發":show(w);
+function key(k){const s=sel,first=auto;r=rackNow();auto=0;
+ if(k==="new"){const w=r===RECV?RECV:!s?"":s.k==="g"?goal(s.T):s.p&&s.p.slice(0,3)===r?s.p:"";done();draw();find(w);return}   // on the rack that is on the screen
  if(k==="wipe")return wipe();
- const rack=R.includes(k);
- if(!s){if(rack)$("skn").children[R.indexOf(k)].click();return}
- if(rack||"ABC".includes(k)){const T=s.T=s.T||{r:from(s.p),l:"",d:""};if(rack){T.r=k;if(k===RECV)T.l=T.d=""}else{T.l=k;T.d="";if(T.r===RECV)T.r=from(s.p)}}
+ if(!s){if(!"ABC".includes(k)||r===RECV)return;sel={k:"g",T:{r,l:k,d:""}};hit=msg="";return line()}
+ if("ABC".includes(k)){if(r===RECV)return;const T=s.T=s.T||{r,l:"",d:""};T.l=k;T.d=""}
  else if(s.T){const T=s.T;
-  if(k==="back"){if(T.d)T.d=T.d.slice(0,-1);else if(T.l)T.l="";else if(s.k==="i")s.T=null}
-  else if(k==="go"){const to=goal(T);if(!to)return;if(s.k==="p")return carryAll(s.p,to);return s.k==="n"?add(s.i,to):move(to)}
+  if(k==="back"){if(T.d)T.d=T.d.slice(0,-1);else if(s.k==="g")sel=null;else if(T.l)T.l="";if(s.k==="i"&&!T.l&&T.r===s.p.slice(0,3))s.T=null}
+  else if(k==="go"){const to=goal(T);if(!to)return;if(s.k==="g"){const q=inPlace(to)[0];if(q){place(q);see()}else{sel=null;find(to)}return}if(s.k==="p")return carryAll(s.p,to);return s.k==="n"?add(s.i,to):move(to)}
   else if(T.r!==RECV){if(!T.l){if(!s.p||inRecv(s.p))return;T.l=s.p[4]}const d=T.d+k;T.d=T.d!=="0"&&+d<=sizeOf(T.r)?d:k}}   // a digit first: the same level
  else if(s.k==="i"){const b=s.B[s.f],e=s.f%2===0,recv=inRecv(s.p);
   if(k==="go"){if(e&&!okExp(b.v))return;if(first&&!b.v)return line();if(!recv&&(e||s.f+1<s.B.length&&b.t)){s.f++;return line()}msg="";done();draw();return}   // → out of habit after a 效期 that was complete skips nothing
   if(k==="back"){b.v=b.v.slice(0,-1);b.t=1}
   else{if(!b.t){b.v="";b.t=1}if(b.v.length<4)b.v+=k;if(e&&!recv&&(isMonth(b.v)||b.v.length===4&&okExp(b.v))){s.f++;auto=1}}}
  line()}
-function line(){if(chg===3)return noteLine();if(VIEW||chg!==1)return;const L=$("skl"),s=sel,T=s&&s.T,to=goal(T);L.replaceChildren();
+function line(){if(VIEW||chg!==1)return;const L=$("skl"),s=sel,T=s&&s.T,to=goal(T),r=rackNow();L.replaceChildren();
  if(!s)mk(L,"span","nm",msg);
- else if(T||s.k!=="i"){mk(L,"span","",s.k==="p"?show(s.p):word(s.i));if(s.k==="i")mk(L,"span","mu",show(s.p));mk(L,"span","","→");mk(L,"span","to",T?T.r===RECV?"收發":`${rackName(T.r)} ${T.l}${T.d}`:"");
-  if(s.k==="p"&&!(T&&(T.l||T.r!==s.p.slice(0,3)))&&grey(s.p).length){mk(L,"span","nm","");mk(L,"button","same","沒變").onclick=()=>same(s.p)}
+ else if(T||s.k!=="i"){if(s.k!=="g"){mk(L,"span","nm",s.k==="p"?show(s.p):word(s.i));if(s.k==="i")mk(L,"span","mu",show(s.p));mk(L,"span","","→")}mk(L,"span","to",T?T.r===RECV?"收發":`${rackName(T.r)} ${T.l}${T.d}`:"");
+  if(s.k==="p"&&!(T&&(T.l||T.r!==s.p.slice(0,3)))&&grey(s.p).length)mk(L,"button","same","沒變").onclick=()=>same(s.p);
   if(s.k==="p"&&to&&to!==RECV&&to!==homeOf(s.p)&&inPlace(to).length)mk(L,"span","red","重複")}
- else{mk(L,"span","nm",word(s.i));s.B.forEach((b,k)=>{const e=k%2===0;if(!e&&inRecv(s.p))return;const f=mk(L,"button","f"+(k===s.f?" on":"")+(b.t?"":" old")+(e&&b.v.length>1&&!okExp(b.v)?" bad":""),b.v);mk(f,"small","",e?"效期":"數量");f.onclick=()=>{s.f=k;auto=0;line()}})}
- for(const b of $("skk").children){const k=b.dataset.k;b.classList.toggle("off",k==="wipe"?!s||s.k==="n"||!pal(s.p).length:k==="go"?!s||!!(T||s.k!=="i")&&!to:!s&&k!=="new"&&!R.includes(k))}undoB()}
-[["311","311",1,1,1,"kw"],["205","205",1,2,1,"kw"],["收發",RECV,1,3,1,"kw"],["新增","new",1,4,1,"kw"],["擦掉","wipe",1,5,1,"kw kx"],...["A","B","C"].map((t,k)=>[t,t,2+4*k,1,4,"kl"]),...[..."123456789"].map((d,k)=>[d,d,2+3*Math.floor(k/3),2+k%3,3,""]),["0","0",11,2,3,"",3],["⌫","back",2,5,3,""],["→","go",5,5,9,"kg"]]
+ else{mk(L,"span","nm",word(s.i));const F=mk(L,"span","fs");s.B.forEach((b,k)=>{const e=k%2===0;if(!e&&inRecv(s.p))return;const f=mk(F,"button","f"+(k===s.f?" on":"")+(b.t?"":" old")+(e&&b.v.length>1&&!okExp(b.v)?" bad":""),b.v);mk(f,"small","",e?"效期":"數量");f.onclick=()=>{s.f=k;auto=0;line()}});const o=F.querySelector(".on");if(o&&F.scrollWidth>F.clientWidth)F.scrollLeft=o.offsetLeft-F.offsetLeft-8}
+ for(const [t,k,c,off] of [["新增","new","kw new",false],["擦掉","wipe","kw kx",!s||!s.p||!pal(s.p).length]]){const b=mk(L,"button",c+(off?" off":""),t);b.dataset.k=k;b.onclick=()=>key(k)}
+ for(const b of $("skk").children){const k=b.dataset.k,abc="ABC".includes(k);b.classList.toggle("off",abc?r===RECV:!s||k==="go"&&!!(T||s.k!=="i")&&!to)}undoB()}
+[...["A","B","C"].map((t,k)=>[t,t,1+4*k,1,4,"kl"]),...[..."123456789"].map((d,k)=>[d,d,1+3*Math.floor(k/3),2+k%3,3,""]),["0","0",10,2,3,"",3],["⌫","back",1,5,3,""],["→","go",4,5,9,"kg"]]
  .forEach(([t,k,r,c,h,n,w=1])=>{const b=mk($("skk"),"button",n,t);b.dataset.k=k;b.style.gridArea=`${r}/${c}/span ${h}/span ${w}`;if(k==="go")b.setAttribute("aria-label","確定");if(k==="back")b.setAttribute("aria-label","刪除一個字");b.onclick=()=>key(k)});
-[...$("skm").children].forEach((b,j)=>b.onclick=()=>{const k=WAY[j];if(finding())shut();Q.value="";order=[];done();hit=msg="";chg=k;down=false;setPen(0);if(k===2){readAt=0;readLive()}draw();if(k===1)away()});
-// ---- 筆記: 現場效期 of everything, the same as in a product's window and what ✓ writes. sel = {k:"f", i, B: its 效期 and an empty field after them, f}
+[...$("skm").children].forEach((b,j)=>b.onclick=()=>{const k=WAY[j];if(finding())shut();Q.value="";order=[];done();hit=msg="";saveNote();nb={t:null,u:false};chg=k;down=true;setPen(0);if(k===2){readAt=0;readLive()}draw();if(k===1)away()});
+// ＋ behind the racks: another one, by its number; the same as ＋ on 貨架
+{const [b,f]=$("ska").children,end=()=>{f.hidden=true;b.hidden=false},put=()=>{const v=digits(f,3);if(v.length!==3||f.hidden)return;end();f.blur();if(v===OR)return;done();if(!racks().includes(v))commit({["r:"+v]:1});else draw();goTo(R.indexOf(v));here()};
+ b.onclick=()=>{b.hidden=true;f.hidden=false;f.value="";f.focus()};f.oninput=put;f.onblur=end;enter(f,()=>f.blur())}
 const floorOf=e=>e[4]?e.slice(2,4):e.slice(0,4);
-function noted(){const L=[],y=mmdd(),n=t=>DAYS.slice(0,+t.slice(0,2)-1).reduce((a,b)=>a+b,0)+ +t.slice(2);
- for(const k of keys(`p:${list}:`).filter(isFl))for(const i in val(k)||{})if(floor(list,i).length){const d=checked(i),c=kv[ckKey(i)];L.push({i,d,ago:d?(n(y)-n(d)+365)%365:999,t:d&&c?c.t:0})}
- return L.sort((a,b)=>a.ago-b.ago||b.t-a.t||a.i-b.i)}
-function notes(){const F=$("skf"),top=F.scrollTop;F.replaceChildren();let g=null,was=-1;
- for(const x of noted()){if(x.ago!==was){was=x.ago;const s=mk(F,"section",x.ago?"was":"");mk(s,"h4","",x.ago?x.d?slash(x.d):"沒有日期":"今天");g=mk(s,"div","nts")}
-  const b=mk(g,"button",sel&&sel.i===x.i?"on":"");b.dataset.i=x.i;mk(b,"b","",word(x.i));mk(b,"span","",floorText(list,x.i));b.setAttribute("aria-label",nameOf(x.i)+" "+floorText(list,x.i));if(b.scrollWidth>b.clientWidth)b.classList.add("lg")}
- F.scrollTop=top}
-function note(i){const same=sel&&sel.i===i;done();if(!same&&!VIEW){const B=floor(list,i).map(e=>({v:floorOf(e)}));B.push({v:""});sel={k:"f",i,B,f:B.length-1}}draw();const b=$("skf").querySelector(".on");if(b)b.scrollIntoView({block:"nearest"})}
-$("skf").onclick=e=>{const b=e.target.closest("button");if(b)note(b.dataset.i);else if(sel){done();draw()}};
-function noteLine(){const L=$("skl"),s=sel;L.replaceChildren();if(!s)return;mk(L,"span","nm",word(s.i));
- s.B.forEach((b,k)=>{const f=mk(L,"button","f"+(k===s.f?" on":"")+(b.v.length>1&&!okExp(b.v)?" bad":""),b.v);f.setAttribute("aria-label","現場效期 "+(b.v||"空白"));f.onclick=()=>{s.f=k;line()}});L.scrollLeft=1e4;
- for(const b of $("skk").children)b.classList.remove("off");undoB()}
-// 4 digits, or a month, are complete: on to the empty field. ⌫ there takes the 效期 before it away. → = that is all; with nothing typed: still so today
-function noteKey(k){const s=sel;if(!s)return;const b=s.B[s.f],last=()=>{s.B=s.B.filter(x=>x.v);s.B.push({v:"",t:1});s.f=s.B.length-1};
- if(k==="go"){if(b.v&&!okExp(b.v))return;const i=s.i,F=floor(list,i);if(dirty())done();else{sel=null;if(F.length&&checked(i)!==mmdd())commit({[ckKey(i)]:Object.assign({},val(ckKey(i)),{[i]:[mmdd()]})})}return draw()}
- if(k==="back"){if(!b.v&&s.f){s.B.splice(s.f-1,1);s.f--;s.B[s.f].t=1}else{b.v=b.v.slice(0,-1);b.t=1}}
- else if(/^\d$/.test(k)){if(!b.t||b.v.length>3){b.v="";b.t=1}b.v+=k;if(isMonth(b.v)||b.v.length===4&&okExp(b.v))last()}
- line()}
+// ---- 筆記: one text of the user's own. 復原 here = the text as it was before the last typing (nb)
+const F=$("skf");let nb={t:null,u:false},late3=0;
+const noteText=()=>val(NOTE)||"";
+function notes(){if(!late3&&document.activeElement!==F&&F.value!==noteText())F.value=noteText()}
+function saveNote(){clearTimeout(late3);if(!late3)return;late3=0;const v=F.value.trim()?F.value:"";if(v!==noteText())commit({[NOTE]:v||null},true)}
+const soon=()=>{clearTimeout(late3);late3=setTimeout(saveNote,900);undoB()};
+let had="";F.addEventListener("focus",()=>{if(!nb.u||nb.t===null)nb={t:F.value,u:false};had=F.value;undoB()});
+F.addEventListener("input",()=>{if(nb.u)nb={t:had,u:false};soon()});F.addEventListener("blur",saveNote);
+function back3(){const v=F.value;F.value=had=nb.t;nb={t:v,u:!nb.u};soon();saveNote();undoB()}
+addEventListener("visibilitychange",()=>{if(document.hidden)saveNote()});
 // ---- 尋找 and 新增 in one field: 速記, 品名 or item
 function shut(){want="";Q.value="";setPen(pen);$("skr").hidden=true;$("sk").classList.remove("fd");Q.blur();undoB()}
 function results(){const v=Q.value.trim().toLowerCase(),F=$("skr");F.replaceChildren();if(!v)return;const {at,all}=itemList();
  const rank=([i,n])=>{const w=word(i).toLowerCase(),m=n.toLowerCase();return w===v?0:i===v?1:w.startsWith(v)?2:m.startsWith(v)?3:m.includes(v)||w.includes(v)?4:/^\d{2,}$/.test(v)&&i.includes(v)?5:9};
  const L=all.map(x=>[rank(x),at[x[0]]?0:1,x[0]]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,40).map(x=>x[2]);
  if(!pure()&&/^[1-9]\d{4,6}$/.test(v)&&!L.includes(v))L.push(v);
- for(const i of L){const l=mk(F,"div"),n=nameOf(i),w=word(i),P=at[i],r=mk(l,"button","r",w===n?n:w+"　"+n);mk(r,"small","",itemOf(i)+(chg!==3&&P?"　"+P.map(show).join("、"):"")+(floor(list,i).length?"　現場 "+floorText(list,i):""));
-  if(chg===3){r.onclick=()=>{shut();if(!sel||sel.i!==i)note(i)};continue}
-  const plus=()=>{const q=want;shut();chg=1;if(q){add(i,q);return}done();hit=msg="";sel={k:"n",i,T:{r:rackNow(),l:"",d:""}};draw()},go=()=>{const p=byE(P.flatMap(p=>rows(p,i).map(x=>[p,x[1]])))[0][0];shut();done();hit=i;draw();G.scrollLeft=R.indexOf(p.slice(0,3))*G.clientWidth;if(chg)pick(i,p,null),hit=i,paintAll();see();here()};
-  if(!pure()){const a=mk(l,"button","a","＋"+(want?homeOf(want).slice(4):""));a.setAttribute("aria-label","新增 "+n);a.onclick=plus}r.onclick=P&&!want?go:pure()?()=>{}:plus}
+ for(const i of L){const l=mk(F,"div"),n=nameOf(i),w=word(i),P=at[i],r=mk(l,"button","r",w===n?n:w+"　"+n);mk(r,"small","",itemOf(i)+(P?"　"+P.map(show).join("、"):"")+(floor(list,i).length?"　現場 "+floorText(list,i):""));
+  const plus=()=>{const q=want||(rackNow()===RECV?RECV:"");shut();chg=1;if(q){add(i,q);return}done();hit=msg="";sel={k:"n",i,T:{r:rackNow(),l:"",d:""}};draw()},go=()=>{const p=byE(P.flatMap(p=>rows(p,i).map(x=>[p,x[1]])))[0][0];shut();done();if(chg===3){saveNote();chg=0}hit=i;draw();G.scrollLeft=R.indexOf(p.slice(0,3))*G.clientWidth;if(chg)pick(i,p,null),hit=i,paintAll();see();here()};
+  if(!pure()){const a=mk(l,"button","a","＋"+(want&&want!==RECV?homeOf(want).slice(4):""));a.setAttribute("aria-label","新增 "+n);a.onclick=plus}r.onclick=P&&!want?go:pure()?()=>{}:plus}
  if(!L.length)mk(F,"p","","沒有這樣貨")}
-Q.addEventListener("focus",()=>{if(chg===2)return;Q.placeholder=want?"加到 "+show(want):"速記、品名、item";$("skr").hidden=false;$("sk").classList.add("fd");results();undoB()});Q.addEventListener("input",()=>{if(chg===2){order=[];table()}else results()});
+Q.addEventListener("focus",()=>{if(chg===2)return;Q.placeholder=want?"加到 "+spotOf(want):"速記、品名、item";$("skr").hidden=false;$("sk").classList.add("fd");results();undoB()});Q.addEventListener("input",()=>{if(chg===2){order=[];table()}else results()});
 enter(Q,()=>{if(chg===2){Q.blur();return}const r=$("skr").querySelector(".r");if(r)r.click()});
-{const b=$("sku");b.addEventListener("pointerdown",()=>{pressed=undid});b.onclick=()=>{if(finding()){shut();return}if(chg===2){back2();return}const re=pressed;if(dirty()){done();pressed=false}else{sel=null;pressed=re}hit=msg="";undo();draw()}}
+{const b=$("sku");b.addEventListener("pointerdown",()=>{pressed=undid});b.onclick=()=>{if(finding()){shut();return}if(chg===2){back2();return}if(chg===3){back3();return}const re=pressed;if(dirty()){done();pressed=false}else{sel=null;pressed=re}hit=msg="";undo();draw()}}
 // Nothing done on 貨架 all of yesterday: asked once that day whether every pallet is to be checked
 function away(){const d=new Date();d.setHours(0,0,0,0);const t=+d;if(VIEW||jget("rack-days",0)>=t)return;
  const last=Math.max(0,...Object.keys(kv).map(k=>kv[k].t).filter(x=>x<t)),n=last?Math.round((t-new Date(last).setHours(0,0,0,0))/864e5):0;if(n<2)return;
@@ -2330,16 +2347,16 @@ async function remove(i,again){if(moveNo.on)return;moveNo.on=true;const n=known(
  if(!again)lt={u:false,f:back=>{if(!back)return remove(i,true);order.splice(Math.max(0,k),0,i);lit=i;if(n)setName(i,n);if(w)setShort(i,w);draw()}};
  draw();undoB()}
 // a tap on nothing puts the phone's own keyboard away too
-$("sk").addEventListener("click",x=>{if(x.target.closest("input,button,label"))return;const a=document.activeElement;if(a&&a.tagName==="INPUT")a.blur();if(finding()&&!Q.value)shut()});
+$("sk").addEventListener("click",x=>{if(x.target.closest("input,button,label,textarea"))return;const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a===F))a.blur();if(finding()&&!Q.value)shut()});
 // ---- in and out. The page around has no tabs as long as the sheet is open, and says how high the bar at the foot of the iPhone is
 const whole=()=>tell({cmd:"full",on:me.on});
 addEventListener("message",e=>{if(EMBED&&e.source===parent&&e.data&&e.data.cmd==="safe")$("sk").style.setProperty("--sb",(+e.data.b||0)+"px")});
 function open(){if(!mayShort())return;me.on=true;$("sk").hidden=false;setPen(0);whole();try{sessionStorage.setItem("rack-sk","1")}catch(e){}is="";readShorts()}
-function close(){if(finding())shut();done();hit=msg="";chg=0;me.on=false;$("sk").hidden=true;whole();Q.value="";order=[];lt=null;try{sessionStorage.removeItem("rack-sk")}catch(e){}draw()}
+function close(){if(finding())shut();saveNote();done();hit=msg="";chg=0;me.on=false;$("sk").hidden=true;whole();Q.value="";order=[];lt=null;try{sessionStorage.removeItem("rack-sk")}catch(e){}draw()}
 $("skb").onclick=()=>{if(sel0())clearFind();open();draw();const k=R.indexOf(cur);G.scrollLeft=Math.max(0,k)*G.clientWidth;here()};const sel0=()=>!!document.querySelector(".c.hit");
 $("skx").onclick=close;
 me.gate=()=>{const a=mayShort();$("skb").hidden=!a;if(me.on&&!a&&LOCK.open())close()};me.gate();whole();if(VIEW)Q.placeholder="尋找";
-addEventListener("pagehide",()=>{if(sel){done();draw()}});
+addEventListener("pagehide",()=>{saveNote();if(sel){done();draw()}});
 return me})();
 
 // ---------- fingers: tap, long-press drag, swipe to the next rack ----------
@@ -2705,7 +2722,7 @@ $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new File
  if(o&&o.app==="costco-short"&&o.short&&mayShort()){const n=takeShorts(o.short);menu("速記",n?`放進 ${n} 個`:"都已經有了",[["好",()=>{}]]);return}
  if(!o||o.app!=="costco-rack"||!o.kv){menu("這不是貨架備份檔",f.name,[["關閉",()=>{}]]);return}
  const got={};for(const k in o.kv){const x=o.kv[k];if(KRE.test(k)&&x&&x.t>0&&okVal(k,x.v))got[k]=x}
- const all=()=>{const ch={};const old=!Object.keys(got).some(isOt);for(const k in kv)if(kv[k].v!==null&&!(got[k]&&got[k].v!==null)&&!(old&&isOt(k)))ch[k]=null;for(const k in got)if(got[k].v!==null)ch[k]=got[k].v;commit(ch)};
+ const all=()=>{const ch={};const old=!Object.keys(got).some(isOt);for(const k in kv)if(kv[k].v!==null&&!(got[k]&&got[k].v!==null)&&!(old&&isOt(k))&&k!==NOTE)ch[k]=null;for(const k in got)if(got[k].v!==null)ch[k]=got[k].v;commit(ch)};
  const both=()=>{const ch={};for(const k in got)if(!kv[k]||got[k].t>kv[k].t)ch[k]=got[k].v;commit(ch)};
  if(!keys("c:").some(k=>!isOd(k)&&!isOt(k)))all();
  else menu("還原備份",`備份檔　${countOf(got)}\n這台　　${countOf(kv)}`,[["合併",both],["全部換成備份",all]])};
