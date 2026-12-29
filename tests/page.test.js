@@ -718,10 +718,10 @@ test(phone+": 純補貨 keeps the products of one pallet together, in one bracke
  await p.tab("純補貨");const Y=p.f("layout.html");await p.until(async()=>{await p.pass(1000);return (await Y.$$("#stage .pg")).length===3},"brackets");
  const G=await Y.$$eval("#stage .pg",a=>a.map(x=>[...x.querySelectorAll(".ln")].map(l=>l.textContent)));A.deepEqual(G,[["KS 鈣","MF五合一","Schiff磷蝦油"],["甘胺酸鎂","WN 鐵"],["口罩","機密菌"]]);
  A.ok(await Y.$$eval("#stage .pg",a=>a.every(x=>new Set([...x.querySelectorAll(".ln")].map(l=>Math.round(l.getBoundingClientRect().left))).size===1)),"each in one column");
- A.equal(await Y.$$eval("#stage .wrb .ln",a=>a.length),12);A.equal(new Set(await Y.$$eval("#stage .wrb .ln",a=>a.map(l=>Math.round(l.getBoundingClientRect().left)))).size,2,"names line up in two columns");
+ A.equal(await Y.$$eval("#stage .wrb .ln",a=>a.length),12);A.equal(new Set(await Y.$$eval("#stage .wrb .ln",a=>a.map(l=>Math.round(l.getBoundingClientRect().left)))).size,3,"names line up in columns, four at most");
  await p.shot("pure-pallets");
- // a quarter of the sheet, the columns close together
- A.equal(await Y.$eval("#stage .wrb",d=>d.style.width),"600px");A.ok(await Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize))>=24);
+ // as wide as the sheet
+ A.equal(await Y.$eval("#stage .wrb",d=>d.style.width),"1000px");A.ok(await Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize))>=24);
  // 排面指示, typed with the buttons
  A.match(await Y.textContent("#stage .pins"),/＋ 排面指示/);await Y.tap("#stage .pins");await Y.waitForSelector("#insd[open]");const key=k=>Y.tap(`#insk [data-k="${k}"]`),type=t=>p.keyboard.type(t),nl=()=>p.keyboard.press("Enter");
  await key("t");await type("Code Date");await p.keyboard.press("End");await nl();await key("▲");await type("檢查 #684654 KSC");await nl();await key("n");await type("酬前那板襯裙裡的3層要檢查");await nl();await type("貨架那板有27缶");await nl();await key("0");await type("是否混到 #684655 KSC");await nl();await type("若有請挑出來、並回報，若無可直接補掉");await nl();
@@ -733,17 +733,17 @@ test(phone+": 純補貨 keeps the products of one pallet together, in one bracke
  const drag=async(dx,end)=>{const b=await Y.locator(".pgr i").boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2,cd=await p.context().newCDPSession(p),t=(type,X)=>cd.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x:X,y}]});
   await t("touchStart",x);for(let k=1;k<=8;k++){await t("touchMove",x+dx*k/8);await p.pass(20)}if(end)await p.shot(end);await t("touchEnd");await p.pass(50)};
  const wide=()=>Y.$$eval("#stage .pins,#stage .wrb",a=>a.map(e=>parseFloat(e.style.width))),whole=await Y.$eval("#stage",e=>e.getBoundingClientRect().width),fz=()=>Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize));
- A.deepEqual(await wide(),[588,600]);const f6=await fz();await drag(whole*.2,"pure-drag");A.deepEqual(await wide(),[788,800]);A.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem("worklist-v1"))).fs.pw,800);A.ok(await fz()>=f6);
+ A.deepEqual(await wide(),[988,1000]);const f6=await fz();await drag(-whole*.2,"pure-drag");A.deepEqual(await wide(),[788,800]);A.equal(JSON.parse(await p.evaluate(()=>localStorage.getItem("worklist-v1"))).fs.pv,800);A.equal(await Y.$$eval("#stage .wrb .cl",a=>a.length),3,"fewer columns");
  await drag(-whole*.4);A.deepEqual(await wide(),[388,400]);A.ok(await fz()<=f6);A.ok(await Y.$eval("#stage .wrb",w=>w.scrollHeight<=w.clientHeight+1&&w.scrollWidth<=w.clientWidth+1));await p.shot("pure-narrow");await drag(-whole*.5);A.deepEqual(await wide(),[288,300]);await drag(whole);A.deepEqual(await wide(),[988,1000]);await drag(-3);A.deepEqual(await wide(),[988,1000]);A.equal(await Y.$$eval("dialog[open]",a=>a.length),0);
- await Y.tap("#pbf");await Y.tap('#pt button[data-f="pw"]');A.deepEqual(await wide(),[588,600]);await Y.tap("#pt [data-x]");
+ await Y.tap("#pbf");await Y.tap('#pt button[data-f="pv"]');A.deepEqual(await wide(),[988,1000]);await Y.tap("#pt [data-x]");
  // 字體大小 and 標註 of this page
  const size=()=>Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize)),line=t=>Y.locator(`#stage .wrb .ln:has-text("${t}")`),kept=k=>p.evaluate(k=>JSON.parse(localStorage.getItem("worklist-v1"))[k],k),s0=await size();
- await Y.tap("#pbf");await slide(Y,"pz",s0-4);A.equal(await size(),s0-4);A.equal((await kept("fs")).pz,s0-4);await p.shot("pure-size");
- await slide(Y,"pz",60);const big=await size();A.ok(big>=s0);A.equal(+await Y.inputValue('#pt input[data-f="pz"]'),big,"back to what fits");A.equal((await kept("fs")).pz,big);A.ok(await Y.$eval("#stage .wrb",d=>d.scrollHeight<=d.clientHeight+1),"still fits");
- await Y.tap('#pt button[data-f="pz"]');A.equal(await size(),s0);await slide(Y,"ps",30);A.equal(await Y.$eval("#stage .fx.sc",e=>e.style.fontSize),"30px");await Y.tap("#pt [data-x]");
+ await Y.tap("#pbf");await slide(Y,"pr",s0-4);A.equal(await size(),s0-4);A.equal((await kept("fs")).pr,s0-4);await p.shot("pure-size");
+ await slide(Y,"pr",60);const big=await size();A.ok(big>=s0);A.equal(+await Y.inputValue('#pt input[data-f="pr"]'),big,"back to what fits");A.equal((await kept("fs")).pr,big);A.ok(await Y.$eval("#stage .wrb",d=>d.scrollHeight<=d.clientHeight+1),"still fits");
+ await Y.tap('#pt button[data-f="pr"]');A.equal(await size(),s0);await slide(Y,"ps",30);A.equal(await Y.$eval("#stage .fx.sc",e=>e.style.fontSize),"30px");await Y.tap("#pt [data-x]");
  await Y.tap("#pbm");await line("口罩").tap();await Y.tap('#pt [data-p="y"]');await line("口罩").tap();await line("28D").tap();await Y.tap('#pt [data-p="r"]');await line("WN 鐵").tap();await Y.tap('#pt [data-p="u"]');await line("善存菌").tap();await Y.locator('.pins .il:has-text("互換")').tap();await Y.tap('#pt [data-p="s"]');await line("NV葉黃素").tap();
  await Y.tap('#pt [data-p="b"]');await line("28D").tap();await line("28D").tap();A.deepEqual(await kept("mk"),{600005:"by",600011:"y",600008:"r",600009:"u",600001:"s","!▲ 28D 和善存菌互換":"u"});A.equal(await line("NV葉黃素").textContent(),"NV葉黃素★");A.equal(await Y.$$eval("dialog[open]",a=>a.length),0);await p.shot("pure-marks");await Y.tap("#pt [data-x]");
- A.equal(new Set(await Y.$$eval("#stage .wrb .ln",a=>a.map(l=>Math.round(l.getBoundingClientRect().left)))).size,2,"names still line up");
+ A.equal(new Set(await Y.$$eval("#stage .wrb .ln",a=>a.map(l=>Math.round(l.getBoundingClientRect().left)))).size,3,"names still line up");
  await line("28D").tap();await Y.waitForSelector("#rbd[open]");A.doesNotMatch(await Y.inputValue("#rbt"),/★/);await Y.tap("#rbc");A.equal((await kept("mk"))[600011],"y");
 await p.tab("工作清單");await p.until(()=>Y.$$eval("#stage .mk",a=>!a.length),"工作清單 drawn without the marks");await p.pass(500);await p.shot("list-pallets");A.equal(await Y.$$eval("#stage .mk",a=>a.length),0);A.equal(await Y.$$eval("#stage .pins",a=>a.length),0);A.equal(await Y.isVisible("#pb"),false);await Y.tap(".fsb");await Y.tap("#fsy");A.equal((await kept("fs")).ps,30,"the other dialog leaves them alone");A.deepEqual(p.errors,[]);await p.context().close()});
 
@@ -864,34 +864,34 @@ test(phone+": 補貨 in 貨架 has the order of 工作清單 and 純補貨: 收�
  await p.until(async()=>!(await Y().$$eval("#stage .grp .ln",a=>a.map(x=>x.textContent))).includes("口罩"),"out of the bracket");const c=await same("dragged out");A.equal(c[0],"鐵");A.ok(c.indexOf("口罩")>0);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
-test(phone+": 補貨 of 純補貨 is 26 unless changed, also where 28 was set before; smaller only when it does not fit",async()=>{
+test(phone+": 補貨 of 純補貨 is 34 unless changed, also where another size or width was set for the sheet as it was before; smaller only when it does not fit",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("純補貨");await p.until(()=>p.f("layout.html"),"layout");await p.pass(2000);
  const put=(note,fs)=>p.evaluate(([note,fs,t])=>{const o={...JSON.parse(localStorage.getItem("worklist-v1")||"{}"),rows:[],note,fs,ts:t};localStorage.setItem("worklist-v1",JSON.stringify(o))},[note,fs,g.now()]);
  const Y=()=>p.f("layout.html"),px=()=>Y().$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize)),fits=()=>Y().$eval("#stage .wrb",d=>d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1),lines=n=>Array.from({length:n},(x,i)=>"商品"+i).join("\n");
  const show=async n=>{await p.go();await p.tab("純補貨");await p.until(async()=>(await Y().$$("#stage .wrb .ln")).length===n,"lines "+n)};
- await put(lines(1),{pb:28,ps:26,pw:480});await show(1);A.equal(await px(),26);A.equal(await Y().$eval("#stage .wrb",d=>d.style.width),"480px");A.equal(await Y().$eval("#stage .fx.sc",e=>e.style.fontSize),"26px");
- await Y().tap("#pbf");const row=()=>Y().$eval("#pt .rw .n",e=>e.textContent);A.equal(await row(),"26");A.ok(await Y().$('#pt [data-f="pz"].on'));await p.shot("pure-26");
- await slide(Y(),"pz",28);A.equal(await px(),28);await p.pass(3000);await show(1);A.equal(await px(),28,"a size chosen from now on is kept");
- await Y().tap("#pbf");await Y().tap('#pt button[data-f="pz"]');A.equal(await px(),26);A.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")).fs),{ps:26,pw:480});await p.pass(3000);
- await put(lines(12),{});await show(12);A.equal(await px(),26);A.ok(await fits());
- await put(lines(100),{});await show(100);const f=await px();A.ok(f<26&&f>=9,"smaller: "+f);A.ok(await fits());await p.shot("pure-100");A.deepEqual(p.errors,[]);await p.context().close()});
+ await put(lines(1),{pb:28,pz:20,pw:480,ps:26});await show(1);A.equal(await px(),34);A.equal(await Y().$eval("#stage .wrb",d=>d.style.width),"1000px");A.equal(await Y().$eval("#stage .fx.sc",e=>e.style.fontSize),"26px");
+ await Y().tap("#pbf");const row=()=>Y().$eval("#pt .rw .n",e=>e.textContent);A.equal(await row(),"34");A.ok(await Y().$('#pt [data-f="pr"].on'));await p.shot("pure-26");
+ await slide(Y(),"pr",28);A.equal(await px(),28);await p.pass(3000);await show(1);A.equal(await px(),28,"a size chosen from now on is kept");
+ await Y().tap("#pbf");await Y().tap('#pt button[data-f="pr"]');A.equal(await px(),34);A.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")).fs),{pz:20,pw:480,ps:26});await p.pass(3000);
+ await put(lines(12),{});await show(12);A.equal(await px(),34);A.ok(await fits());
+ await put(lines(100),{});await show(100);const f=await px();A.ok(f<34&&f>=9,"smaller: "+f);A.ok(await fits());await p.shot("pure-100");A.deepEqual(p.errors,[]);await p.context().close()});
 
-test(phone+": 補貨 of 純補貨 on paper is as large as the number says; wider is never smaller; nothing is cut off or under the handle",async()=>{
+test(phone+": 補貨 of 純補貨 on paper: four columns at most, a name too long for its column is smaller by itself; nothing is cut off or under the handle",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
  const N="益節UCII,琥金薑黃一二三,善存菌一二三,口罩,維骨力,樂慕爾久,愛克痰,仁山,甘堅,視舒坦,落建液,尼古清,若元錠,蔓越膠囊,甘胺鋅,KS UCII (Fence),銀暢,酒精棉,中將湯,KS成人一二三四,KS年長一二三四,AD,保能痔,NM 葉黃素,正官庄禮袋,鈣粉".split(","),at="A1 A1 A2 A3 A4 A4 A5 A5 A6 A6 A7 A7 A7 A8 A8 A9 A9 A9 B1 B2 B2 B3 B3 B4 B4 B5".split(" ");
  await p.evaluate(([t,N,at])=>{const kv={},c={};N.forEach((n,k)=>{const i=String(600001+k),q="c:311:"+at[k];kv["n:"+i]={t,v:n};kv["m:work:"+i]={t:t+k,v:"u"};(c[q]=c[q]||[]).push([i,"2801","9"])});for(const k in c)kv[k]={t,v:c[k]};
   const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};Object.assign(o.kv,kv);o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},[g.now()-60000,N,at]);
  await p.go();await p.tab("貨架");await p.pass(3000);await p.f("rack.html").waitForSelector("#list .l");await p.f("rack.html").fill("#need","600099");await p.f("rack.html").press("#need","Enter");
  await p.tab("純補貨");await p.until(async()=>{await p.pass(1000);return (await p.f("layout.html").$$("#stage .pg")).length>=9},"pallets");
- const put=pw=>p.evaluate(([pw,t])=>{const o={...JSON.parse(localStorage.getItem("worklist-v1")||"{}"),ins:"*標題*",fs:{pz:28,ps:26,pw},ts:t};localStorage.setItem("worklist-v1",JSON.stringify(o))},[pw,g.now()]);
- let last=0;for(const pw of [300,350,400,460,600,800,930,940,1000]){await put(pw);await p.go();await p.tab("純補貨");const Y=p.f("layout.html");await p.until(async()=>{await p.pass(500);return (await Y.$$("#stage .wrb .ln")).length===26&&(await Y.$$("#stage .pg")).length>=9&&(await Y.$eval("#stage .wrb",d=>d.style.width))===pw+"px"},"lines "+pw);
+ const put=pw=>p.evaluate(([pw,t])=>{const o={...JSON.parse(localStorage.getItem("worklist-v1")||"{}"),ins:"*標題*",fs:{pr:28,ps:26,pv:pw},ts:t};localStorage.setItem("worklist-v1",JSON.stringify(o))},[pw,g.now()]);
+ for(const pw of [300,350,400,460,600,800,930,940,1000]){await put(pw);await p.go();await p.tab("純補貨");const Y=p.f("layout.html");await p.until(async()=>{await p.pass(500);return (await Y.$$("#stage .wrb .ln")).length===26&&(await Y.$$("#stage .pg")).length>=9&&(await Y.$eval("#stage .wrb",d=>d.style.width))===pw+"px"},"lines "+pw);
   // Safari on the iPhone must not set the size by itself; that can't be seen in Chromium, so the rule is looked up
   A.equal(await Y.evaluate(()=>getComputedStyle(document.documentElement).webkitTextSizeAdjust),"100%");
-  const m=await Y.evaluate(()=>{const S=document.querySelector("#stage"),k=S.getBoundingClientRect().width/S.offsetWidth,w=document.querySelector("#stage .wrb"),b=w.getBoundingClientRect(),h=document.querySelector(".pgr i").getBoundingClientRect(),L=[...w.querySelectorAll(".ln")].map(l=>{const r=document.createRange();r.selectNodeContents(l);return {r:r.getBoundingClientRect(),h:l.getBoundingClientRect().height,f:parseFloat(getComputedStyle(l).fontSize)}});
-   return {f:L.map(l=>l.f),h:L.map(l=>l.h/k/1.3),cut:L.filter(l=>l.r.right>b.right+1||l.r.bottom>b.bottom+1).length,under:L.filter(l=>l.r.right>h.left&&l.r.left<h.right&&l.r.bottom>h.top&&l.r.top<h.bottom).length,out:h.right>S.getBoundingClientRect().right+1}});
+  const m=await Y.evaluate(()=>{const S=document.querySelector("#stage"),k=S.getBoundingClientRect().width/S.offsetWidth,w=document.querySelector("#stage .wrb"),b=w.getBoundingClientRect(),h=document.querySelector(".pgr i").getBoundingClientRect(),L=[...w.querySelectorAll(".ln")].map(l=>{return {r:l.firstElementChild.getBoundingClientRect(),q:l.getBoundingClientRect(),f:parseFloat(getComputedStyle(l).fontSize)}});
+   return {f:L.map(l=>l.f),cols:w.querySelectorAll(".cl").length,cut:L.filter(l=>l.r.right>l.q.right+1||l.r.right>b.right+1||l.r.bottom>b.bottom+1).length,under:L.filter(l=>l.r.right>h.left&&l.r.left<h.right&&l.r.bottom>h.top&&l.r.top<h.bottom).length,out:h.right>S.getBoundingClientRect().right+1}});
   await Y.tap("#pbf");const says=await Y.evaluate(()=>+[...document.querySelectorAll("#pt .rw")].find(r=>r.textContent.startsWith("補貨")).querySelector(".n").textContent);await Y.tap("#pt [data-x]");
-  A.ok(m.f.every(f=>f===says),`${pw}: ${says} / ${m.f}`);A.ok(m.h.every(h=>Math.abs(h-says)<1),`${pw}: drawn ${m.h}`);A.ok(says>=last,`${pw}: ${last} → ${says}`);last=says;
-  A.equal(m.cut,0,pw+" cut");A.equal(m.under,0,pw+" under the handle");A.equal(m.out,false,pw+" handle off the sheet");if(pw>=460)A.equal(says,28);if([350,460,1000].includes(pw))await p.shot("pure-w"+pw)}
+  A.ok(m.f.every(f=>f===says),`${pw}: ${says} / ${m.f}`);A.ok(m.cols<=4,"columns "+m.cols);
+  A.equal(m.cut,0,pw+" cut");A.equal(m.under,0,pw+" under the handle");A.equal(m.out,false,pw+" handle off the sheet");if(pw>=800)A.equal(says,28);if([350,460,1000].includes(pw))await p.shot("pure-w"+pw)}
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": 工作清單 with single taps: a bay opens at once, 移動, 復原, the places of E9, what stands on 預計排面; the boards as before",async()=>{
