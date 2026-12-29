@@ -75,10 +75,11 @@ body.pure #fe,body.pure #fc{display:none!important}
 .wrb .ln{line-height:1.35;overflow-wrap:anywhere}
 .wrb .ln:empty{height:.6em}
 .wrb .hint{color:#98a1ad;font-size:15px}
-/* 新到貨可能翻: the products from 收發, held together by a bracket on the right; those of one pallet also have theirs on the left */
+/* 新到貨: the products from 收發, held together by a bracket on the right; those of one pallet also have theirs on the left */
 .wrb .grp{display:flex;width:max-content;max-width:100%;-webkit-column-break-inside:avoid;break-inside:avoid;border-radius:6px}
 .wrb .gl{min-width:0}
 .wrb .gb{flex:none;width:.35em;margin:.25em .25em .25em .35em;border:2px solid #000;border-left:0;border-radius:0 .35em .35em 0}
+.wrb .grp.one .gb{display:none}.wrb .grp.one .gn{margin-left:.6em}   /* one product alone needs no bracket */
 .wrb .gn{flex:none;align-self:center;font-size:var(--fr,.6em);line-height:1.15;font-weight:700;color:#000;white-space:pre}
 /* the products of one pallet stand below each other, held together by a bracket on the left (in the margin, so all names line up) */
 .wrb .ls.pals{padding-left:.5em}
@@ -1029,8 +1030,8 @@ function setFenceEdit(on){
  if(on)zoomTo("C");draw(true);
 }
 $("fe").onclick=()=>setFenceEdit(!fenceEdit);
-// 字體大小: each 工作清單 keeps its own (補貨 / 新到貨可能翻 / 文字標籤 / 商品, px); the screen and 匯出 both use them
-const FS0={rb:16,fr:14,lbl:16,p:13,n:16,b:16},FSN=[["rb","補貨","NV葉黃素",""],["fr","新到貨","可能翻","color:#000;font-weight:700"],["lbl","文字標籤","Fence","font-weight:900"],["p","商品","中蔘根",""],["n","備註","拆板穿裙 5月","color:#d0021b;font-weight:900"],["b","陳列方式","請商品部處理","color:#d0021b;font-weight:900"]];
+// 字體大小: each 工作清單 keeps its own (補貨 / 新到貨 / 文字標籤 / 商品, px); the screen and 匯出 both use them
+const FS0={rb:16,fr:14,lbl:16,p:13,n:16,b:16},FSN=[["rb","補貨","NV葉黃素",""],["fr","新到貨","新到貨","color:#000;font-weight:700"],["lbl","文字標籤","Fence","font-weight:900"],["p","商品","中蔘根",""],["n","備註","拆板穿裙 5月","color:#d0021b;font-weight:900"],["b","陳列方式","請商品部處理","color:#d0021b;font-weight:900"]];
 const fsOf=()=>{const f=(work&&work.fs)||{},o={};for(const k in FS0)o[k]=Math.max(10,Math.min(30,+f[k]||FS0[k]));return o};
 let fsTmp=null;
 function fsDraw(){$("fsr").innerHTML=FSN.map(([k,t,ex,st])=>`<div class="row"><b>${t}</b><div class="st"><button type="button" data-k="${k}" data-d="-1">－</button><span>${fsTmp[k]}px</span><button type="button" data-k="${k}" data-d="1">＋</button></div><span class="pv" style="font-size:${fsTmp[k]}px;${st}">${ex}</span></div>`).join("")}
@@ -1457,11 +1458,11 @@ function drawWork(){
  box("wdate",27,22,520,80,`<b>${esc(fmtDate(work.date))}</b><i>✎ 點這裡改日期</i>`);
 }
 __ONCE__
-// ---- 新到貨可能翻: the products a list restocks from 收發 stand first in its 補貨, held together by a bracket, as long as
+// ---- 新到貨: the products a list restocks from 收發 stand first in its 補貨, held together by a bracket, as long as
 // 貨架 can't tell whether they are （翻） (fresh, from rack.html: [item, 品名]). One whose 效期 the user knows is dragged out of
 // it (out: its item, kept with the list, gone with 清空清單) and back. Only drawn: the text of 補貨 stays as it is.
 let fresh={work:[],work2:[]},pals={};   // pals: [item, 品名, pallet it comes from] of what 貨架 restocks
-const FRESH=["新到貨","可能翻"];
+const FRESH="新到貨";   // not 可能翻: a new arrival need not be (2026-12-29)
 function noteParts(k=wk,L=work){
  const F=fresh[k]||[],Q=pals[k]||[],lines=L.note.split("\n").map(l=>l.trim()),g=[],o=[];if(!F.length&&!Q.length&&!isPure())return {g,o:lines.map(l=>({l})),t:[]};
  const S=new Set(F.map(f=>f[0])),out=new Set(L.out||[]),rk=[].concat(...Object.values(L.rk||{}).filter(Array.isArray)).map(rkUnit);
@@ -1470,8 +1471,8 @@ function noteParts(k=wk,L=work){
   t.push(m);if(nw)for(const p of q.length?q:[""])g.push({l,i,p,m,n});
   for(const p of nw?P.filter(p=>p&&!q.includes(p)):P)o.push({l,i:q.includes(p)?i:"",p,m,n})});
  // what comes from the same pallet stands together, and a product of several pallets once; only drawn, the text of 補貨 stays in
- // its order. One in the bracket 新到貨可能翻 stands below it again only with the other products of a rack pallet.
- // The sheet has no bracket 新到貨可能翻 (f says it instead), so there every product is written once in all.
+ // its order. One in the bracket 新到貨 stands below it again only with the other products of a rack pallet.
+ // The sheet has no bracket 新到貨 (f says it instead), so there every product is written once in all.
  if(isPure()){const L=once(g.map(x=>({...x,f:true})).concat(o).filter(x=>x.l)).L,B=[];for(let k=0;k<L.length;k+=L[k].w||1)B.push(L.slice(k,k+(L[k].w||1)));
   const nw=q=>q.some(x=>x.f);return {g:[],o:[].concat(...B.filter(nw),...B.filter(q=>!nw(q))),t}}
  const G=once(g),O=once(o,G.all).L;while(g.length&&O.length&&!O[0].l)O.shift();
@@ -1482,7 +1483,7 @@ function noteHTML(){
   draw=L=>{let k=0,b=null;return L.map(x=>{if(x.s){b=x;k=0}const one=b&&b.s.length<2,
     seg=b&&!one?b.s.filter(([f,t])=>k>=f&&k<=t).map(([f,t,far])=>`<div class="pb${k===f?" a":""}${k===t?" z":""}${far?" far":""}"></div>`).join(""):"",
     r=(x.s?one?`<div class="pg"><div class="pb"></div>`:`<div class="pg ov">`:"")+ln(x,seg);if(b&&++k===b.w){b=null;return r+"</div>"}return r}).join("")};
- return (g.length?`<div class="grp"><div class="gl">${draw(g)}</div><div class="gb"></div><div class="gn">${FRESH.join("\n")}</div></div>`:"")+draw(o)}
+ return (g.length?`<div class="grp${g.length<2?" one":""}"><div class="gl">${draw(g)}</div><div class="gb"></div><div class="gn">${FRESH}</div></div>`:"")+draw(o)}
 // the bracket needs a little margin, also between the columns
 const palGap=(ls,g)=>{const has=!!ls.querySelector(".pg"),two=!!ls.querySelector(".pb.far");ls.classList.toggle("pals",has);ls.classList.toggle("two",two);return has?`calc(${g}px + ${two?.9:.45}em)`:g+"px"};
 // a line held and dragged: dropped anywhere outside the bracket = out of it, on the bracket (or the field that shows when
@@ -1490,7 +1491,7 @@ const palGap=(ls,g)=>{const has=!!ls.querySelector(".pg"),two=!!ls.querySelector
 let ldrag=null;
 function liftLine(el,x,y){
  const w=el.closest(".wrb"),gin=!!el.closest(".grp");let z=w.querySelector(".grp"),own=false;
- if(!z){z=document.createElement("div");z.className="gz";z.textContent=FRESH.join("");w.appendChild(z);own=true}
+ if(!z){z=document.createElement("div");z.className="gz";z.textContent=FRESH;w.appendChild(z);own=true}
  const h=document.createElement("div");h.className="ghost lnh";h.textContent=el.textContent;document.body.appendChild(h);
  el.classList.add("lift");if(navigator.vibrate)navigator.vibrate(15);
  ldrag={el,i:el.dataset.i,gin,z,own,h};moveLine(x,y)}
@@ -1590,11 +1591,11 @@ function dropWidth(ok){const d=wdrag;wdrag=null;if(!d)return;cancelAnimationFram
 function markLine(el){const l=el&&el.closest&&el.closest(".ln[data-m],.il[data-m]");if(!l)return;const k=l.dataset.m,m={...(work.mk||{})},v=m[k]||"",n=v.includes(pen)?v.replace(pen,""):v+pen;
  if(n)m[k]=n;else delete m[k];if(Object.keys(m).length)work.mk=m;else delete work.mk;saveWork();draw()}
 const SLIP0=14,mdOf=s=>{const m=/^\d+-(\d+)-(\d+)$/.exec(s||"");return m?`${+m[1]}/${+m[2]}`:s||""};   // rows on the form when there are fewer pallets
-// The lines of 補貨 for the sheet: each product once (noteParts); what may be 翻 (新到貨可能翻) says so in its tag. c columns, as
+// The lines of 補貨 for the sheet: each product once (noteParts); what may be 翻 (新到貨) says so in its tag. c columns, as
 // 貨架 fills them (columns in rack.html)
 function pureHTML(c){
  const {o}=noteParts(),mk=work.mk||{},own=x=>x.m&&x.m[0]!=="=",n=o.length,Q=[];for(let k=0;k<n;k+=o[k].w||1)Q.push(o.slice(k,k+(o[k].w||1)));
- const ln=(x,seg="")=>{const m=String(mk[x.m]||"").replace(/[^buyrs]/g,""),t=own(x)&&TURN.exec(x.l),tag=t?t[0].trim().slice(1,-1):x.f?FRESH[1]:"",v=esc(t?x.l.replace(TURN,""):x.l);
+ const ln=(x,seg="")=>{const m=String(mk[x.m]||"").replace(/[^buyrs]/g,""),t=own(x)&&TURN.exec(x.l),tag=t?t[0].trim().slice(1,-1):x.f?FRESH:"",v=esc(t?x.l.replace(TURN,""):x.l);
   return `<div class="ln${own(x)?"":" fr"}" data-m="${esc(x.m)}">${seg}${m?`<span class="mk ${m.split("").map(c=>"k"+c).join(" ")}">${v}</span>${m.includes("s")?"★":""}`:`<span>${v}</span>`}${tag?`<em><s>（</s>${esc(tag)}<s>）</s></em>`:""}</div>`};
  // lines k and on of a block with the brackets s, closed also where the column ends
  const block=(s,P,k)=>!s?P.map(x=>ln(x)).join(""):s.length<2?`<div class="pg"><div class="pb"></div>${P.map(x=>ln(x)).join("")}</div>`
@@ -1672,7 +1673,7 @@ if(EMBED){document.documentElement.classList.add("embed");
 let rackOn=false,rackQ=Promise.resolve();
 const tellRack=()=>{if(EMBED&&rackOn)parent.postMessage({from:"layout",mode,rack:{cmd:"cleared",cl:{work:lists.work.cl||0,work2:lists.work2.cl||0},date:{work:lists.work.date,work2:lists.work2.date}}},"*")};
 // 貨架 shows its 補貨 in the order it has here in 工作清單 and 純補貨: the items, from
-// in the order of its text (what is drawn by pallet, 貨架 puts together the same way), and which of them are in the bracket 新到貨可能翻
+// in the order of its text (what is drawn by pallet, 貨架 puts together the same way), and which of them are in the bracket 新到貨
 let seqSent="",seqT=0;
 function tellSeq(){if(!EMBED)return;clearTimeout(seqT);seqT=setTimeout(()=>{if(!rackOn)return;
  const {g,t}=noteParts("work",lists.work),items=L=>L.filter(m=>m&&m[0]!=="="),first=[...new Set(items(g.map(x=>x.m)))],seq=items(t),s=JSON.stringify([seq,first]);
@@ -1805,7 +1806,7 @@ function collectCells(){
    const L=[...e.querySelectorAll(".ln")],n=e.querySelectorAll(".grp .ln").length,pg=!!e.querySelector(".pg"),two=!!e.querySelector(".pb.far"),side=l=>{const q=l.parentNode,B=[...l.querySelectorAll(".pb")],end=(a,z)=>a?"┌":z?"└":"│";
      return !pg?"":(two?[true,false]:[false]).map(far=>{if(!q.classList.contains("ov"))return far||!q.classList.contains("pg")?"　":end(l.previousElementSibling.classList.contains("pb"),l===q.lastElementChild);
       const b=B.find(b=>b.classList.contains("far")===far);return b?end(b.classList.contains("a"),b.classList.contains("z")):"　"}).join("")};   // the brackets, as text
-   const T=L.map((l,i)=>{const q=l.querySelector(".mk"),r=runs(q||l,q&&q.classList.contains("ku")?{u:true}:{}),y=q&&q.classList.contains("ky"),a=[{...r,t:side(l)+(y?"【":"")+l.textContent+(y?"】":"")+(i<n?" ｝":"")}];if(n&&i===(n-1>>1))a.push({...r,sz:r.sz*(fsOf().fr/(parseFloat(getComputedStyle(l).fontSize)||16)),b:true,t:FRESH.join("")});return a}),br=a=>a.map((r,i)=>i?r:{...r,t:"\n"+r.t}),at=L.map(l=>Math.round(l.getBoundingClientRect().left)),xs=[...new Set(at)].sort((p,q)=>p-q);
+   const T=L.map((l,i)=>{const q=l.querySelector(".mk"),r=runs(q||l,q&&q.classList.contains("ku")?{u:true}:{}),y=q&&q.classList.contains("ky"),a=[{...r,t:side(l)+(y?"【":"")+l.textContent+(y?"】":"")+(i<n&&n>1?" ｝":"")}];if(n&&i===(n-1>>1))a.push({...r,sz:r.sz*(fsOf().fr/(parseFloat(getComputedStyle(l).fontSize)||16)),b:true,t:(n>1?"":" ")+FRESH});return a}),br=a=>a.map((r,i)=>i?r:{...r,t:"\n"+r.t}),at=L.map(l=>Math.round(l.getBoundingClientRect().left)),xs=[...new Set(at)].sort((p,q)=>p-q);
    if(xs.length<2)T.forEach(t=>c.text.push(...br(t)));
    else{   // text in columns: the title in a cell of its own, then a cell for each column
     const box0=e.getBoundingClientRect(),top=Math.round(e.querySelector(".ls").getBoundingClientRect().top-box0.top),X=xs.map((v,i)=>i?v-Math.round(box0.left):0).concat(w);

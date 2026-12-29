@@ -1284,7 +1284,7 @@ function goRack(r,dir){if(r===cur)return;if(r===OTC)wasOn=cur;cur=r;try{sessionS
  if(r!==OTC)area(0);slideBack();if(dir&&panes[r])panes[r].classList.add(dir);
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true);if(sel)restart();drawOtc();if(r===OTC)picSync()}
 // 補貨 stands in the order of 工作清單 and 純補貨, top to bottom. layout.html, which draws them, says which order that is
-// (SEQ: o the items of its lines, one after the other, g those of them in the bracket 新到貨可能翻). What is not in there yet goes where it will stand:
+// (SEQ: o the items of its lines, one after the other, g those of them in the bracket 新到貨). What is not in there yet goes where it will stand:
 // 新到貨 first (by pallet too), then the products of one pallet together, each with every pallet it comes down on (onPals).
 let SEQ=jget("rack-seq",{o:[],g:[]});
 const byPallet=L=>{const R=[];for(const x of L)if(!R.includes(x))R.push(...(x[1]?L.filter(y=>y[1]===x[1]):[x]));return R};
@@ -1696,7 +1696,7 @@ function slipPals(k){
 // 純補貨 (layout.html) shows it
 let slipSent="";
 function sendSlip(){if(!linked)return;const P=plan("work"),D=downs("work",P),m={cmd:"slip",rows:slipOf("work"),fresh:{work:freshOf("work")},pals:{work:onPals("work",linesIn("work",P),D,true).filter(x=>x[1]).map(([i,p])=>[i,lineName(i),p])}},s=JSON.stringify(m);if(s!==slipSent){slipSent=s;tell(m)}}
-// 新到貨可能翻: what a list restocks from 收發, as [item, 品名], as long as it can't be told whether it is （翻）: no
+// 新到貨: what a list restocks from 收發, as [item, 品名], as long as it can't be told whether it is （翻）: no
 // 現場效期 typed, or no 效期 on a row in 收發. Once turn() can tell, only its note is shown.
 function freshOf(k,D=downs(k,plan(k))){
  return Array.from(recvReds(k)).filter(i=>!turn(k,i,D)&&(!floor(k,i).length||D.some(p=>inRecv(p)&&pal(p).some(x=>x[0]===i&&!x[1])))).map(i=>[i,lineName(i)])}

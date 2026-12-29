@@ -880,7 +880,7 @@ test(phone+": what lies in 收發 has the ［ of its pallet too, in 貨架, 工�
   await p.tab("貨架");await p.pass(800);await p.shot("recv-rack"+w)};
  // one alone on its pallet has none; the red one on a rack stands there as well
  await R.fill("#need","600005");await all("葉黃素 口罩 磷蝦油 鐵 鎂 菌 | 葉黃素,口罩 / 口罩,磷蝦油,鐵 / 鐵,鎂","口罩 磷蝦油 鐵 鎂 菌 葉黃素 口罩 | 口罩,磷蝦油,鐵 / 鐵,鎂 / 葉黃素,口罩","葉黃素 口罩 磷蝦油 鐵 鎂 菌 | 葉黃素,口罩 / 口罩,磷蝦油,鐵 / 鐵,鎂","1");
- A.equal(await Y().$$eval("#stage .grp .ln",a=>a.length),5,"新到貨可能翻");A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")).note.split("\n").map(l=>l.replace(/（.*）/,"")).sort().join()),["口罩","鐵","磷蝦油","菌","鎂","葉黃素"].sort().join(),"one line each in the text");
+ A.equal(await Y().$$eval("#stage .grp .ln",a=>a.length),5,"新到貨");A.equal(await Y().$eval("#stage .grp .gn",e=>e.textContent),"新到貨","not 可能翻");A.equal(await Y().$eval("#stage .grp .gb",e=>getComputedStyle(e).display!=="none"),true);A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")).note.split("\n").map(l=>l.replace(/（.*）/,"")).sort().join()),["口罩","鐵","磷蝦油","菌","鎂","葉黃素"].sort().join(),"one line each in the text");
  // two taps change nothing there, the window opens as before
  const n0=await rack();await R.locator('#list .l[data-key="600003"]').dblclick();await p.pass(800);A.equal(await rack(),n0);
  A.deepEqual(p.errors,[]);await p.context().close()});
@@ -899,7 +899,7 @@ test(phone+": 工作清單 writes a product once: alone on three pallets, alone 
  await R.fill("#need","600099");await R.press("#need","Enter");await p.tab("工作清單");await p.pass(1500);
  const list=()=>Y.$$eval("#stage .wrb .ln",a=>a.map(l=>l.textContent.replace(/（.*）/,"")).join(" "));let v="";for(let k=0;k<20&&(v=await list()).split(" ").length!==10;k++)await p.pass(700);await p.shot("once");
  A.equal(v,"木瓜 蘋果 600001 香蕉 芒果 葡萄 西瓜 鳳梨 蘋果 600008","each once");
- A.equal(bare(await brackets(Y)),"蘋果 600001,香蕉 / 葡萄,西瓜 / 西瓜,鳳梨");A.equal(await Y.$$eval("#stage .grp .ln",a=>a.map(l=>l.textContent.replace(/（.*）/,"")).join()),"木瓜","still 新到貨");
+ A.equal(bare(await brackets(Y)),"蘋果 600001,香蕉 / 葡萄,西瓜 / 西瓜,鳳梨");A.equal(await Y.$$eval("#stage .grp .ln",a=>a.map(l=>l.textContent.replace(/（.*）/,"")).join()),"木瓜","still 新到貨");A.deepEqual(await Y.$eval("#stage .grp",e=>[getComputedStyle(e.querySelector(".gb")).display,e.querySelector(".gn").textContent]),["none","新到貨"],"one alone has no bracket");await p.shot("fresh-one");
  A.ok(await Y.$$eval("#stage .wrb .pb",a=>a.every(b=>b.getBoundingClientRect().left>=b.closest(".wrb").getBoundingClientRect().left)),"inside the sheet");
  A.ok(await Y.$$eval("#stage .wrb .ov .pb",a=>a.length===4&&a.every(b=>{const r=b.getBoundingClientRect(),l=b.parentNode.getBoundingClientRect();return r.height>4&&r.top>=l.top-1&&r.bottom<=l.bottom+2})),"each piece beside its line");
  A.match(await Y.$eval("#stage .wrb",e=>e.textContent),/西瓜（併）/);
@@ -912,7 +912,7 @@ test(phone+": 補貨 in 貨架 has the order of 工作清單 and 純補貨: 收�
  const kv={};nm.forEach((v,k)=>{const i=String(600001+k);kv["n:"+i]=v;(kv["c:"+at[k]]=kv["c:"+at[k]]||[]).push([i,at[k][0]==="0"?"":"2801","9"])});kv["p:work:000:A1"]=kv["p:work:000:A2"]=1;await put(kv);
  for(const [k,v] of [[0,"u"],[1,"u"],[2,"u"],[3,"s"],[5,"u"],[6,"s"]])await put({["m:work:"+(600001+k)]:v});
  await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");
- const seen=()=>R.$$eval('#list .l[data-s="a"]:not(.no)',a=>a.map(x=>x.querySelector(".nm").textContent)),Y=()=>p.f("layout.html"),list=()=>Y().$$eval("#stage .wrb .ln",a=>a.map(x=>x.textContent.replace(/（(大?翻|可能翻)）/,"")).filter(Boolean));
+ const seen=()=>R.$$eval('#list .l[data-s="a"]:not(.no)',a=>a.map(x=>x.querySelector(".nm").textContent)),Y=()=>p.f("layout.html"),list=()=>Y().$$eval("#stage .wrb .ln",a=>a.map(x=>x.textContent.replace(/（(大?翻|新到貨)）/,"")).filter(Boolean));
  const first=["口罩","鐵","葉黃素","鈣","磷蝦油","五合一","鎂","菌"];await p.until(async()=>(await seen()).join()===first.join(),"收發 first, pallets together");
  // one more line, so this device writes the list
  await R.fill("#need","600001");await R.press("#need","Enter");await R.fill("#need","600099");await R.press("#need","Enter");
