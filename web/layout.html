@@ -748,6 +748,7 @@ function tap(x,y){
  if(isPure()&&el&&el.closest&&el.closest(".pins")){lastTap=null;editIns();return}
  if(isW()){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&moving&&w.classList.contains("wrb")){lastTap=null;moveTo(w);return}if(w&&moving)return;if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
  }
+ if(isPure()){lastTap=null;if(cam.s>fitScale()*1.01)fitAll(true);return}   // the sheet has no bays: the whole of it again
  if(isW()){lastTap=null;if(tapWork(s,rk,el))return}
  // double tap: second tap close to the first one (the first tap may have zoomed the map in between)
  if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;if(k==="RB")return;quiet={t:now+700,x,y};openQuad(k);return}
