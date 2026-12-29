@@ -6,16 +6,15 @@
 // to each other, and the one in common stands inside both brackets (at most two beside each other). Only where no order
 // does that (one product with others on three pallets) it is written again with the next. The first line of a block
 // that has brackets carries them: s = [[first line, last line, how far left]], and w = how many lines the block has.
-// split: every pallet stands by itself, with all of its lines, as they were drawn before (純補貨).
-function once(A,over=[],split=false){
+function once(A,over=[]){
  const at=new Map(),P=new Map(),B=[];
  A.forEach((x,j)=>{const y=at.get(x.n);if(!y)at.set(x.n,{...x});else if(x.i)y.i=x.i;const p=x.p||"-"+j;P.set(p,(P.get(p)||[]).concat(x.n))});
- const all=[...P.values()],sub=(a,b)=>a.every(n=>b.includes(n)),keep=split?all:all.filter((a,j)=>!over.some(b=>sub(a,b))&&!all.some((b,k)=>k!==j&&sub(a,b)&&(b.length>a.length||k<j)));
+ const all=[...P.values()],sub=(a,b)=>a.every(n=>b.includes(n)),keep=all.filter((a,j)=>!over.some(b=>sub(a,b))&&!all.some((b,k)=>k!==j&&sub(a,b)&&(b.length>a.length||k<j)));
  const order=S=>{const F=new Map();S.forEach((a,j)=>a.forEach(n=>{const f=F.get(n);if(f)f[1]=j;else F.set(n,[j,j])}));
   const N=[...F.keys()].sort((a,b)=>F.get(a)[0]-F.get(b)[0]||F.get(a)[1]-F.get(b)[1]||a-b),end=[-1,-1],s=[];
   for(const a of S){const q=a.map(n=>N.indexOf(n)),f=Math.min(...q),t=Math.max(...q),far=end.findIndex(e=>e<f);if(t-f+1!==a.length||far<0)return null;end[far]=t;s.push([f,t,far])}
   return {S,N,s}};
- for(const a of keep){const T=split?[]:B.filter(b=>b.N.some(n=>a.includes(n))),rev=S=>S.slice().reverse();let to=null,used=[];
+ for(const a of keep){const T=B.filter(b=>b.N.some(n=>a.includes(n))),rev=S=>S.slice().reverse();let to=null,used=[];
   for(let x=0;x<T.length&&!to;x++)for(let y=x+1;y<T.length&&!to;y++)for(const p of [T[x].S,rev(T[x].S)])for(const q of [T[y].S,rev(T[y].S)])if(!to&&(to=order([...p,a,...q])))used=[T[x],T[y]];
   for(const b of T)for(let k=b.S.length;k>=0&&!to;k--)if(to=order([...b.S.slice(0,k),a,...b.S.slice(k)]))used=[b];
   for(const b of used)B.splice(B.indexOf(b),1);B.push(to||order([a]))}

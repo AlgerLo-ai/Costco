@@ -19,4 +19,3 @@ test("where no order does it, it is written again, and no pallet is lost",()=>{
   for(const x of L)for(const s of x.s||[])A.ok(s[2]<2)}});
 test("below 新到貨可能翻 only what says something new",()=>{
  const G=once(rows(["A","BC"],"ABC")).all;A.deepEqual(G,[[0],[1,2]]);A.equal(draw(["A","BC","AD"],"ABCD",G),"AD AD")});
-test("split: as it was, every pallet with all of its lines",()=>{A.equal(show(once(rows(["AX","BX","X"],"ABX"),[],true).L),"AXBXX AX,BX")});
