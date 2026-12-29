@@ -1032,7 +1032,7 @@ test(phone+": 速記 改貨: 數量, 效期, 擦掉, moving, whole pallets; A B 
  await p.pl("311:A1").tap();await p.keys("A","2");A.match(await R.textContent("#skl"),/重複/);await p.keys("go");await p.pass(200);A.equal(await p.at("311:A1"),"");A.equal(await p.at("311:A2"),"03/2807/9,01/2912/6");A.equal(await p.at("311:A42"),"02/2811/5");A.equal(await p.val("n:0311142"),"1228");
  A.equal(await R.locator("#skg .du").count(),2);A.equal(await p.pl("311:A42").evaluate(e=>e.classList.contains("dwn")),true);await p.shot("sheet-twice");
  await R.tap("#skx");await p.pass(300);A.equal(await R.locator('.c[data-pos="311:A2"]').evaluate(e=>e.classList.contains("tw")),true);await R.tap('.c[data-pos="311:A2"]');await p.pass(500);A.equal(await R.textContent("#twin"),"重複 1/2");await R.tap("#twin");await p.pass(300);A.match(await R.innerText("#bl"),/乙魚油/);await p.shot("twin-window");await R.evaluate(()=>document.getElementById("dim").click());await p.pass(500);
- await R.tap("#slip");await p.pass(500);{const s=await R.innerText("#sdim");A.match(s,/乙魚油[\s\S]*311[\s\S]*A2/)}await R.evaluate(()=>document.getElementById("sdim").click());await p.pass(4000);
+ await R.tap("#slip");await p.pass(500);{const s=await R.innerText("#sdim");A.match(s,/311\s*A2\s*乙魚油/)}await R.evaluate(()=>document.getElementById("sdim").click());await p.pass(4000);
  await R.fill("#find","600002");A.match(await found(p,R),/乙魚油[\s\S]*311 A2/);await R.tap("#fx");
  // the server has both; with the first one gone the other is the pallet of that place
  await p.until(()=>/c:311:A42/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"on the server");
