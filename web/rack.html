@@ -222,22 +222,22 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 /* a pallet's products as the paper labels hang on it: two beside each other, read left to right, then down (see rows) */
 .box{--lw:calc((min(380px,100vw - 12px) - 30px)/2)}
 .bl{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:42px;border-top:1px solid #e3e6eb;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;padding:6px 0}
-.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 18px 44px;grid-template-rows:28px 27px 38px;gap:0;align-items:stretch;height:95px;min-height:0;box-sizing:border-box;padding:0 8px;border:1px solid #aeb4be;border-radius:3px;background:#fff;font-size:21px;font-variant-numeric:tabular-nums;color:#111}
+.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 18px 44px;grid-template-rows:28px 27px 38px;gap:0;align-items:stretch;height:95px;min-height:0;box-sizing:border-box;padding:0 8px;border:1px solid #aeb4be;border-radius:3px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;color:#111}
 .tk .n,.tk .v{grid-column:1/-1;display:flex;align-items:center;min-width:0;text-align:left;white-space:nowrap;font-size:inherit;line-height:1;color:#111}
 .tk .n{grid-row:2;border-bottom:1px solid #d5d9e0}
 /* the last line: 效期, and behind a thin line 數量 (收發 has none), each to be tapped over its whole height */
 .tk .v{grid-row:3;grid-column:1;cursor:pointer}.tk .v+.v{position:relative;grid-column:2/-1;justify-content:flex-end;font-weight:600;margin-right:-8px;padding-right:8px}.tk .v+.v::before{content:"";position:absolute;left:0;top:5px;bottom:5px;width:1px;background:#d5d9e0}.tk.nq .v{grid-column:1/-1}
-.tk .v b{font-weight:400;min-width:2ch;text-align:right}.tk .v b:first-child{min-width:0}.tk .v i{font-style:normal;font-size:13px;margin:2px 3px 0 2px;color:#444}
+.tk .v b{font-weight:400;min-width:2ch;text-align:right}.tk .v b:first-child{min-width:0}.tk .v i{font-style:normal;font-size:12px;margin:2px 3px 0 2px;color:#444}
 #rw{flex:none;display:flex;align-items:center;gap:6px;padding:4px 0 8px;font-size:16px;font-weight:700}#rw span{flex:1;display:flex;gap:4px}
 #rw button,#zw button{flex:1;min-width:0;padding:0;height:38px;font-size:17px}:is(#rw,#zw) .on{background:var(--bl);color:#fff}:is(#rw,#zw) :disabled{opacity:.35}
 #zw{flex:none;display:flex;gap:4px;padding-bottom:8px}#zw button{font-weight:700}#zw .pl{flex:1.5;font-size:16px}#zw .pl:nth-child(4){margin-left:12px}
 /* no 雜物 there: only the 品名 of what is typed */
 .nq+.nn{height:auto;min-height:26px}
 /* behind a name is the product's window */
-.tk .nm{grid-row:1;grid-column:1/3;position:relative;justify-self:start;align-self:center;max-width:100%;box-sizing:border-box;padding-right:13px;overflow:visible;line-height:26px;font-weight:600;font-size:min(17px,calc((var(--lw) - 78px)/var(--z,1)))}.tk .nm.w2{white-space:normal;overflow-wrap:anywhere;line-height:13px;font-size:max(9px,min(12px,calc((var(--lw) - 78px)*1.7/var(--z,1))))}
+.tk .nm{grid-row:1;grid-column:1/3;position:relative;justify-self:start;align-self:center;max-width:100%;box-sizing:border-box;padding-right:13px;overflow:visible;line-height:26px;font-weight:600;font-size:min(16px,calc((var(--lw) - 78px)/var(--z,1)))}.tk .nm.w2{white-space:normal;overflow-wrap:anywhere;line-height:13px;font-size:max(9px,min(12px,calc((var(--lw) - 78px)*1.7/var(--z,1))))}
 #bl .nm::after{content:"›";position:absolute;right:2px;top:-1px;color:#9aa3ad;font-weight:400}.jig #bl .nm::after{content:none}
 #bl .nm.aim{margin-left:-5px;padding-left:5px;background:var(--bl);color:#fff;border-radius:3px}#bl .nm.aim::after{color:#fff}#bl .nm.aim.u{box-shadow:inset 0 -3px var(--re)}#bl .nm.aim.s{box-shadow:inset 0 -3px #ffc61a}
-.tk .v input{width:76px;height:30px;font-size:20px;padding:0 5px}.tk .v+.v input{width:56px;text-align:right}
+.tk .v input{width:76px;height:30px;font-size:18px;padding:0 5px}.tk .v+.v input{width:56px;text-align:right}
 .d{width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);box-sizing:border-box;background-clip:content-box}
 .dt{height:42px;display:flex;align-items:center;cursor:pointer}
 /* the circle in the corner; what can be touched reaches down over the end of the 貨號 line and out to the edge */
