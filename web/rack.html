@@ -2026,6 +2026,10 @@ const shOf=i=>i in PSH?PSH[i]:SHS&&SHS[i]||(shIn(shKey(i)).find(x=>x[0]===i)||["
 function setShort(i,v){v=v.replace(/[|=]/g,"").replace(/\s+/g," ").trim().slice(0,8);if(v===nameOf(i))v="";if(v===shOf(i))return;
  if(SHS){setPsh({...PSH,[i]:v});sendShorts();draw();return}
  const L=shIn(shKey(i)).filter(x=>x[0]!==i);if(v)L.push([i,v]);commit({[shKey(i)]:L.map(x=>x.join("=")).join("|")||null},true)}
+// 速記 from a file ({app: "costco-short", short: item → 速記}): only where there is none yet. → how many
+function takeShorts(o){const L=Object.keys(o).filter(i=>/^[1-9]\d{4,6}$/.test(i)&&!shOf(i)).map(i=>[i,String(o[i]).replace(/[|=]/g,"").trim().slice(0,8)]).filter(x=>x[1]);if(!L.length)return 0;
+ if(SHS){setPsh({...PSH,...Object.fromEntries(L)});sendShorts();draw();return L.length}
+ const ch={};for(const [i,v] of L){const k=shKey(i);ch[k]=(k in ch?ch[k]:shIn(k).map(x=>x.join("=")).join("|"));ch[k]=(ch[k]?ch[k]+"|":"")+i+"="+v}commit(ch,true);return L.length}
 async function readShorts(){if(!liveOk||!mayShort())return;const q=await LOCK.api({action:"items",op:"get"},30000);if(!q||!q.ok||!q.short||!mayShort())return;setShorts(q.short);
  const ch={},w={...PSH};for(const k of keys("n:0").filter(k=>/^n:0\d{3}7\d\d$/.test(k)&&val(k))){for(const [i,v] of shIn(k))if(!(i in w))w[i]=v;ch[k]=null}
  if(Object.keys(ch).length){setPsh(w);commit(ch,true)}
@@ -2576,6 +2580,7 @@ $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;const r=new File
  let o=null;try{const s=r.result;o=JSON.parse(s.slice(s.indexOf("{"),s.lastIndexOf("}")+1))}catch(e){}
  if(o&&o.app==="costco-otc"&&o.all){newOtc(o);return}
  if(o&&o.app==="costco-otc"&&o.shelves){takeOtc(o);return}
+ if(o&&o.app==="costco-short"&&o.short&&mayShort()){const n=takeShorts(o.short);menu("速記",n?`放進 ${n} 個`:"都已經有了",[["好",()=>{}]]);return}
  if(!o||o.app!=="costco-rack"||!o.kv){menu("這不是貨架備份檔",f.name,[["關閉",()=>{}]]);return}
  const got={};for(const k in o.kv){const x=o.kv[k];if(KRE.test(k)&&x&&x.t>0&&okVal(k,x.v))got[k]=x}
  const all=()=>{const ch={};const old=!Object.keys(got).some(isOt);for(const k in kv)if(kv[k].v!==null&&!(got[k]&&got[k].v!==null)&&!(old&&isOt(k)))ch[k]=null;for(const k in got)if(got[k].v!==null)ch[k]=got[k].v;commit(ch)};
