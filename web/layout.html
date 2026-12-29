@@ -38,16 +38,16 @@ body{background:#2b2f36;color:var(--ink);font:400 14px/1.35 Calibri,Carlito,"Mic
 /* 純補貨 (匯出 on 貨架 shows it): one A4 portrait sheet (5 px = 1 mm, without the 0.5 cm margins): 補貨 of 工作清單 above, its 下貨單 below */
 body.pure #fe,body.pure #fc{display:none!important}
 #stage.pure{background:#fff;border-radius:0}
-.pure .wrb{padding:0 6px;border-radius:0}
-.pure .wrb h3{font-size:30px;margin:0 0 6px;line-height:36px}
-.pure .wrb .ln{line-height:1.3}
+#stage.pure .wrb{padding:0 6px;border-radius:0}
+#stage.pure .wrb h3{font-size:30px;margin:0 0 6px;line-height:36px}
+#stage.pure .wrb .ln{line-height:1.3}
 .slb{position:absolute;background:#000}
 .fx.sc{background:#fff;color:#000;white-space:nowrap;overflow:hidden;line-height:1.15}
 .fx.sc.w{white-space:normal;overflow-wrap:anywhere}
 .fx.sc.nm{justify-content:flex-start;text-align:left;padding:0 10px}
 .fx.sh{color:#000;font-weight:700;font-size:38px;white-space:nowrap}
 .fx.sh.r{font-size:29px;font-weight:500}
-.pure .wdate.sd b{font-size:32px}
+#stage.pure .wdate.sd b{font-size:32px}
 @media (max-width:620px){#tabs{left:max(8px,env(safe-area-inset-left));transform:none}#tabs button{padding:0 12px}#tr button{padding:0 12px}}
 #flip,#flip2{position:fixed;top:0;bottom:0;width:22px;z-index:6;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;line-height:1.15;text-align:center;color:#fff;background:rgba(0,93,171,.4);pointer-events:none}
 #flip.r,#flip2.r{right:0}#flip.l,#flip2.l{left:0}
@@ -89,7 +89,7 @@ body.pure #fe,body.pure #fc{display:none!important}
 /* pallets with a product in common: every line has its own piece of each bracket it is in, the second bracket further left */
 .wrb .ov .ln{position:relative}
 .wrb .ln .pb{top:0;bottom:-1px;border-top:0;border-bottom:0}.wrb .ln .pb.a{top:.22em;border-top:2px solid #000}.wrb .ln .pb.z{bottom:.18em;border-bottom:2px solid #000}.wrb .ln .pb.far{left:-.86em}
-.pure .wrb .pb{border-width:3px;border-right:0}
+#stage.pure .wrb .pb{border-width:3px;border-right:0}
 .wrb .ln.lift{opacity:.3}
 /* 排面指示 (純補貨, under the date): a title in a frame, ▲ points, ① sub-points and plain lines under them */
 .pins{position:absolute;cursor:pointer;line-height:1.35;overflow:hidden;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
@@ -103,11 +103,11 @@ body.pure #fe,body.pure #fc{display:none!important}
 .iph{position:absolute;box-sizing:border-box;white-space:nowrap;cursor:pointer;color:#98a1ad;font-size:28px;line-height:1.35;border:2px dashed #c3c9d2;border-radius:8px;padding:2px 14px;width:max-content}
 /* 補貨 there looks like the one of 貨架: up to four columns, filled top to bottom, a line under each name, 翻／併 as a small tag. Its
    round brackets are only not shown, so the text is the one of 工作清單 */
-.pure .wrb .ls{display:flex;gap:.5em}.pure .wrb .cl{flex:1 1 0;min-width:0;padding-left:.5em}
-.pure .wrb .ln{position:relative;box-sizing:border-box;min-height:var(--rh);border-bottom:2px solid #dcdfe5;font-weight:600;white-space:nowrap}.pure .wrb .ln.fr{white-space:normal}
-.pure .wrb .ln em{position:absolute;right:0;bottom:2px;padding:0 .32em;border-radius:.25em;background:#e6e9ee;color:#23272e;font:700 .64em/1.25 inherit;font-family:inherit;font-style:normal}.pure .wrb .ln em s{display:none}
-.pure .wrb .pb{bottom:.35em}.pure .wrb .two .cl{padding-left:.95em}
-.pure .wrb .ln .pb{top:0;bottom:-2px;border-width:0 0 0 3px}.pure .wrb .ln .pb.a{top:.22em;border-top-width:3px}.pure .wrb .ln .pb.z{bottom:.35em;border-bottom-width:3px}
+#stage.pure .wrb .ls{display:flex;gap:.5em}#stage.pure .wrb .cl{flex:1 1 0;min-width:0;padding-left:.5em}
+#stage.pure .wrb .ln{position:relative;box-sizing:border-box;min-height:var(--rh);border-bottom:2px solid #dcdfe5;font-weight:600;white-space:nowrap}#stage.pure .wrb .ln.fr{white-space:normal}
+#stage.pure .wrb .ln em{position:absolute;right:0;bottom:2px;padding:0 .32em;border-radius:.25em;background:#e6e9ee;color:#23272e;font:700 .64em/1.25 inherit;font-family:inherit;font-style:normal}#stage.pure .wrb .ln em s{display:none}
+#stage.pure .wrb .pb{bottom:.35em}#stage.pure .wrb .two .cl{padding-left:.95em}
+#stage.pure .wrb .ln .pb{top:0;bottom:-2px;border-width:0 0 0 3px}#stage.pure .wrb .ln .pb.a{top:.22em;border-top-width:3px}#stage.pure .wrb .ln .pb.z{bottom:.35em;border-bottom-width:3px}
 /* the line that says how wide 排面指示 and 補貨 are: dragged, never printed. Its handle is beside the names, never on them: to
    the right of the line or, when there is no room, up beside the date */
 .pgr{position:absolute;touch-action:none;cursor:ew-resize;z-index:3}
@@ -125,6 +125,15 @@ body.pure #fe,body.pure #fc{display:none!important}
 #px,#pb button,#pt button{font:inherit;font-weight:700;font-size:14px;height:36px;padding:0 14px;border:0;border-radius:18px;background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
 #pt{display:none;position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:5;max-width:520px;margin:0 auto;background:#fff;color:#111;border-radius:14px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.45);font-size:15px}
 body.pure.tool #pt{display:block}
+/* the other form of the sheet (地圖): the whole of 工作清單 above the 下貨單. px here is .2 mm on paper */
+#stage.map .wdate:not(.sd) b,#stage.map.print .wdate:not(.sd) b{font-size:32px}#stage.map .wdate.sd b{font-size:32px}
+#stage.map :is(.gname,.id,.fsb,.hint,.wdate i,.ps .c i){display:none}
+#stage.map .rack{box-shadow:none;border-radius:0}#stage.map .rack.fz{outline:0;background:none}#stage.map .iph{font-size:20px;padding:0 9px}
+#stage.map .wrb{padding:2px 4px;border-radius:0}#stage.map .wrb h3{font-size:22px;margin:0;line-height:1.2}#stage.map .wrb .ln{line-height:1.22;font-weight:600}
+#stage.map{background:#fff}#stage.map .fx.gap{background:#fff}#stage.map .s{padding:1px 2px}#stage.map .s em{font-weight:600}
+/* in the narrow bays a name may take two lines there: that is half as large again */
+#stage.map .wr em{white-space:normal!important;text-wrap:balance}#stage.map .wr em.k{white-space:nowrap!important}#stage.map .wr .p b{font-size:.78em}
+#stage.map .s.ins{padding:3px 6px;cursor:pointer}#stage.map .tbox{max-width:215px;padding:1px 5px;cursor:inherit}#stage.map .fx.aisle{font-size:13px}#stage.map .fx.case{font-size:14px}
 #pt .rw{display:flex;align-items:center;gap:6px;min-height:42px;flex-wrap:wrap}#pt .rw>b{width:3.4em}#pt .rw .n{min-width:2.4em;text-align:center;font-weight:700}
 #pt button{box-shadow:none;background:#eceff3;padding:0 11px;border-radius:9px}#pt button.on{background:var(--blue);color:#fff}#pt .sp{margin-left:auto}#pt input{flex:1 1 0;min-width:0;height:32px;margin:0;accent-color:var(--blue);touch-action:none}#pt .hintx{color:#6b737e;font-size:13px}
 .wrb .grp.over,.wrb .gz.over{box-shadow:0 0 0 3px var(--blue);background:#e8f0fb}
@@ -308,7 +317,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 #df input{display:block;width:100%;height:40px;font-size:17px;padding:4px 10px;margin:0 0 10px;border:1px solid #c5ccd6;border-radius:4px}
 
 /* 只能看 (VIEW): no button and no mark that is there to change something */
-body.view :is(#fe,#fc,#fu,#fk,#qmv,#qz,#qu,#qo,#pb,#pt,#qf,#qp,#qr,.fsb,.pgr,.hint,.wdate i,#ql button.x){display:none!important}
+body.view :is(#fe,#fc,#fu,#fk,#qmv,#qz,#qu,#qo,#pb>:not(#pbv),#pt,#qf,#qp,#qr,.fsb,.pgr,.hint,.wdate i,#ql button.x){display:none!important}
 body.view :is(.wdate,.wrb,.pi,.tbox,#ql li){cursor:inherit}
 [hidden]{display:none!important}
 </style>
@@ -316,7 +325,7 @@ body.view :is(.wdate,.wrb,.pi,.tbox,#ql li){cursor:inherit}
 <body>
 <div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="work">工作清單</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button><button type="button" data-m="boss">Layout老闆</button></div>
 <div id="tr"><button type="button" id="ex">匯出</button></div>
-<button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fu" hidden>復原</button><button type="button" id="fk">複製到工作清單</button><button type="button" id="px">‹ 返回</button><div id="pb"><button type="button" id="pbc">清空清單</button><button type="button" id="pbf">Aa 字體大小</button><button type="button" id="pbm">標註</button></div><div id="pt"></div>
+<button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fu" hidden>復原</button><button type="button" id="fk">複製到工作清單</button><button type="button" id="px">‹ 返回</button><div id="pb"><button type="button" id="pbv"></button><button type="button" id="pbc">清空清單</button><button type="button" id="pbf" aria-label="字體大小">Aa</button><button type="button" id="pbm">標註</button></div><div id="pt"></div>
 <div id="st"></div>
 <div id="flip" class="r" hidden></div><div id="flip2" class="l" hidden></div>
 <div id="mvb" hidden><span id="mvt"></span><button type="button" id="mvx">取消</button></div>
@@ -403,10 +412,13 @@ const isGeo=r=>String(r[4]||"").trim()!=="";
 // 補貨 box (id "RB") is one of its bays: moved and resized like the others, but never deleted.
 const isW=()=>!isBoard(mode);
 const isPure=()=>mode==="pure";   // 純補貨: 工作清單 seen as one A4 portrait sheet (drawPure)
+// The sheet has two forms, 地圖 / 大字 (pbv), kept on this device: 補貨 in large letters, or the whole of 工作清單 as a map (drawMap)
+let mapOn=false;try{mapOn=localStorage.getItem("sheet-map")==="1"}catch(e){}
+const onMap=()=>isPure()&&mapOn;
 const WCOLS=8,fcols=()=>isW()?WCOLS:FENCE.cols;
 const RB0=()=>({id:"RB",ux:0,uy:0,uw:WCOLS,uh:FENCE.rows,name:"",label:false,rb:true});
 function fenceBays(){
- if(isW())return work.free.map(b=>({...b}));
+ if(isW())return onMap()?mapFree():work.free.map(b=>({...b}));
  const out=[];
  for(const r of layRows){if(!isGeo(r))continue;const id=String(r[0]).toUpperCase(),m=/^(\d+),(\d+),(\d+),(\d+)$/.exec(String(r[4]).trim());
   if(/^C\d{1,2}$/.test(id)&&m)out.push({id,ux:+m[1],uy:+m[2],uw:+m[3],uh:+m[4],name:String(r[2]||"").trim(),label:String(r[3]||"").trim()==="標籤"})}
@@ -494,22 +506,24 @@ function posOf(slot,list){   // 指示 take no place
 
 // ---------- draw ----------
 const stage=$("stage");
-function box(cls,x,y,w,h,html){const d=document.createElement("div");d.className=cls;Object.assign(d.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});if(html!=null)d.innerHTML=html;stage.appendChild(d);return d}
+let BX=null;   // the map on the sheet: where a place of the floor is on the paper
+function box(cls,x,y,w,h,html){if(BX){x=(x-BX.x)*BX.w;y=(y-BX.y)*BX.h;w*=BX.w;h*=BX.h}
+ const d=document.createElement("div");d.className=cls;Object.assign(d.style,{left:x+"px",top:y+"px",width:w+"px",height:h+"px"});if(html!=null)d.innerHTML=html;stage.appendChild(d);return d}
 // The floor is redrawn only when something on it changed (same data = nothing to do), and never under a finger:
 // a redraw while a bay is held or the map is being moved waits until the finger is lifted.
 let drawnKey="",drawLater=false,namesVer=0,printing=false;
 function draw(force){
  if(force!==true&&(pick||pts.size)){drawLater=true;return}
- const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),JSON.stringify(work.free),JSON.stringify(work.pos),JSON.stringify(work.fs),JSON.stringify(work.boxes),work.note,work.date,JSON.stringify([work.out||0,work.mk||0,work.ins||0]),isW()?JSON.stringify([fresh[wk],pals[wk]]):"",isPure()?JSON.stringify(slip):""].join("\u0001");
+ const key=[mode,fenceEdit,namesVer,JSON.stringify(layRows),JSON.stringify(work.rows),JSON.stringify(work.free),JSON.stringify(work.pos),JSON.stringify(work.fs),JSON.stringify(work.boxes),work.note,work.date,JSON.stringify([work.out||0,work.mk||0,work.ins||0]),isW()?JSON.stringify([fresh[wk],pals[wk]]):"",isPure()?mapOn+JSON.stringify(slip):""].join("\u0001");
  showUndo();
  if(!force&&key===drawnKey)return;
  drawnKey=key;drawLater=false;render();if(sizing&&!(isW()&&sizable(sizing)))setSize(null);if(isW())showCur();
 }
 function render(){
  const W=isW(),fit=[];
- stage.innerHTML="";syncFence();stage.style.width=STW()+"px";stage.style.height=STH()+"px";stage.classList.toggle("pure",isPure());
- if(isPure()){drawPure();return}
- const F=W?fsOf():null;stage.style.setProperty("--fp",F?F.p+"px":"");stage.style.setProperty("--fl",F?F.lbl+"px":"");stage.style.setProperty("--fn",F?F.n+"px":"");stage.style.setProperty("--fb",F?F.b+"px":"");
+ stage.innerHTML="";syncFence();stage.style.width=STW()+"px";stage.style.height=STH()+"px";const M=onMap();stage.classList.toggle("pure",isPure()&&!M);stage.classList.toggle("map",M);$("pbv").textContent=M?"大字":"地圖";$("pbm").hidden=M;
+ if(isPure()&&!M){drawPure();return}
+ const F=W?fsOf():null;BX=M?MAP:null;if(M)for(const k in F)F[k]*=MAPF[k];if(M)stage.style.setProperty("--ft","14px");else stage.style.removeProperty("--ft");stage.style.setProperty("--fp",F?F.p+"px":"");stage.style.setProperty("--fl",F?F.lbl+"px":"");stage.style.setProperty("--fn",F?F.n+"px":"");stage.style.setProperty("--fb",F?F.b+"px":"");
  stage.style.setProperty("--fr",F?F.fr+"px":"");
  for(const f of FLOOR)box("fx "+f[0],f[1],f[2],f[3],f[4],f[0]==="aisle"?[...f[5]].map(c=>`<span>${esc(c)}</span>`).join(""):esc(f[5]));
  if(W)drawWork();
@@ -522,13 +536,14 @@ function render(){
    if(s[5]==="rb"){drawRB(SLOT[s[0]]);continue}
    const S=SLOT[s[0]],all=W?wItems(S.id):items(S.id),notes=all.filter(isNote),list=all.filter(x=>!isNote(x));
    // 備註 of a product in this bay go under it; the others (or a product's gone) at the bottom
-   const keys=new Set(list.map(pkey)),nOfK=k=>notes.filter(n=>n.of===k),rat=W?(fsOf().n/fsOf().p).toFixed(3):1;
+   const keys=new Set(list.map(pkey)),nOfK=k=>notes.filter(n=>n.of===k),rat=W?(F.n/F.p).toFixed(3):1;
    const nIn=k=>nOfK(k).map(n=>`<span class="n2" style="font-size:${rat}em">${esc(noteTxt(n))}</span>`).join("");
    const says=W&&S.kind==="fence"&&!list.length&&notes.length>0;   // 排面指示: a bay of the free area with only 備註
    const nh=notes.filter(n=>!n.of||!keys.has(n.of)).map(n=>`<div class="p n">${says?insHTML(noteTxt(n)):esc(noteTxt(n))}</div>`).join("");
    const fl=W?"":flagOf(S.id);
    const d=box("s"+(S.kind==="park"?" park":S.kind==="label"?" lbl":S.kind==="fence"?" fence":"")+(says?" ins":"")+(fl?" "+FLAGS[fl]:""),S.x+1,S.y+1,S.w-2,S.h-2);
-   d.dataset.slot=S.id;if(W)bayVars(d,F,sizeAt(S.id));
+   d.dataset.slot=S.id;if(W)bayVars(d,F,M?Math.max(1,sizeAt(S.id)):sizeAt(S.id));
+   if(M&&S.h>=60&&S.w<80)d.classList.add("wr");
    const tiny=S.h<60&&list.length>1;
    // A, D, E, F middle layer and small bays: the products stand side by side, a line between them —
    // 排面「item／品名 ｜ item／品名」, 工作清單「品名 ｜ 品名」(no item). A product with no item whose name has spaces
@@ -553,25 +568,41 @@ function render(){
   }
   for(const e of r.extra)box("fx "+e[0],e[1],e[2],e[3],e[4],esc(e[5]));
  }
+ if(M)for(const e of stage.querySelectorAll(".wr em"))if([...e.textContent].length<4)e.className="k";   // three letters stay on one line
  fitText(fit);
  if(W)drawBoxes();
+ if(M){BX=null;drawForm();
+  // nothing is picked up or dragged on the sheet: only the date, 補貨 and 排面指示 are changed there, as on the other form
+  for(const e of stage.querySelectorAll("[data-slot],[data-box],.ln[data-i]")){if(e.classList.contains("ins"))e.dataset.ins=e.dataset.slot;for(const k of ["slot","box","i"])delete e.dataset[k]}
+  if(!printing&&!VIEW){const q=box("iph",212,22,0,0,"＋ 排面指示");q.style.width=q.style.height=""}}
 }
+// The floor (x 20 to 1490, y 8 to 893) on the 1000 × 708 above the form: a little higher than wide, that is room for text. The text is
+// as large as its bay allows, from these times the sizes of 工作清單.
+const MAP={x:20,y:8,w:1000/1470,h:704/885},MAPF={rb:1.6,fr:1.1,lbl:1.25,p:1.4,n:1.2,b:1};
+// 補貨 and 排面指示 take the empty places beside and below them, only here: down as far as the text needs, 補貨 to the right over whole columns
+function mapFree(){
+ const L={free:work.free.map(b=>({...b}))},I=insBays();
+ for(const q of I){const b=L.free.find(b=>b.id===q.id),f=17,w=b.uw*FENCE.uw*MAP.w-18,need=6+f*1.22*q.t.split("\n").reduce((a,l)=>a+Math.max(1,Math.ceil([...l].reduce((n,c)=>n+(c<"\u2e80"?.56:1),0)*f/w)),0);
+  while(b.uh*FENCE.uh*MAP.h<need&&b.uy+b.uh<FENCE.rows&&!insHit(L,{...b,uh:b.uh+1},b.id))b.uh++}
+ const R=L.free.find(b=>b.rb);if(R)while(R.ux+R.uw<WCOLS&&!insHit(L,{...R,uw:R.uw+1},R.id))R.uw++;
+ return L.free}
 // 陳列方式 (工作清單): text boxes anywhere on the floor, each with a red arrow to its bay. A new one is put in the
 // nearest free spot around its bay; a finger on it drags it anywhere; a double tap changes it (empty = gone).
 function drawBoxes(){
  const B=work.boxes||[];let placed=false;
  for(const b of B){const d=box("tbox",b.x,b.y,0,0,esc(b.t));d.style.width="";d.style.height="";d.dataset.box=b.id;
-  if(b.auto){const sp=freeSpot(b.to,d.offsetWidth,d.offsetHeight);b.x=sp[0];b.y=sp[1];delete b.auto;d.style.left=b.x+"px";d.style.top=b.y+"px";placed=true}}
+  if(b.auto&&!BX){const sp=freeSpot(b.to,d.offsetWidth,d.offsetHeight);b.x=sp[0];b.y=sp[1];delete b.auto;d.style.left=b.x+"px";d.style.top=b.y+"px";placed=true}}
  if(placed)saveWork();
  drawArrows();
 }
 function drawArrows(){
  stage.querySelectorAll(".arw").forEach(a=>a.remove());
+ const at=S=>BX?{x:(S.x-BX.x)*BX.w,y:(S.y-BX.y)*BX.h,w:S.w*BX.w,h:S.h*BX.h}:S,Z=BX;
  const edge=(S,tx,ty)=>{const cx=S.x+S.w/2,cy=S.y+S.h/2,dx=tx-cx,dy=ty-cy;const t=Math.min(dx?S.w/2/Math.abs(dx):1e9,dy?S.h/2/Math.abs(dy):1e9);return [cx+dx*t,cy+dy*t]};
- for(const b of work.boxes||[]){const B=SLOT[b.to],el=stage.querySelector(`.tbox[data-box="${b.id}"]`);if(!B||!el)continue;
-  const A={x:b.x,y:b.y,w:el.offsetWidth,h:el.offsetHeight};
+ for(const b of work.boxes||[]){const B0=SLOT[b.to],B=B0&&at(B0),el=stage.querySelector(`.tbox[data-box="${b.id}"]`);if(!B||!el)continue;
+  const A={...at({x:b.x,y:b.y,w:0,h:0}),w:el.offsetWidth,h:el.offsetHeight};
   const [x1,y1]=edge(A,B.x+B.w/2,B.y+B.h/2),[x2,y2]=edge(B,A.x+A.w/2,A.y+A.h/2),len=Math.hypot(x2-x1,y2-y1)-4;if(len<8)continue;
-  const a=box("arw",x1,y1-1.5,len,3);a.style.transform=`rotate(${Math.atan2(y2-y1,x2-x1)}rad)`}
+  BX=null;const a=box("arw",x1,y1-1.5,len,3);BX=Z;a.style.transform=`rotate(${Math.atan2(y2-y1,x2-x1)}rad)`}
 }
 // a spot right next to a bay for a w×h box: it may cover a rack or an empty bay, but not the bay itself, a bay
 // with products, a label, the floor's fixtures, a title or another box (if nothing is free close by, it goes just under the bay)
@@ -622,7 +653,7 @@ function fitText(ds){
  const done=[];
  todo.forEach(t=>t.base=t.ps.map(p=>parseFloat(getComputedStyle(p).fontSize)||13));
  // a bay with larger text of its own (d.z, sizeAt) goes down as far as any other bay, in finer steps
- todo.forEach(t=>{const z=t.z>1?t.z:1;t.lo=.52/z-.001;t.st=z>1?.04:.08});
+ todo.forEach(t=>{const z=t.z>1?t.z:1;t.lo=(BX?.44:.52)/z-.001;t.st=z>1||BX?.04:.08});
  ds.forEach(d=>d.querySelectorAll(".w1,.w2").forEach(e=>e.classList.remove("w1","w2")));
  for(const next of ["w1","w2",""]){
   const turn=[];
@@ -748,7 +779,7 @@ vp.addEventListener("pointerdown",e=>{
  tdrag=null;if(wdrag)dropWidth(false);
  if(!VIEW&&isPure()&&pts.size===1&&e.target.closest&&e.target.closest(".pgr")){downAt=null;try{vp.setPointerCapture(e.pointerId)}catch(x){}   // the line under the finger is drawn anew all the time
   wdrag={x:e.clientX,w:pureF.pv,fs:work.fs,on:false,raf:0};return}
- const tb=!VIEW&&isW()&&pts.size===1&&e.target.closest&&e.target.closest(".tbox");
+ const tb=!VIEW&&isW()&&!isPure()&&pts.size===1&&e.target.closest&&e.target.closest(".tbox");
  if(tb){const b=(work.boxes||[]).find(b=>b.id===tb.dataset.box);downAt={x:e.clientX,y:e.clientY,t:Date.now(),bay:null};if(b){tdrag={b,el:tb,x:b.x,y:b.y};return}}
  if(pts.size===1){downAt={x:e.clientX,y:e.clientY,t:Date.now(),bay:bayAt(e.clientX,e.clientY)};
   const S=downAt.bay&&SLOT[downAt.bay.dataset.slot];
@@ -756,7 +787,7 @@ vp.addEventListener("pointerdown",e=>{
   if(VIEW)return;   // nothing is picked up
   const li=isW()&&!fenceEdit&&e.target.closest&&e.target.closest(".wrb .ln[data-i]");
   if(li)hold=setTimeout(()=>{hold=null;if(!moved&&pts.size===1&&li.isConnected)liftLine(li,downAt.x,downAt.y)},450);
-  else if(downAt.bay&&!downAt.bay.classList.contains("wrb"))hold=setTimeout(()=>{hold=null;if(!moved&&pts.size===1)pickUp(downAt.bay,downAt.x,downAt.y)},450)}
+  else if(!isPure()&&downAt.bay&&!downAt.bay.classList.contains("wrb"))hold=setTimeout(()=>{hold=null;if(!moved&&pts.size===1)pickUp(downAt.bay,downAt.x,downAt.y)},450)}
 });
 window.addEventListener("pointermove",e=>{
  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -803,7 +834,7 @@ function tap(x,y){
  if(sizing){lastTap=null;setSize(slot);return}
  if(isPure()&&tool){lastTap=null;if(tool==="mk")markLine(el);return}
  if(isW()&&el&&el.closest&&el.closest(".fsb")&&!fenceEdit&&!moving){lastTap=null;openFs();return}
- if(isPure()&&el&&el.closest&&el.closest(".pi,.iph")){lastTap=null;const q=el.closest(".pi");editIns(q?q.dataset.slot:"");return}
+ if(isPure()&&el&&el.closest&&el.closest(".pi,.iph,.s[data-ins]")){lastTap=null;const q=el.closest(".pi,.s");editIns(q?q.dataset.slot||q.dataset.ins:"");return}
  if(isW()){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&moving&&w.classList.contains("wrb")){lastTap=null;moveTo(w);return}if(w&&moving)return;if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
  }
  if(isPure()){lastTap=null;if(cam.s>fitScale()*1.01)fitAll(true);return}   // the sheet has no bays: the whole of it again
@@ -1473,7 +1504,7 @@ function noteParts(k=wk,L=work){
  // what comes from the same pallet stands together, and a product of several pallets once; only drawn, the text of 補貨 stays in
  // its order. One in the bracket 新到貨 stands below it again only with the other products of a rack pallet.
  // The sheet has no bracket 新到貨 (f says it instead), so there every product is written once in all.
- if(isPure()){const L=once(g.map(x=>({...x,f:true})).concat(o).filter(x=>x.l)).L,B=[];for(let k=0;k<L.length;k+=L[k].w||1)B.push(L.slice(k,k+(L[k].w||1)));
+ if(isPure()&&!mapOn){const L=once(g.map(x=>({...x,f:true})).concat(o).filter(x=>x.l)).L,B=[];for(let k=0;k<L.length;k+=L[k].w||1)B.push(L.slice(k,k+(L[k].w||1)));
   const nw=q=>q.some(x=>x.f);return {g:[],o:[].concat(...B.filter(nw),...B.filter(q=>!nw(q))),t}}
  const G=once(g),O=once(o,G.all).L;while(g.length&&O.length&&!O[0].l)O.shift();
  return {g:G.L,o:O,t}}   // t: the lines of the text, in its order
@@ -1505,6 +1536,11 @@ function drawRB(S){
  const d=box("s wrb",S.x+1,S.y+1,S.w-2,S.h-2,(fenceEdit?`<i class="rh"></i>`:"")+`<h3>補貨<button type="button" class="fsb">Aa 字體大小</button></h3><div class="ls">${work.note.trim()?noteHTML():`<div class="hint">點這裡輸入，或把預計排面的格子拖到這裡</div>`}</div>`);
  d.dataset.slot=S.id;
  const ls=d.querySelector(".ls"),gap=palGap(ls,18);
+ if(onMap()){   // the largest text of one, two or three columns
+  const g=palGap(ls,10);ls.style.columnGap=g;
+  for(let f=Math.round(fsOf().rb*MAPF.rb);f>=9;f--)for(const cols of [1,2,3]){ls.style.columnCount=cols;ls.style.fontSize=f+"px";
+   if(d.scrollHeight<=d.clientHeight+1&&d.scrollWidth<=d.clientWidth+1&&[...ls.querySelectorAll(".ln")].every(l=>l.offsetHeight<f*1.9))return}
+  return}
  const f0=fsOf().rb;for(const cols of [1,2])for(let f=f0;f>=Math.min(11,f0);f--){ls.style.columnCount=cols;ls.style.columnGap=gap;ls.style.fontSize=f+"px";if(d.scrollHeight<=d.clientHeight+1)return}
 }
 // ---- 純補貨: 工作清單's date and 補貨 on the upper half (as large as they fit), on the lower half the 下貨單 of the
@@ -1520,9 +1556,10 @@ const PENS=[["b","粗體"],["u","底線"],["y","黃底"],["r","紅字"],["s","�
 function setTool(t){tool=t;document.body.classList.toggle("tool",!!t);drawTool()}
 const SIZES=[["pi","指示",12,60],["pr","補貨",12,60],["ps","下貨單",12,40],["pv","寬度",300,1000]],sizeOf=k=>k==="pv"?Math.round(pureF.pv/10)+"%":pureF[k];
 function drawTool(){const F=work.fs||{};
- $("pt").innerHTML=tool==="fs"?SIZES.filter(x=>x[0]!=="pi"||insBays().length).map(([k,t,a,z],i)=>`<div class="rw"><b>${t}</b><input type="range" data-f="${k}" aria-label="${t}" min="${Math.min(a,pureF[k])}" max="${Math.max(z,pureF[k])}" step="${k==="pv"?10:1}" value="${pureF[k]}"><span class="n">${sizeOf(k)}</span><button type="button" data-f="${k}" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")
+ $("pt").innerHTML=tool==="fs"?SIZES.filter(x=>onMap()?x[0]==="ps":x[0]!=="pi"||insBays().length).map(([k,t,a,z],i)=>`<div class="rw"><b>${t}</b><input type="range" data-f="${k}" aria-label="${t}" min="${Math.min(a,pureF[k])}" max="${Math.max(z,pureF[k])}" step="${k==="pv"?10:1}" value="${pureF[k]}"><span class="n">${sizeOf(k)}</span><button type="button" data-f="${k}" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")
  :tool==="mk"?`<div class="rw">${PENS.map(([k,t])=>`<button type="button" data-p="${k}" class="${pen===k?"on":""}">${t}</button>`).join("")}</div><div class="rw"><span class="hintx">選好樣式，再點商品；再點一次取消</span><button type="button" class="sp" data-p="x">全部清除</button><button type="button" data-x="1">完成</button></div>`:""}
 $("px").onclick=()=>parent.postMessage({from:"layout",mode,back:true},"*");
+$("pbv").onclick=()=>{mapOn=!mapOn;try{localStorage.setItem("sheet-map",mapOn?"1":"0")}catch(e){}draw(true);fitAll(false)};
 $("pbf").onclick=()=>setTool("fs");$("pbm").onclick=()=>setTool("mk");
 $("pt").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!isPure())return;
  if(b.dataset.x){setTool("");return}
@@ -1624,6 +1661,8 @@ function drawPure(){
   pureF.pr=Math.max(9,Math.floor(put(c)[1]));ls.style.fontSize=pureF.pr+"px";   // all the same size, only the few longest smaller
   for(const [t,w] of names())if(t.offsetWidth>w)t.style.fontSize=Math.max(.4,Math.floor(100*w/t.offsetWidth)/100)+"em"}
  if(!printing&&!VIEW){const g=box("pgr"+(pureF.pv>930?" edge":"")+(wdrag&&wdrag.on?" on":""),pureF.pv-20,0,90,704,"<i>↔</i>");g.setAttribute("aria-label","拖曳調整寬度")}
+ drawForm()}
+function drawForm(){
  const n=Math.max(SLIP0,slip.length),top=784,h=Math.floor(650/n),X=[0,64,240,746,872,1000];
  box("wdate sd",6,722,200,56,`<b>${esc(mdOf(work.date))}</b>`);
  box("fx sh",300,716,400,64,"藥局下貨單");box("fx sh r",730,716,270,64,"辛苦了！謝謝～");
