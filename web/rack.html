@@ -455,6 +455,7 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #sk #skt button{text-align:left;padding:0 8px;font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sk #skt .wo{color:var(--bl);border-right:1px solid var(--bd)}#sk #skt .it{color:var(--mu);font-size:16px;text-align:right}#sk #skt button:disabled{opacity:1}
 #skt input{width:100%;height:42px;box-sizing:border-box;border-radius:6px;padding:0 7px;font-size:18px;min-width:0}#skt .no{color:var(--re);border-color:var(--re)}
 #skt .new{position:sticky;top:0;z-index:1;background:#e9edf3;padding:6px 5px;gap:5px;grid-template-columns:70px minmax(0,1fr) 84px 56px}#sk #skt .new button{background:var(--bl);color:#fff;border-radius:8px;text-align:center;padding:0;font-size:17px}#sk #skt .new button:disabled{background:#9db9d3}#skt>.lit{background:#d5e6f7}
+#skt>div[data-i]{position:relative;overflow:hidden;touch-action:pan-y}#skt>div[data-i]>*{transform:translateX(var(--x,0));transition:transform .2s}#skt>.drag>*{transition:none!important}#sk #skt .del{position:absolute;right:0;top:0;bottom:0;width:84px;padding:0;text-align:center;background:var(--re);color:#fff;transform:translateX(calc(84px + var(--x,0px)))}
 #skp{flex:none;background:#e9edf3;border-top:1px solid #b9c1cc;padding:5px 5px 8px}
 #skl{height:46px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 5px 4px;font-size:19px;white-space:nowrap;overflow:hidden}#skl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#skl .mu{color:var(--mu)}
 #sk #skl .f{position:relative;flex:none;height:40px;min-width:58px;box-sizing:border-box;padding:11px 6px 0;border:1px solid #aeb6c2;border-radius:8px;background:#fff;font-size:20px;line-height:26px;font-variant-numeric:tabular-nums}
@@ -2049,7 +2050,7 @@ const SK=(()=>{
 const G=$("skg"),Q=$("skq"),mk=(p,t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(t==="button")e.type="button";if(x!=null)e.textContent=x;p.append(e);return e};
 const TICK='<svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg>',INF='<svg viewBox="0 0 24 24" class="f"><path d="M12 12C9 7.500 2 6.500 2 12s7 4.500 10 0 10-5.500 10 0-7 4.500-10 0z"/></svg>';
 const me={on:false,open,draw:paintAll};
-let chg=0,sel=null,hit="",msg="",want="",one=null,two=mayKeep("rack-view")&&jget("rack-sk-way",2)===2,is="",auto=0,held=0,ht=0,R=[];
+let chg=0,sel=null,hit="",msg="",want="",one=null,two=mayKeep("rack-view")&&jget("rack-sk-way",2)===2,is="",auto=0,held=0,ht=0,R=[],down=false;   // down: the keypad is put away, until a product or a pallet is tapped
 const rows=(p,i)=>pal(p).filter(x=>x[0]===i),items=p=>[...new Set(sorted0(p))],sorted0=p=>pal(p).map(x=>x[0]);
 const byE=L=>L.slice().sort((a,b)=>(a[1]||"9999")<(b[1]||"9999")?-1:1);
 // A sign counts until 清空清單: what is remembered as 現場效期 from before (for 翻) is no ✓ of today
@@ -2091,7 +2092,7 @@ function fitAll(){if(!me.on||!G.clientWidth)return;const W=G.clientWidth-6,P=[..
 function paintAll(P){
  if(!me.on)return;const D=new Set(downs(list,P||plan(list))),was=R.join();R=racks();
  const S=R.map(r=>placesOf(r).map(p=>[p,D.has(p),inPlace(p).length>1,items(p).map(i=>[i,word(i),rows(p,i),colour(i,p),fresh(i)&&floorAll(list,i)])])),now=JSON.stringify([S,chg,sel&&[sel.k,sel.i,sel.p],hit,two]);
- $("sk").classList.toggle("chg",!!chg);$("sk").classList.toggle("itm",chg===2);$("skt").hidden=chg!==2;$("skp").hidden=chg!==1||VIEW;[...$("skm").children].forEach((b,k)=>{b.classList.toggle("on",k===chg);b.setAttribute("aria-pressed",k===chg)});
+ $("sk").classList.toggle("chg",!!chg);$("sk").classList.toggle("itm",chg===2);$("skt").hidden=chg!==2;if(sel)down=false;$("skp").hidden=chg!==1||VIEW||down;[...$("skm").children].forEach((b,k)=>{b.classList.toggle("on",k===chg);b.setAttribute("aria-pressed",k===chg)});
  if(was!==R.join()||!$("skn").children.length){$("skn").replaceChildren();R.forEach((r,k)=>{mk($("skn"),"button","",rackName(r)).onclick=()=>G.scrollTo({left:k*G.clientWidth,behavior:calm()?"auto":"smooth"})});
   mk($("skn"),"button","w").onclick=()=>{two=!two;jset("rack-sk-way",two?2:1);paintAll()}}
  $("skn").lastChild.textContent=two?"排法2":"排法1";
@@ -2115,7 +2116,7 @@ addEventListener("click",e=>{if(held){held=0;if(me.on){e.stopPropagation();e.pre
 G.addEventListener("scroll",()=>{clearTimeout(ht);here()},{passive:true,capture:true});
 G.addEventListener("click",e=>{const b=e.target.closest(".kc"),n=e.target.closest("[data-pl]");
  if(VIEW){if(b)openView(b.dataset.i,true,true);return}
- if(chg)return b?pick(b.dataset.i,b.dataset.p):n?place(n.dataset.pl):sel&&(done(),draw());
+ if(chg){const was=down;if(b)pick(b.dataset.i,b.dataset.p);else if(n)place(n.dataset.pl);else{const s=sel;if(done()){down=true;if(s)hit=msg=""}draw()}if(was&&!down)see();return}
  hit="";if(b){const L=byE(rows(b.dataset.p,b.dataset.i)),q=b.getBoundingClientRect(),x=L[L.length>1&&e.clientY>q.top+q.height/2?1:0];if(x)tick(b.dataset.i,x[1],x[3])}paintAll()});
 // ---- 改貨. sel: {k:"i", i, p, L: its rows as they were, B: what is in the fields, f: the field} a product; {k:"p", p} a pallet; {k:"n", i} one that has
 // no place yet. T = the place being keyed {r, l, d}. What is typed is kept when it is done, or when something else is touched: one 復原 for all of it.
@@ -2173,7 +2174,7 @@ function line(){if(VIEW||chg!==1)return;const L=$("skl"),s=sel,T=s&&s.T,to=goal(
  for(const b of $("skk").children){const k=b.dataset.k;b.classList.toggle("off",k==="wipe"?!s||s.k==="n"||!pal(s.p).length:k==="go"?!s||!!(T||s.k!=="i")&&!to:!s&&k!=="new"&&!R.includes(k))}undoB()}
 [["311","311",1,1,1,"kw"],["205","205",1,2,1,"kw"],["收發",RECV,1,3,1,"kw"],["新增","new",1,4,1,"kw"],["擦掉","wipe",1,5,1,"kw kx"],...["A","B","C"].map((t,k)=>[t,t,2+4*k,1,4,"kl"]),...[..."123456789"].map((d,k)=>[d,d,2+3*Math.floor(k/3),2+k%3,3,""]),["0","0",11,2,3,"",3],["⌫","back",2,5,3,""],["→","go",5,5,9,"kg"]]
  .forEach(([t,k,r,c,h,n,w=1])=>{const b=mk($("skk"),"button",n,t);b.dataset.k=k;b.style.gridArea=`${r}/${c}/span ${h}/span ${w}`;if(k==="go")b.setAttribute("aria-label","確定");if(k==="back")b.setAttribute("aria-label","刪除一個字");b.onclick=()=>key(k)});
-[...$("skm").children].forEach((b,k)=>b.onclick=()=>{if(finding())shut();Q.value="";order=[];done();hit=msg="";chg=k;Q.placeholder=k===2?"尋找":"尋找／新增";if(k===2){readAt=0;readLive()}draw()});
+[...$("skm").children].forEach((b,k)=>b.onclick=()=>{if(finding())shut();Q.value="";order=[];done();hit=msg="";chg=k;down=false;Q.placeholder=k===2?"尋找":"尋找／新增";if(k===2){readAt=0;readLive()}draw()});
 // ---- 尋找 and 新增 in one field: 速記, 品名 or item
 function shut(){want="";Q.value="";Q.placeholder=chg===2?"尋找":"尋找／新增";$("skr").hidden=true;$("sk").classList.remove("fd");Q.blur();undoB()}
 function results(){const v=Q.value.trim().toLowerCase(),F=$("skr");F.replaceChildren();if(!v)return;const {at,all}=itemList();
@@ -2197,7 +2198,7 @@ function table(){if(ed&&T.contains(document.activeElement))return;const {at,all}
   b.onclick=()=>{const i=F[2].value,m=F[1].value.replace(/\s+/g," ").trim(),w=F[0].value.trim();F.forEach(f=>f.value="");b.disabled=true;order=[i].concat(order.filter(x=>x!==i));lit=i;setName(i,m);if(w)setShort(i,w);lt=null;draw();T.scrollTop=0}}
  const old=new Map([...T.children].slice(1).map(e=>[e.dataset.i,e])),top=T.scrollTop;
  order.forEach((i,k)=>{let e=old.get(i);if(e)old.delete(i);else{e=mk(T,"div");e.dataset.i=i;["wo","nm","it"].forEach((c,j)=>mk(e,"button",c).onclick=()=>edit(i,j))}
-  const V=[shOf(i),known(i),i];[...e.children].forEach((b,j)=>{if(b.textContent!==V[j])b.textContent=V[j];b.setAttribute("aria-label",["速記","品名","item"][j]+" "+(V[j]||"空白"))});e.children[2].disabled=!SHS;e.classList.toggle("lit",i===lit);if(T.children[k+1]!==e)T.insertBefore(e,T.children[k+1]||null)});
+  const V=[shOf(i),known(i),i];[...e.children].slice(0,3).forEach((b,j)=>{if(b.textContent!==V[j])b.textContent=V[j];b.setAttribute("aria-label",["速記","品名","item"][j]+" "+(V[j]||"空白"))});e.children[2].disabled=!SHS;e.classList.toggle("lit",i===lit);if(T.children[k+1]!==e)T.insertBefore(e,T.children[k+1]||null)});
  for(const e of old.values())e.remove();T.scrollTop=top}
 function field(p,t,m,num){const f=mk(p,"input");f.placeholder=t;f.setAttribute("aria-label",t);f.maxLength=m;f.autocomplete="off";f.spellcheck=false;f.setAttribute("autocorrect","off");f.setAttribute("autocapitalize","off");f.enterKeyHint="next";if(num){f.inputMode="numeric";f.addEventListener("input",()=>{f.value=f.value.replace(/\D/g,"")})}return f}
 function edit(i,k){const e=[...T.children].find(x=>x.dataset.i===i);if(!e)return;const b=e.children[k],was=b.textContent,f=field(e,"",[8,30,7][k],k===2);let on=true;f.value=was;b.replaceWith(f);ed={i,k};f.focus();f.select();
@@ -2222,6 +2223,35 @@ async function moveNo(i,to,then){if(moveNo.on)return;moveNo.on=true;let q=null;t
  if(!q||!q.ok){if(lt&&!then)lt.u=!lt.u;undoB();return say(q&&q.taken?to+" 已經有了":"沒有連上",q?"沒有改":"")}
  order=order.map(x=>x===i?to:x);lit=to;setShorts(q.short);setNames(q.names);sync.rev=0;await syncNow();settle();draw();if(then)then()}
 function back2(){if(!lt||moveNo.on)return;lt.u=!lt.u;lt.f(lt.u);undoB()}
+// 刪除, as in a list on the iPhone: a line pushed to the left shows it. Only a product nothing uses any more goes, with its 速記; else where it still is
+let sw=null,bare=null;   // the finger on a line {e, x, y, from, on}; the line whose 刪除 shows
+const push=(e,x)=>e.style.setProperty("--x",x+"px"),cover=()=>{if(bare){push(bare,0);const d=bare.querySelector(".del");if(d){d.disabled=true;setTimeout(()=>{if(d.disabled)d.remove()},220)}bare=null}};
+T.addEventListener("pointerdown",x=>{const e=x.target.closest("[data-i]");sw=null;if(bare&&bare!==e){cover();sw={shut:true};return}if(e&&!e.querySelector("input")&&!x.target.closest(".del"))sw={e,x:x.clientX,y:x.clientY,from:bare===e?-84:0,on:false}});
+T.addEventListener("pointermove",x=>{if(!sw||sw.shut)return;const dx=x.clientX-sw.x,dy=x.clientY-sw.y,e=sw.e;
+ if(!sw.on){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){sw=null;return}if(Math.abs(dx)<10)return;sw.on=true;e.setPointerCapture(x.pointerId);e.classList.add("drag");
+  let d=e.querySelector(".del");if(!d){d=mk(e,"button","del","刪除");d.onclick=()=>remove(e.dataset.i)}d.disabled=false}
+ push(e,Math.max(-84,Math.min(0,sw.from+dx)))});
+for(const k of["pointerup","pointercancel"])T.addEventListener(k,x=>{if(!sw||!sw.on)return;const e=sw.e,at=parseFloat(e.style.getPropertyValue("--x"))||0;e.classList.remove("drag");bare=e;if(at<-42)push(e,-84);else cover()});
+// the tap that only covers 刪除 again, and the end of a push, open nothing
+T.addEventListener("click",x=>{const s=sw;sw=null;if(x.target.closest(".del"))return;if(s&&(s.shut||s.on)||bare){cover();x.stopPropagation();x.preventDefault()}},true);
+T.addEventListener("scroll",()=>{if(bare&&!(sw&&sw.on))cover()},{passive:true});
+function usedAt(i,u){const P=allCells().filter(p=>rows(p,i).length),L=P.filter(p=>!inRecv(p)).map(show),w=[];
+ if(L.length)w.push("貨架 "+L.join("、"));if(P.some(inRecv))w.push("收發");if(LK.some(k=>marks(k).includes(i)))w.push("補貨");
+ if(keys("c:").some(k=>isOt(k)&&(val(k)||[]).some(x=>x[0]===i)))w.push("OTC");if(keys("c:").some(k=>isOd(k)&&(val(k)||[]).some(x=>x[0]===i)))w.push("缺貨");
+ if(u.slots.length)w.push("排面／Layout "+u.slots.join("、"));if(u.work)w.push("工作清單");return w}
+async function remove(i,again){if(moveNo.on)return;moveNo.on=true;const n=known(i),w=shOf(i);let t="沒有連上",x="沒有刪",ok=false;
+ try{if(await flushed()){await syncNow();const u=await LOCK.api({action:"items",op:"uses",item:i,to:i==="9999999"?"9999998":"9999999"},30000);
+  if(u&&!u.ok)t=u.error==="不支援的動作"?"Apps Script 還沒更新":u.error;
+  else if(u){const at=usedAt(i,u);if(at.length){t=(n||i)+" 還在用";x=at.join("\n")}
+   else{const q=await LOCK.api({action:"endcap",op:"delete",item:i},30000);if(q&&q.ok&&q.names){ok=true;setNames(q.names)}else if(q)t=q.error}}}}catch(e){}
+ moveNo.on=false;cover();
+ if(!ok){if(again)lt.u=!lt.u;undoB();return say(t,x)}
+ const s={...SHS};delete s[i];setShorts(s);delete REN[i];jset("rack-renames",REN);{const no=jget("rack-names-no",{});delete no[i];jset("rack-names-no",no)}
+ commit({["n:"+i]:null},true);const k=order.indexOf(i);order=order.filter(y=>y!==i);lit="";
+ if(!again)lt={u:false,f:back=>{if(!back)return remove(i,true);order.splice(Math.max(0,k),0,i);lit=i;if(n)setName(i,n);if(w)setShort(i,w);draw()}};
+ draw();undoB()}
+// a tap on nothing puts the phone's own keyboard away too
+$("sk").addEventListener("click",x=>{if(x.target.closest("input,button,label"))return;const a=document.activeElement;if(a&&a.tagName==="INPUT")a.blur();if(finding()&&!Q.value)shut()});
 // ---- in and out
 function open(){if(!mayShort())return;me.on=true;$("sk").hidden=false;try{sessionStorage.setItem("rack-sk","1")}catch(e){}is="";readShorts()}
 function close(){if(finding())shut();done();hit=msg="";chg=0;me.on=false;$("sk").hidden=true;Q.value="";order=[];lt=null;try{sessionStorage.removeItem("rack-sk")}catch(e){}draw()}
