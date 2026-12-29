@@ -23,7 +23,7 @@ async function device(g,phone){
  p.f=n=>p.frames().find(f=>f.url().includes(n));p.tabs=()=>p.$$eval("#tabs button",b=>b.map(x=>x.textContent));
  p.tab=async t=>p.tap(`#tabs button:text-is("${t==="純補貨"?"貨架":t}")`).then(()=>t==="純補貨"?p.tap("#ex"):0);   // 純補貨 is no tab: 匯出 on 貨架 shows it
  p.until=async(f,what)=>{for(let i=0;i<120;i++){try{if(await f())return}catch(e){}await new Promise(r=>setTimeout(r,50))}throw Error("not in time: "+what)};
- p.go=async()=>{await p.goto(SITE);await p.waitForSelector("#tabs")};
+ p.go=async()=>{await p.goto(SITE);await p.waitForSelector("#tabs",{state:"attached"})};
  p.pass=async ms=>{g.env.shift+=ms;await c.clock.fastForward(ms)};
  p.all=()=>Promise.all(p.frames().map(f=>f.evaluate(()=>document.documentElement.outerHTML)));
  p.shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,`${phone||"iPhone"}-${n}.png`)})};
@@ -996,7 +996,7 @@ test(phone+": 速記 beside 311: ✓ and ♾ for each 效期, only ✓ on the sm
  A.match(await p.kc("205:B1","600003").textContent(),/^鈣/);A.equal(await p.val("n:0000703"),null,"not with the racks, which others read");A.doesNotMatch(await R.textContent("#zone"),/鈣/);
  await p.until(()=>g.ss.getSheetByName("item").getDataRange().getDisplayValues().some(r=>r[1]==="600003"&&r[5]==="鈣"),"on the server");
  // still ticked after opening the page anew, and the sheet is open; the racks are the ones from before behind it
- await p.go();await p.tab("貨架");await p.pass(3000);const Q=p.f("rack.html");await Q.waitForSelector("#sk .kc");A.equal(await Q.locator('.kc[data-p="311:A1"][data-i="600002"] svg.f').count(),1);A.equal(await Q.locator('.kc[data-p="205:A3"][data-i="600002"] svg').count(),2);
+ await p.go();await p.until(()=>p.f("rack.html"),"rack");await p.pass(3000);const Q=p.f("rack.html");await Q.waitForSelector("#sk .kc");A.equal(await Q.locator('.kc[data-p="311:A1"][data-i="600002"] svg.f').count(),1);A.equal(await Q.locator('.kc[data-p="205:A3"][data-i="600002"] svg').count(),2);
  await Q.tap("#skx");await p.pass(300);A.equal(await Q.isVisible("#sk"),false);await Q.tap('.c[data-pos="311:A1"]');await p.pass(500);A.equal(await Q.isVisible("#dim"),true);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
@@ -1068,6 +1068,16 @@ test(phone+": 改貨: a tap on nothing puts the keypad away and keeps what was t
  await p.kc("311:A1","600001").tap();await p.pass(200);A.equal(await pad(),true);await p.keys("4","5");await blank();A.equal(await pad(),false);A.equal(await p.at("311:A1"),"01/2804/45");
  await p.pl("311:A1").tap();await p.pass(200);A.equal(await pad(),true);await blank();A.equal(await pad(),false);await R.tap("#sku");await p.pass(500);A.equal(await p.at("311:A1"),"01/2804/30");
  await R.tap("#skq");A.equal(await R.isVisible("#skr"),true);await R.evaluate(()=>document.querySelector("#skr").click());A.equal(await R.isVisible("#skr"),false);A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": 速記 has the whole screen: no tabs until ‹; clear of the notch and the bar at the foot",async()=>{
+ const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2804","30"]]});let R=p.R;const c=await p.context().newCDPSession(p),top=()=>p.$eval("#rack",e=>e.getBoundingClientRect().top),H=await p.evaluate(()=>innerHeight);
+ await c.send("Emulation.setSafeAreaInsetsOverride",{insets:{top:47,topMax:47,bottom:34,bottomMax:34}});await p.pass(100);A.equal(await top(),97);A.equal(await p.isVisible("#bar"),true);
+ await R.tap("#skb");await p.pass(500);await p.until(async()=>await top()===47,"whole");A.equal(await p.isVisible("#bar"),false);A.equal(await p.$eval("#rack",e=>e.getBoundingClientRect().bottom),H);await p.shot("sheet-full");
+ await R.locator("#skm button").nth(1).tap();await p.pass(300);{const b=await R.locator('#skk [data-k="0"]').boundingBox();A.ok(H-b.y-b.height>=22&&H-b.y-b.height<40,"keys above the bar: "+(H-b.y-b.height))}await p.shot("sheet-full-keys");
+ // loaded anew with the sheet open: the same; locked: the bar is there with the card
+ await p.reload();await p.pass(3000);await p.until(()=>p.f("rack.html"),"rack");R=p.f("rack.html");await R.waitForSelector("#sk:not([hidden])");await p.until(async()=>!await p.isVisible("#bar"),"still whole");
+ await R.tap("#skx");await p.until(()=>p.isVisible("#bar"),"tabs again");A.ok(await p.isVisible('#tabs .on'));A.equal(await R.isVisible("#sk"),false);
+ await R.tap("#skb");await p.until(async()=>!await p.isVisible("#bar"),"whole");await p.evaluate(()=>LOCK.shut());await p.until(()=>p.isVisible("#bar"),"locked");A.equal(await p.isVisible("#lk"),true);
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 速記 with the Apps Script from before its column: kept with the racks, a number cannot be changed",async()=>{
  const g=locked(),post=g.post;g.post=q=>q.action==="items"?{ok:false,error:"不支援的動作"}:post(q);
@@ -1809,7 +1819,7 @@ test(phone+": the admin invites one who may only look; both kinds on one device,
  // 只能看 on it: a password of one's own, the four tabs, the racks of the server and not the pallet that waits here
  g.log.length=0;await p.tab("密碼").catch(()=>{});await p.tap('[data-v="join"]');await join(p,inv,"meimei12");await p.until(async()=>(await p.tabs()).length===3,"in, 只能看");A.deepEqual(await p.tabs(),VIEWT);
  await p.tab("貨架");const racks=async()=>{try{R=p.f("rack.html");return (await R.$$(".pn.on .c div")).length>=3}catch(e){return false}};await p.until(racks,"racks, 只能看");await p.pass(3000);A.equal(await R.$('.c[data-pos="311:A5"] div'),null);A.equal(await R.isVisible("#need"),false);await p.shot("view-switched");
- for(const t of ["工作清單","純補貨","MVM"]){await p.tab(t);await p.pass(31000)}await p.reload();await p.waitForSelector("#tabs");A.deepEqual(await p.tabs(),VIEWT);await p.pass(30000);await new Promise(r=>setTimeout(r,500));
+ for(const t of ["工作清單","純補貨","MVM"]){await p.tab(t);await p.pass(31000)}await p.reload();await p.waitForSelector("#tabs",{state:"attached"});A.deepEqual(await p.tabs(),VIEWT);await p.pass(30000);await new Promise(r=>setTimeout(r,500));
  readsOnly(g.asked());A.equal(g.state(),was,"what waits is not sent by one who may only look");A.deepEqual(await kept(),mine,"and it stays");
  // back: the pallet goes up now, everything can be changed
  await p.tap("#key");await p.tap('[data-do="shut"]');await p.until(async()=>(await p.tabs()).length===2,"locked again");await p.tab("密碼").catch(()=>{});await p.fill("#p1",PW);await p.tap("#card .go");await p.until(async()=>(await p.tabs()).length===7,"full again");A.deepEqual(await p.tabs(),ALL);

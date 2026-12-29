@@ -424,7 +424,7 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 .chg header{background:var(--bl)}#sk.chg #skx{color:#fff}.chg #skm{border-color:#fff}#sk.chg #skm button{color:#fff}#sk.chg #skm .on{background:#fff;color:var(--bl)}
 #skn{flex:none;display:flex}#sk #skn button{flex:1;height:36px;font-size:14px;color:#111;border-bottom:1px solid var(--bd)}#sk #skn button+button{border-left:1px solid var(--bd)}#sk #skn .on{color:var(--bl);box-shadow:inset 0 -3px var(--bl)}#sk #skn .w{flex:0 0 58px;color:var(--mu)}
 #skg{--z:1;flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
-#skg section{flex:0 0 100%;box-sizing:border-box;height:100%;overflow-x:hidden;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 0 30px 3px;border-right:1px solid #111}
+#skg section{flex:0 0 100%;box-sizing:border-box;height:100%;overflow-x:hidden;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 0 calc(30px + var(--sb,0px)) 3px;border-right:1px solid #111}
 .kp{display:inline-flex;width:max-content;vertical-align:top;margin-right:8px}.kp>*{flex:none}.kp .kl{display:block;white-space:nowrap;height:40px}
 .kp>i{position:relative;display:inline-block;font-style:normal;font-size:calc(18px*var(--z));letter-spacing:calc(-.5px*var(--z));color:var(--bl);height:40px;line-height:40px}.kp>i::before{content:"";position:absolute;inset:0 -4px}
 .kp>i.du{line-height:22px;padding-top:2px;box-sizing:border-box}.kp .du small{display:block;font-size:11px;line-height:12px;letter-spacing:0}.kp>i.em{color:#a3abb6}
@@ -456,7 +456,7 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #skt input{width:100%;height:42px;box-sizing:border-box;border-radius:6px;padding:0 7px;font-size:18px;min-width:0}#skt .no{color:var(--re);border-color:var(--re)}
 #skt .new{position:sticky;top:0;z-index:1;background:#e9edf3;padding:6px 5px;gap:5px;grid-template-columns:70px minmax(0,1fr) 84px 56px}#sk #skt .new button{background:var(--bl);color:#fff;border-radius:8px;text-align:center;padding:0;font-size:17px}#sk #skt .new button:disabled{background:#9db9d3}#skt>.lit{background:#d5e6f7}
 #skt>div[data-i]{position:relative;overflow:hidden;touch-action:pan-y}#skt>div[data-i]>*{transform:translateX(var(--x,0));transition:transform .2s}#skt>.drag>*{transition:none!important}#sk #skt .del{position:absolute;right:0;top:0;bottom:0;width:84px;padding:0;text-align:center;background:var(--re);color:#fff;transform:translateX(calc(84px + var(--x,0px)))}
-#skp{flex:none;background:#e9edf3;border-top:1px solid #b9c1cc;padding:5px 5px 8px}
+#skp{flex:none;background:#e9edf3;border-top:1px solid #b9c1cc;padding:5px 5px max(8px,calc(var(--sb,0px) - 12px))}
 #skl{height:46px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 5px 4px;font-size:19px;white-space:nowrap;overflow:hidden}#skl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}#skl .mu{color:var(--mu)}
 #sk #skl .f{position:relative;flex:none;height:40px;min-width:58px;box-sizing:border-box;padding:11px 6px 0;border:1px solid #aeb6c2;border-radius:8px;background:#fff;font-size:20px;line-height:26px;font-variant-numeric:tabular-nums}
 #skl .f small{position:absolute;left:0;right:0;top:1px;font-size:11px;line-height:12px;color:var(--mu)}#sk #skl .f.on{outline:2px solid var(--bl);outline-offset:-1px}#sk #skl .f.old{color:#8a929d}#sk #skl .f.bad,#skl .red{color:var(--re)}
@@ -2252,12 +2252,14 @@ async function remove(i,again){if(moveNo.on)return;moveNo.on=true;const n=known(
  draw();undoB()}
 // a tap on nothing puts the phone's own keyboard away too
 $("sk").addEventListener("click",x=>{if(x.target.closest("input,button,label"))return;const a=document.activeElement;if(a&&a.tagName==="INPUT")a.blur();if(finding()&&!Q.value)shut()});
-// ---- in and out
-function open(){if(!mayShort())return;me.on=true;$("sk").hidden=false;try{sessionStorage.setItem("rack-sk","1")}catch(e){}is="";readShorts()}
-function close(){if(finding())shut();done();hit=msg="";chg=0;me.on=false;$("sk").hidden=true;Q.value="";order=[];lt=null;try{sessionStorage.removeItem("rack-sk")}catch(e){}draw()}
+// ---- in and out. The page around has no tabs as long as the sheet is open, and says how high the bar at the foot of the iPhone is
+const whole=()=>tell({cmd:"full",on:me.on});
+addEventListener("message",e=>{if(EMBED&&e.source===parent&&e.data&&e.data.cmd==="safe")$("sk").style.setProperty("--sb",(+e.data.b||0)+"px")});
+function open(){if(!mayShort())return;me.on=true;$("sk").hidden=false;whole();try{sessionStorage.setItem("rack-sk","1")}catch(e){}is="";readShorts()}
+function close(){if(finding())shut();done();hit=msg="";chg=0;me.on=false;$("sk").hidden=true;whole();Q.value="";order=[];lt=null;try{sessionStorage.removeItem("rack-sk")}catch(e){}draw()}
 $("skb").onclick=()=>{if(sel0())clearFind();open();draw();const k=R.indexOf(cur);G.scrollLeft=Math.max(0,k)*G.clientWidth;here()};const sel0=()=>!!document.querySelector(".c.hit");
 $("skx").onclick=close;
-me.gate=()=>{const a=mayShort();$("skb").hidden=!a;if(me.on&&!a&&LOCK.open())close()};me.gate();if(VIEW)Q.placeholder="尋找";
+me.gate=()=>{const a=mayShort();$("skb").hidden=!a;if(me.on&&!a&&LOCK.open())close()};me.gate();whole();if(VIEW)Q.placeholder="尋找";
 addEventListener("pagehide",()=>{if(sel){done();draw()}});
 return me})();
 

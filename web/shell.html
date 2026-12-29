@@ -80,6 +80,9 @@ body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang
 iframe{position:fixed;left:0;bottom:0;top:var(--top);width:100%;height:calc(100% - var(--top));border:0;background:#fff;visibility:hidden;z-index:0;transform:translateX(-300%)}
 iframe.on{visibility:visible;z-index:1;transform:none}
 #lay{background:#2b2f36}
+/* 速記 in 貨架 has the whole screen: no bar, only the strip beside the notch in the colour of its head */
+body.full{--top:env(safe-area-inset-top);background:#005DAB}body.full #bar{display:none}
+#sb{position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom);visibility:hidden}
 </style>
 </head>
 <body>
@@ -90,13 +93,14 @@ iframe.on{visibility:visible;z-index:1;transform:none}
 <iframe id="mvm" src="__MVM__" title="MVM" allow="web-share; clipboard-write"></iframe>
 <iframe id="lay" data-src="__LAY__" title="排面" allow="web-share; clipboard-write"></iframe>
 <iframe id="rack" data-src="__RACK__" title="貨架" allow="web-share; clipboard-write"></iframe>
+<div id="sb"></div>
 <div id="lk" hidden><form id="card" autocomplete="on" novalidate></form></div>
 <script>
 __LOCK____XLSX__</script>
 <script>
 (function(){
 var $=function(id){return document.getElementById(id)},mvm=$("mvm"),lay=$("lay"),rack=$("rack"),KEY="shell-tab-v1";
-var asked=false,tab=null,layMode="main",layReady=false,rackReady=false;
+var full=false,asked=false,tab=null,layMode="main",layReady=false,rackReady=false;
 try{tab=sessionStorage.getItem(KEY)}catch(e){}
 var NAMES={mvm:"MVM",main:"預計排面",work:"工作清單",work2:"待動排面",rack:"貨架",lay:"Layout",boss:"Layout老闆"};
 if(tab==="pure")tab="rack";   // a phone that stood on the tab 純補貨 when this version came
@@ -167,6 +171,7 @@ function mark(){if(LOCK.open()&&tab!=="key"&&mine().indexOf(tab)<0)tab="mvm";tab
  var open=LOCK.open();$("key").hidden=!open;$("ex").hidden=cur==="key";mvm.classList.toggle("on",tab==="mvm");
  if(!open||tab!=="rack")putAway();rack.classList.toggle("on",tab==="rack"&&open&&!sheet);lay.classList.toggle("on",plan()||sheet);var use=sheet||tab==="work";rack.classList.toggle("use",use);   // these show what 貨架 knows: the 下貨單, what stands in 收發
  load(lay);if(tab==="rack"||use)load(rack);
+ document.body.classList.toggle("full",full&&open&&tab==="rack"&&!sheet);
  card();
  seek(marked);marked=true}
 function send(f,m){try{f.contentWindow.postMessage(m,"*")}catch(e){}}
@@ -202,6 +207,7 @@ addEventListener("message",function(e){var d=e.data;if(!d||e.source!==rack.conte
  if(d.cmd==="hello"){rackReady=true;if(layReady)send(lay,{cmd:"rack-hello"})}
  else if(d.cmd==="lines")send(lay,{cmd:"rack-lines",k:d.k,dev:d.dev,old:d.old,want:d.want,again:d.again})
  else if(d.cmd==="slip")send(lay,{cmd:"rack-slip",rows:d.rows,fresh:d.fresh,pals:d.pals});
+ else if(d.cmd==="full"){full=!!d.on;send(rack,{cmd:"safe",b:$("sb").offsetHeight});mark()}   // 速記 opened or left
  else if(d.cmd==="due"){due=+d.n||0;badge()}
  else if(d.cmd==="names")send(lay,{cmd:"rack-names",ren:d.ren})});
 addEventListener("message",function(e){if(e.source!==lay.contentWindow||!e.data||e.data.from!=="layout")return;
@@ -272,7 +278,7 @@ L.addEventListener("click",function(e){var b=e.target.closest("button"),d=b&&b.d
 $("key").onclick=function(){asked=!asked;card()};
 addEventListener("message",function(e){if(e.source===mvm.contentWindow&&e.data&&e.data.from==="mvm"&&e.data.cmd==="unlock"&&!LOCK.open())show("key")});
 var kind=LOCK.view();
-LOCK.watch(function(open){if(open&&LOCK.view()!==kind){kind=LOCK.view();layReady=rackReady=false;due=0}   // those pages load anew (guard in web/lock.js)
+LOCK.watch(function(open){if(open&&LOCK.view()!==kind){kind=LOCK.view();layReady=rackReady=full=false;due=0}   // those pages load anew (guard in web/lock.js)
  asked=false;view="";if(!open){bookN++;$("ex").textContent="匯出"}if(open&&tab==="key")tab="mvm";[mvm,lay,rack].forEach(function(f){send(f,{cmd:"lock"})});mark()});
 // Is 密碼鎖 on at all? Asked as long as this device has no token of its own.
 function state(again){if(!LOCK.token())LOCK.api({action:"lock",op:"state"}).then(function(r){if(LOCK.token())return;if(!r||!r.ok){if(again>0)setTimeout(function(){state(again-1)},4000);return}
