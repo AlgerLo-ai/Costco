@@ -727,10 +727,10 @@ test(phone+": 純補貨 keeps the products of one pallet together, in one bracke
  // as wide as the sheet
  A.equal(await Y.$eval("#stage .wrb",d=>d.style.width),"1000px");A.ok(await Y.$eval("#stage .wrb .ls",e=>parseFloat(e.style.fontSize))>=24);
  // 排面指示, typed with the buttons
- A.match(await Y.textContent("#stage .pins"),/＋ 排面指示/);await Y.tap("#stage .pins");await Y.waitForSelector("#insd[open]");const key=k=>Y.tap(`#insk [data-k="${k}"]`),type=t=>p.keyboard.type(t),nl=()=>p.keyboard.press("Enter");
+ A.equal(await Y.textContent("#stage .iph"),"＋ 排面指示");await Y.tap("#stage .iph");await Y.waitForSelector("#insd[open]");const key=k=>Y.tap(`#insk [data-k="${k}"]`),type=t=>p.keyboard.type(t),nl=()=>p.keyboard.press("Enter");
  await key("t");await type("Code Date");await p.keyboard.press("End");await nl();await key("▲");await type("檢查 #684654 KSC");await nl();await key("n");await type("酬前那板襯裙裡的3層要檢查");await nl();await type("貨架那板有27缶");await nl();await key("0");await type("是否混到 #684655 KSC");await nl();await type("若有請挑出來、並回報，若無可直接補掉");await nl();
  await key("▲");await type("28D 和善存菌互換");await nl();await type("車上OTC收掉、藥袋暫留");await nl();await nl();await Y.tap("#insc");
- A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")).ins),"*Code Date*\n▲ 檢查 #684654 KSC\n① 酬前那板襯裙裡的3層要檢查\n② 貨架那板有27缶\n是否混到 #684655 KSC\n若有請挑出來、並回報，若無可直接補掉\n▲ 28D 和善存菌互換\n▲ 車上OTC收掉、藥袋暫留");
+ A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")).rows.filter(r=>r.note).map(r=>r.name).join("#")),"*Code Date*\n▲ 檢查 #684654 KSC\n① 酬前那板襯裙裡的3層要檢查\n② 貨架那板有27缶\n是否混到 #684655 KSC\n若有請挑出來、並回報，若無可直接補掉\n▲ 28D 和善存菌互換\n▲ 車上OTC收掉、藥袋暫留");
  A.deepEqual(await Y.$$eval("#stage .pins .il",a=>a.map(x=>x.classList[1])),["it","ib","is","is","ix","ix","ib","ib"]);A.ok(await Y.evaluate(()=>{const a=document.querySelector("#stage .pins").getBoundingClientRect(),b=document.querySelector("#stage .wrb").getBoundingClientRect(),w=document.querySelector("#stage .wrb"),c=document.querySelector("#stage .fx.sh").getBoundingClientRect();return a.bottom<=b.top&&w.scrollHeight<=w.clientHeight+1&&b.bottom<=c.top+1}),"nothing overlaps");
  await p.shot("pure-ins");
  // the line is dragged: both parts are as wide as it says, and it is kept; a second finger or a tap changes nothing
@@ -750,6 +750,39 @@ test(phone+": 純補貨 keeps the products of one pallet together, in one bracke
  A.equal(new Set(await Y.$$eval("#stage .wrb .ln",a=>a.map(l=>Math.round(l.getBoundingClientRect().left)))).size,3,"names still line up");
  await line("28D").tap();await Y.waitForSelector("#rbd[open]");A.doesNotMatch(await Y.inputValue("#rbt"),/★/);await Y.tap("#rbc");A.equal((await kept("mk"))[600011],"y");
 await p.tab("工作清單");await p.until(()=>Y.$$eval("#stage .mk",a=>!a.length),"工作清單 drawn without the marks");await p.pass(500);await p.shot("list-pallets");A.equal(await Y.$$eval("#stage .mk",a=>a.length),0);A.equal(await Y.$$eval("#stage .pins",a=>a.length),0);A.equal(await Y.isVisible("#pb"),false);await Y.tap(".fsb");await Y.tap("#fsy");A.equal((await kept("fs")).ps,30,"the other dialog leaves them alone");A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": 排面指示 on the sheet is the text box of the free area in 工作清單: the same on both, typed on either, flush left; nothing with products, no label, none of 待動排面",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);const long="維骨力 共4板\n同批號 不同效期 可併板 分左右放\n\n其餘正常販售（大翻）";
+ // as the page kept it before: a text of its own (ins) beside a box drawn in 工作清單
+ await p.evaluate(([t,long])=>{const L={date:"2026-12-30",note:"葉黃素\n鈣\n鎂",pos:{},fs:{},boxes:[],ts:t};
+  localStorage.setItem("worklist-v1",JSON.stringify({...L,ins:"*Code Date*\n▲ 舊的指示",rows:[{slot:"W1",item:"",name:long,note:true},{slot:"W2",item:"600001",name:"鐵"},{slot:"W2",item:"",name:"鐵的備註",note:true,of:"600001"}],
+   free:[{id:"RB",ux:0,uy:0,uw:4,uh:12,name:"",label:false,rb:true},{id:"W1",ux:4,uy:0,uw:4,uh:4,name:"",label:false},{id:"W2",ux:4,uy:4,uw:1,uh:3,name:"",label:false},{id:"W3",ux:5,uy:4,uw:1,uh:1,name:"201",label:true},{id:"W4",ux:6,uy:4,uw:1,uh:1,name:"",label:false}]}));
+  localStorage.setItem("worklist2-v1",JSON.stringify({...L,rows:[{slot:"W1",item:"",name:"待動的字",note:true}],free:[{id:"RB",ux:0,uy:0,uw:4,uh:12,rb:true},{id:"W1",ux:4,uy:0,uw:4,uh:4,name:"",label:false}]}))},[g.now()+5000,long]);
+ await p.go();await p.tab("工作清單");await p.pass(1500);let Y=p.f("layout.html");const kept=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1"))),txt=sel=>Y.$$eval(sel,a=>a.map(e=>[...e.querySelectorAll(".il")].map(l=>l.textContent).join("\n")));
+ A.deepEqual(await txt("#stage .s.ins"),[long,"Code Date\n▲舊的指示"]);
+ A.ok(await Y.$$eval("#stage .s.ins",a=>a.every(e=>{const L=[...e.querySelectorAll(".il:not(.it):not(.ib)")];return L.every(l=>getComputedStyle(l).textAlign==="left"&&Math.abs(l.getBoundingClientRect().left-L[0].getBoundingClientRect().left)<1)&&e.scrollHeight<=e.clientHeight+1})),"flush left, all of it there");
+ A.equal(await Y.$eval('#stage .s[data-slot="W2"]',e=>e.classList.contains("ins")),false);await p.shot("ins-list");
+ const sheet=async()=>{await p.tab("純補貨");await p.pass(800);return txt("#stage .pi")};
+ A.deepEqual(await sheet(),[long,"Code Date\n▲舊的指示"]);
+ const fits=()=>Y.evaluate(()=>{const q=document.querySelector("#stage .pins").getBoundingClientRect(),w=document.querySelector("#stage .wrb"),b=w.getBoundingClientRect(),f=document.querySelector("#stage .fx.sh").getBoundingClientRect(),d=document.querySelector("#stage .wdate").getBoundingClientRect();return d.bottom<=q.top+1&&q.bottom<=b.top+1&&b.bottom<=f.top+1&&w.scrollHeight<=w.clientHeight+1&&[...document.querySelectorAll("#stage .pi")].every(e=>e.getBoundingClientRect().bottom<=q.bottom+1)});
+ A.ok(await fits());await p.shot("ins-sheet");
+ // changed on the sheet: the same box of 工作清單, and a new one beside the others
+ await Y.tap('#stage .pi[data-slot="W1"]');await Y.waitForSelector("#insd[open]");A.equal(await Y.inputValue("#inst"),long);await Y.fill("#inst","改過\n第二行");await Y.tap("#insc");
+ await Y.tap("#stage .iph");A.equal(await Y.inputValue("#inst"),"");await Y.fill("#inst","在匯出寫的");await Y.tap("#insc");await p.pass(300);A.equal((await txt("#stage .pi")).length,3);A.ok(await fits());await p.shot("ins-sheet-3");
+ await Y.tap("#stage .iph");await Y.tap("#insc");A.equal((await txt("#stage .pi")).length,3,"nothing typed, nothing there");
+ await p.tab("工作清單");await p.pass(800);A.deepEqual((await txt("#stage .s.ins")).sort(),["Code Date\n▲舊的指示","在匯出寫的","改過\n第二行"].sort());await p.shot("ins-list-3");
+ {const L=await kept();A.equal(L.ins,undefined);A.deepEqual(L.rows.filter(r=>r.slot==="W2").map(r=>r.name),["鐵","鐵的備註"]);const F=L.free;A.ok(F.every((a,i)=>F.every((b,j)=>i===j||a.ux+a.uw<=b.ux||b.ux+b.uw<=a.ux||a.uy+a.uh<=b.uy||b.uy+b.uh<=a.uy)),"none on another");A.ok(F.every(b=>b.ux+b.uw<=8&&b.uy+b.uh<=12))}
+ // changed in 工作清單: the sheet too
+ await Y.tap('#stage .s[data-slot="W1"]');await Y.waitForSelector("#quad[open]");await Y.tap("#ql li .nm");await Y.waitForSelector("#f_t");await Y.fill("#f_t","在清單改的");await Y.tap("#dy");await p.pass(300);await Y.tap("#qc");
+ A.ok((await sheet()).includes("在清單改的"));
+ // emptied on the sheet: gone on both
+ await Y.tap('#stage .pi:has-text("在匯出寫的")');await Y.fill("#inst","");await Y.tap("#insc");await p.pass(300);A.equal((await txt("#stage .pi")).length,2);A.equal((await kept()).free.length,6);
+ // 補貨 takes the whole free area: the first one gets half of it
+ await p.tab("工作清單");await Y.tap("#fc");await Y.waitForSelector("#dlg[open]");await Y.tap("#dy");await p.pass(800);A.deepEqual((await kept()).rows,[]);A.deepEqual(await sheet(),[]);
+ await p.evaluate(()=>{const L=JSON.parse(localStorage.getItem("worklist-v1"));L.free=[{id:"RB",ux:0,uy:0,uw:8,uh:12,name:"",label:false,rb:true}];L.ts+=9e5;localStorage.setItem("worklist-v1",JSON.stringify(L))});await p.go();await p.tab("工作清單");await p.pass(1500);Y=p.f("layout.html");A.deepEqual(await sheet(),[]);
+ await Y.tap("#stage .iph");await Y.fill("#inst","一\n二");await Y.tap("#insc");await p.pass(300);A.deepEqual((await kept()).free.map(b=>[b.id,b.ux,b.uw,b.uh]),[["RB",0,4,12],["W1",4,4,2]]);
+ A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist2-v1")).rows[0].name),"待動的字");
+ A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": a product stands with every pallet that comes down with it, 待補 too, also when an earlier 效期 stays up; the lines are one product, the same in 工作清單 and 純補貨",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
@@ -1867,7 +1900,7 @@ test(phone+": 匯出, locked only PDF and JPG, unlocked also Excel: one file wit
  // what is on the server: a list and a pallet
  const b64=o=>Buffer.from(JSON.stringify(o)).toString("base64"),t=g.now()-1000;
  A.ok(g.post({action:"rack",op:"put",token:g.tok,d:b64({"c:311:A2":[t,[["555001","2805","12"],["555002","2806","3",1]]],"c:311:A4":[t,[["555009","2805","1"],["555002","2901","4"]]],"m:work:555009":[t,"u"],"m:work:555002":[t,"s"],"c:205:C18":[t,[["555003","","7"]]],"c:001:A9":[t,[["555001","",""],["00000","",""],["555003","",""],["555010","",""]]],"c:205:B9":[t,[["555010","2905",""]]],"m:work:555001":[t,"u"]})}).ok);
- A.ok(g.post({action:"work",op:"put",token:g.tok,k:"work",ts:t,id:"abcd1234",i:0,n:1,d:b64({date:"2026-12-28",rows:[{slot:"D1",item:"555002",name:"機密乙"}],note:"手寫一行",ts:t})}).ok);
+ A.ok(g.post({action:"work",op:"put",token:g.tok,k:"work",ts:t,id:"abcd1234",i:0,n:1,d:b64({date:"2026-12-28",rows:[{slot:"D1",item:"555002",name:"機密乙"},{slot:"W1",item:"",name:"指示甲\n▲ 指示乙",note:true}],free:[{id:"RB",ux:0,uy:0,uw:4,uh:12,rb:true},{id:"W1",ux:4,uy:0,uw:4,uh:4,name:"",label:false}],note:"手寫一行",ts:t})}).ok);
  // from MVM right after unlocking: 貨架 was never open
  await unlock(p);await p.tab("MVM");await p.until(()=>M.evaluate(()=>document.body.classList.contains("edit")),"unlocked MVM");
  A.deepEqual(await ask(M),["PDF","JPG","Excel"]);await p.shot("export-open");await p.pass(1500);await M.tap('dialog[open] .ch:text-is("Excel")');
@@ -1877,7 +1910,7 @@ test(phone+": 匯出, locked only PDF and JPG, unlocked also Excel: one file wit
  const names=[...z["xl/workbook.xml"].matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]);
  A.deepEqual(names,["FY27 MVM","FY26 MVM","預計排面","工作清單","待動排面","純補貨","貨架","OTC","Layout","Layout老闆","清單","貨架明細"]);
  const T=z["xl/sharedStrings.xml"].match(/<si>.*?<\/si>/gs),of=n=>z[`xl/worksheets/sheet${names.indexOf(n)+1}.xml`].replace(/ t="s"><v>(\d+)<\/v>/g,(m,i)=>">"+T[i]);
- for(const [n,re] of [["FY27 MVM",/<v>271301<\/v>/],["FY27 MVM",/P13W3W4/],["FY26 MVM",/<v>260101<\/v>/],["預計排面",/機密甲/],["純補貨",/手寫一行/],["純補貨",/藥局下貨單/],["純補貨",/機密甲/],["工作清單",/機密乙/],["貨架",/機密丙/],["貨架",/E81721/],["Layout",/機密甲/],["Layout老闆",/機密乙/],["清單",/<v>555001<\/v>/],["OTC",/<v>555003<\/v>/],["OTC",/<v>12<\/v>/],["OTC",/<v>555010<\/v>[\s\S]*>🈶</],["貨架明細",/>2805</],["貨架明細",/要補/]])A.match(of(n),re,n);
+ for(const [n,re] of [["FY27 MVM",/<v>271301<\/v>/],["FY27 MVM",/P13W3W4/],["FY26 MVM",/<v>260101<\/v>/],["預計排面",/機密甲/],["純補貨",/手寫一行/],["純補貨",/藥局下貨單/],["純補貨",/指示甲\s*<\/t>[\s\S]*指示乙/],["工作清單",/指示甲\s*<\/t>[\s\S]*指示乙/],["純補貨",/機密甲/],["工作清單",/機密乙/],["貨架",/機密丙/],["貨架",/E81721/],["Layout",/機密甲/],["Layout老闆",/機密乙/],["清單",/<v>555001<\/v>/],["OTC",/<v>555003<\/v>/],["OTC",/<v>12<\/v>/],["OTC",/<v>555010<\/v>[\s\S]*>🈶</],["貨架明細",/>2805</],["貨架明細",/要補/]])A.match(of(n),re,n);
  A.equal((of("FY27 MVM").match(/<v>270501<\/v>/g)||[]).length,1,"each special once");A.doesNotMatch(of("待動排面"),/機密/);
  A.equal((of("貨架").match(/<v>555002<\/v>/g)||[]).length,2,"待補 with both pallets that come down");
  // the pages are as they were
