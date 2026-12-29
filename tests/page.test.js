@@ -967,13 +967,14 @@ async function sheetOf(g,phone,kv,ago=60000){
  await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector(".pn.on .c div");
  p.R=R;p.val=k=>p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v||null,k);p.at=async q=>((await p.val("c:"+q))||[]).map(x=>[x[0].slice(-2),x[1],x[2],x[3]].filter(x=>x!==undefined).join("/")).join();
  p.kc=(q,i)=>R.locator(`.kc[data-p="${q}"][data-i="${i}"]`);p.pl=q=>R.locator(`[data-pl="${q}"]`);p.keys=async(...K)=>{for(const k of K)await R.tap(`#skk [data-k="${k}"]`)};
+ p.pen=k=>R.locator("#skw button").nth(k).tap();p.rack=async k=>{await R.locator("#skn button").nth(k).tap();for(let a=-1,b;(b=await R.$eval("#skg",e=>e.scrollLeft/e.clientWidth))!==k||a!==b;a=b)await new Promise(r=>setTimeout(r,60));await p.pass(400)};
  p.sign=async(q,i)=>(await p.kc(q,i).locator("svg").evaluateAll(a=>a.map(x=>x.classList.contains("f")?"♾":"✓"))).join("");return p}
 const GOODS={"n:600001":"甲葉黃素","n:600002":"乙魚油","n:600003":"丙鈣","n:600004":"丁維C","n:600005":"戊口罩"};
 test(phone+": 速記 beside 311: ✓ and ♾ for each 效期, only ✓ on the smallest one says something about the others; short names go to every device",async()=>{
  const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2802","30",1],["600002","2811","5"]],"c:311:B2":[["600001","2806","40",1]],"c:311:C3":[["600001","2811","9",1]],"c:205:A3":[["600002","2811","6"],["600002","2901","7"]],"c:205:B1":[["600003","",""]],"c:000:A21":[["600005","",""]],"m:work:600001":"u"}),R=p.R;
  A.equal(await R.isVisible("#sk"),false);{const [a,b]=await R.evaluate(()=>["skb"].concat([]).map(i=>document.getElementById(i).getBoundingClientRect().right).concat(document.querySelector('.rk[data-r="311"]').getBoundingClientRect().left));A.ok(a<=b,"left of 311")}
- await R.tap("#skb");await p.pass(300);A.equal(await R.isVisible("#sk"),true);await p.shot("sheet");
- A.deepEqual(await R.$$eval("#skn button:not(.w)",b=>b.map(x=>x.textContent)),["311","205","收發"]);
+ await R.tap("#skb");await p.pass(300);A.equal(await R.isVisible("#sk"),true);await p.shot("sheet");await p.pen(0);
+ A.deepEqual(await R.$$eval("#skn button",b=>b.map(x=>x.textContent)),["311","205","收發"]);
  const floor=async(i="600001")=>p.evaluate(i=>Object.entries(JSON.parse(localStorage.getItem("rack-v1")).kv).filter(([k,x])=>/^p:work:\d+:[ABC]0/.test(k)&&x.v).flatMap(([k,x])=>x.v[i]||[]).filter(e=>e.slice(0,2)!=="00"&&+e.slice(2,4)<13).join(),i),
   note=()=>R.$eval('#list .l[data-key="600001"] .tn',e=>e.textContent),tap=async(q,i,low)=>{const c=p.kc(q,i),b=await c.boundingBox();await c.tap({position:{x:b.width/2,y:low?b.height-6:6}});await p.pass(300)},all=async(i,...Q)=>{let s="";for(const q of Q)s+=await p.sign(q,i)||"_";return s},A6=()=>all("600001","311:A1","311:B2","311:C3");
  // 02, 06 and 11 on the racks. ✓ on the smallest: the other two are ♾ by themselves
@@ -989,8 +990,8 @@ test(phone+": 速記 beside 311: ✓ and ♾ for each 效期, only ✓ on the sm
  // the pallet that comes down has the ring
  A.equal(await R.locator(".kp i.dwn").evaluateAll(e=>e.map(x=>x.dataset.pl).join()),"311:A1");
  // two 效期 on one pallet: the upper and the lower half; goods without any
- await tap("205:A3","600002",true);A.equal(await all("600002","311:A1","205:A3"),"_✓");A.equal(await floor("600002"),"2901");await tap("205:A3","600002");A.equal(await all("600002","311:A1","205:A3"),"♾♾✓","2811 on both pallets");
- await R.locator("#skn button").nth(1).tap();await p.pass(900);await tap("205:B1","600003");A.equal(await p.sign("205:B1","600003"),"✓");A.equal(await p.at("205:B1"),"03//");
+ await p.rack(1);await tap("205:A3","600002",true);A.equal(await all("600002","311:A1","205:A3"),"_✓");A.equal(await floor("600002"),"2901");await tap("205:A3","600002");A.equal(await all("600002","311:A1","205:A3"),"♾♾✓","2811 on both pallets");
+ await p.rack(1);await tap("205:B1","600003");A.equal(await p.sign("205:B1","600003"),"✓");A.equal(await p.at("205:B1"),"03//");
  // held: the product's window, its 速記 there; on the server, so on every device
  {const b=await p.kc("205:B1","600003").boundingBox(),c=await p.context().newCDPSession(p),T=(t,q)=>c.send("Input.dispatchTouchEvent",{type:t,touchPoints:q});await T("touchStart",[{x:b.x+10,y:b.y+20}]);await p.pass(600);await T("touchEnd",[]);await p.pass(400)}
  A.equal(await R.isVisible("#vdim"),true);A.equal(await p.sign("205:B1","600003"),"✓","holding ticks nothing");await R.fill("#vb .short","鈣");await R.press("#vb .short","Enter");await p.pass(300);await p.shot("sheet-window");await R.evaluate(()=>document.getElementById("vdim").click());await p.pass(500);
@@ -1111,6 +1112,43 @@ test(phone+": 改貨 after days away asks once whether all is to be checked; the
  await Q.locator('[data-pl="311:A1"]').tap();await Q.tap("#skl .same");await p.pass(200);A.equal(await Q.locator("#skg .kc.g").count(),1);A.equal(await p.at("311:A1"),"01/2804/30");
  await Q.locator("#skm button").nth(0).tap();await Q.locator("#skm button").nth(1).tap();await p.pass(300);A.equal(await Q.isVisible("#mdim"),false,"once");
  A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": 速記: a tap on a pallet's number in 打勾 rings it as 補 on 貨架 does, again takes it off; one layout only",async()=>{
+ const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2804","30"],["600002","2811","5"]],"c:311:A2":[["600003","2807","9"],["600005","2808","3"]],"c:205:B2":[["600004","2809","2"]],"m:work:600002":"s"}),R=p.R;await R.tap("#skb");await p.pass(300);
+ A.equal(await R.locator("#skn button").count(),3);await p.pen(1);A.doesNotMatch(await R.innerText("#sk"),/排法/);{const w=await R.$$eval("#skn button",b=>b.map(x=>x.offsetWidth));A.ok(Math.max(...w)-Math.min(...w)<=1&&w[0]>=55,String(w))}
+ const ring=()=>R.$$eval("#skg .dwn",e=>e.map(x=>x.dataset.pl).join());A.equal(await ring(),"");
+ // something 待補 on it: that is what is restocked
+ await p.pl("311:A1").tap();await p.pass(300);A.equal(await R.isVisible("#mdim"),false);A.equal(await ring(),"311:A1");await p.shot("sheet-ring");await p.pl("311:A1").tap();await p.pass(300);A.equal(await ring(),"");
+ await R.tap("#sku");await p.pass(500);A.equal(await ring(),"311:A1","復原");await R.tap("#sku");await p.pass(500);A.equal(await ring(),"");
+ // nothing on it is marked: asked as on 貨架
+ await p.pl("311:A2").tap();await R.waitForSelector("#mdim:not([hidden])");await R.tap('#mn button:text-is("整版都補")');await p.pass(300);A.equal(await ring(),"311:A2");
+ await R.tap("#skx");await p.pass(500);A.equal(await R.locator('.c[data-pos="311:A2"]').evaluate(e=>e.classList.contains("dn")),true);A.match(await R.innerText("#list"),/丙鈣/);
+ A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": 速記 in 打勾: with neither button lit nothing changes; ✓♾ only ticks; red, yellow, black one tap each; a tap between two does nothing",async()=>{
+ const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2804","30"],["600002","2811","5"]],"c:311:A2":[["600003","2807","9"],["600001","2901","4"]],"c:000:A1":[["600004","2809",""]],"p:work:000:A1":1}),R=p.R;await R.tap("#skb");await p.pass(300);
+ const lit=()=>R.$$eval("#skw button",b=>b.map(x=>+x.classList.contains("on")).join("")),kv=()=>p.evaluate(()=>JSON.stringify(Object.entries(JSON.parse(localStorage.getItem("rack-v1")).kv).filter(x=>x[1].v!=null).map(([k,x])=>[k,x.v]).sort())),was=await kv();
+ const col=(q="311:A1",i="600001")=>p.kc(q,i).evaluate(e=>e.classList.contains("r")?"r":e.classList.contains("y")?"y":""),ring=()=>R.$$eval("#skg .dwn",e=>e.map(x=>x.dataset.pl).join()),hold=async l=>{const b=await l.boundingBox(),c=await p.context().newCDPSession(p),T=(t,q)=>c.send("Input.dispatchTouchEvent",{type:t,touchPoints:q});await T("touchStart",[{x:b.x+10,y:b.y+20}]);await p.pass(600);await T("touchEnd",[]);await p.pass(400)};
+ // only looking: product, number, held, 復原, and what is found has no ＋
+ A.equal(await lit(),"00");await p.shot("pen-none");await p.kc("311:A1","600001").tap();await p.pl("311:A1").tap();await hold(p.kc("311:A1","600002"));A.equal(await R.isVisible("#vdim"),false);A.equal(await R.isVisible("#mdim"),false);A.equal(await R.isDisabled("#sku"),true);
+ await R.fill("#skq","600001");A.equal(await R.locator("#skr .l").count()>0||(await R.innerText("#skr")).length>0,true);A.equal(await R.locator("#skr .a").count(),0);await R.fill("#skq","");await R.tap("#sku").catch(()=>{});A.equal(await kv(),was,"nothing changed");if(!await R.isVisible("#skg"))await R.evaluate(()=>document.getElementById("sku").click());
+ // sizes on the phone: the two buttons, their distance from the names of the racks, products and numbers beside each other
+ {const b=await R.evaluate(()=>{const q=s=>[...document.querySelectorAll(s)].map(e=>e.getBoundingClientRect()),w=q("#skw button"),n=q("#skn button");return {w:w.map(r=>[r.width,r.height,r.right]),gap:w[0].left-n[2].right,between:w[1].left-w[0].right,kc:q("#skg .kc").map(r=>[r.width,r.height]),pl:q("#skg .kp>i[data-pl]").map(r=>[r.width,r.height]),in:innerWidth}});
+  for(const [w,h,x] of b.w)A.ok(w>=70&&h>=40&&x<=b.in,JSON.stringify(b.w));A.ok(b.gap>=16&&b.between>=8,b.gap+" "+b.between);for(const [w,h] of b.kc)A.ok(w>=36&&h>=40,"product "+w+"x"+h);for(const [w,h] of b.pl)A.ok(w>=26&&h>=40,"number "+w+"x"+h)}
+ // ✓♾: products only
+ await p.pen(0);A.equal(await lit(),"10");await p.shot("pen-tick");await p.pl("311:A1").tap();await p.pass(300);A.equal(await kv(),was);A.equal(await R.isVisible("#mdim"),false);
+ await p.kc("311:A1","600001").tap();await p.pass(300);A.equal(await p.sign("311:A1","600001"),"✓");A.equal(await col(),"");await R.tap("#sku");await p.pass(500);A.equal(await p.sign("311:A1","600001"),"");
+ // red and yellow: the other one goes out; never a ✓
+ await p.pen(1);A.equal(await lit(),"01");
+ {const b=await p.kc("311:A1","600001").boundingBox(),c=await p.kc("311:A1","600002").boundingBox();const k=await kv();await p.touchscreen.tap((b.x+b.width+c.x)/2,b.y+20);await p.touchscreen.tap(b.x+b.width/2,b.y+1);await p.pass(300);A.equal(await kv(),k,"between two")}
+ for(const x of ["r","y","","r"]){await p.kc("311:A1","600001").tap();await p.pass(400);A.equal(await col(),x);if(x==="r"){A.equal(await p.val("m:work:600001"),"u");A.equal(await ring(),"311:A1","its earliest pallet comes down, as on 貨架");await p.shot("pen-red")}if(x==="y"){A.equal(await p.val("m:work:600001"),"s");A.equal(await ring(),"");await p.shot("pen-yellow")}A.equal(await p.sign("311:A1","600001"),"")}
+ // one step back, and again
+ await p.kc("311:A1","600001").tap();await p.pass(400);A.equal(await col(),"y");await R.tap("#sku");await p.pass(500);A.equal(await col(),"r","復原");await R.tap("#sku");await p.pass(500);A.equal(await col(),"y","取消復原");
+ // the lit one tapped again, another mode, and opening anew: nothing is lit
+ await p.pen(1);A.equal(await lit(),"00");const k=await kv();await p.kc("311:A1","600001").tap();await p.pass(300);A.equal(await kv(),k);
+ await p.pen(1);const at=()=>R.$eval("#skg",e=>e.getBoundingClientRect().top),y=await at();await R.locator("#skm button").nth(1).tap();await p.pass(200);A.equal(await at(),y,"nothing jumps");A.equal(await R.isVisible("#skw button >> nth=0"),false);await R.locator("#skm button").nth(0).tap();A.equal(await lit(),"00");
+ await p.pen(0);await R.tap("#skx");await p.pass(300);await R.tap("#skb");await p.pass(300);A.equal(await lit(),"00");
+ // 收發: red or not, no yellow there
+ await p.pen(1);await p.rack(2);A.equal(await col("000:A1","600004"),"r");await p.kc("000:A1","600004").tap();await p.pass(400);A.equal(await col("000:A1","600004"),"");await p.kc("000:A1","600004").tap();await p.pass(400);A.equal(await col("000:A1","600004"),"r");
+ A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 速記 with the Apps Script from before its column: kept with the racks, a number cannot be changed",async()=>{
  const g=locked(),post=g.post;g.post=q=>q.action==="items"?{ok:false,error:"不支援的動作"}:post(q);
  const p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2802","30"]]}),R=p.R;await R.tap("#skb");await p.pass(500);await R.locator("#skm button").nth(2).tap();await p.pass(500);
@@ -1152,7 +1190,7 @@ test(phone+": 速記 改貨: 數量, 效期, 擦掉, moving, whole pallets; A B 
  await p.kc("205:A3","600004").evaluate(e=>e.click());await p.keys("8");
  await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1"));o.kv["c:205:A3"]={t,v:[["600004","2809","99"]]};o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(o.rev))},g.now()+5000);await R.evaluate(()=>dispatchEvent(new StorageEvent("storage",{key:"rack-v1-rev"})));await p.pass(200);
  await p.keys("go");await p.pass(200);A.equal(await p.at("205:A3"),"04/2809/99");A.match(await R.textContent("#skl"),/沒有存/);
- await R.locator("#skm button").nth(0).tap();const was=await p.at("311:A2");await p.pl("311:A2").tap();await p.kc("311:A2","600003").tap();await p.pass(200);A.equal(await p.at("311:A2"),was);
+ await R.locator("#skm button").nth(0).tap();await p.pen(0);const was=await p.at("311:A2");await p.pl("311:A2").tap();await p.kc("311:A2","600003").tap();await p.pass(200);A.equal(await p.at("311:A2"),was);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": 貨架: 復原 keeps one step, the same button takes it back (取消復原), never over what another device changed",async()=>{
