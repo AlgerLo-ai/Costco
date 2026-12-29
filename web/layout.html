@@ -91,13 +91,15 @@ body.pure #fe,body.pure #fc{display:none!important}
 .pure .wrb .pb{border-width:3px;border-right:0}
 .wrb .ln.lift{opacity:.3}
 /* 排面指示 (純補貨, under the date): a title in a frame, ▲ points, ① sub-points and plain lines under them */
-.pins{position:absolute;color:#111;cursor:pointer;line-height:1.35;overflow:hidden}
-.pins .il{overflow-wrap:anywhere}.pins .il:empty{height:.5em}
-.pins .it{width:max-content;max-width:100%;border:.13em solid #f08a24;font-weight:700;padding:.05em .7em;margin:.1em 0 .25em}
-.pins .ib{padding-left:1.25em;text-indent:-1.25em;font-weight:500}.pins .ib i{display:inline-block;width:1.25em;text-indent:0;font-style:normal;font-size:1em}
-.pins .is{padding-left:2.5em;text-indent:-1.25em}.pins .is i{display:inline-block;width:1.25em;text-indent:0;font-style:normal}
-.pins .ix{padding-left:1.25em}
-.pins .iph{color:#98a1ad;font-size:28px;border:2px dashed #c3c9d2;border-radius:8px;padding:2px 14px;width:max-content}
+.pins{position:absolute;cursor:pointer;line-height:1.35;overflow:hidden;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.pins .pi{flex:1 1 40%;min-width:0;box-sizing:border-box;border:2px solid #000;padding:.15em .45em;color:#d0021b;font-weight:900}
+.il{overflow-wrap:anywhere;text-align:left}.il:empty{height:.6em}
+.s.ins{align-items:stretch;padding:11px 8px 5px}.s.ins .p.n{white-space:normal;margin:0}
+.il.it{width:max-content;max-width:100%;border:.13em solid #f08a24;font-weight:700;padding:.05em .7em;margin:.1em 0 .25em;box-sizing:border-box}
+.il.ib{padding-left:1.25em;text-indent:-1.25em}.ib i{display:inline-block;width:1.25em;text-indent:0;font-style:normal;font-size:1em}
+.il.is{padding-left:2.5em;text-indent:-1.25em}.is i{display:inline-block;width:1.25em;text-indent:0;font-style:normal}
+.il.ix{padding-left:1.25em}
+.iph{position:absolute;box-sizing:border-box;white-space:nowrap;cursor:pointer;color:#98a1ad;font-size:28px;line-height:1.35;border:2px dashed #c3c9d2;border-radius:8px;padding:2px 14px;width:max-content}
 /* 補貨 there looks like the one of 貨架: up to four columns, filled top to bottom, a line under each name, 翻／併 as a small tag. Its
    round brackets are only not shown, so the text is the one of 工作清單 */
 .pure .wrb .ls{display:flex;gap:.5em}.pure .wrb .cl{flex:1 1 0;min-width:0;padding-left:.5em}
@@ -302,7 +304,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 
 /* 只能看 (VIEW): no button and no mark that is there to change something */
 body.view :is(#fe,#fc,#fu,#fk,#qmv,#qu,#qo,#pb,#pt,#qf,#qp,#qr,.fsb,.pgr,.hint,.wdate i,#ql button.x){display:none!important}
-body.view :is(.wdate,.wrb,.pins,.tbox,#ql li){cursor:inherit}
+body.view :is(.wdate,.wrb,.pi,.tbox,#ql li){cursor:inherit}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -517,9 +519,10 @@ function render(){
    // 備註 of a product in this bay go under it; the others (or a product's gone) at the bottom
    const keys=new Set(list.map(pkey)),nOfK=k=>notes.filter(n=>n.of===k),rat=W?(fsOf().n/fsOf().p).toFixed(3):1;
    const nIn=k=>nOfK(k).map(n=>`<span class="n2" style="font-size:${rat}em">${esc(noteTxt(n))}</span>`).join("");
-   const nh=notes.filter(n=>!n.of||!keys.has(n.of)).map(n=>`<div class="p n">${esc(noteTxt(n))}</div>`).join("");
+   const says=W&&S.kind==="fence"&&!list.length&&notes.length>0;   // 排面指示: a bay of the free area with only 備註
+   const nh=notes.filter(n=>!n.of||!keys.has(n.of)).map(n=>`<div class="p n">${says?insHTML(noteTxt(n)):esc(noteTxt(n))}</div>`).join("");
    const fl=W?"":flagOf(S.id);
-   const d=box("s"+(S.kind==="park"?" park":S.kind==="label"?" lbl":S.kind==="fence"?" fence":"")+(fl?" "+FLAGS[fl]:""),S.x+1,S.y+1,S.w-2,S.h-2);
+   const d=box("s"+(S.kind==="park"?" park":S.kind==="label"?" lbl":S.kind==="fence"?" fence":"")+(says?" ins":"")+(fl?" "+FLAGS[fl]:""),S.x+1,S.y+1,S.w-2,S.h-2);
    d.dataset.slot=S.id;
    const tiny=S.h<60&&list.length>1;
    // A, D, E, F middle layer and small bays: the products stand side by side, a line between them —
@@ -753,7 +756,7 @@ function tap(x,y){
  if(!VIEW){
  if(isPure()&&tool){lastTap=null;if(tool==="mk")markLine(el);return}
  if(isW()&&el&&el.closest&&el.closest(".fsb")&&!fenceEdit&&!moving){lastTap=null;openFs();return}
- if(isPure()&&el&&el.closest&&el.closest(".pins")){lastTap=null;editIns();return}
+ if(isPure()&&el&&el.closest&&el.closest(".pi,.iph")){lastTap=null;const q=el.closest(".pi");editIns(q?q.dataset.slot:"");return}
  if(isW()){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&moving&&w.classList.contains("wrb")){lastTap=null;moveTo(w);return}if(w&&moving)return;if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
  }
  if(isPure()){lastTap=null;if(cam.s>fitScale()*1.01)fitAll(true);return}   // the sheet has no bays: the whole of it again
@@ -1274,7 +1277,7 @@ const noteRows=rows=>rows.map(r=>!r.note&&!r.item&&/^[＊*]/.test(r.name||"")?{.
 // lists saved while a 文字標籤 could point at a bay (樣式 指示 + 指向): those labels become 陳列方式 text boxes
 const oldBoxes=w=>{const out=Array.isArray(w.boxes)?w.boxes.filter(b=>b&&b.id&&b.t):[];if(!Array.isArray(w.free))return out;
  w.free=w.free.filter(b=>{if(!(b&&b.label&&b.to))return true;let n=1;while(out.some(x=>x.id==="T"+n))n++;out.push({id:"T"+n,x:FENCE.x+b.ux*FENCE.uw,y:FENCE.y+b.uy*FENCE.uh,t:b.name||"",to:b.to});return false});return out};
-const normList=w=>w&&Array.isArray(w.rows)&&unMerge(w)?{date:w.date||today(),boxes:oldBoxes(w),rows:noteRows(w.rows),note:String(w.note||""),pos:w.pos&&typeof w.pos==="object"?w.pos:{},fs:w.fs&&typeof w.fs==="object"?w.fs:{},...(w.rk&&typeof w.rk==="object"?{rk:w.rk}:{}),...(+w.cl?{cl:+w.cl}:{}),...(Array.isArray(w.out)&&w.out.length?{out:w.out.map(String)}:{}),...(typeof w.ins==="string"&&w.ins.trim()?{ins:w.ins}:{}),...(w.mk&&typeof w.mk==="object"&&Object.keys(w.mk).length?{mk:w.mk}:{}),free:Array.isArray(w.free)&&w.free.some(b=>b&&b.rb)?w.free:[RB0()],ts:+w.ts||0}:null;
+const normList=w=>w&&Array.isArray(w.rows)&&unMerge(w)?insMove({date:w.date||today(),boxes:oldBoxes(w),rows:noteRows(w.rows),note:String(w.note||""),pos:w.pos&&typeof w.pos==="object"?w.pos:{},fs:w.fs&&typeof w.fs==="object"?w.fs:{},...(w.rk&&typeof w.rk==="object"?{rk:w.rk}:{}),...(+w.cl?{cl:+w.cl}:{}),...(Array.isArray(w.out)&&w.out.length?{out:w.out.map(String)}:{}),...(typeof w.ins==="string"&&w.ins.trim()?{ins:w.ins}:{}),...(w.mk&&typeof w.mk==="object"&&Object.keys(w.mk).length?{mk:w.mk}:{}),free:Array.isArray(w.free)&&w.free.some(b=>b&&b.rb)?w.free:[RB0()],ts:+w.ts||0}):null;
 function loadList(k){let v=null;try{v=normList(JSON.parse(localStorage.getItem(LISTS[k])||"null"))}catch(e){}
  return v||{date:today(),rows:[],note:"",pos:{},fs:{},boxes:[],free:[RB0()],ts:0}}
 // 只能看: a copy of its own, so what this device has not sent yet stays as it is (LOCK takes the copy away)
@@ -1468,7 +1471,7 @@ const PENS=[["b","粗體"],["u","底線"],["y","黃底"],["r","紅字"],["s","�
 function setTool(t){tool=t;document.body.classList.toggle("tool",!!t);drawTool()}
 const SIZES=[["pi","指示",12,60],["pr","補貨",12,60],["ps","下貨單",12,40],["pv","寬度",300,1000]],sizeOf=k=>k==="pv"?Math.round(pureF.pv/10)+"%":pureF[k];
 function drawTool(){const F=work.fs||{};
- $("pt").innerHTML=tool==="fs"?SIZES.filter(x=>x[0]!=="pi"||work.ins).map(([k,t,a,z],i)=>`<div class="rw"><b>${t}</b><input type="range" data-f="${k}" aria-label="${t}" min="${Math.min(a,pureF[k])}" max="${Math.max(z,pureF[k])}" step="${k==="pv"?10:1}" value="${pureF[k]}"><span class="n">${sizeOf(k)}</span><button type="button" data-f="${k}" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")
+ $("pt").innerHTML=tool==="fs"?SIZES.filter(x=>x[0]!=="pi"||insBays().length).map(([k,t,a,z],i)=>`<div class="rw"><b>${t}</b><input type="range" data-f="${k}" aria-label="${t}" min="${Math.min(a,pureF[k])}" max="${Math.max(z,pureF[k])}" step="${k==="pv"?10:1}" value="${pureF[k]}"><span class="n">${sizeOf(k)}</span><button type="button" data-f="${k}" class="${F[k]?"":"on"}">自動</button>${i?"":`<button type="button" class="sp" data-x="1">完成</button>`}</div>`).join("")
  :tool==="mk"?`<div class="rw">${PENS.map(([k,t])=>`<button type="button" data-p="${k}" class="${pen===k?"on":""}">${t}</button>`).join("")}</div><div class="rw"><span class="hintx">選好樣式，再點商品；再點一次取消</span><button type="button" class="sp" data-p="x">全部清除</button><button type="button" data-x="1">完成</button></div>`:""}
 $("px").onclick=()=>parent.postMessage({from:"layout",mode,back:true},"*");
 $("pbf").onclick=()=>setTool("fs");$("pbm").onclick=()=>setTool("mk");
@@ -1484,16 +1487,42 @@ $("pt").addEventListener("input",e=>{const r=e.target,k=r.dataset.f;if(!k||!isPu
  slideRaf=requestAnimationFrame(()=>{slideRaf=0;if(!isPure())return;draw(true);r.parentNode.querySelector(".n").textContent=sizeOf(k)})});
 $("pt").addEventListener("change",e=>{const k=e.target.dataset.f;if(!k||!isPure())return;cancelAnimationFrame(slideRaf);slideRaf=0;
  work.fs={...(work.fs||{}),[k]:+e.target.value};draw(true);if(pureF[k]<work.fs[k]){work.fs[k]=pureF[k];draw(true)}saveWork();drawTool()});
-// 排面指示: what is to be done with the displays, typed by hand (ins, one text, kept with the list and gone with 清空清單). How a
-// line starts says what it is: *title*, ▲ a point, ①…⑳ a sub-point; anything else belongs to the point above it.
+// 排面指示: what is to be done with the displays, typed by hand. A bay of 工作清單's free area with 備註 and no product: the same
+// rows on both pages (insBays), typed on either; gone with 清空清單 like the rest of the free area. How a line starts says what
+// it is: *title*, ▲ a point, ①…⑳ a sub-point; anything else belongs to the point above it.
 const NUMS="①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳",insKind=l=>/^\*.+\*$/.test(l)?"t":l[0]==="▲"?"b":l&&NUMS.includes(l[0])?"s":"";
-function insHTML(){let b=false;
- return (work.ins||"").split("\n").map(l=>l.trim()).map(l=>{const k=insKind(l),c=String(l&&(work.mk||{})["!"+l]||"").replace(/[^buyrs]/g,""),t=k==="t"?l.slice(1,-1).trim():k?l.slice(1).trim():l;if(k==="b")b=true;
+function insBays(L=work){
+ return L.free.filter(b=>!b.rb&&!b.label).sort((a,b)=>a.uy-b.uy||a.ux-b.ux).map(b=>{const R=L.rows.filter(r=>r.slot===b.id);
+  return R.length&&R.every(r=>r.note)?{id:b.id,t:R.map(r=>r.name).join("\n")}:null}).filter(Boolean)}
+function insHit(L,g,id){return L.free.some(b=>b.id!==id&&!(b.ux>=g.ux+g.uw||g.ux>=b.ux+b.uw||b.uy>=g.uy+g.uh||g.uy>=b.uy+b.uh))}   // (functions: the lists are read before this line)
+// how many rows of the free area a text needs, w columns wide
+function insRows(t,w){return Math.max(2,Math.min(8,Math.ceil((14+20*t.split("\n").reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/(w*4.2))),0))/FENCE.uh)))}
+// A new one: beside 補貨 where there is room, else 補貨 (as large as the whole area at first) gives half of its place
+function insNew(L,t){
+ const find=small=>{for(const w of small?[3,2,1]:[4,3])for(let h=small?Math.min(4,insRows(t,w)):insRows(t,w);h>=(small?1:2);h--)for(let y=0;y+h<=FENCE.rows;y++)for(let x=WCOLS-w;x>=0;x--){
+   const g={ux:x,uy:y,uw:w,uh:h};if(!insHit(L,g)){while(g.ux&&!insHit(L,{...g,ux:g.ux-1}))g.ux--;return g}}return null};
+ let g=find();const rb=L.free.find(b=>b.rb);
+ if(!g&&rb){if(rb.uw>=6)rb.uw=Math.ceil(rb.uw/2);else if(rb.uh>=6)rb.uh=Math.ceil(rb.uh/2);g=find()}
+ g=g||find(true);if(!g)return false;
+ const used=new Set(L.free.map(b=>b.id).concat(L.rows.map(r=>r.slot)));let n=1;while(used.has("W"+n))n++;
+ L.free.push({id:"W"+n,...g,name:"",label:false});L.rows.push({slot:"W"+n,item:"",name:t,note:true});return true}
+// lists saved while 排面指示 was a text of its own (ins, until 2026-12-29)
+function insMove(L){if(L.ins&&insNew(L,L.ins))delete L.ins;return L}
+function insHTML(t){let b=false;
+ return t.split("\n").map(l=>l.trim()).map(l=>{const k=insKind(l),c=String(l&&isPure()&&(work.mk||{})["!"+l]||"").replace(/[^buyrs]/g,""),t=k==="t"?l.slice(1,-1).trim():k?l.slice(1).trim():l;if(k==="b")b=true;
   const h=c?`<span class="mk ${c.split("").map(x=>"k"+x).join(" ")}">${esc(t)}</span>${c.includes("s")?"★":""}`:esc(t);
-  return `<div class="il ${k==="t"?"it":k==="b"?"ib":k==="s"?"is":b&&l?"ix":""}"${l?` data-m="${esc("!"+l)}"`:""}>${k==="b"||k==="s"?`<i>${l[0]}</i>`:""}${h}</div>`}).join("")}
+  return `<div class="il${k||b&&l?" ":""}${k==="t"?"it":k==="b"?"ib":k==="s"?"is":b&&l?"ix":""}"${l?` data-m="${esc("!"+l)}"`:""}>${k==="b"||k==="s"?`<i>${l[0]}</i>`:""}${h}</div>`}).join("")}
 const insd=$("insd"),inst=$("inst");
-function editIns(){inst.value=work.ins||"";insd.showModal();inst.focus();inst.selectionStart=inst.selectionEnd=inst.value.length}
-function closeIns(){const v=inst.value.split("\n").map(l=>l.trimEnd()).join("\n").replace(/^\n+|\s+$/g,"");insd.close();if(v===(work.ins||""))return;if(v)work.ins=v;else delete work.ins;saveWork();if(isW())draw()}
+let insAt="",ins0="";
+function editIns(id){const b=insBays().find(b=>b.id===id);insAt=b?id:"";inst.value=ins0=b?b.t:"";insd.showModal();inst.focus();inst.selectionStart=inst.selectionEnd=inst.value.length}
+function closeIns(){const v=inst.value.split("\n").map(l=>l.trimEnd()).join("\n").replace(/^\n+|\s+$/g,"");insd.close();if(v===ins0)return;
+ const L=lists.work,b=insAt&&insBays(L).some(b=>b.id===insAt)&&L.free.find(b=>b.id===insAt);   // may have gone meanwhile
+ if(b){const k=L.rows.findIndex(r=>r.slot===b.id);L.rows=L.rows.filter((r,i)=>r.slot!==b.id||i===k&&v);
+  if(v){L.rows[k]={slot:b.id,item:"",name:v,note:true};
+   for(const h=insRows(v,b.uw);b.uh<h&&b.uy+b.uh<FENCE.rows&&!insHit(L,{...b,uh:b.uh+1},b.id);)b.uh++}
+  else{L.free=L.free.filter(x=>x!==b);L.boxes=(L.boxes||[]).filter(x=>x.to!==b.id)}}
+ else if(!v)return;else if(!insNew(L,v)){status("自由區域沒有空位");return}
+ saveList("work",!isPure());if(isW())draw()}
 $("insc").onclick=closeIns;insd.addEventListener("cancel",e=>{e.preventDefault();closeIns()});
 $("insk").addEventListener("mousedown",e=>e.preventDefault());   // the keyboard stays open
 // The buttons turn the line the cursor is in into that kind; ① counts on from the sub-points above it
@@ -1533,9 +1562,10 @@ function drawPure(){
  // A narrower 補貨 has fewer columns. The text is as large as fits, PB0 at most; a name too long for its column is smaller by
  // itself, what was typed by hand wraps.
  {const F=work.fs||{},W=pureF.pv=F.pv?pwOf(F.pv):1000;let y0=64;pureF.pi=0;
-  if(work.ins||!printing&&!VIEW){const q=box("pins",6,y0,W-12,40,work.ins?insHTML():`<div class="iph">＋ 排面指示</div>`);q.style.height="auto";
-   if(work.ins)for(let f=+F.pi||34;f>=12;f--){q.style.fontSize=f+"px";pureF.pi=f;if(q.offsetHeight<=330)break}
-   y0+=q.offsetHeight+10;q.style.height=q.offsetHeight+"px"}
+  if(!printing&&!VIEW){const q=box("iph",Math.min(420,W-240),10,0,0,"＋ 排面指示");q.style.width=q.style.height=""}
+  const I=insBays();if(I.length){const q=box("pins",6,y0,W-12,40,I.map(b=>`<div class="pi" data-slot="${b.id}">${insHTML(b.t)}</div>`).join(""));q.style.height="auto";
+   for(let f=+F.pi||34;f>=12;f--){q.style.fontSize=f+"px";pureF.pi=f;if(q.offsetHeight<=330)break}
+   q.style.height=Math.min(330,q.offsetHeight)+"px";y0+=q.offsetHeight+10}
   const d=box("s wrb",0,y0,W,708-y0,`<h3>補貨</h3><div class="ls"></div>`),ls=d.querySelector(".ls"),names=()=>[...ls.querySelectorAll(".ln:not(.fr)")].map(l=>[l.querySelector("span"),l.clientWidth]);
   // the lines come closer together before the text gets smaller
   const fits=(f,h)=>{ls.style.fontSize=f+"px";ls.style.setProperty("--rh",h+"em");return d.scrollHeight<=d.clientHeight+1},best=()=>{let f=+F.pr||PB0;while(f>9&&![2.45,2.2,1.98].some(h=>fits(f,h)))f--;return f};
@@ -1707,11 +1737,13 @@ function collectCells(){
  const out=[],rgb=c=>{const m=String(c).match(/[\d.]+/g);if(!m)return null;const a=m.length>3?+m[3]:1;if(a<.05)return null;
   return m.slice(0,3).map(v=>Math.round(255-(255-v)*a).toString(16).padStart(2,"0")).join("").toUpperCase()};
  const runs=(el,extra)=>{const cs=getComputedStyle(el);return{t:"",sz:parseFloat(cs.fontSize)*.75*.9,b:+cs.fontWeight>=600,c:rgb(cs.color)||"1D232B",...extra}};
+ const insText=d=>[...d.querySelectorAll(".il")].map((l,i)=>{const q=l.querySelector(".mk"),k=l.classList,t=l.textContent,y=q&&q.classList.contains("ky");return {...runs(q||l,q&&q.classList.contains("ku")?{u:true}:{}),t:(i?"\n":"")+(k.contains("it")||y?"【"+t+"】":k.contains("ib")?t[0]+" "+t.slice(1):k.contains("is")?"　　"+t[0]+" "+t.slice(1):k.contains("ix")?"　 "+t:t)}});
  for(const e of stage.children){const cs=getComputedStyle(e);if(cs.display==="none"||cs.visibility==="hidden")continue;
   const x=parseFloat(e.style.left),y=parseFloat(e.style.top),w=parseFloat(e.style.width),h=parseFloat(e.style.height);if(!(w>0&&h>0))continue;
   const cl=e.classList,c={x,y,w,h,fill:rgb(cs.backgroundColor),text:[],h_:"center",v:"center",rot:0,box:null};
   if(cl.contains("s")&&!cl.contains("wrb")){if(cs.backgroundImage&&cs.backgroundImage!=="none"&&!c.fill)c.fill="E2E5E9";
    if(cl.contains("fence"))c.box="000000";
+   if(cl.contains("ins")){c.h_="left";c.text=insText(e);out.push(c);continue}
    for(const k of e.children){if(k.classList.contains("id")||k.classList.contains("rh"))continue;
     if(c.text.length)c.text.push({...c.text[c.text.length-1],t:"\n"});
     const b=k.querySelector("b");
@@ -1730,8 +1762,8 @@ function collectCells(){
    else{   // text in columns: the title in a cell of its own, then a cell for each column
     const box0=e.getBoundingClientRect(),top=Math.round(e.querySelector(".ls").getBoundingClientRect().top-box0.top),X=xs.map((v,i)=>i?v-Math.round(box0.left):0).concat(w);
     out.push({...c,h:top});xs.forEach((v,i)=>{const own=T.filter((t,j)=>at[j]===v);out.push({...c,x:x+X[i],w:X[i+1]-X[i],y:y+top,h:h-top,text:[].concat(...own.map((t,j)=>j?br(t):t))})});continue}}
-  else if(cl.contains("pins")){if(!work.ins)continue;c.h_="left";c.v="top";   // 排面指示, as text
-   [...e.querySelectorAll(".il")].forEach((l,i)=>{const q=l.querySelector(".mk"),k=l.classList,t=l.textContent,y=q&&q.classList.contains("ky");c.text.push({...runs(q||l,q&&q.classList.contains("ku")?{u:true}:{}),t:(i?"\n":"")+(k.contains("it")||y?"【"+t+"】":k.contains("ib")?t[0]+" "+t.slice(1):k.contains("is")?"　　"+t[0]+" "+t.slice(1):k.contains("ix")?"　 "+t:t)})})}
+  else if(cl.contains("pins")){const o=e.getBoundingClientRect();   // 排面指示, a cell each
+   for(const q of e.children){const a=q.getBoundingClientRect(),k=w/o.width;out.push({...c,x:x+(a.left-o.left)*k,y:y+(a.top-o.top)*k,w:a.width*k,h:a.height*k,box:"000000",fill:"FFFFFF",h_:"left",text:insText(q)})}continue}
   else if(cl.contains("wdate")){const b=e.querySelector("b");c.h_="left";c.text.push({...runs(b),t:b.textContent})}
   else if(cl.contains("sc")){c.x--;c.y--;c.w+=2;c.h+=2;c.box="000000 thin";if(cl.contains("nm"))c.h_="left";c.text.push({...runs(e),t:e.textContent||" "})}
   else if(cl.contains("fx")){const t=e.textContent.trim();if(t)c.text.push({...runs(e),t});if(h>w*2&&t)c.rot=255}
