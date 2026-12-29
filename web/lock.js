@@ -7,7 +7,7 @@
 var LOCK=(function(){
  var URL_="__LIVE_URL__",KEY="lock-v1",GRACE=120000,DAY=86400000,subs=[],timer=0,was,as,gone=false;
  // Copies of locked content. What may hold something not sent yet stays: rack-…, worklist… (seen only after unlocking).
- var COPIES=["mvm-live-v1","layout-live-v1","layout-boards-v1","layout-names-v1","rack-names","rack-promos","rack-view","worklist-view"];
+ var COPIES=["mvm-live-v1","layout-live-v1","layout-boards-v1","layout-names-v1","rack-names","rack-promos","rack-view","worklist-view","rack-short"];
  function get(){try{return JSON.parse(localStorage.getItem(KEY)||"null")||{}}catch(e){return {}}}
  function put(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}check()}
  // The page locks two minutes before the server does, so what was changed at the last moment still gets there.

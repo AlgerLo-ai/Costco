@@ -244,6 +244,7 @@ function route_(p, post) {
     : action === 'rack' ? rack_(p)
     : action === 'otc' ? otc_(p)
     : action === 'endcap' ? addEndcap_(p)
+    : action === 'items' ? items_(p)
     : { ok: false, error: '不支援的動作' };
 }
 
@@ -662,6 +663,9 @@ function writeWork_(props, k, json, ts) {
 // in key by key, the newer t wins, so a device with little or old data cannot wipe what another one recorded.
 var RACK_KEY = /^(c:\d{3}:[ABC]\d{1,2}|r:\d{3}|m:work2?:\d{5,7}|p:work2?:\d{3}:[ABC]\d{1,2}|n:\d{5,7})$/;
 
+// 速記 as the page kept it on 2026-12-29, before it had its column in「item」: goes to the 管理者 alone
+var OLD_SHORT = /^n:0\d{3}7\d{2}$/;
+
 /** Tells the page that this script keeps 貨架. */
 function rackFlag_(res) { res.rack = 1; return res; }
 
@@ -671,6 +675,7 @@ function rack_(p) {
     var rev = Number(props.getProperty('wl_rack_ts')) || 0;
     if (rev && Number(p.since) === rev) return { ok: true, rev: rev, same: true };
     var all = lockedRack_(props);
+    if (p.who !== 1) Object.keys(all.kv).forEach(function (k) { if (OLD_SHORT.test(k)) delete all.kv[k]; });
     return { ok: true, rev: all.rev, kv: all.kv };
   }
   if (p.op !== 'put') return { ok: false, error: '指令錯誤' };
@@ -1319,9 +1324,12 @@ function addEndcap_(p) {
   lock.waitLock(20000);
   try {
     if (!endcapNames_()[item]) {
-      var sh = layoutSheet_();
-      sh.appendRow(['', item, name, '', '']);
-      sh.getRange(sh.getLastRow(), 2).setNumberFormat('@').setValue(item);
+      var sh = layoutSheet_(), at = itemRows_(sh, item);   // a row with the item alone gets its 品名
+      if (at.length) at.forEach(function (row) { sh.getRange(row, 3).setValue(name); });
+      else {
+        sh.appendRow(['', item, name, '', '']);
+        sh.getRange(sh.getLastRow(), 2).setNumberFormat('@').setValue(item);
+      }
       SpreadsheetApp.flush();
     }
   } finally {
@@ -1353,6 +1361,170 @@ function fixEndcapName_(item, name) {
     lock.releaseLock();
   }
   return { ok: true, names: endcapNames_() };
+}
+
+// ---------- 速記: the 管理者's own short names, and another number for an item ----------
+// 速記 stands in the sixth column of「item」, beside the 品名, in every row of that item; it may be typed there by hand too.
+// Only place 0 (p.who === 1) is given it or may change it: no other answer of this script reads that column.
+var SHORT_COL = 6;
+
+/** The rows of「item」with this number, 1-based. */
+function itemRows_(sh, item) {
+  var out = [];
+  sh.getDataRange().getDisplayValues().forEach(function (row, r) { if (r && String(row[1] || '').trim() === item) out.push(r + 1); });
+  return out;
+}
+
+/** Deletes one row of「item」; its 速記 goes to another row of the same item that has none. */
+function dropRow_(sh, row) {
+  var v = sh.getDataRange().getDisplayValues(), me = v[row - 1] || [], item = String(me[1] || '').trim(), word = String(me[SHORT_COL - 1] || '').trim();
+  if (item && word) itemRows_(sh, item).forEach(function (r) { if (r !== row && !String(v[r - 1][SHORT_COL - 1] || '').trim()) setShort_(sh, r, word); });
+  sh.deleteRow(row);
+}
+
+function setShort_(sh, row, word) {
+  if (sh.getMaxColumns() < SHORT_COL) sh.insertColumnsAfter(sh.getMaxColumns(), SHORT_COL - sh.getMaxColumns());
+  if (!sh.getRange(1, SHORT_COL).getValue()) sh.getRange(1, SHORT_COL).setValue('速記');
+  sh.getRange(row, SHORT_COL).setNumberFormat('@').setValue(word);
+}
+
+function shorts_() {
+  var out = {};
+  layoutSheet_().getDataRange().getDisplayValues().forEach(function (row, r) {
+    var item = String(row[1] || '').trim(), word = squash_(row[SHORT_COL - 1]);
+    if (r && /^\d+$/.test(item) && word && !out[item]) out[item] = word;
+  });
+  return out;
+}
+
+/**
+ * op=get                 → { short: item → 速記 }
+ * op=short  item, v      changes one ("" = none)
+ * op=uses   item, to     → where item is used { rack, slots, work, otc, mvm }, and taken when「to」already belongs to something
+ * op=renum  item, to     item gets the number「to」everywhere but in the MVM tabs, which are the company's own list
+ */
+function items_(p) {
+  if (p.who !== 1) return { ok: false, error: '不支援的動作' };
+  if (p.op === 'get') return { ok: true, short: shorts_() };
+  var item = String(p.item || ''), to = String(p.to || ''), num = /^[1-9]\d{4,6}$/;
+  if (!num.test(item) || p.op !== 'short' && (!num.test(to) || to === item)) return { ok: false, error: 'item 要 5–7 位數字' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (p.op === 'short') {
+      var word = squash_(p.v).replace(/[|=]/g, '').slice(0, 8), sh = layoutSheet_(), at = itemRows_(sh, item);
+      if (!at.length && word) {
+        sh.appendRow(['', item, '', '', '']);
+        at = [sh.getLastRow()];
+        sh.getRange(at[0], 2).setNumberFormat('@').setValue(item);
+      }
+      at.forEach(function (row) { setShort_(sh, row, word); });
+      SpreadsheetApp.flush();
+      return { ok: true, short: shorts_() };
+    }
+    if (p.op !== 'uses' && p.op !== 'renum') return { ok: false, error: '指令錯誤' };
+    var there = usesOf_(to), taken = there.rows + there.rack + there.work + there.otc + there.slots.length > 0;
+    if (p.op === 'uses') { var u = usesOf_(item); return { ok: true, taken: taken, rack: u.rack, slots: u.slots, work: u.work, otc: u.otc, mvm: u.mvm }; }
+    if (taken) return { ok: false, taken: true, error: to + ' 已經有了' };
+    return renumber_(item, to);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Is this number, as a whole, in the text? */
+function hasNum_(text, item) { return new RegExp('(^|\\D)' + item + '(?!\\d)').test(text); }
+function swapNum_(text, item, to) { return String(text).replace(new RegExp('(^|\\D)' + item + '(?!\\d)', 'g'), '$1' + to); }
+
+function usesOf_(item) {
+  var props = PropertiesService.getScriptProperties(), v = layoutSheet_().getDataRange().getDisplayValues(), slots = {}, rack = 0, rows = 0;
+  v.forEach(function (row, r) {
+    if (!r || String(row[1] || '').trim() !== item && !(/^排位 /.test(row[3]) && hasNum_(row[3], item))) return;
+    rows++;
+    if (String(row[0] || '').trim()) slots[String(row[0]).trim().toUpperCase()] = 1;
+  });
+  ['lay', 'boss'].forEach(function (k) {
+    var d = readWork_(props, k).data;
+    (d ? JSON.parse(d).rows : []).forEach(function (row) { if (hasNum_(row[1] + ' ' + row[3], item)) slots[bdSlot_(row)] = 1; });
+  });
+  var kv = JSON.parse(readWork_(props, 'rack').data || '{}');
+  Object.keys(kv).forEach(function (k) {
+    if (kv[k][1] === null) return;
+    var x = renumKv_(k, kv[k][1], item, '0');
+    if (x[0] !== k || JSON.stringify(x[1]) !== JSON.stringify(kv[k][1])) rack += k.charAt(0) === 'c' ? 1 : 0.001;   // marks count, but are no pallets
+  });
+  var otc = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(OTC_TAB);
+  return {
+    rows: rows, rack: rack, slots: Object.keys(slots),
+    work: WORK_KEYS.filter(function (k) { return hasNum_(readWork_(props, k).data, item); }).length,
+    otc: otc && otc.getLastRow() > 1 && otc.getRange(2, 1, otc.getLastRow() - 1, 1).getDisplayValues().some(function (r) { return r[0] === item; }) ? 1 : 0,
+    mvm: hasNum_(JSON.stringify(readSheets_().sheets), item)
+  };
+}
+
+/** One entry of 貨架 with the other number → [key, value]. On a pallet only the item itself, never a 數量 of the same digits. */
+function renumKv_(k, v, item, to) {
+  var one = function (x) { return String(x) === item ? to : x; };
+  var deep = function (x) {
+    if (Array.isArray(x)) return x.map(deep);
+    if (x && typeof x === 'object') { var o = {}; Object.keys(x).forEach(function (i) { o[one(i)] = deep(x[i]); }); return o; }
+    return typeof x === 'string' ? one(x) : x;
+  };
+  if (/^c:/.test(k)) return [k, Array.isArray(v) ? v.map(function (x) { return Array.isArray(x) ? [one(x[0])].concat(x.slice(1)) : x; }) : v];
+  if (/^p:/.test(k)) return [k, deep(v)];
+  if (/^[mn]:/.test(k)) return [k.split(':').map(one).join(':'), v];
+  return [k, v];
+}
+
+/** The caller holds the lock and has seen that nothing has the number「to」yet, so the same the other way round is exactly the way back. */
+function renumber_(item, to) {
+  var props = PropertiesService.getScriptProperties(), sh = layoutSheet_();
+  boards_(readLayout_().layout, true);   // Layout takes over first what is still new in 排面
+  sh.getDataRange().getDisplayValues().forEach(function (row, r) {
+    if (!r) return;
+    if (String(row[1] || '').trim() === item) sh.getRange(r + 1, 2).setNumberFormat('@').setValue(to);
+    if (/^排位 /.test(row[3]) && hasNum_(row[3], item)) sh.getRange(r + 1, 4).setValue(swapNum_(row[3], item, to));
+  });
+  SpreadsheetApp.flush();
+  var swapRow = function (row) {
+    row = row.slice();
+    if (String(row[1]) === item) row[1] = to;
+    if (/^排位 /.test(row[3])) row[3] = swapNum_(row[3], item, to);
+    return row;
+  };
+  ['lay', 'boss'].forEach(function (k) {
+    var d = readWork_(props, k).data;
+    if (!d || !hasNum_(d, item)) return;
+    var b = JSON.parse(d);
+    b.rows = b.rows.map(swapRow);
+    if (b.base) b.base = b.base.map(swapRow);
+    saveBoard_(k, b);
+    drawBoard_(k, b.rows);
+  });
+  try { renderLayout_(); } catch (err) {}
+  WORK_KEYS.forEach(function (k) {
+    var cur = readWork_(props, k);
+    if (!hasNum_(cur.data, item)) return;
+    var ts = Math.max(Date.now(), cur.ts + 1), o = JSON.parse(swapNum_(cur.data, item, to));
+    if (o.ts) o.ts = ts;
+    writeWork_(props, k, JSON.stringify(o), ts);
+  });
+  var rack = readWork_(props, 'rack'), kv = JSON.parse(rack.data || '{}'), n = 0;
+  Object.keys(kv).forEach(function (k) {
+    var t = kv[k][0], v = kv[k][1];
+    if (v === null) return;
+    var x = renumKv_(k, v, item, to);
+    if (x[0] === k && JSON.stringify(x[1]) === JSON.stringify(v)) return;
+    n++;   // just a little newer, so 清空清單 still sees when each was made
+    if (x[0] !== k) kv[k] = [t + 1, null];
+    kv[x[0]] = [Math.max(t, kv[x[0]] ? kv[x[0]][0] : 0) + 1, x[1]];
+  });
+  if (n) writeWork_(props, 'rack', JSON.stringify(kv), Math.max(Date.now(), rack.ts + 1));
+  var otc = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(OTC_TAB);
+  if (otc && otc.getLastRow() > 1) otc.getRange(2, 1, otc.getLastRow() - 1, 1).getDisplayValues().forEach(function (r, i) {
+    if (r[0] === item) otc.getRange(i + 2, 1, 1, 2).setValues([[to, Number(otc.getRange(i + 2, 2).getValue()) + 1]]);
+  });
+  return { ok: true, names: endcapNames_(), short: shorts_() };
 }
 
 function endcapNames_() {
@@ -1467,7 +1639,7 @@ function editLayout_(p) {
       if (at > 0) {
         // The item's last row keeps its 品名 in the「item」tab: only its 位置 is cleared.
         var others = v.filter(function (row, r) { return r && r + 1 !== at && String(row[1]).trim() === item; }).length;
-        if (others) sh.deleteRow(at); else sh.getRange(at, 1).setValue('');
+        if (others) dropRow_(sh, at); else sh.getRange(at, 1).setValue('');
       } // already gone = done
       SpreadsheetApp.flush();
       return syncLayout_({ ok: true });
@@ -1721,7 +1893,7 @@ function changeItemTab_(diff) {
       if (c.del.indexOf(k) >= 0) {
         // the item's last row keeps its 品名 in the「item」tab: only its 位置 is cleared
         if (it && left[it] < 2) sh.getRange(r + 1, 1).setValue('');
-        else { sh.deleteRow(r + 1); if (it) left[it]--; }
+        else { dropRow_(sh, r + 1); if (it) left[it]--; }
       } else if ((k === 'f' && 'f' in c) || (k === 'o' && 'o' in c)) sh.deleteRow(r + 1);
       else have[k] = 1;
     }
