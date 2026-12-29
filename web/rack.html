@@ -203,17 +203,20 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .hd{flex:none;display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:700;height:36px;margin-bottom:4px}
 .hd button{font-size:14px;font-weight:400}
 .tt{display:flex;align-items:center}
-.hd #take{margin-left:14px;min-width:64px;font-size:16px;font-weight:700;color:var(--bl);border-color:var(--bl)}
+.tt button{flex:none}
+/* as wide with 取消 as with 下這板; the head holds everything on one line, 重複 with 確認 beside it only a little closer */
+.hd #take{margin-left:10px;width:70px;padding:0;font-size:16px;font-weight:700;color:var(--bl);border-color:var(--bl)}
 /* the whole pallet: 補 in full blue, 取消 only framed */
 .hd #take:not(.in){background:var(--bl);border-color:var(--bl);color:#fff}
 .hd #take.in{color:#111;border:2px solid #111}
 /* the product: 補貨 and 待補 in their colours, full = what it is now */
 .two{flex:none;display:flex;gap:6px}#want{align-self:center;margin-left:auto}.two button{width:60px;height:42px;padding:0;font-size:17px;font-weight:700;background:#fff;border:2px solid var(--re);color:var(--re)}
 .two [data-w="w"]{border-color:var(--wf);color:var(--wa)}.two .on{background:var(--re);color:#fff}.two [data-w="w"].on{background:var(--wf);color:#111}
-.hd #chk{margin-left:8px;min-width:60px;font-size:16px;font-weight:700;color:var(--bl);border-color:var(--bl)}
+.hd #chk{margin-left:6px;width:52px;padding:0;font-size:16px;font-weight:700;color:var(--bl);border-color:var(--bl)}
+.tight{font-size:16px;letter-spacing:-.3px}.tight #twin{width:38px;padding:0;margin-left:3px;font-size:12px;line-height:1.15;white-space:normal}.hd .tight #take{margin-left:3px;width:58px}.hd .tight #chk{margin-left:3px;width:42px}.hd .tight #cfm{margin-left:3px;width:42px}
 .hd #chk.in{color:#111;border:2px dashed #111}
 /* only while it is 待確認: one tap and it is not */
-.hd #cfm{margin-left:8px;padding:0 9px;font-size:16px;font-weight:700;color:var(--bl);background:#e3edf7;border-color:#8fb4d8}
+.hd #cfm{margin-left:6px;width:48px;padding:0;font-size:16px;font-weight:700;color:var(--bl);background:#e3edf7;border-color:#8fb4d8}
 /* a pallet's products as the paper labels hang on it: two beside each other, read left to right, then down (see rows) */
 .box{--lw:calc((min(380px,100vw - 12px) - 30px)/2)}
 .bl{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:42px;border-top:1px solid #e3e6eb;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;padding:6px 0}
@@ -496,7 +499,7 @@ body.view .fw:has(textarea:placeholder-shown){visibility:hidden}
 </div>
 <div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span><span id="want" class="two"></span></div><div id="vb"></div></div></div>
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div id="sl"></div></div></div>
-<div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt"></span><button type="button" id="twin" hidden></button><button type="button" id="take">補</button><button type="button" id="chk">標記</button><button type="button" id="cfm" hidden>確認</button></span><button type="button" id="undo2" hidden>復原</button></div><div id="rw" hidden>第<span></span>排</div><div id="zw" hidden><button type="button">前</button><button type="button">中</button><button type="button">後</button><button type="button" class="pl">RTV前</button><button type="button" class="pl">廁所前</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fs">雜物</button></div>
+<div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt"></span><button type="button" id="twin" hidden></button><button type="button" id="take">下這板</button><button type="button" id="chk">標記</button><button type="button" id="cfm" hidden>確認</button></span><button type="button" id="undo2" hidden>復原</button></div><div id="rw" hidden>第<span></span>排</div><div id="zw" hidden><button type="button">前</button><button type="button">中</button><button type="button">後</button><button type="button" class="pl">RTV前</button><button type="button" class="pl">廁所前</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fs">雜物</button></div>
  <div class="ad"><input id="fo" placeholder="雜物" autocomplete="off" enterkeyhint="next" aria-label="雜物" hidden><input id="fi" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="fe" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="效期" aria-label="效期"><input id="fq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="數量" aria-label="數量"><button type="button" id="fa">新增</button></div></div></div>
 <div class="dim" id="cdim" hidden><div class="box"><div class="hd"><span id="ct"></span></div><div class="bl sort" id="cl"></div></div></div>
 <div class="dim" id="mdim" hidden><div class="box"><div class="hd"><span id="mt"></span></div><div id="ms"></div><div class="mn" id="mn"></div></div></div>
@@ -640,7 +643,7 @@ function keepDowns(ch){
 function take(pos,on,all){const ch={},k=`p:${list}:${pos}`,G=pal(pos);
  if(on&&!inRecv(pos)&&all===undefined){const I=new Set(G.map(x=>x[0]));
   if(I.size<2)all=true;else if(Array.from(I).some(i=>val(`m:${list}:${i}`)))all=false;
-  else{menu(show(pos),"這版沒有要補、待補的商品",[["整版都補",()=>take(pos,true,true)],["只下這版",()=>take(pos,true,false)]]);return}}
+  else{menu(show(pos),"這板沒有要補、待補的商品",[["整版都補",()=>take(pos,true,true)],["只下這板",()=>take(pos,true,false)]]);return}}
  if(!inRecv(pos)){ch[k]=on?all?1:[ONLY]:null;if(on)keepDowns(ch)}
  else if(on){for(const l of LK)ch[`p:${l}:${pos}`]=l===list?1:null}
  else if(val(k))ch[k]=Array.from(new Set(G.map(x=>x[0])));
@@ -1421,7 +1424,7 @@ function seqOf(){
 let boxed="";   // what the window shows now: rows are only made again when something changed, so a finger on one keeps it
 function drawBox(){
  if(drag){late=true;return}
- $("bt").textContent=show(box);{const T=inPlace(box),b=$("twin");b.hidden=T.length<2;b.textContent=`重複 ${T.indexOf(box)+1}/${T.length}`}const inn=DN.has(box);$("take").hidden=!pal(box).length;$("take").textContent=inn?"取消":"補";$("take").classList.toggle("in",inn);{const f=!!val(fk(box)),c=$("chk");c.hidden=$("take").hidden;c.classList.toggle("in",f);$("cfm").hidden=c.hidden||!val(qk(box))}const b=$("bl"),top=b.scrollTop;
+ $("bt").textContent=show(box);{const T=inPlace(box),b=$("twin");b.hidden=T.length<2;b.textContent=`重複 ${T.indexOf(box)+1}/${T.length}`}const inn=DN.has(box);$("take").hidden=!pal(box).length;$("take").textContent=inn?"取消":"下這板";$("take").classList.toggle("in",inn);{const f=!!val(fk(box)),c=$("chk");c.hidden=$("take").hidden;c.classList.toggle("in",f);$("cfm").hidden=c.hidden||!val(qk(box));c.parentNode.classList.toggle("tight",!$("cfm").hidden&&!$("twin").hidden)}const b=$("bl"),top=b.scrollTop;
  $("rw").hidden=VIEW||!inRecv(box);fq.hidden=inRecv(box);if(inRecv(box))for(const e of document.querySelectorAll("#rw button,#zw .pl")){const n=+e.dataset.n,on=n===rowOf(box);e.classList.toggle("on",on);e.disabled=!on&&!rowTo(n)}
  $("zw").hidden=$("rw").hidden;if(!$("zw").hidden)$("zw").querySelectorAll(":not(.pl)").forEach((e,k)=>{const n=rowOf(box),on=zoneOf(box)===k+1;e.classList.toggle("on",on);e.disabled=!n||!freeIn(n,on?0:k+1)})
  if(b.querySelector("input"))return;   // a 效期 / 數量 is being typed
