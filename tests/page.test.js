@@ -1230,13 +1230,17 @@ test(phone+": 改貨 after days away asks once whether all is to be checked; the
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 速記: a tap on a pallet's number in 打勾 rings it as 補 on 貨架 does, again takes it off; one layout only",async()=>{
  const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2804","30"],["600002","2811","5"]],"c:311:A2":[["600003","2807","9"],["600005","2808","3"]],"c:205:B2":[["600004","2809","2"]],"m:work:600002":"s"}),R=p.R;await R.tap("#skb");await p.pass(300);
- A.equal(await R.locator("#skn button").count(),3);await p.pen(1);A.doesNotMatch(await R.innerText("#sk"),/排法/);{const w=await R.$$eval("#skn button",b=>b.map(x=>x.offsetWidth));A.ok(w[0]>=46&&w[2]>=46,String(w))}
+ A.equal(await R.locator("#skn button").count(),3);await p.pen(2);A.doesNotMatch(await R.innerText("#sk"),/排法/);{const w=await R.$$eval("#skn button",b=>b.map(x=>x.offsetWidth));A.ok(w[0]>=46&&w[2]>=46,String(w))}
  const ring=()=>R.$$eval("#skg .dwn",e=>e.map(x=>x.dataset.pl).join());A.equal(await ring(),"");
  // something 待補 on it: that is what is restocked
  await p.pl("311:A1").tap();await p.pass(300);A.equal(await R.isVisible("#mdim"),false);A.equal(await ring(),"311:A1");await p.shot("sheet-ring");await p.pl("311:A1").tap();await p.pass(300);A.equal(await ring(),"");
  await R.tap("#sku");await p.pass(500);A.equal(await ring(),"311:A1","復原");await R.tap("#sku");await p.pass(500);A.equal(await ring(),"");
- // nothing on it is marked: asked as on 貨架
- await p.pl("311:A2").tap();await R.waitForSelector("#mdim:not([hidden])");await R.tap('#mn button:text-is("整版都補")');await p.pass(300);A.equal(await ring(),"311:A2");
+ // nothing on it is marked: not asked, it only comes down; a product of the pallet does the same as its number
+ const col=()=>R.$$eval("#skg .kc",e=>e.map(x=>+x.classList.contains("r")+2*x.classList.contains("y")).join("")),c0=await col();
+ await p.pl("311:A2").tap();await p.pass(300);A.equal(await R.isVisible("#mdim"),false);A.equal(await ring(),"311:A2");A.deepEqual(await p.val("p:work:311:A2"),["00000"]);
+ await p.kc("311:A2","600005").tap();await p.pass(300);A.equal(await ring(),"");await p.kc("311:A2","600003").tap();await p.pass(300);A.equal(await ring(),"311:A2");A.equal(await col(),c0,"no colour changes");
+ // 紅黃 leaves the ring alone: a number does nothing, a product red and black again
+ await p.pen(1);await p.pl("311:A2").tap();await p.pass(300);A.equal(await ring(),"311:A2");for(let k=0;k<3;k++){await p.kc("311:A2","600003").tap();await p.pass(400);if(await R.isVisible("#mdim"))await R.locator('#mn button:text-is("保留")').tap();A.equal(await ring(),"311:A2",String(k))}
  await R.tap("#skx");await p.pass(500);A.equal(await R.locator('.c[data-pos="311:A2"]').evaluate(e=>e.classList.contains("dn")),true);A.match(await R.innerText("#list"),/丙鈣/);
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 速記 in 打勾: with neither button lit nothing changes; ✓♾ only ticks; red, yellow, black one tap each; a tap between two does nothing",async()=>{
@@ -1244,29 +1248,29 @@ test(phone+": 速記 in 打勾: with neither button lit nothing changes; ✓♾ 
  const lit=()=>R.$$eval("#skw button",b=>b.map(x=>+x.classList.contains("on")).join("")),kv=()=>p.evaluate(()=>JSON.stringify(Object.entries(JSON.parse(localStorage.getItem("rack-v1")).kv).filter(x=>x[1].v!=null).map(([k,x])=>[k,x.v]).sort())),was=await kv();
  const col=(q="311:A1",i="600001")=>p.kc(q,i).evaluate(e=>e.classList.contains("r")?"r":e.classList.contains("y")?"y":""),ring=()=>R.$$eval("#skg .dwn",e=>e.map(x=>x.dataset.pl).join()),hold=async l=>{const b=await l.boundingBox(),c=await p.context().newCDPSession(p),T=(t,q)=>c.send("Input.dispatchTouchEvent",{type:t,touchPoints:q});await T("touchStart",[{x:b.x+10,y:b.y+20}]);await p.pass(600);await T("touchEnd",[]);await p.pass(400)};
  // only looking: product, number, held, 復原, and what is found has no ＋
- A.equal(await lit(),"00");await p.shot("pen-none");await p.kc("311:A1","600001").tap();await p.pl("311:A1").tap();await hold(p.kc("311:A1","600002"));A.equal(await R.isVisible("#vdim"),false);A.equal(await R.isVisible("#mdim"),false);A.equal(await R.isDisabled("#sku"),true);
+ A.equal(await lit(),"000");await p.shot("pen-none");await p.kc("311:A1","600001").tap();await p.pl("311:A1").tap();await hold(p.kc("311:A1","600002"));A.equal(await R.isVisible("#vdim"),false);A.equal(await R.isVisible("#mdim"),false);A.equal(await R.isDisabled("#sku"),true);
  await R.fill("#skq","600001");A.equal(await R.locator("#skr .l").count()>0||(await R.innerText("#skr")).length>0,true);A.equal(await R.locator("#skr .a").count(),0);await R.fill("#skq","");await R.tap("#sku");A.equal(await kv(),was,"nothing changed");A.equal(await R.isVisible("#skg"),true);
- // sizes on the phone: the two buttons, their distance from the names of the racks, products and numbers beside each other
- {const b=await R.evaluate(()=>{const q=s=>[...document.querySelectorAll(s)].map(e=>e.getBoundingClientRect()),w=q("#skw button"),n=q("#skn button");return {w:w.map(r=>[r.width,r.height,r.right]),gap:w[0].left-n[2].right,between:w[1].left-w[0].right,kc:[[36,40]],pl:q("#skg .kp>i[data-pl]").map(r=>[r.width,r.height]),in:innerWidth}});
-  for(const [w,h,x] of b.w)A.ok(w>=70&&h>=40&&x<=b.in,JSON.stringify(b.w));A.ok(b.gap>=16&&b.between>=8,b.gap+" "+b.between);for(const [w,h] of b.kc)A.ok(w>=36&&h>=40,"product "+w+"x"+h);for(const [w,h] of b.pl)A.ok(w>=26&&h>=40,"number "+w+"x"+h)}
+ // sizes on the phone: the three buttons, their distance from the names of the racks, products and numbers beside each other
+ {const b=await R.evaluate(()=>{const q=s=>[...document.querySelectorAll(s)].map(e=>e.getBoundingClientRect()),w=q("#skw button"),n=q("#skn button");return {w:w.map(r=>[r.width,r.height,r.right]),gap:w[0].left-n[2].right,between:Math.min(w[1].left-w[0].right,w[2].left-w[1].right),kc:[[36,40]],pl:q("#skg .kp>i[data-pl]").map(r=>[r.width,r.height]),in:innerWidth}});
+  for(const [w,h,x] of b.w)A.ok(w>=42&&h>=40&&x<=b.in,JSON.stringify(b.w));A.ok(b.gap>=16&&b.between>=8,b.gap+" "+b.between);for(const [w,h] of b.kc)A.ok(w>=36&&h>=40,"product "+w+"x"+h);for(const [w,h] of b.pl)A.ok(w>=26&&h>=40,"number "+w+"x"+h)}
  // ✓♾: products only
- await p.pen(0);A.equal(await lit(),"10");await p.shot("pen-tick");await p.pl("311:A1").tap();await p.pass(300);A.equal(await kv(),was);A.equal(await R.isVisible("#mdim"),false);
+ await p.pen(0);A.equal(await lit(),"100");await p.shot("pen-tick");await p.pl("311:A1").tap();await p.pass(300);A.equal(await kv(),was);A.equal(await R.isVisible("#mdim"),false);
  await p.kc("311:A1","600001").tap();await p.pass(300);A.equal(await p.sign("311:A1","600001"),"✓");A.equal(await col(),"");await R.tap("#sku");await p.pass(500);A.equal(await p.sign("311:A1","600001"),"");
  // red and yellow: the other one goes out; never a ✓
- await p.pen(1);A.equal(await lit(),"01");for(const [w,h] of await R.$$eval("#skg .kc",e=>e.map(x=>[x.offsetWidth,x.offsetHeight])))A.ok(w>=33&&h>=40,"product "+w+"x"+h);
+ await p.pen(1);A.equal(await lit(),"010");for(const [w,h] of await R.$$eval("#skg .kc",e=>e.map(x=>[x.offsetWidth,x.offsetHeight])))A.ok(w>=33&&h>=40,"product "+w+"x"+h);
  {const b=await p.kc("311:A1","600001").boundingBox(),c=await p.kc("311:A1","600002").boundingBox();const k=await kv();await p.touchscreen.tap((b.x+b.width+c.x)/2,b.y+20);await p.touchscreen.tap(b.x+b.width/2,b.y);await p.pass(300);A.equal(await kv(),k,"between two")}
  for(const x of ["r","y","","r"]){await p.kc("311:A1","600001").tap();await p.pass(400);A.equal(await col(),x);if(x==="r"){A.equal(await p.val("m:work:600001"),"u");A.equal(await ring(),"311:A1","its earliest pallet comes down, as on 貨架");await p.shot("pen-red")}if(x==="y"){A.equal(await p.val("m:work:600001"),"s");A.equal(await ring(),"");await p.shot("pen-yellow")}A.equal(await p.sign("311:A1","600001"),"")}
  // on a pallet that has the ring too, tapped quickly one after the other, near the edge of the name as well
- {await p.pl("311:A2").tap();await p.pass(300);if(await R.isVisible("#mdim"))await R.locator("#mn button").nth(1).tap();const c=p.kc("311:A2","600003"),b=await c.boundingBox();for(const x of ["r","y","","r"]){await p.touchscreen.tap(b.x+(x?4:b.width-4),b.y+(x?5:35));A.equal(await col("311:A2","600003"),x);if(await R.isVisible("#mdim")){await R.locator('#mn button:text-is("保留")').tap()}A.match(await ring(),/311:A2/)}
-  await p.kc("311:A2","600003").tap();await p.pass(300);await p.kc("311:A2","600003").tap();await p.pass(300);if(await R.isVisible("#mdim"))await R.locator('#mn button:text-is("保留")').tap();await p.pl("311:A2").tap();await p.pass(300)}
+ {await p.pen(2);await p.pl("311:A2").tap();await p.pass(300);await p.pen(1);const c=p.kc("311:A2","600003"),b=await c.boundingBox();for(const x of ["r","y","","r"]){await p.touchscreen.tap(b.x+(x?4:b.width-4),b.y+(x?5:35));A.equal(await col("311:A2","600003"),x);if(await R.isVisible("#mdim")){await R.locator('#mn button:text-is("保留")').tap()}A.match(await ring(),/311:A2/)}
+  await p.kc("311:A2","600003").tap();await p.pass(300);await p.kc("311:A2","600003").tap();await p.pass(300);if(await R.isVisible("#mdim"))await R.locator('#mn button:text-is("保留")').tap();await p.pen(2);await p.pl("311:A2").tap();await p.pass(300);await p.pen(1)}
  // one step back, and again
  await p.kc("311:A1","600001").tap();await p.pass(400);A.equal(await col(),"y");await R.tap("#sku");await p.pass(500);A.equal(await col(),"r","復原");await R.tap("#sku");await p.pass(500);A.equal(await col(),"y","取消復原");
  // the lit one tapped again, another mode, and opening anew: nothing is lit
- await p.pen(1);A.equal(await lit(),"00");const k=await kv();await p.kc("311:A1","600001").tap();await p.pass(300);A.equal(await kv(),k);
- await p.pen(1);const at=()=>R.$eval("#skg",e=>e.getBoundingClientRect().top),y=await at();await R.locator("#skm button").nth(2).tap();await p.pass(200);A.equal(await at(),y,"nothing jumps");A.equal(await R.isVisible("#skw button >> nth=0"),false);A.equal(await R.isVisible("#ska button"),true);await R.locator("#skm button").nth(0).tap();A.equal(await lit(),"00");
- await p.pen(0);await R.tap("#skx");await p.pass(300);await R.tap("#skb");await p.pass(300);A.equal(await lit(),"00");
- // 收發: red or not, no yellow there
- await p.pen(1);await p.rack(2);A.equal(await col("000:A1","600004"),"r");for(const [c,o] of [["",1],["",0],["r",1]]){await p.kc("000:A1","600004").tap();await p.pass(400);A.equal(await col("000:A1","600004"),c);A.equal(await p.kc("000:A1","600004").evaluate(b=>b.classList.contains("o")),!!o,"ring")}
+ await p.pen(1);A.equal(await lit(),"000");const k=await kv();await p.kc("311:A1","600001").tap();await p.pass(300);A.equal(await kv(),k);
+ await p.pen(1);const at=()=>R.$eval("#skg",e=>e.getBoundingClientRect().top),y=await at();await R.locator("#skm button").nth(2).tap();await p.pass(200);A.equal(await at(),y,"nothing jumps");A.equal(await R.isVisible("#skw button >> nth=0"),false);A.equal(await R.isVisible("#ska button"),true);await R.locator("#skm button").nth(0).tap();A.equal(await lit(),"000");
+ await p.pen(0);await R.tap("#skx");await p.pass(300);await R.tap("#skb");await p.pass(300);A.equal(await lit(),"000");
+ // 收發: red or not, no yellow there; the ring stays
+ await p.pen(1);await p.rack(2);A.equal(await col("000:A1","600004"),"r");for(const [c,o] of [["",1],["r",1],["",1]]){await p.kc("000:A1","600004").tap();await p.pass(400);A.equal(await col("000:A1","600004"),c);A.equal(await p.kc("000:A1","600004").evaluate(b=>b.classList.contains("o")),!!o,"ring")}
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": a pallet comes down though nothing on it is restocked: in 收發 and on a rack, by the circle in its window and in 速記; 取消 keeps it up",async()=>{
  const g=locked(),p=await sheetOf(g,phone,{...GOODS,"n:600006":"己鐵","c:000:A21":[["600001","2808",""]],"c:000:A31":[["600002","2809",""],["600003","2809",""]],"c:000:A41":[["600001","2901",""]],"c:311:A1":[["600004","2809","5"]],"c:311:A2":[["600005","2809","5"],["600006","2809","5"]],
@@ -1290,12 +1294,15 @@ test(phone+": a pallet comes down though nothing on it is restocked: in 收發 a
  // a rack: red → off leaves it coming down, its goods grey; 取消 sends it back
  await open("311:A1");await dot(0);A.equal(await dots(),"-");A.equal(await take(),"取消");A.equal(await p.val("m:work:600004"),null);await shut();A.ok((await list()).includes("*4"));A.ok((await slip()).includes("311:A1"));A.ok(!/丁維C/.test(await note()));
  await open("311:A1");await R.tap("#take");await p.pass(500);A.equal(await take(),"下這板");await shut();A.equal(await down(),all);A.ok(!(await list()).includes("4"));
- // 速記: red with the ring, black with it, black without, red; the other pallet with the same product is not touched, nothing moves
+ // 速記: 紅黃 = restocked or not, the ring stays; 紅圈 = comes down or not; the other pallet with the same product is not touched, nothing moves
  await R.tap("#skb");await p.pass(300);await p.rack(2);const look=async(q,i)=>p.kc(q,i).evaluate(b=>(b.classList.contains("r")?"r":"-")+(b.classList.contains("o")?"o":"")),box=()=>R.$$eval('#skg .kc[data-p^="000"]',a=>a.map(b=>{const r=b.getBoundingClientRect();return [r.left,r.top,r.width].join()}).join(" ")),tap=async(q,i)=>{await p.kc(q,i).tap();await p.pass(400);A.equal(await R.isVisible("#mdim"),false)};
- await tap("000:A21","600001");A.equal(await look("000:A21","600001"),"ro","only looking");await p.pen(1);const b0=await box();
- for(const [a,d] of [["-o",all],["-","000:A31,000:A41"],["ro",all]]){await tap("000:A21","600001");A.equal(await look("000:A21","600001"),a);A.equal(await look("000:A41","600001"),"ro");A.equal(await box(),b0,"nothing moves");A.equal(await down(),d);if(a==="-")await p.shot("sheet-recv-ring")}
- // two on a pallet: red ↔ black while the other one is restocked; both black, then the whole pallet stays
- await tap("000:A31","600002");A.equal(await look("000:A31","600002"),"-o");await tap("000:A31","600002");A.equal(await look("000:A31","600002"),"ro");await tap("000:A31","600002");await tap("000:A31","600003");A.equal(await look("000:A31","600002")+await look("000:A31","600003"),"-o-o");await tap("000:A31","600003");A.equal(await look("000:A31","600002")+await look("000:A31","600003"),"--");await R.tap("#sku");await p.pass(500);A.equal(await look("000:A31","600003"),"-o","復原");
+ await tap("000:A21","600001");A.equal(await look("000:A21","600001"),"ro","only looking");const b0=await box(),see=async(a,d,i="600001",q="000:A21")=>{await tap(q,i);A.equal(await look(q,i),a);A.equal(await look("000:A41","600001"),"ro");A.equal(await box(),b0,"nothing moves");A.equal(await down(),d)};
+ await p.pen(1);for(const a of ["-o","ro","-o"])await see(a,all);
+ await p.pen(2);await see("-","000:A31,000:A41");await p.shot("sheet-recv-ring");await see("ro",all);await see("-","000:A31,000:A41");
+ // red brings its pallet down
+ await p.pen(1);await see("ro",all);
+ // two on a pallet: each its own colour, one ring for both
+ await see("-o",all,"600002","000:A31");await see("-o",all,"600003","000:A31");await p.pen(2);await see("-","000:A21,000:A41","600003","000:A31");A.equal(await look("000:A31","600002"),"-");await R.tap("#sku");await p.pass(500);A.equal(await look("000:A31","600002")+await look("000:A31","600003"),"-o-o","復原");
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 筆記: the user's own text, on the server for the admin alone, untouched by 清空清單; 現場效期 stays, green in 打勾",async()=>{
  const g=locked(),ck=d=>String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0"),day=n=>ck(new Date(g.now()-n*864e5)),K=n=>`${String((600000+n)%6000).padStart(3,"0")}`,NOTE="n:0000700";
