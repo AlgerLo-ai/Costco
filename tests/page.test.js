@@ -1389,6 +1389,7 @@ test(phone+": 收發: 1排 to 8排, RTV前 and 廁所前 beside each other, 前 
  // ＋ and no row chosen: it stands in ?排, and goes to its row from there
  await R.tap('.rk:text-is("收發")');await p.pass(500);await plus();await R.fill("#fi","600007");await R.fill("#fe","2809");await R.tap("#fa");await p.pass(500);A.equal((await cols())["?排"],"口罩");await hit(4);await hit("前");await shut();c=await cols();A.equal(c["?排"],undefined);A.equal(c["4排"],"前口罩,前_,後_");A.equal(c["3排"],undefined);
  // the server keeps it, another device shows it; 清空清單 empties 收發
+ await p.pass(10000);   // the clocks of the two frames differ by some seconds here: what was put there has to be older than the clearing
  await p.until(async()=>{await p.pass(1000);return /000:B02/.test(JSON.stringify(g.gs.lockedRack_(g.SP)))},"on the server");
  const q=await device(g,phone);await q.go();await unlock(q);await q.tab("貨架");await q.until(()=>q.f("rack.html"),"rack 2");await q.until(async()=>{await q.pass(1000);return (await q.f("rack.html").$$eval('.c[data-pos^="000:B0"]',a=>a.map(x=>x.textContent).filter(Boolean).join()))==="魚油,魚油"},"other device");A.deepEqual(q.errors,[]);await q.context().close();
  await p.tab("工作清單");await p.pass(500);const Y=p.f("layout.html");await Y.waitForSelector("#fc",{state:"visible"});await Y.tap("#fc");await Y.locator('dialog[open] button:text-is("清空")').tap();
