@@ -253,21 +253,25 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 #vb label{display:flex;align-items:flex-start;gap:0 10px;padding-top:4px}#vb .ck{flex:none;color:var(--mu);font-size:16px;margin:0 -.4em 0 -.7em}#vb .ck:empty{display:none}
 #vb textarea{display:block;box-sizing:border-box;flex:1;min-width:0;height:var(--h,40px);min-height:40px;margin:0;padding:7px 9px;border:1px solid var(--bd);border-radius:7px;background:#fff;font:inherit;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
 #vb textarea:focus{border-color:var(--bl)}#vb textarea.bad{border-color:#d0021b;color:#d0021b}#vb textarea::placeholder{color:#8d94a0}
-/* 下貨單, as on the paper form and as 純補貨 shows it: number | item | 品名 | rack | place; in the upper half */
-#sdim .box{width:100%;max-width:min(calc(100% - 12px),460px);border-radius:3px;padding:4px 7px 9px;color:#000}
-.sh{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:34px;font-size:14px;font-weight:500;white-space:nowrap}
-.sh b{font-size:19px}.sh span:last-child{text-align:right}#sd{font-size:17px;font-weight:700}
-#sl{border:0}
-.x{display:grid;grid-template-columns:6.4% 17.6% minmax(0,1fr) 12.6% 12.8%;line-height:1.15;height:var(--h);box-sizing:border-box;border:solid #000;border-width:0 0 1px 1px}
-.x:first-child{border-top-width:1px}
-.x div{border-right:1px solid #000;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;min-width:0}
-.x div:nth-child(3){justify-content:flex-start;padding:0 5px}
 /* the floor (concrete) and what stands on it (yard): as far down as the rack goes, 補貨 under it stays in sight; its lower edge is the line above 補貨 */
 .yd,.bays{display:none}.dim.fld{background:linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px) 50% 0/132px 100%,radial-gradient(60% 40% at 20% 75%,rgba(255,255,255,.35),transparent),radial-gradient(50% 35% at 85% 60%,rgba(90,95,100,.08),transparent),linear-gradient(#d3d5d6,#dfe0e0);bottom:auto;box-sizing:border-box;border-bottom:4px solid #2b2f36}.fld .yd{display:block}
 .under #sc{position:fixed;left:0;right:0;bottom:0;background:#fff;overscroll-behavior:contain}   /* top: zoneTo */
 /* the rack is kept as it is, out of sight and out of what slides; the line on top is the floor's */
 .under #oi{display:none}   /* the window above says the same */
 .under #grid{position:fixed;left:var(--e);right:var(--e);top:0;visibility:hidden;pointer-events:none}
+/* 下貨單: 補貨 with its floor in it. Each ［ of the list stands there as its pallet, four across as the list is; everything slides as one.
+   What no pallet brings (待補, 缺貨) stays in the list below. .up: the lines that are on a pallet there */
+#sdim{margin:0 calc(-1*var(--e));padding:10px var(--e) 13px;border:solid #2b2f36;border-width:4px 0;background:linear-gradient(#d3d5d6,#dfe0e0)}.slip #list .l.up{display:none}
+#sdim .yd{position:relative;overflow:visible;touch-action:pan-y}#sdim .lane{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 6px;max-width:620px;min-height:70px}
+#sdim.held[hidden]{display:block!important;position:absolute;visibility:hidden;pointer-events:none}
+.slip #slip{background:var(--bl);border-color:var(--bl);color:#fff;font-weight:700}
+.ld.sl .sg{height:34px;display:flex;align-items:baseline;justify-content:center;overflow:hidden}
+.ld.sl .sg i{font-size:min(17px,calc(var(--w)*.18))}.ld.sl .sg b{font-size:min(29px,calc(var(--w)*.31))}.ld.sl .sg.z b,.ld.sl .sg.o b{font-size:min(23px,calc(var(--w)*.22))}
+.ld.sl .gd{padding:4px 3px 6px 5px}.ld.sl.ck .gd{padding:3px 2px 5px 4px}.ld.sl.qb .gd{background:linear-gradient(#8fb4d8,#8fb4d8) 0 0/100% 4px no-repeat #fff}
+/* its products are the lines of the list: 要補 black, 同版其他 grey, 翻／併 as a small tag, and the same fingers on them */
+.ld.sl .l{position:relative;display:block;min-height:0;height:31px;border:0;line-height:27px;white-space:nowrap;pointer-events:auto}.ld.sl .l.t{height:37px}
+.ld.sl .nm{display:block;overflow:hidden;text-overflow:clip;font-weight:600;color:#111}.ld.sl .o .nm{color:#7b828e}
+.ld.sl .tn{position:absolute;right:0;bottom:0;padding:0 3px;border-radius:3px;background:#e6e9ee;color:#23272e;font-size:11px;line-height:13px;font-weight:700}
 .under #zone{border-top:0;padding-top:0}.under #zone>.k{position:sticky;top:0;z-index:3;background:#fff;padding:8px 0 4px}
 .fld .box{box-shadow:0 2px 8px rgba(0,0,0,.2)}#vdim.fld .box{overflow:hidden;border-top:5px solid var(--bl);border-radius:6px}
 .yd{position:absolute;left:0;right:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}.yd::-webkit-scrollbar{display:none}.yd.busy{overflow:visible}.yd.busy.pany{overflow:hidden}   /* what the forklift holds up may reach over the edge */
@@ -280,7 +284,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .off .bay{border-color:#c5cbd3!important;color:#9aa3ae!important}.bay.over{background:var(--bl);color:#fff}.bay.w.over{background:var(--wf)}.bay.out.over{background:hsl(357,82%,50%)}
 /* a pallet, as wide as a place on the rack and drawn like it: the sign like a price card (blue on top, red when the pallet comes down), what is on it, the wood */
 .ld{position:absolute;display:flex;flex-direction:column;box-sizing:border-box;transform-origin:50% 100%;cursor:pointer;transition:left .25s,top .25s}
-.ld *{pointer-events:none}.ld.src{opacity:.25}.busy .ld{transition:none}
+.ld *{pointer-events:none}.ld.sl{position:relative}.air .ld.sl{position:absolute}.ld.src{opacity:.25}.busy .ld{transition:none}
 .ld.new{animation:stand .09s cubic-bezier(.3,1.5,.5,1) both}@keyframes stand{from{opacity:0;transform:translateY(-16px) scale(.8)}}
 .sg{flex:none;box-sizing:border-box;margin-bottom:4px;padding:1px 0 2px;border-top:4px solid var(--bl);border-radius:2px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);color:#000;text-align:center;white-space:nowrap;line-height:1.05}
 .ld.dn .sg{border-top-color:var(--re)}
@@ -474,9 +478,8 @@ body.view .fw:has(textarea:placeholder-shown){visibility:hidden}
 <div id="sk" hidden><header><button type="button" id="skx" aria-label="回貨架">‹</button><div id="skm" role="group"><button type="button">打勾</button><button type="button">改貨</button><button type="button">商品</button></div><input id="skq" type="text" placeholder="尋找／新增" aria-label="尋找或新增" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" id="sku">復原</button></header>
  <nav id="skn"></nav><div id="sks" hidden>尚未同步</div><div id="skg"></div><div id="skr" hidden></div><div id="skt" hidden></div><div id="skp" hidden><div id="skl"></div><div id="skk"></div></div></div>
 <div id="sc"><div id="grid"></div><div id="oi" hidden></div>
- <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="otc">OTC</button><button type="button" id="slip">下貨單</button></div><div id="list"></div></div>
+ <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="otc">OTC</button><button type="button" id="slip" aria-pressed="false">下貨單</button></div><div id="sdim" class="fld" hidden></div><div id="list"></div></div>
 </div>
-<div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div class="bl" id="sl"></div></div></div>
 <div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span><span id="want" class="two"></span></div><div id="vb"></div></div></div>
 <div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt"></span><button type="button" id="twin" hidden></button><button type="button" id="take">補</button><button type="button" id="chk">標記</button><button type="button" id="cfm" hidden>確認</button></span><button type="button" id="undo2" hidden>復原</button></div><div id="rw" hidden>第<span></span>排</div><div id="zw" hidden><button type="button">前</button><button type="button">中</button><button type="button">後</button><button type="button" class="pl">RTV前</button><button type="button" class="pl">廁所前</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fs">雜物</button></div>
  <div class="ad"><input id="fo" placeholder="雜物" autocomplete="off" enterkeyhint="next" aria-label="雜物" hidden><input id="fi" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="fe" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="效期" aria-label="效期"><input id="fq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="數量" aria-label="數量"><button type="button" id="fa">新增</button></div></div></div>
@@ -1077,7 +1080,7 @@ function sweep(){
  save();draw();pushSoon()}
 addEventListener("message",e=>{if(e.source!==parent||!e.data||!EMBED)return;const d=e.data;
  if(d.cmd==="backup")openMenu();
- else if(d.cmd==="cleared"){DATES=d.date||{};slipSent="";cleared(d.cl)}
+ else if(d.cmd==="cleared"){slipSent="";cleared(d.cl)}
  else if(d.cmd==="lines-ok"&&(d.dev===DEV||d.dev==="sync")){sent[d.k]=JSON.stringify(d.want);jset("rack-sent",sent);jset("rack-again",anew=anew.filter(i=>!(d.again||[]).includes(i)));
   // changed back while that was being written: written once more
   const more=sent[d.k]!==JSON.stringify(linesOf(d.k));if(more){mine[d.k]=true;jset("rack-mine",mine)}
@@ -1285,6 +1288,7 @@ function together(A,from,O){
  const more=[];for(const x of O){let g=G.concat(more).find(g=>g.p===x[1]);if(!g)more.push(g={p:x[1],L:[]});g.L.push([x,"o"])}
  for(const g of more){let n=palsWere.indexOf(g.p),at=n<0?G.length:0;while(--n>=0){const k=G.findIndex(h=>key(h)===palsWere[n]);if(k>=0){at=k+1;break}}G.splice(at,0,g)}
  palsWere=G.map(key);for(const g of G)for(const [x,s] of g.L)R.push({x,s,p:g.p});return R}
+const slipOn=()=>!$("sdim").hidden;
 function drawList(P){
  const L=$("list"),{A,from,O,W,X,Z,D,out}=parts(P),pals=(B,s)=>B.map(x=>({x,s:s||(X.includes(x)?"a":"w"),p:s?x[1]||"":""}));
  const S=[["a",together(A,from,O)],["w",pals(W,"w"),"待補"],["x",pals(Z),"缺貨"]].filter(s=>s[1].length),all=S.flatMap(s=>s[1]);
@@ -1298,11 +1302,11 @@ function drawList(P){
  for(const [s,B,t] of S){if(t)L.querySelector(`.by[data-s="${s}"]`).style.gridRow=row++;
   row=columns(Array.from(E).slice(k,k+B.length),B.map(b=>b.p),row);k+=B.length}
  all.forEach(({x,s},n)=>{const i=x[0],l=E[n],m=l.querySelector(".nm"),q=l.querySelector(".tn"),name=nameOf(i),no=out(x),t=no?odOf(i).map(slash).join(" "):s==="a"||s==="o"?noteOf(list,i,D,s==="o").replace(/[（）]/g,""):"";
-  l.dataset.label=name;l.classList.toggle("due",no&&isDue(i));l.classList.toggle("late",no&&isLate(i));if(m.textContent!==name)m.textContent=name;if(q.textContent!==t)q.textContent=t});
+  l.dataset.label=name;l.classList.toggle("up",(s==="a"||s==="o")&&D.includes(l.dataset.pos));l.classList.toggle("due",no&&isDue(i));l.classList.toggle("late",no&&isLate(i));if(m.textContent!==name)m.textContent=name;if(q.textContent!==t)q.textContent=t});
  sendDue(Z.filter(x=>isDue(x[0])).length);fitNames(E);drawView(A.concat(O,W,Z),D,A.length)}
 // A 品名 stays on one line, whole: as big as fits, 16px at most, 6px at least (some 14 characters on a phone)
 function fitNames(E){
- const L=$("list"),now=JSON.stringify([L.clientWidth,Array.from(E,l=>l.firstChild.textContent)]);if(!L.clientWidth||now===fitNames.is&&!Array.from(E).some(l=>!l.dataset.fit))return;fitNames.is=now;
+ const L=$("list"),now=JSON.stringify([slipOn(),L.clientWidth,Array.from(E,l=>l.firstChild.textContent)]);E=Array.from(E).filter(l=>l.clientWidth);if(!L.clientWidth||now===fitNames.is&&!Array.from(E).some(l=>!l.dataset.fit))return;fitNames.is=now;
  for(const l of E)l.style.fontSize="";
  const S=Array.from(E,l=>{const w=l.firstChild.scrollWidth;return w<=l.clientWidth?16:Math.max(6,Math.floor(64*(l.clientWidth-1)/w)/4)});
  E.forEach((l,n)=>{l.dataset.fit=1;if(S[n]<16)l.style.fontSize=S[n]+"px"})}
@@ -1312,11 +1316,11 @@ let view="",vf=null,viewAny=false;   // view = the product in the window, vf = i
 function openView(i,any,still){if(view===i&&!$("vdim").hidden)return;if(!$("vdim").hidden||!$("sdim").hidden)still=true;if(!$("sdim").hidden)closeSlip();view=i;back=null;viewAny=!!any;vf=null;$("vb").textContent="";clearYard(YV);$("vdim").hidden=false;draw();fit();if(!still)deliver(YV)}
 function closeView(){view="";back=null;endHaul();vf=null;if(typing())document.activeElement.blur();$("vdim").hidden=true;backZone()}
 // Opened by its name in a pallet's window: closed again, that pallet is there as it was, the product that was looked at blue in it, with 下貨單 below it if that was open
-let back=null;   // {pos, top: how far its rows were scrolled, slip}
+let back=null;   // {pos, top: how far its rows were scrolled, slip, y: how far that was scrolled}; without pos: opened from 下貨單 itself
 function openGoods(i){
  if(view===i){closeBox();return}   // that window is right below
- const b={pos:box,top:$("bl").scrollTop,slip:!$("sdim").hidden};closeBox();openView(i,true,true);back=b;noClick=Date.now()+350}
-function leaveView(){const b=back,i=view;closeView();if(!b)return;if(b.slip)openSlip();if(pal(b.pos).length){openBox(b.pos,false,i);$("bl").scrollTop=b.top}noClick=Date.now()+350}
+ const b={pos:box,top:$("bl").scrollTop,slip:slipOn(),y:$("sc").scrollTop};closeBox();openView(i,true,true);back=b;noClick=Date.now()+350}
+function leaveView(){const b=back,i=view;closeView();if(!b)return;if(b.slip){openSlip();$("sc").scrollTop=b.y}if(b.pos&&pal(b.pos).length){openBox(b.pos,false,i);$("bl").scrollTop=b.top}noClick=Date.now()+350}
 $("vdim").addEventListener("click",e=>{if(e.target===$("vdim"))leaveView()});
 // 補貨 or 待補; the one it is already takes that back, the other one changes it
 function twoOf(o,item,before){
@@ -1617,9 +1621,9 @@ try{if(EMBED&&parent.visualViewport)for(const n of ["resize","scroll"])parent.vi
 // a tap: its window; two on a product of a pallet that comes down: 要補 ↔ 同版其他, so there the window waits for the second one
 let tapL="",tapT=0;
 // With OTC on the screen the page goes to the rack, with the pallet to take in sight, and stays there
-function fromList(i,pos){const p=cur===OTC?pos||bestOf(i):"",on=!$("vdim").hidden||!$("sdim").hidden;
+function fromList(i,pos){const p=cur===OTC?pos||bestOf(i):"",on=!$("vdim").hidden||slipOn(),b=slipOn()?{pos:"",slip:true,y:$("sc").scrollTop}:view&&back&&back.slip?{pos:"",slip:true,y:back.y}:null;
  if(p){if(view)closeView();if(!$("sdim").hidden)closeSlip();bring(p)}
- openView(i,false,on)}
+ if(view===i&&!$("vdim").hidden)return;openView(i,false,on);back=b}
 $("zone").addEventListener("click",e=>{const l=e.target.closest(".l");if(!l)return;e.preventDefault();
  const i=l.dataset.key,s=l.dataset.s,pos=l.dataset.pos,two=tapL===i;clearTimeout(tapT);tapL="";
  if(VIEW||s!=="o"&&(s!=="a"||!canOther(plan(list),i))){fromList(i,pos);return}
@@ -1645,18 +1649,18 @@ function sendSlip(){if(!linked)return;const P=plan("work"),D=downs("work",P),m={
 // 現場效期 typed, or no 效期 on a row in 收發. Once turn() can tell, only its note is shown.
 function freshOf(k,D=downs(k,plan(k))){
  return Array.from(recvReds(k)).filter(i=>!turn(k,i,D)&&(!floor(k,i).length||D.some(p=>inRecv(p)&&pal(p).some(x=>x[0]===i&&!x[1])))).map(i=>[i,lineName(i)])}
-let DATES={};   // the dates of the two lists (from layout.html)
-// The paper form in the upper half of the screen, all 14 lines of it; on the floor below it the same pallets in the same order
-function drawSlip(){const all=slipPals(list),s=$("sl"),d=/^\d+-(\d+)-(\d+)$/.exec(DATES[list]||""),n=new Date(),z=Math.max(14,all.length),h=Math.max(16,Math.min(28,(innerHeight*.72-228)/z));
- $("sd").textContent=d?`${+d[1]}/${+d[2]}`:`${n.getMonth()+1}/${n.getDate()}`;
- s.style.setProperty("--h",h+"px");s.style.fontSize=Math.min(17,h*.68)+"px";
- s.textContent="";for(let i=0;i<z;i++){const x=el(s,"x");[i+1].concat(all[i]?all[i].row:["","","",""]).forEach(t=>el(x,"",t))}
- for(const c of s.querySelectorAll(".x div:last-child")){const f=(c.clientWidth-2)/emsOf(c.textContent||" ");if(f<parseFloat(s.style.fontSize))c.style.fontSize=f+"px"}
- for(const c of s.querySelectorAll(".x div:nth-child(3)"))if(c.scrollWidth>c.clientWidth)c.style.fontSize=Math.max(8,Math.floor(parseFloat(s.style.fontSize)*(c.clientWidth-10)/(c.scrollWidth-5)*2)/2)+"px";
- park(YS,all.map(x=>loadOf(x.pos,false)))}
-function openSlip(){if(view)closeView();clearYard(YS);$("sdim").classList.add("fld");$("sdim").hidden=false;drawSlip();$("sl").scrollTop=0;fit()}
-$("slip").onclick=()=>{openSlip();deliver(YS);if(!VIEW)askMissed(missed(list))};
-function closeSlip(){endHaul();$("sdim").hidden=true;backZone()}
+// 下貨單 on the screen: the pallets that come down, in the order of the paper form (which is under 匯出), each with its lines of 補貨
+function drawSlip(){
+ const P=plan(list),{A,from,O,W,D}=parts(P),B=together(A,from,O),w=new Set(W.map(x=>x[0]));
+ park(YS,slipPals(list).map(({pos})=>{
+  const L=B.filter(b=>b.p===pos).map(b=>[b.x[0],b.s]),has=new Set(L.map(l=>l[0]));
+  for(const [i] of sorted(pos))if(!has.has(i)){has.add(i);L.push([i,w.has(i)?"w":"o"])}   // everything that is on it
+  return {pos,sign:show(pos),ck:!!val(fk(pos)),qb:!!val(qk(pos)),lines:L.map(([i,s])=>[i,s,nameOf(i),s==="w"?"":noteOf(list,i,D,s==="o").replace(/[（）]/g,"")])}}))}
+function showSlip(on){$("sdim").hidden=!on;document.body.classList.toggle("slip",on);$("slip").setAttribute("aria-pressed",on)}
+function openSlip(){if(view)closeView();clearYard(YS);showSlip(true);zoneTo(0);$("sc").scrollTop=0;drawSlip();fitNames($("list").querySelectorAll(".l"));fit()}
+let slipT=0;   // on and off; a quick second tap is not one
+$("slip").onclick=()=>{if(Date.now()<slipT)return;if(slipOn()){closeSlip();slipT=Date.now()+350;return}slipT=Date.now()+350;openSlip();deliver(YS);if(!VIEW)askMissed(missed(list))};
+function closeSlip(){slipT=0;endHaul();showSlip(false);backZone();fitNames($("list").querySelectorAll(".l"))}
 $("sdim").addEventListener("click",e=>{if(e.target===$("sdim"))closeSlip()});
 
 // ---------- the floor ----------
@@ -1684,20 +1688,24 @@ function park(Y,L){
  if(Y===YV){const at=Y.L.map(x=>x.pos),n=x=>{const k=at.indexOf(x.pos);return k<0?99:k};L=L.map((x,k)=>[x,k]).sort((a,b)=>n(a[0])-n(b[0])||a[1]-b[1]).map(x=>x[0])}
  Y.L=L;for(const [p,e] of Y.E)if(!L.some(x=>x.pos===p)){e.remove();Y.E.delete(p)}
  for(const x of L){let e=Y.E.get(x.pos);const is=JSON.stringify(x);if(!e){e=el(Y.in,"ld");e.dataset.pos=x.pos;Y.E.set(x.pos,e)}
-  if(e.is===is)continue;e.is=is;e.textContent="";e.classList.toggle("dn",x.dn);e.classList.toggle("ck",x.ck);e.classList.toggle("qb",x.qb);
+  if(e.is===is)continue;e.is=is;e.textContent="";e.classList.toggle("dn",!!x.dn);e.classList.toggle("ck",x.ck);e.classList.toggle("qb",x.qb);
   const g=el(e,"sg"),[q,u]=x.sign.split(" "),i=document.createElement("i"),b=document.createElement("b");i.textContent=q;b.textContent=u||q;g.classList.toggle("z",zoneOf(x.pos)>0);g.classList.toggle("o",!u);g.append(i,b);
-  const c=el(e,"gd");for(const [n,k,me] of x.goods){const t=el(c,`tg ${k}${me?" me":""}`,n);t.style.setProperty("--z",emsOf(n))}
+  const c=el(e,"gd");e.classList.toggle("sl",!!x.lines);
+  for(const [i,s,n,t] of x.lines||[]){const l=el(c,"l"+(s==="a"?"":" o")+(t?" t":""));l.dataset.key=i;l.dataset.s=s;l.dataset.pos=x.pos;l.dataset.label=n;el(l,"nm",n).style.fontSize=`clamp(6px,calc((var(--w) - 11px)/${emsOf(n)}),16px)`;if(t)el(l,"tn",t)}
+  for(const [n,k,me] of x.goods||[]){const t=el(c,`tg ${k}${me?" me":""}`,n);t.style.setProperty("--z",emsOf(n))}
   el(e,"wd")}
+ if(Y===YS)L.forEach((x,k)=>{const e=Y.E.get(x.pos),at=Y.in.children[k];if(at!==e)Y.in.insertBefore(e,at)});   // there they stand in the order they have in the page
  place2(Y)}
-// Where they stand: as wide as the places of the rack, five in a row, in the middle; under 下貨單 one row that slides
+// Where they stand: as wide as the places of the rack, five in a row, in the middle; under 下貨單 four, as the list has them
 function place2(Y){
+ if(Y===YS){for(const e of Y.E.values())e.style.setProperty("--w",e.clientWidth+"px");Y.pan="y";return}   // in the page itself, see #sdim
  const b=Y.dim.querySelector(".box"),W=Y.dim.clientWidth,n=Y.L.length;if(!W)return;if(!Y.dim.classList.contains("fld")){Y.dim.style.height="";backZone();return}
- const E=Y.L.map(x=>Y.E.get(x.pos)),g=10,row=Y===YS,w=Math.min(72,step+2);for(const e of E)e.style.setProperty("--w",w+"px");
+ const E=Y.L.map(x=>Y.E.get(x.pos)),g=10,w=Math.min(72,step+2);for(const e of E)e.style.setProperty("--w",w+"px");
  const m=Math.max(1,...Y.L.map(x=>x.goods.length)),rest=Math.max(0,...E.map(e=>e.firstChild.offsetHeight+e.lastChild.offsetHeight))+20,top=b.offsetTop+b.offsetHeight+8;
  // The floor is as high as what stands on it, at most to 72% of the screen (more only for one pallet with six products); then it slides
- const most=Math.min(innerHeight,Math.max(innerHeight*.72+4,n?top+rest+Math.min(6,m)*(row?18.9:21.6)+20:0))-4-top,room=most-16;
- const f=(n,H)=>Math.max(row?6:12,Math.min(16,(H-rest)/n/1.35)),h=Math.max(rest+m*f(m,room)*1.35,Math.min(room,rest+5*21.6));
- const per=row?Math.max(1,n):Math.min(n,Math.floor((W-16+g)/(w+g)))||1,lines=Math.ceil(n/per),all=Math.max(24,lines*(h+12)-12),H=Math.min(most,all+16),wide=per*(w+g)-g,x0=wide+16>W?8:(W-wide)/2,y0=6,over=all+16>H+1;
+ const most=Math.min(innerHeight,Math.max(innerHeight*.72+4,n?top+rest+Math.min(6,m)*21.6+20:0))-4-top,room=most-16;
+ const f=(n,H)=>Math.max(12,Math.min(16,(H-rest)/n/1.35)),h=Math.max(rest+m*f(m,room)*1.35,Math.min(room,rest+5*21.6));
+ const per=Math.min(n,Math.floor((W-16+g)/(w+g)))||1,lines=Math.ceil(n/per),all=Math.max(24,lines*(h+12)-12),H=Math.min(most,all+16),wide=per*(w+g)-g,x0=wide+16>W?8:(W-wide)/2,y0=6,over=all+16>H+1;
  Y.dim.style.height=top+H+4+"px";Y.y.style.top=top+"px";Y.y.style.height=H+"px";zoneTo(top+H+4);
  Y.in.style.width=Math.max(W,x0*2+wide)+"px";Y.in.style.height=(over?all+20:H)+"px";
  Y.L.forEach((x,k)=>{const e=E[k];e.style.cssText=`${e.dataset.d||""}left:${x0+k%per*(w+g)}px;top:${y0+Math.floor(k/per)*(h+12)}px;width:${w}px;height:${h}px;--w:${w}px;--f:${f(x.goods.length||1,h)}px`});
@@ -1747,7 +1755,7 @@ function dropLoad(Y,x,y,ok){
 // that was open, with the pallet still in the hand. From then on it is a pallet lifted on the rack (drag), only drawn as on the floor.
 const inHand=()=>[YV,YS].find(Y=>Y.held);
 function toRack(Y){
- const e=Y.press.e,pos=e.dataset.pos,r=Y.press.r,k=$("gh").firstElementChild,g=$("gh");if(!G||!pal(pos).length)return;
+ const e=Y.press.e,pos=e.dataset.pos,r=Y.press.r,k=$("gh").firstElementChild,g=$("gh");if(!G||!pal(pos).length||homeOf(pos)!==pos)return;   // the second pallet of 重複 has no place of its own there
  letGo(Y);Y.late=false;Y.dim.classList.add("held");
  if(Y===YV)closeView();else closeSlip();
  if(sel||toRun||finding()||!nameFind.t.hidden)clearFind();
@@ -1756,7 +1764,8 @@ function toRack(Y){
  if(cur===OTC)goRack(pos.slice(0,3));$("sc").scrollTop=0;$("grid").classList.add("hold");setJig(true);cellBars(drag);rest();
  drag.iv=setInterval(edge,30);move(G.x,G.y)}
 for(const Y of [YV,YS]){
- Y.y.addEventListener("pointerdown",e=>{const l=e.target.closest(".ld");if(!l||VIEW||Y.press||e.button>0)return;Y.press={id:e.pointerId,e:l,x:e.clientX,y:e.clientY,nx:e.clientX,ny:e.clientY,tm:setTimeout(()=>pickLoad(Y),250)}});
+ Y.y.addEventListener("pointerdown",e=>{const l=e.target.closest(".ld");if(!l||VIEW||Y.press||e.button>0||e.target.closest(".l"))return;   // a line on it is held as in the list (down)
+  Y.press={id:e.pointerId,e:l,x:e.clientX,y:e.clientY,nx:e.clientX,ny:e.clientY,tm:setTimeout(()=>pickLoad(Y),250)}});
  addEventListener("pointermove",e=>{const P=Y.press;if(!P||e.pointerId!==P.id)return;P.nx=e.clientX;P.ny=e.clientY;if(Math.hypot(P.nx-P.x,P.ny-P.y)>10)P.far=true;
   if(!Y.held){const dx=Math.abs(P.nx-P.x),dy=Math.abs(P.ny-P.y);if(Math.max(dx,dy)<=10)return;
    if(Y.pan==="x"&&dx>=dy||Y.pan==="y"&&dy>=dx){letGo(Y);return}   // the floor slides
@@ -1765,7 +1774,8 @@ for(const Y of [YV,YS]){
  for(const n of ["pointerup","pointercancel"])addEventListener(n,e=>{if(Y.press&&e.pointerId===Y.press.id)dropLoad(Y,e.clientX,e.clientY,n==="pointerup")});
  Y.y.addEventListener("touchmove",e=>{if(Y.held&&e.cancelable)e.preventDefault()},{passive:false});
  // a tap on a pallet opens it, also on the one the forklift is bringing; beside them it closes the window, but during the run only ends that
- Y.y.addEventListener("click",e=>{const l=e.target.closest(".ld"),run=!!hauling,seen=l&&!l.classList.contains("new");endHaul();if(l&&(seen||!run))openLoad(Y,l);else if(!run)Y.close()});
+ Y.y.addEventListener("click",e=>{const l=e.target.closest(".ld"),run=!!hauling,seen=l&&!l.classList.contains("new");endHaul();if(e.target.closest(".l")){if(run&&!seen)e.stopPropagation();return}   // #zone opens the product
+  if(l&&(seen||!run))openLoad(Y,l);else if(!run)Y.close()});
  Y.b.addEventListener("click",()=>endHaul())}
 
 // ---------- OTC: the two glass cabinets ----------
@@ -1924,7 +1934,7 @@ function tapOtc(e){
  else if(oz){leaveArea();return}
  flush();ov=p&&p.dataset.i!==ov?p.dataset.i:"";if(typing())document.activeElement.blur();drawOtc();if(ov)seeOtc(ov)}
 let otcT=0;
-$("otc").onclick=()=>{if(Date.now()<otcT)return;otcT=Date.now()+350;flush();goRack(cur!==OTC?OTC:racks().includes(wasOn)?wasOn:racks()[0]);$("sc").scrollTop=0};   // on and off; a quick second tap is not one
+$("otc").onclick=()=>{if(Date.now()<otcT)return;otcT=Date.now()+350;flush();if(slipOn()){closeSlip();if(cur===OTC)return}goRack(cur!==OTC?OTC:racks().includes(wasOn)?wasOn:racks()[0]);$("sc").scrollTop=0};   // on and off; a quick second tap is not one
 // ---- a product put on a shelf
 const gap=()=>[EMPTY,"",""];
 let ad=null;   // {n: shelf, k: place on it, an empty one or behind the last, d: its photo}
@@ -2220,7 +2230,7 @@ return me})();
 // ---------- fingers: tap, long-press drag, swipe to the next rack ----------
 let G=null,noClick=0;
 const posAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest?e:null};
-function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&!isField(t)&&t.closest("#list .l"),b=t.closest&&!isField(t)&&t.closest("#bl .l"),o=t.closest&&!t.closest(".omi")&&t.closest("#grid .opd");
+function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&!isField(t)&&t.closest("#list .l,#sdim .l"),b=t.closest&&!isField(t)&&t.closest("#bl .l"),o=t.closest&&!t.closest(".omi")&&t.closest("#grid .opd");
  G={x,y,nx:x,ny:y,grid:!!(cur!==OTC&&t.closest&&t.closest("#grid")&&!t.closest(".sw:not(.fit)")),src:o?{kind:"otc",el:o}:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:l.dataset.s,out:l.classList.contains("no")}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
  // While a 效期 or 數量 is typed no row is picked up: a finger that stays there moves the cursor or the ends of what is
  // selected, whose handles reach over the rows above and below
