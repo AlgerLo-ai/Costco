@@ -113,6 +113,9 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 /* the top beam carries the numbers of the positions, on white labels */
 .bm.t{top:0;bottom:auto;height:16px}
 .sw .h{margin:2px auto -4px;min-width:18px;padding:0 3px;box-sizing:border-box;border-radius:2px;background:#fff;color:#111;font-weight:600;line-height:12px;height:12px;font-size:11px}
+/* 縮排 (.cpt, see lay): only what holds something, each level under a beam with its own numbers, heavy and black, as they do not stand above each other */
+.g.cpt>:is(.h,.bm,.pr):not(.cpn){display:none}.sw .g.cpt{gap:7px 4px}.sw .g.cpt .bm.cpn{top:0;bottom:auto;height:20px;margin:0}.sw .g.cpt .bm.cpn.z{top:auto;bottom:-4px;height:4px}
+.sw .g.cpt .h.cpn{margin:2px auto -3px;min-width:24px;padding:0 4px;height:16px;line-height:16px;font-size:15px;font-weight:900;color:#000}
 .h,.lv{text-align:center;color:var(--mu);font-size:12px;line-height:16px}
 .lv{display:flex;align-items:center;justify-content:center;font-weight:700}
 .lv,.fz{position:sticky;left:var(--e);z-index:3}
@@ -358,7 +361,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 #warn{position:fixed;left:8px;right:8px;top:8px;z-index:20;background:#c00;color:#fff;font-size:16px;font-weight:700;border-radius:8px;padding:12px}
 /* ---- OTC: the two glass cabinets as they stand in the shop, side by side; they slide, the edge of the other one shows */
 /* its button stands in the 補貨 row, beside 下貨單, the two of them at the right edge; not while that row is under a pallet floor */
-#zone #otc{margin-left:auto;font-weight:700}#zone #otc.on{background:var(--bl);border-color:var(--bl);color:#fff}.dim #otc{visibility:hidden}
+#zone #otc{font-weight:700}#zone #otc.on{background:var(--bl);border-color:var(--bl);color:#fff}.dim #otc{visibility:hidden}
 .ow{--u:1px;margin:2px calc(-1*var(--e)) 0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}.ow::-webkit-scrollbar{display:none}
 .hold .ow{scroll-snap-type:none}
 .oc{display:flex;gap:5px;padding:0 5px;width:max-content;margin:0 auto}
@@ -418,12 +421,12 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #sc.ty{padding-bottom:70vh}
 .oa{display:flex;gap:9px;align-items:center;padding-top:4px}.oa>div{flex:1;min-width:0;display:grid;gap:7px}.oa input{width:100%;height:40px}.dim .oa .ph{width:74px;height:87px}.dim .oa .ph svg{width:34px;height:34px}.oa #ag{width:74px;height:87px;border-color:var(--bl);color:var(--bl);font-size:17px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.jig .opd,.odr.zo{animation:none!important}}
-@media (max-width:430px){#chips{gap:5px}#chips button{padding:0 8px}#zone .k{gap:4px}#zone .k button:not(#nc){padding:0 7px}}
-@media (max-width:380px){#zone .k{gap:3px;font-size:14px}#zone .k button:not(#nc){padding:0 5px}#zone .lb{padding:0;font-size:15px}#need{width:76px}}
+@media (max-width:430px){#chips{gap:5px}#chips button{padding:0 8px}#zone .k{gap:3px}#zone .k button:not(#nc){padding:0 4px}#need{width:min(84px,100vw - 325px)}}
+@media (max-width:380px){#zone .k{font-size:14px}#zone .lb{padding:0;font-size:15px}#need{width:71px}}@media (max-width:368px){#zone .k button:not(#nc){padding:0 3px}#need{width:66px}}
 @media (min-width:600px){#chips{padding:10px 12px 8px}#sc{--e:12px}.box{width:430px;top:24px;--lw:200px}#list{max-width:620px}#zone .k{max-width:620px}}
 /* ---- 速記: every rack on one sheet as it is written by hand, over the whole page; windows open above it.
    效期 and 數量 beside the name, one size of letters for all; a full line, or 8 products, goes on below */
-#zone #skb{margin-left:auto}#zone #skb:not([hidden])+#otc{margin-left:0}
+#zone #tight{margin-left:auto}
 .c.tw{position:relative;padding-top:15px}.c.tw::before,#skg .du small{content:"重複";color:var(--re)}.c.tw::before{position:absolute;left:0;right:0;top:0;font-size:11px;line-height:14px;text-align:center}#twin{color:var(--re);border-color:var(--re)}
 #sk{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;background:#fff;font-size:16px;line-height:1.3}#sk button{border-radius:0;border:0;background:none;padding:0;height:auto}
 #sk header{flex:none;display:flex;align-items:center;gap:7px;padding:5px 7px 5px 0;border-bottom:1px solid var(--bd)}
@@ -507,7 +510,7 @@ body.view .fw:has(textarea:placeholder-shown){visibility:hidden}
 <div id="sk" hidden><header><button type="button" id="skx" aria-label="回貨架">‹</button><div id="skm" role="group"><button type="button">打勾</button><button type="button">改貨</button><button type="button">筆記</button></div><input id="skq" type="text" placeholder="尋找" aria-label="尋找或新增" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" id="sku">復原</button></header>
  <div id="skh"><nav id="skn"></nav><div id="ska"><button type="button" aria-label="新增貨架">＋</button><input inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><button type="button" id="skz" aria-label="商品"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="skw"><button type="button" aria-label="打勾、翻"><svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg></button><button type="button" aria-label="補貨、待補"><i class="ry"></i></button><button type="button" aria-label="下這板"><i class="rg"></i></button></div></div><div id="sks" hidden>尚未同步</div><div id="skg"></div><div id="skr" hidden></div><div id="skt" hidden></div><textarea id="skf" aria-label="筆記" autocomplete="off" maxlength="5000" hidden></textarea><div id="skp" hidden><div id="skl"></div><div id="skk"></div></div></div>
 <div id="sc"><div id="grid"></div><div id="oi" hidden></div>
- <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="skb" hidden>速記</button><button type="button" id="otc">OTC</button><button type="button" id="slip" aria-pressed="false">下貨單</button></div><div id="list"></div></div>
+ <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="nc" aria-label="顏色"><i class="d u"></i></button><input id="need" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="欲補item" aria-label="欲補 item"><button type="button" id="nb" aria-label="用品名找 item">品名</button><button type="button" id="tight" aria-pressed="false">縮排</button><button type="button" id="skb" hidden>速記</button><button type="button" id="otc">OTC</button><button type="button" id="slip" aria-pressed="false">下貨單</button></div><div id="list"></div></div>
 </div>
 <div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span><span id="want" class="two"></span></div><div id="vb"></div></div></div>
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div id="sl"></div></div></div>
@@ -532,7 +535,7 @@ const digits=(i,n)=>{const v=i.value.replace(/\D/g,"").slice(0,n);if(v!==i.value
 const pad=n=>String(n).padStart(2,"0");
 // 只能看: the page only shows what the server sends. What this device keeps for the other kind of password (changes that are not
 // sent yet) is neither read nor written then: only the three copies LOCK takes away (LOCK.guard loads the page anew at a change).
-const VIEW=LOCK.view(),mayKeep=k=>!VIEW||/^rack-(names|promos|view)$/.test(k);
+const VIEW=LOCK.view(),mayKeep=k=>!VIEW||/^rack-(names|promos|view|tight)$/.test(k);
 document.body.classList.toggle("view",VIEW);
 const jget=(k,d)=>{if(!mayKeep(k))return d;try{const v=JSON.parse(localStorage.getItem(k)||"null");return v===null?d:v}catch(e){return d}};
 const jset=(k,v)=>{if(!mayKeep(k))return false;try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
@@ -1226,9 +1229,33 @@ function buildGrid(){
   for(let i=1;i<=z;i++)put(g,"h",String(i),1,i+1);
   lvOf(r).forEach((l,k)=>{put(g,"lv",l,k+2,1);put(g,"bm",undefined,k+2,`2/${k+3}/-1`);for(let i=1;i<=z;i++)cell(g,r+":"+l+i,k+2,i+1)});
   for(let i=0;i<=z;i++)if(!i||i===z||i%2===(r==="311"?1:0))el(g,i===z?"pr z":"pr").style.gridColumn=i===z?`${z+1}/${z+2}`:String(i+2)}   // a post at both ends and after every two positions (2|3, 4|5 …; 311 begins with a single one: 1|2, 3|4 …); column 1 is the level
- for(const r in strips)strips[r].classList.toggle("fit",r===RECV?strips[r].firstChild.few:sizeOf(r)<=n);
+ for(const r in strips){if(r!==RECV)lay(r,n);strips[r].classList.toggle("fit",strips[r].firstChild.few)}
  if(was!==step)slideBack();
 }
+// 縮排 / 展開: the same cells, only placed differently. tight: places with nothing on them are not there, the others of a level close up from the left,
+// and each level has its own beam with its numbers. A rack with nothing at all stays as it is, there would be nothing to tap.
+// e.col = the column a cell stands in, e.end = nothing behind it (the stick figure, slideTo)
+let tight=!!jget("rack-tight",0);
+function lay(r,n){
+ const g=strips[r].firstChild,z=sizeOf(r),L=lvOf(r),on=p=>pal(p).length||val(fk(p))||val(qk(p)),N=Array.from({length:z},(_,i)=>i+1),S=L.map(l=>N.filter(i=>on(r+":"+l+i))),t=tight&&S.some(s=>s.length);
+ const is=JSON.stringify([n,t&&S]);if(g.is===is)return;g.is=is;
+ const m=t?Math.max(...S.map(s=>s.length)):z,V=g.querySelectorAll(".lv");g.few=m<=n;g.classList.toggle("cpt",t);g.querySelectorAll(".cpn").forEach(e=>e.remove());
+ g.style.gridTemplateColumns=`14px repeat(${t?Math.max(m,n):z},var(--w))`;
+ const put=(c,x,a)=>{const e=el(g,c+" cpn",x);e.style.gridArea=a};let y=1;
+ L.forEach((l,k)=>{const s=t?S[k]:N,row=t?y+1:k+2;V[k].style.display=s.length?"":"none";V[k].style.gridArea=row+"/1";
+  for(const i of N){const e=cellEl[r+":"+l+i],c=s.indexOf(i)+1;e.style.display=c?"":"none";if(!c)continue;e.style.gridArea=`${row}/${c+1}`;e.col=c;e.end=c===m}
+  if(t&&s.length){put("bm","",`${y}/2/${y+1}/-1`);s.forEach((i,c)=>put("h",String(i),`${y}/${c+2}`));y+=2}});
+ if(t)put("bm z","",`${y-1}/2/${y}/-1`);
+ g.style.gridTemplateRows=`repeat(${t?y-1:L.length+1},auto)`;g.querySelector(".fz").style.gridArea=`1/1/${t?y:L.length+2}/2`;
+}
+// The rack on the screen keeps its place: what stood at the left before stands there again, or what is behind it
+function setTight(on){
+ const s=strips[cur],x=s?s.getBoundingClientRect().left+20:0,a=s&&Object.keys(cellEl).filter(p=>p.slice(0,3)===cur&&cellEl[p].offsetWidth&&pal(p).length&&cellEl[p].getBoundingClientRect().left>=x).sort((p,q)=>cellEl[p].col-cellEl[q].col)[0],home=s&&s.scrollLeft<2;
+ tight=on;jset("rack-tight",on?1:0);for(const r in atCol)if(r!==RECV)atCol[r]=0;
+ draw();if(s&&s.scrollWidth)s.scrollLeft=home||!a?0:(cellEl[a].col-1)*step;
+ if(sel){const c=s&&s.querySelector(".c.hit");if(c&&!inView(c))s.scrollLeft=slideTo(s,c.dataset.pos)}}
+function tightSync(){const b=$("tight");b.textContent=tight?"展開":"縮排";b.setAttribute("aria-pressed",tight);b.style.visibility=cur===RECV||cur===OTC?"hidden":""}
+$("tight").onclick=()=>{if(!jig&&!drag)setTight(!tight)};
 // 收發, as it stands on the floor for someone in front of it: a column for each row, beside each other and sliding as a rack does, the numbers
 // at the bottom. Above them 前, then 中 and 後, only as high as what stands there; what is neither is at the top. The first pallet of a part is
 // the lowest one, the next stand behind it. RTV前 and 廁所前 are just filled from the bottom, and so is ?排, the first column, for pallets that
@@ -1288,13 +1315,13 @@ function draw(){
   for(const e of Array.from(c.children))if(old.indexOf(e)<0||old.indexOf(e)>=L.length)e.remove();c.className="c"+(h?" hit":"")+(dn.has(p)?" dn":"")+(val(fk(p))?" ck":"")+(val(qk(p))?" qb":"")+(inPlace(p).length>1?" tw":"")+(inRecv(p)&&!L.length?" nw":"");
   if(h){const n=L.findIndex(x=>x[0]===sel);c.style.setProperty("--n",n+F.slice(0,n).filter(Boolean).length*.463)}   // a place below a name is .463 of a line
   L.forEach((x,k)=>{const on=h&&x[0]===sel,d=old[k]||el(c,"");d.className=((F[k]?"":colour(x[0],p))+(on?" sel":"")).trim();if(F[k])d.dataset.from=F[k];else delete d.dataset.from;d.textContent=on?"":nameOf(x[0]);d.style.opacity="";if(inRecv(p))nameFit(d,nameOf(x[0]));d.dataset.i=x[0];if(on){const q=d.appendChild(document.createElement("span"));q.className="sq";q.textContent=nameOf(x[0])}});
-  if(h){const i=+p.slice(5),m=MAN.still(),l=inRecv(p)?c.end:i===sizeOf(p.slice(0,3));
+  if(h){const m=MAN.still(),l=c.end;
    // half the width of the letters it squashes says how far away their middle is; a second line of the same item stays as it is
    const w=Math.min(3,Array.from(nameOf(sel)).reduce((a,x)=>a+(x<"\u0100"?.56:1),0))/2;
    c.style.setProperty("--x",(l?.35+w:w-3.35).toFixed(2)+"em");c.style.setProperty("--m",l?-1:1);if(l)m.classList.add("lf");c.append(m)}}
  clearTimeout(draw.tm);draw.tm=setTimeout(()=>{const o={};for(const k of LK){const wait=due(k).length||wiped(k).length;o[k]=[wait?0:downs(k,plan(k)).filter(p=>!inRecv(p)).length,wait?0:cellsOf(RECV).filter(p=>pal(p).length).length,linesOf(k).length]}jset("rack-down",o);sendSlip()},300);   // for 清空清單: what it would take here (nothing while the last one is still to be done), and the lines 貨架 has in 補貨
  if(sel)document.querySelectorAll("#chips .rk").forEach(b=>{if(hit[b.dataset.r]){b.classList.add("has");const q=document.createElement("span");q.className="sq";q.textContent=b.textContent;b.textContent="";b.append(q,MAN.still())}});pace();
- showUndo();fxSync();
+ showUndo();fxSync();tightSync();
  drawList(P);drawOtc(P);if(box)drawBox();if(slipOn())drawSlip();
  sendLines();SK.draw(P);
 }
@@ -1305,7 +1332,7 @@ $("rks").addEventListener("scroll",ends,{passive:true});
 let wasOn="";   // the rack that was there before OTC: its button leads back to it
 function goRack(r,dir){if(r===cur)return;if(r===OTC)wasOn=cur;cur=r;try{sessionStorage.setItem("rack-cur",r)}catch(e){}
  for(const x in panes){panes[x].classList.toggle("on",x===r);panes[x].classList.remove("l","r")}
- if(r!==OTC)area(0);slideBack();if(dir&&panes[r])panes[r].classList.add(dir);
+ if(r!==OTC)area(0);tightSync();slideBack();if(dir&&panes[r])panes[r].classList.add(dir);
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true);if(sel)restart();drawOtc();if(r===OTC)picSync()}
 // 補貨 stands in the order of 工作清單 and 純補貨, top to bottom. layout.html, which draws them, says which order that is
 // (SEQ: o the items of its lines, one after the other, g those of them in the bracket 新到貨). What is not in there yet goes where it will stand:
@@ -1611,7 +1638,7 @@ document.addEventListener("animationend",e=>{if(e.animationName!=="tick")return;
 // a pallet in view at once
 function bring(p){p=homeOf(p);goRack(p.slice(0,3));const c=cellEl[p];if(!c)return;if(!inView(c)){const s=c.closest(".sw");if(s)s.scrollLeft=slideTo(s,p)}c.scrollIntoView({block:"nearest",inline:"nearest"})}
 // how far the rack slides for it: two positions stay in view on its left
-const slideTo=(s,p)=>Math.max(0,Math.min(s.scrollWidth-s.clientWidth,((inRecv(p)?cellEl[p].col:+homeOf(p).slice(5))-3)*stepOf(p.slice(0,3))));
+const slideTo=(s,p)=>Math.max(0,Math.min(s.scrollWidth-s.clientWidth,(cellEl[inRecv(p)?p:homeOf(p)].col-3)*stepOf(p.slice(0,3))));
 function showFound(i){
  if(typing())document.activeElement.blur();
  if(cur===OTC&&inOtc(i).length){sel="";$("find").classList.remove("bad");ov=i;if(oz&&!inOtc(i).some(n=>areaOf(n)===oz))area(0);draw();seeOtc(i,true);return}   // OTC is on the screen: there
