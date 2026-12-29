@@ -36,6 +36,10 @@ async function unlock(p,pw){await p.tab("密碼");await p.fill("#p1",pw||PW);awa
 function locked(t){const g=server(t);const r=g.post({action:"lock",op:"join",code:code(g),pw:PW,dev:"f".repeat(32)});A.ok(r.ok);g.tok=r.token;return g}
 // a slider of 字體大小 set to v, the way a finger does it: input while it moves, change when it is let go
 const slide=async(Y,k,v)=>{await Y.$eval(`#pt input[data-f="${k}"]`,(e,v)=>{e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))},v)};
+// the brackets of 補貨 on 工作清單 or 純補貨, each with the lines it stands beside (two may share one)
+const brackets=Y=>Y.$$eval("#stage .wrb .pg",a=>[].concat(...a.map(q=>{const L=[...q.querySelectorAll(".ln")];if(!q.classList.contains("ov"))return [L.map(l=>l.textContent)];
+ const out=[],open={};for(const l of L)for(const b of l.querySelectorAll(".pb")){const k=b.classList.contains("far");if(b.classList.contains("a"))out.push(open[k]=[]);open[k].push(l.textContent)}return out})));
+const bare=a=>a.map(x=>x.map(l=>l.replace(/（.*）/,"")).join()).join(" / ");
 const mvmText=p=>p.f("mvm.html").evaluate(()=>document.body.innerText);
 const pick=(p,fy,v)=>p.f("mvm.html").evaluate(([fy,v])=>{const f=document.getElementById("fy"),k=document.getElementById("pick");f.value=fy;f.dispatchEvent(new Event("change",{bubbles:true}));k.value=[...k.options].find(o=>o.textContent.trim()===v||o.value===v).value;k.dispatchEvent(new Event("change",{bubbles:true}))},[fy,v]);
 
@@ -760,11 +764,11 @@ test(phone+": a product stands with every pallet that comes down with it, 待補
   list=()=>R.$$eval("#list .l,#list .by",a=>a.map(l=>l.matches(".by")?"#"+l.textContent:(l.classList.contains("pa")?"[":"")+(l.classList.contains("o")?"*":"")+l.querySelector(".nm").textContent+(t=>t&&"("+t+")")(l.querySelector(".tn").textContent.replace(/,?併/,""))+(l.classList.contains("pz")?"]":"")).join(" "));
  const same=async(v,w)=>{for(let k=0;k<40;k++){await p.pass(200);if(await list()===v)break}A.equal(await list(),v,w)};
  const start="[新寶 小善存 善存女 *NV鈣 *銀寶男] [藍魚 小善存 *NV鈣]";await same(start,"with both pallets");A.equal(await down(),"205:A7,205:A8","待補 brings none down");await p.shot("two-pallets");
- // 工作清單 has one line of text for it and draws it with both pallets, as 純補貨 does
- const drawn=()=>Y().$$eval("#stage .wrb .pg",a=>a.map(x=>[...x.querySelectorAll(".ln")].map(l=>l.textContent.replace(/（.*）/,"")).join()).join(" / ")),note=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")||"{}").note||"");
+ // 工作清單 has one line of text for it and draws it once, inside the brackets of both pallets; so does 純補貨
+ const drawn=async()=>bare(await brackets(Y())),note=()=>p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")||"{}").note||"");
  await R.fill("#need","600099");await R.press("#need","Enter");await R.locator('#list .l[data-key="600099"]').tap();await p.pass(500);await R.locator("#want .on").tap();await R.evaluate(()=>document.getElementById("vdim").click());
  await p.until(async()=>{await p.pass(500);return (await note()).includes("小善存")},"written");A.equal((await note()).split("\n").filter(l=>l.startsWith("小善存")).length,1);
- for(const t of ["工作清單","純補貨"]){await p.tab(t);await p.until(async()=>{await p.pass(500);return (await drawn()).split(" / ").length===2},t);A.equal(await drawn(),"新寶,小善存,善存女 / 藍魚,小善存",t);await p.shot("two-pallets-"+(t==="純補貨"?"pure":"list"))}
+ for(const t of ["工作清單","純補貨"]){await p.tab(t);await p.until(async()=>{await p.pass(500);return (await drawn()).split(" / ").length===2},t);A.equal(await drawn(),"新寶,善存女,小善存 / 小善存,藍魚",t);A.equal(await Y().$$eval("#stage .wrb .ln",a=>a.filter(l=>/^小善存/.test(l.textContent)).length),1);await p.shot("two-pallets-"+(t==="純補貨"?"pure":"list"))}
  await p.tab("貨架");await p.pass(500);await same(start,"the same order");
  // 現場效期 of one is that of the other
  await R.locator('#list .l[data-key="600001"]').last().tap();await p.pass(500);A.equal(await R.$$eval("#want .on",a=>a.map(b=>b.textContent).join()),"待補");await R.fill("#vb textarea","2812");await R.evaluate(()=>{document.activeElement.blur();document.getElementById("vdim").click()});await same(start.replaceAll("小善存","小善存(翻)"),"翻 on both");
@@ -791,7 +795,7 @@ test(phone+": 補貨 and 待補 one right after the other: the list has what is 
  await press("補貨");await has("新寶\n小善存","restocked");await press("補貨","補貨");await has("新寶\n小善存","off and on again");await press("補貨");await has("新寶","off");await press("補貨","補貨","補貨");await has("新寶\n小善存","on, off, on");
  // deleted by hand in 純補貨: it stays away whatever else changes, until it is asked for again
  await R.evaluate(()=>document.getElementById("vdim").click());await p.tab("純補貨");const Y=p.f("layout.html");await Y.tap("#stage .wrb .ln");await Y.waitForSelector("#rbd[open]");await Y.fill("#rbt","新寶");await Y.tap("#rbc");await p.pass(500);A.equal(await note(),"新寶");
- await p.tab("貨架");await R.fill("#need","600003");await R.press("#need","Enter");await has("新寶\n600003","stays away");await R.fill("#need","600001");await has("新寶\n600003\n小善存","typed anew");A.deepEqual(await Y.$$eval("#stage .wrb .pg",a=>a.map(x=>[...x.querySelectorAll(".ln")].map(l=>l.textContent.replace(/（.*）/,"")).join())),["新寶,小善存","600003,小善存"]);
+ await p.tab("貨架");await R.fill("#need","600003");await R.press("#need","Enter");await has("新寶\n600003","stays away");await R.fill("#need","600001");await has("新寶\n600003\n小善存","typed anew");const Bs=bare(await brackets(Y));A.ok(["新寶,小善存 / 600003,小善存","新寶,小善存 / 小善存,600003"].includes(Bs),Bs);
  // and also when the page is loaded anew
  for(const v of [6,8]){await p.evaluate(v=>{localStorage.setItem("rack-lines-v",v);const o=JSON.parse(localStorage.getItem("worklist-v1"));o.note=o.note.replace(/\n小善存（併）/,"");localStorage.setItem("worklist-v1",JSON.stringify(o))},v);await p.go();await p.tab("貨架");await has("新寶\n600003","loaded anew "+v)}
  A.deepEqual(p.errors,[]);await p.context().close()});
@@ -809,7 +813,7 @@ test(phone+": 併 behind what two pallets that come down hold, 翻,併 with both
  A.ok(await R.$$eval("#list .l",L=>L.every(l=>{const n=l.querySelector(".nm").getBoundingClientRect(),t=l.querySelector(".tn").getBoundingClientRect(),r=l.getBoundingClientRect();return n.height<26&&(!t.width||t.top>=n.bottom-4&&t.bottom<=r.bottom&&t.right<=r.right+1)})),"the names keep their line");
  await open(600001);A.equal(await chip(),"併✕");await R.fill("#vb textarea","2805");await R.evaluate(()=>document.activeElement.blur());A.match(await title(),/^小善存（大翻）/);await p.shot("join-window");await shut();
  await same("新寶: 小善存:大翻,併 銀寶男:併 虎標頸肩舒:併 挺立鈣: 小善存:大翻,併 銀寶男:併 虎標頸肩舒:併","both");await has("新寶\n挺立鈣\n小善存（大翻,併）","both in the text");
- for(const t of ["工作清單","純補貨"]){await p.tab(t);await p.pass(1500);A.deepEqual(await Y().$$eval("#stage .wrb .pg",a=>a.map(x=>[...x.querySelectorAll(".ln")].map(l=>l.textContent).join("|"))),["新寶|小善存（大翻,併）","挺立鈣|小善存（大翻,併）"],t);await p.shot("join-"+(t==="純補貨"?"pure":"work"))}
+ for(const t of ["工作清單","純補貨"]){await p.tab(t);await p.pass(1500);A.deepEqual((await brackets(Y())).map(a=>a.join("|")),["新寶|小善存（大翻,併）","小善存（大翻,併）|挺立鈣"],t);await p.shot("join-"+(t==="純補貨"?"pure":"work"))}
  // off: only 併 goes. A 現場效期 typed later does not bring it back
  await p.tab("貨架");await open(600001);const down=await R.$$eval(".c.dn",a=>a.map(c=>c.dataset.pos).join());await R.tap("#join");await p.pass(300);A.equal(await chip(),"＋併");await p.shot("join-off");A.equal(await R.$$eval("#want .on",a=>a.map(b=>b.textContent).join()),"補貨");
  await R.fill("#vb textarea","2806、2805");await R.evaluate(()=>document.activeElement.blur());await shut();const off="新寶: 小善存:翻 銀寶男:併 虎標頸肩舒:併 挺立鈣: 小善存:翻 銀寶男:併 虎標頸肩舒:併";await same(off,"off");await has("新寶\n挺立鈣\n小善存（翻）","off in the text");A.equal(await R.$$eval(".c.dn",a=>a.map(c=>c.dataset.pos).join()),down);
@@ -826,15 +830,34 @@ test(phone+": what lies in 收發 has the ［ of its pallet too, in 貨架, 工�
   o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
  await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html"),Y=()=>p.f("layout.html");await R.waitForSelector("#list .l");
  const rack=()=>R.$$eval("#list .l",a=>a.map(l=>(l.classList.contains("pa")?"[":"")+l.querySelector(".nm").textContent+(l.classList.contains("pz")?"]":"")).join(" ")),
-  list=()=>Y().$$eval("#stage .wrb .ln",a=>a.map(l=>{const q=l.parentNode,in1=q.classList.contains("pg");return (in1&&l.previousElementSibling.classList.contains("pb")?"[":"")+l.textContent.replace(/（.*）/,"")+(in1&&l===q.lastElementChild?"]":"")}).join(" "));
- const all=async(v,w)=>{for(let k=0;k<30&&await rack()!==v;k++)await p.pass(300);A.equal(await rack(),v,w);for(const t of ["工作清單","純補貨"]){await p.tab(t);await p.pass(1500);for(let k=0;k<10&&await list()!==v;k++)await p.pass(700);A.equal(await list(),v,w+" "+t);
+  list=async()=>(await Y().$$eval("#stage .wrb .ln",a=>a.map(l=>l.textContent.replace(/（.*）/,"")).join(" ")))+" | "+bare(await brackets(Y()));
+ const all=async(v,once,pure,w)=>{for(let k=0;k<30&&await rack()!==v;k++)await p.pass(300);A.equal(await rack(),v,w);for(const t of ["工作清單","純補貨"]){const v1=t==="純補貨"?pure:once;await p.tab(t);await p.pass(1500);for(let k=0;k<10&&await list()!==v1;k++)await p.pass(700);A.equal(await list(),v1,w+" "+t);
    A.ok(await Y().$$eval("#stage .grp",a=>a.every(e=>{const r=e.getBoundingClientRect(),s=e.closest(".wrb").getBoundingClientRect();return [...e.querySelectorAll(".pb")].every(b=>b.getBoundingClientRect().left>=s.left)&&r.right<=s.right+1})),"inside the sheet");await p.shot("recv-"+(t==="純補貨"?"pure":"work")+w)}
   await p.tab("貨架");await p.pass(800);await p.shot("recv-rack"+w)};
  // one alone on its pallet has none; the red one on a rack stands there as well
- await R.fill("#need","600005");await all("[口罩 鐵 磷蝦油] [鐵 鎂] 菌 [葉黃素 口罩]","1");
- A.equal(await Y().$$eval("#stage .grp .ln",a=>a.length),6,"新到貨可能翻");A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")).note.split("\n").map(l=>l.replace(/（.*）/,"")).sort().join()),["口罩","鐵","磷蝦油","菌","鎂","葉黃素"].sort().join(),"one line each in the text");
+ await R.fill("#need","600005");await all("[口罩 鐵 磷蝦油] [鐵 鎂] 菌 [葉黃素 口罩]","口罩 磷蝦油 鐵 鎂 菌 葉黃素 口罩 | 口罩,磷蝦油,鐵 / 鐵,鎂 / 葉黃素,口罩","葉黃素 口罩 磷蝦油 鐵 鎂 菌 | 葉黃素,口罩 / 口罩,磷蝦油,鐵 / 鐵,鎂","1");
+ A.equal(await Y().$$eval("#stage .grp .ln",a=>a.length),5,"新到貨可能翻");A.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist-v1")).note.split("\n").map(l=>l.replace(/（.*）/,"")).sort().join()),["口罩","鐵","磷蝦油","菌","鎂","葉黃素"].sort().join(),"one line each in the text");
  // two taps change nothing there, the window opens as before
  const n0=await rack();await R.locator('#list .l[data-key="600003"]').dblclick();await p.pass(800);A.equal(await rack(),n0);
+ A.deepEqual(p.errors,[]);await p.context().close()});
+
+test(phone+": 工作清單 writes a product once: alone on three pallets, alone and with others, in two brackets, on 收發 and a rack; told apart by item, not by name",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
+ await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},N={600001:"蘋果",600002:"香蕉",600003:"芒果",600004:"葡萄",600005:"西瓜",600006:"鳳梨",600007:"木瓜",600008:"蘋果"},R=(...a)=>({t,v:a.map(i=>[String(600000+i),"2809","9"])});
+  for(const i in N)o.kv["n:"+i]={t,v:N[i]};
+  // 1: alone twice and with 2; 3: alone three times; 4 with 5, 5 with 6; 7: 收發 and alone on a rack; 8 has the name of 1
+  Object.assign(o.kv,{"c:205:A7":R(1),"c:205:A8":R(1),"c:205:A9":R(2,1),"c:205:B1":R(3),"c:205:B2":R(3),"c:205:B3":R(3),"c:205:B4":R(4,5),"c:205:B5":R(5,6),"c:000:A11":{t,v:[["600007","",""]]},"c:205:B6":R(7),"c:205:B7":R(8)});
+  for(const k of ["205:A7","205:A8","205:A9","205:B1","205:B2","205:B3","205:B4","205:B5","000:A11","205:B6","205:B7"])o.kv["p:work:"+k]={t,v:1};
+  for(let i=1;i<9;i++)o.kv["m:work:60000"+i]={t:t+i,v:"u"};
+  o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},g.now()-60000);
+ await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html"),Y=p.f("layout.html");await R.waitForSelector("#list .l");A.equal((await R.$$("#list .l")).length>10,true,"貨架 keeps every pallet");
+ await R.fill("#need","600099");await R.press("#need","Enter");await p.tab("工作清單");await p.pass(1500);
+ const list=()=>Y.$$eval("#stage .wrb .ln",a=>a.map(l=>l.textContent.replace(/（.*）/,"")).join(" "));let v="";for(let k=0;k<20&&(v=await list()).split(" ").length!==10;k++)await p.pass(700);await p.shot("once");
+ A.equal(v,"木瓜 蘋果 600001 香蕉 芒果 葡萄 西瓜 鳳梨 蘋果 600008","each once");
+ A.equal(bare(await brackets(Y)),"蘋果 600001,香蕉 / 葡萄,西瓜 / 西瓜,鳳梨");A.equal(await Y.$$eval("#stage .grp .ln",a=>a.map(l=>l.textContent.replace(/（.*）/,"")).join()),"木瓜","still 新到貨");
+ A.ok(await Y.$$eval("#stage .wrb .pb",a=>a.every(b=>b.getBoundingClientRect().left>=b.closest(".wrb").getBoundingClientRect().left)),"inside the sheet");
+ A.ok(await Y.$$eval("#stage .wrb .ov .pb",a=>a.length===4&&a.every(b=>{const r=b.getBoundingClientRect(),l=b.parentNode.getBoundingClientRect();return r.height>4&&r.top>=l.top-1&&r.bottom<=l.bottom+2})),"each piece beside its line");
+ A.match(await Y.$eval("#stage .wrb",e=>e.textContent),/西瓜（併）/);
  A.deepEqual(p.errors,[]);await p.context().close()});
 
 test(phone+": 補貨 in 貨架 has the order of 工作清單 and 純補貨: 收發 first, one pallet together, and follows what is changed there",async()=>{
@@ -844,7 +867,7 @@ test(phone+": 補貨 in 貨架 has the order of 工作清單 and 純補貨: 收�
  const kv={};nm.forEach((v,k)=>{const i=String(600001+k);kv["n:"+i]=v;(kv["c:"+at[k]]=kv["c:"+at[k]]||[]).push([i,at[k][0]==="0"?"":"2801","9"])});kv["p:work:000:A1"]=kv["p:work:000:A2"]=1;await put(kv);
  for(const [k,v] of [[0,"u"],[1,"u"],[2,"u"],[3,"s"],[5,"u"],[6,"s"]])await put({["m:work:"+(600001+k)]:v});
  await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector("#list .l");
- const seen=()=>R.$$eval('#list .l[data-s="a"]:not(.no)',a=>a.map(x=>x.querySelector(".nm").textContent)),Y=()=>p.f("layout.html"),list=()=>Y().$$eval("#stage .wrb .ln",a=>a.map(x=>x.textContent.replace(/（大?翻）/,"")).filter(Boolean));
+ const seen=()=>R.$$eval('#list .l[data-s="a"]:not(.no)',a=>a.map(x=>x.querySelector(".nm").textContent)),Y=()=>p.f("layout.html"),list=()=>Y().$$eval("#stage .wrb .ln",a=>a.map(x=>x.textContent.replace(/（(大?翻|可能翻)）/,"")).filter(Boolean));
  const first=["口罩","鐵","葉黃素","鈣","磷蝦油","五合一","鎂","菌"];await p.until(async()=>(await seen()).join()===first.join(),"收發 first, pallets together");
  // one more line, so this device writes the list
  await R.fill("#need","600001");await R.press("#need","Enter");await R.fill("#need","600099");await R.press("#need","Enter");
