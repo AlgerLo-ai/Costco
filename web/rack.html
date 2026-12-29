@@ -439,8 +439,8 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 #skw svg+svg{stroke:var(--gr)}#sk #skw .on{background:var(--bl)}#sk #skw .on svg{stroke:#fff}#skw .on i{border-color:#fff}#sk.chg #skw{visibility:hidden}
 #skg{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
 #skg section{flex:0 0 100%;box-sizing:border-box;height:100%;overflow-x:hidden;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 0 calc(30px + var(--sb,0px)) 3px;border-right:1px solid #111}
-.kp{display:inline-flex;width:max-content;vertical-align:top;margin-right:15px}.kp>*{flex:none}.kp .kl{display:block;white-space:nowrap;height:40px}
-.kp>i{position:relative;display:inline-block;font-style:normal;font-size:18px;letter-spacing:-.5px;color:#007a78;height:40px;line-height:40px}.kp>i:not(.em){padding:0 4px}
+.kp{display:inline-flex;width:max-content;vertical-align:top;margin-right:27px}.kp>*{flex:none}.kp .kl{display:block;white-space:nowrap;height:40px}
+.kp>i{position:relative;display:inline-block;font-style:normal;font-size:18px;letter-spacing:-.5px;color:#007a78;height:40px;line-height:40px}.kp>i:not(.em){padding:0 1px 0 4px}
 .kp>i.du{line-height:22px;padding-top:2px;box-sizing:border-box}.kp .du small{display:block;font-size:11px;line-height:12px;letter-spacing:0}.kp>i.em{color:#a3abb6}
 #sk .kc{position:relative;display:inline-flex;flex-direction:column;justify-content:center;align-items:stretch;height:40px;min-width:var(--m,36px);box-sizing:border-box;padding:0 var(--p,2px);letter-spacing:-.4px;vertical-align:top;border-radius:7px;border:1px solid transparent;font-size:var(--e,11px);line-height:11px;font-variant-numeric:tabular-nums;color:#3b424c;--d:#6b7280}
 .kc .ex{color:var(--d)}.kc b{letter-spacing:-.2px;font-weight:400;font-size:var(--f,17px);line-height:16px;color:#111;white-space:nowrap;text-align:left}
@@ -449,7 +449,7 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 .kc svg{display:block;width:12px;height:11px;fill:none;stroke:var(--bl);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.kc svg.f{stroke:var(--gr);stroke-width:3.4}
 #sk .kc.g,.kc.g b{color:#8d95a0;--d:#8d95a0}.kc.r b{color:var(--re)}.kc.y b{color:hsl(42,100%,34%)}
 /* what comes down: a red ring round the place; in 收發 round the product, with its 效期 */
-.kp>i.dwn::after{content:"";position:absolute;inset:7px 0;border:2px solid var(--re);border-radius:99px}.kp>i.dwn.du::after{inset:0;border-radius:11px}
+.kp>i.dwn{margin-right:3px}.kp>i.dwn::after{content:"";position:absolute;inset:7px -3px 7px 0;border:2px solid var(--re);border-radius:99px}.kp>i.dwn.du::after{inset:0 -3px 0 0;border-radius:11px}
 #sk .kc.o{margin:0 3px;padding:0 9px}.kc.o::after{content:"";position:absolute;inset:0;border:2px solid var(--re);border-radius:14px}.kc.o:not(:has(.n))::after{inset:6px 0;border-radius:99px}
 #sk .kc.hit,#sk .kc.sel{background:var(--bl);color:#fff;--d:#fff}#sk :is(.hit,.sel) b{color:#fff}#sk .kc:is(.hit,.sel) svg{stroke:#fff}
 #sk.chg .kc.hit:not(.sel){background:#d5e6f7;color:#111;--d:#3b424c}#sk.chg .kc.hit:not(.sel) b{color:#111}#sk.chg .kc.hit:not(.sel) svg{stroke:#111}
@@ -2135,9 +2135,11 @@ const row=k=>{const n=mk(b,"span","n");mk(n,"span","sgn").innerHTML=S[k];return 
 function lines(p,cut){const B=[...p.querySelectorAll(".kc")],s=p.lastChild;s.replaceChildren();let l;B.forEach((b,k)=>{if(cut(k,b))l=mk(s,"span","kl");l.append(b)})}
 // One size of letters for a whole rack, the largest with which every pallet has its first eight products on one line; without 效期 and 數量 all of
 // them. Name, 效期, room at the sides, the least width. A pallet too long even for the smallest goes on below and does not make the others small
-const SIZE=[[17,11,2.5,36],[17,11,1.5,36],[16,11,1,34],[15,10.5,1,33],[14,10,.5,31],[13,9.5,0,29]],PLAIN=[[17,11,5,36],[17,11,3.5,36],[17,11,2.5,30],[16,11,2.5,26],[15,11,2,22],[14,11,1.5,18],[13,11,1.5,0],[12.5,11,.5,0]];
+const SIZE=[[17,11,2,36],[17,11,1.5,36],[16,11,1,34],[15,10.5,1,33],[14,10,.5,31],[13,9.5,0,29]],PLAIN=[[17,11,2.5,0],[16,11,2.5,0],[15,11,2,0],[14,11,2,0],[13,11,1.5,0],[12.5,11,.5,0]];
+// what stands on a pallet is close together, the next pallet well apart. With 紅黃 lit a name of one letter is wider, for the finger
+const BROAD=[[17,11,2.5,33],[17,11,2.5,28],...PLAIN.slice(1).map(x=>[...x.slice(0,3),24])].concat([PLAIN[5]]);
 function fitAll(){if(!me.on||!G.clientWidth)return;const W=G.clientWidth-6,d=dated();
- for(const s of G.children){const P=[...s.querySelectorAll(".kp")],U=d?SIZE:PLAIN,X=P.map(p=>p.lastChild.getBoundingClientRect().left-p.getBoundingClientRect().left),B=P.map(p=>[...p.querySelectorAll(".kc")]),seen=[];
+ for(const s of G.children){const P=[...s.querySelectorAll(".kp")],U=d?SIZE:pen===2?BROAD:PLAIN,X=P.map(p=>p.lastChild.getBoundingClientRect().left-p.getBoundingClientRect().left),B=P.map(p=>[...p.querySelectorAll(".kc")]),seen=[];
   const set=k=>["--f","--e","--p","--m"].forEach((v,j)=>s.style.setProperty(v,U[k][j]+"px"));
   for(let k=0;k<U.length;k++){set(k);const w=B.map(L=>L.map(wide));seen.push({w,bad:w.map((L,j)=>L.slice(0,d?8:99).reduce((a,b)=>a+b,0)>W-X[j])});if(!seen[k].bad.includes(true))break}
   let k=seen.length-1;const no=seen[k].bad;if(no.includes(true)){k=seen.findIndex(x=>x.bad.every((b,j)=>!b||no[j]));set(k)}
@@ -2146,11 +2148,11 @@ const wide=b=>{const c=getComputedStyle(b);return b.getBoundingClientRect().widt
 const where=()=>[G.scrollLeft,...[...G.children].map(s=>s.scrollTop)].join();   // spot = how far the sheet was rolled when last seen
 function paintAll(P){
  if(!me.on)return;D=new Set(downs(list,P||plan(list)));GR={};const was=R.join();R=racks();for(const p of allCells()){const g=grey(p);if(g.length)GR[p]=g}
- const S=R.map(r=>placesOf(r).map(p=>[p,D.has(p),inPlace(p).length>1,items(p).map(i=>[i,word(i),rows(p,i),colour(i,p),fresh(i)&&floorAll(list,i),(GR[p]||[]).filter(g=>g[0]===i)])])),now=JSON.stringify([S,chg,dated(),sel&&[sel.k,sel.i,sel.p],hit]);
+ const S=R.map(r=>placesOf(r).map(p=>[p,D.has(p),inPlace(p).length>1,items(p).map(i=>[i,word(i),rows(p,i),colour(i,p),fresh(i)&&floorAll(list,i),(GR[p]||[]).filter(g=>g[0]===i)])])),now=JSON.stringify([S,chg,pen,sel&&[sel.k,sel.i,sel.p],hit]);
  $("sk").classList.toggle("chg",!!chg);$("sk").classList.toggle("itm",chg>1);$("skt").hidden=chg!==2;$("skf").hidden=chg!==3;if(sel)down=false;$("skp").hidden=chg!==1||VIEW||down;[...$("skm").children].forEach((b,k)=>{b.classList.toggle("on",WAY[k]===chg);b.setAttribute("aria-pressed",WAY[k]===chg)});
  if(was!==R.join()||!$("skn").children.length){$("skn").replaceChildren();R.forEach((r,k)=>{mk($("skn"),"button","",rackName(r)).onclick=()=>k===page()&&chg===1&&bareRack(r)?gone(r):goTo(k,true)});turned=-1}
  [...$("skn").children].forEach((b,k)=>b.classList.toggle("has",!chg&&!!hit&&placesOf(R[k]).some(p=>rows(p,hit).length)));
- if(now!==is){is=now;const y0=G.getBoundingClientRect().top,f=JSON.stringify([dated(),chg]),q=f!==form&&G.clientWidth&&G.children[page()]&&[...G.children[page()].children].find(e=>e.getBoundingClientRect().bottom>y0+8),q0=q&&q.getBoundingClientRect().top;form=f;const y=[...G.children].map(x=>x.scrollTop),x=G.scrollLeft;G.replaceChildren();
+ if(now!==is){is=now;const y0=G.getBoundingClientRect().top,f=JSON.stringify([pen,chg]),q=f!==form&&G.clientWidth&&G.children[page()]&&[...G.children[page()].children].find(e=>e.getBoundingClientRect().bottom>y0+8),q0=q&&q.getBoundingClientRect().top;form=f;const y=[...G.children].map(x=>x.scrollTop),x=G.scrollLeft;G.replaceChildren();
   S.forEach((L,k)=>{const s=mk(G,"section");s.setAttribute("aria-label",rackName(R[k]));
    for(const [p,dn,du,I] of L){const e=mk(s,"span","kp"+(sel&&sel.k==="p"&&sel.p===p?" sel":""));e.dataset.q=p;
     if(!inRecv(p)){const n=mk(e,"i",(dn?"dwn":"")+(du?" du":"")+(I.length?"":" em"),homeOf(p).slice(4));n.dataset.pl=p;if(du)mk(n,"small","","重複")}
