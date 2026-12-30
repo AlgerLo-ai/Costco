@@ -1470,8 +1470,10 @@ function floorField(k,i){
 
 // ---------- a pallet's window ----------
 function fit(){   // keep the window above the keyboard (the frame itself does not shrink when it opens)
- let h=innerHeight;try{const vv=parent.visualViewport;if(EMBED&&vv)h=Math.min(h,vv.height+vv.offsetTop-frameElement.getBoundingClientRect().top)}catch(e){}
- const up=h<innerHeight-60;   // the keyboard is there. Without it a pallet's window always leaves room below, to tap beside it
+ let h=innerHeight,top=0;try{const vv=parent.visualViewport;if(EMBED&&vv){const y=frameElement.getBoundingClientRect().top;h=Math.min(h,vv.height+vv.offsetTop-y);top=Math.max(0,vv.offsetTop-y)}}catch(e){}
+ const up=h-top<innerHeight-60;   // the keyboard is there. Without it a pallet's window always leaves room below, to tap beside it
+ // an iPhone pushes the whole page up as well, and with it went the head of the window, "205 B6": it comes down again to where the page can be seen
+ $("dim").firstElementChild.style.top=up&&top?top+6+"px":"";
  document.querySelectorAll(".dim .box").forEach(b=>{if(b.parentNode.id==="sdim"){placeSlip(b,h);return}b.style.maxHeight=Math.max(190,Math.min(h-b.offsetTop-(!up&&/^c?dim$/.test(b.parentNode.id)?44:8),b.parentNode.classList.contains("fld")?innerHeight*.5:1e9))+"px"});
  // a question stands by itself, its middle at 40% of the height, never as if it were part of the window it is about
  seeField();
@@ -2234,8 +2236,11 @@ function undoB(){const b=$("sku"),f=finding();if(wrote&&!f){b.classList.toggle("
 new ResizeObserver(fitAll).observe(G);
 // chg 0 = the sheet, 1 = 改, 2 = 商品. pen: what a tap on the sheet does. 0 = nothing at all (as it is opened), 1 = ✓ ♾, 2 = 補. One button is lit at a time; the lit one puts itself out
 const pure=()=>!chg&&!pen,setPen=k=>{pen=k;lights();Q.placeholder="尋找"};
+// the product that is marked, on the pallet where it was tapped, keeps its height on the screen while the lines around it change
+let hitAt="";
+function stay(f){const E=()=>{const k=hit&&G.querySelector(`.kp[data-q="${hitAt}"]`);return k&&[...k.querySelectorAll(".kc")].find(b=>b.dataset.i===hit)},a=E(),y=a&&a.getBoundingClientRect().top;f();const b=a&&E();if(b)roll(b.closest("section")).scrollTop+=b.getBoundingClientRect().top-y}
 function lights(){const o=chg?1:pen===1?0:pen===2?2:-1;[...$("skw").children].forEach((b,j)=>{b.classList.toggle("on",j===o);b.setAttribute("aria-pressed",j===o)})}
-[...$("skw").children].forEach((b,j)=>b.onclick=()=>{if(j===1){go(chg===1?0:1);return}const k=j?2:1,on=!chg&&pen===k;if(chg)go(0);hit="";setPen(on?0:k);draw()});lights();
+[...$("skw").children].forEach((b,j)=>b.onclick=()=>{if(j===1){stay(()=>go(chg===1?0:1));return}const k=j?2:1,on=!chg&&pen===k;stay(()=>{if(chg)go(0);setPen(on?0:k);draw()})});lights();
 // where the finger is: a product or a number; nothing between two of them, and nothing while the sheet still rolls
 function aim(e){if(Date.now()-rolled<120)return null;const t=e.target.closest(".kc,[data-pl]");if(!t||!e.detail)return t;const q=t.getBoundingClientRect();return e.clientX<q.left+1||e.clientX>q.right-1||e.clientY<q.top+1||e.clientY>q.bottom-1?null:t}
 // red → yellow → black, as the buttons 補貨 and 待補 in its window do. In 收發 red ↔ black, for that pallet only, which comes down as before
@@ -2256,8 +2261,9 @@ G.addEventListener("scroll",()=>{clearTimeout(ht);const w=where(),a=w.split(",")
 G.addEventListener("click",e=>{const b=e.target.closest(".kc"),n=e.target.closest("[data-pl]");
  if(VIEW){if(b)openView(b.dataset.i,true,true);return}
  if(chg){const was=down;if(b)pick(b.dataset.i,b.dataset.p);else if(n)place(n.dataset.pl);else if(Date.now()-rolled<120)return;else{const s=sel;if(done()){if(s)hit=msg="";down=!!s||!down}draw()}if(was&&!down)see();return}
- // only looking: a product is marked wherever it stands, on the names of the other racks as well; again, or beside it, nothing is
- if(!pen){if(Date.now()-rolled<120)return;const i=b?b.dataset.i:"";hit=hit===i?"":i;draw();return}
+ // only looking: a product is marked wherever it stands, on the names of the other racks as well; beside it nothing is.
+ // A marked one tapped again: the window of the pallet it stands on there, as on 貨架
+ if(!pen){if(Date.now()-rolled<120)return;const i=b?b.dataset.i:"";if(i&&hit===i){openBox(b.dataset.p,null,i);return}hit=i;hitAt=b?b.dataset.p:"";draw();return}
  const a=aim(e);if(!a)return;hit="";
  // 補: by the number whether the pallet comes down, nothing is asked; a product its colour
  if(pen===2){const p=a.dataset.pl;if(p)take(p,!D.has(p),false);else(inRecv(a.dataset.p)?paintRecv:paint)(a.dataset.i,a.dataset.p);return}
@@ -2348,7 +2354,7 @@ function line(){if(VIEW||chg!==1)return;const L=$("skl"),s=sel,T=s&&s.T,to=goal(
 [...["A","B","C"].map((t,k)=>[t,t,1+4*k,1,4,"kl"]),...[..."123456789"].map((d,k)=>[d,d,1+3*Math.floor(k/3),2+k%3,3,""]),["0","0",10,2,3,"",3],["⌫","back",1,5,3,""],["→","go",4,5,9,"kg"]]
  .forEach(([t,k,r,c,h,n,w=1])=>{const b=mk($("skk"),"button",n,t);b.dataset.k=k;b.style.gridArea=`${r}/${c}/span ${h}/span ${w}`;if(k==="go")b.setAttribute("aria-label","確定");if(k==="back")b.setAttribute("aria-label","刪除一個字");b.onclick=()=>key(k)});
 // 商品 is used seldom: ☰ in 改 opens it, 改 leads back
-const go=k=>{if(finding())shut();Q.value="";order=[];done();hit=msg="";saveNote();nb={t:null,u:false};wrote=false;chg=k;down=true;setPen(0);if(k===2){readAt=0;readLive()}draw();if(k===1)away()};$("skz").onclick=()=>go(2);
+const go=k=>{if(finding())shut();Q.value="";order=[];done();msg="";if(k===2)hit="";saveNote();nb={t:null,u:false};wrote=false;chg=k;down=true;setPen(0);if(k===2){readAt=0;readLive()}draw();if(k===1)away()};$("skz").onclick=()=>go(2);
 // ＋ behind the racks: another one, by its number; the same as ＋ on 貨架
 {const [b,f]=$("ska").children,end=()=>{f.hidden=true;b.hidden=false},put=()=>{const v=digits(f,3);if(v.length!==3||f.hidden)return;end();f.blur();if(v===OR)return;done();if(!racks().includes(v))commit({["r:"+v]:1});else draw();goTo(R.indexOf(v));here()};
  b.onclick=()=>{b.hidden=true;f.hidden=false;f.value="";f.focus()};f.oninput=put;f.onblur=end;enter(f,()=>f.blur())}
@@ -2371,7 +2377,7 @@ function results(){const v=Q.value.trim().toLowerCase(),F=$("skr");F.replaceChil
  const rank=([i,n])=>{const w=word(i).toLowerCase(),m=n.toLowerCase();return w===v?0:i===v?1:w.startsWith(v)?2:m.startsWith(v)?3:m.includes(v)||w.includes(v)?4:/^\d{2,}$/.test(v)&&i.includes(v)?5:9};
  const L=all.map(x=>[rank(x),at[x[0]]?0:1,x[0]]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,40).map(x=>x[2]);
  for(const i of L){const l=mk(F,"div"),n=nameOf(i),w=word(i),P=at[i],r=mk(l,"button","r",w===n?n:w+"　"+n);mk(r,"small","",itemOf(i)+(P?"　"+P.map(show).join("、"):"")+(floor(list,i).length?"　現場 "+floorText(list,i):""));
-  const go=()=>{const p=byE(P.flatMap(p=>rows(p,i).map(x=>[p,x[1]])))[0][0];shut();done();hit=i;draw();G.scrollLeft=R.indexOf(p.slice(0,3))*G.clientWidth;if(chg)pick(i,p,null),hit=i,paintAll();see();here()};
+  const go=()=>{const p=byE(P.flatMap(p=>rows(p,i).map(x=>[p,x[1]])))[0][0];shut();done();hit=i;hitAt=p;draw();G.scrollLeft=R.indexOf(p.slice(0,3))*G.clientWidth;if(chg)pick(i,p,null),hit=i,paintAll();see();here()};
   r.onclick=P?go:()=>{}}
  if(!L.length)mk(F,"p","","沒有這樣貨")}
 Q.addEventListener("focus",()=>{if(chg===2)return;Q.placeholder="速記、品名、item";$("skr").hidden=false;$("sk").classList.add("fd");results();undoB()});Q.addEventListener("input",()=>{if(chg===2){order=[];table()}else results()});
@@ -2841,7 +2847,7 @@ document.addEventListener("visibilitychange",wake);addEventListener("pageshow",w
 addEventListener("storage",e=>{if(e.key===KEY+"-rev"&&readDisk())draw()});
 let rz;const resized=()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!drag&&$("grid").clientWidth)draw();fit();popPlace()},60)};
 addEventListener("resize",resized);
-try{if(EMBED&&parent.visualViewport)parent.visualViewport.addEventListener("resize",fit)}catch(e){}
+try{if(EMBED&&parent.visualViewport){parent.visualViewport.addEventListener("resize",fit);const f=()=>{if(!$("dim").hidden)fit()};parent.visualViewport.addEventListener("scroll",f);parent.addEventListener("scroll",f)}}catch(e){}
 addEventListener("focusout",()=>setTimeout(()=>{if(typing())return;try{parent.scrollTo(0,0)}catch(e){}},80));
 readLive();pull();
 LOCK.watch(SK.gate);if(liveOk)LOCK.watch(open=>{if(open){readAt=0;readLive();pull();picLoad()}else{PIC={};draw()}});
