@@ -190,9 +190,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .c div[data-from]::after{content:attr(data-from);display:block;margin-top:-3px;padding-bottom:2px;font-size:11px;line-height:11px;font-weight:700;letter-spacing:-.2px;color:var(--re)}
 .c.hit div.sel[data-from]::after{color:#fff}.c:is(.a1,.a2) div.sel[data-from]:not(.sel~.sel)::after{color:var(--re)}
 /* the floor under the rack: a thick line from edge to edge */
-#zk{position:sticky;bottom:var(--sb,0px);z-index:3;border-top:4px solid #2b2f36;margin:0 calc(-1*var(--e));padding:8px var(--e) 4px;background:#fff}   /* at the foot of a rack higher than the screen; goes up with the list */
-#grid.hold~#zk{position:static}
-#zk.st{box-shadow:0 var(--sb,0px) 0 #fff}   /* at the foot nothing shows below it, beside the bar of the iPhone */
+#zk{border-top:4px solid #2b2f36;margin:0 calc(-1*var(--e));padding:8px var(--e) 4px;background:#fff}
 #zone{margin:0 calc(-1*var(--e));padding:0 var(--e) 130px;min-height:62px}   /* the room below is here, not at #sc: the row would stand that much higher */
 #zk .lb{font-weight:700;font-size:16px;padding:0 2px}
 /* Four products a row in all parts: only the 品名, on one line as wide as its column; what is too long gets smaller (fitNames).
@@ -309,7 +307,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .x div{border-right:1px solid #000;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;min-width:0}
 .x div:nth-child(3){justify-content:flex-start;padding:0 5px}
 .slip #slip{background:var(--bl);border-color:var(--bl);color:#fff;font-weight:700}
-.under #zk{border-top:0;top:0}
+.under #zk{border-top:0;position:sticky;top:0;z-index:3}
 .fld .box{box-shadow:0 2px 8px rgba(0,0,0,.2)}#vdim.fld .box{overflow:hidden;border-top:5px solid var(--bl);border-radius:6px}
 .yd{position:absolute;left:0;right:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}.yd::-webkit-scrollbar{display:none}.yd.busy{overflow:visible}.yd.busy.pany{overflow:hidden}   /* what the forklift holds up may reach over the edge */
 .lane{position:relative}
@@ -1404,7 +1402,7 @@ function draw(){
  if(sel)document.querySelectorAll("#chips .rk").forEach(b=>{if(hit[b.dataset.r]){b.classList.add("has");const q=document.createElement("span");q.className="sq";q.textContent=b.textContent;b.textContent="";b.append(q,MAN.still())}});pace();
  showUndo();fxSync();tightSync();drawEx();
  drawList(P);drawOtc(P);if(box)drawBox();if(slipOn())drawSlip();
- sendLines();SK.draw(P);sendFloor();drawCode();zkSync();
+ sendLines();SK.draw(P);sendFloor();drawCode();
 }
 // the row of rack numbers: the open one is brought into view, an end with more numbers behind it fades
 function seek(smooth){const K=$("rks"),b=K.querySelector(".rk.on");if(!b)return;K.scrollTo({left:b.offsetLeft-K.offsetLeft-(K.clientWidth-b.offsetWidth)/2,behavior:smooth?"smooth":"auto"})}
@@ -1901,8 +1899,6 @@ function zoneTo(y){const S=$("sc"),z=$("zone"),box=e=>e.getBoundingClientRect(),
 function backZone(){if(zoneWas===null)return;const S=$("sc");document.body.classList.remove("under");S.style.top="";S.scrollTop=zoneWas;zoneWas=null}
 // where the list begins on the screen
 const listTop=()=>$(zoneWas===null?"zk":"sc").getBoundingClientRect().top;
-function zkSync(){const a=$("zk").getBoundingClientRect();$("zk").classList.toggle("st",zoneWas===null&&a.bottom>$("zone").getBoundingClientRect().top+1&&a.bottom>innerHeight-60)}
-$("sc").addEventListener("scroll",zkSync,{passive:true});
 function deliver(Y){
  if(calm()||!Y.L.length||!Y.dim.classList.contains("fld")||!Y.dim.clientWidth)return;
  const E=Y.L.map(x=>Y.E.get(x.pos)),f=E[0],q=Y.y.getBoundingClientRect(),right=e=>q.left+e.offsetLeft+e.offsetWidth,T=MAN.HAUL;
