@@ -1,4 +1,4 @@
-// Which lines of a 補貨 list are drawn, and which stand together in a ［ (README 「同一個商品只寫一次」). Pure: no page, no data of its own.
+// Which lines of a 補貨 list are drawn, and which stand together in a ［ (功能說明 「同一個商品只寫一次」). Pure: no page, no data of its own.
 // scripts/build_data.py puts it into the pages that ask for it (ONCE).
 // Every line once, however many pallets bring it: A = [{l,i,p,m,n}] (n: which line of the text, p: a pallet it comes from, "" =
 // none known), over = the lines of the pallets drawn above. A pallet says nothing new, and is left out, when another one holds

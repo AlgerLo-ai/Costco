@@ -765,18 +765,20 @@ function lockedRack_(props, change) {
 // in the table of 貨架 ("c:001:A1" to "c:001:A16").
 var OTC_TAB = 'OTC照片', OTC_MAX = 49000;   // a cell holds 50,000 characters
 
-/** op=get: { v: item → when } or, with items=1,2,3, those photos { pics: item → [when, photo] }. op=put: item, t, d. */
+/** op=get: { v: item → when, o: [items] } or, with items=1,2,3, those photos { pics: item → [when, photo] }. op=put: item, t, d. */
 function otc_(p) {
   var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(OTC_TAB);
   var rows = function () { return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues() : []; };
   if (p.op === 'get') {
     var want = String(p.items || '').split(',').filter(String).slice(0, 12), v = {}, pics = {};
-    rows().forEach(function (r, i) {
-      var item = String(r[0]);
-      if (!want.length) v[item] = Number(r[1]);
-      else if (want.indexOf(item) >= 0) pics[item] = [Number(r[1]), String(sh.getRange(i + 2, 3).getValue())];
-    });
-    return want.length ? { ok: true, pics: pics } : { ok: true, v: v };
+    var all = rows(), at = [];
+    all.forEach(function (r, i) { v[r[0]] = Number(r[1]); if (want.indexOf(String(r[0])) >= 0) at.push(i); });
+    if (!want.length) return { ok: true, v: v, o: all.map(function (r) { return String(r[0]); }) };   // o: as they stand in the tab
+    if (at.length) {   // read in one piece: a cell at a time takes many times as long
+      var got = sh.getRange(at[0] + 2, 3, at[at.length - 1] - at[0] + 1, 1).getValues();
+      at.forEach(function (i) { pics[all[i][0]] = [Number(all[i][1]), String(got[i - at[0]][0])]; });
+    }
+    return { ok: true, pics: pics };
   }
   if (p.op !== 'put') return { ok: false, error: '指令錯誤' };
   var id = String(p.item || ''), t = Number(p.t), d = String(p.d || '');
