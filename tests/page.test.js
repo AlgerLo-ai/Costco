@@ -1099,6 +1099,8 @@ async function sheetOf(g,phone,kv,ago=60000){
  await p.evaluate(([t,kv])=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}};for(const k in kv)o.kv[k]={t,v:kv[k]};o.rev=t+99;localStorage.setItem("rack-v1",JSON.stringify(o));localStorage.setItem("rack-v1-rev",String(t+99))},[g.now()-ago,kv]);
  await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector(".pn.on .c div");
  p.R=R;p.val=k=>p.evaluate(k=>(JSON.parse(localStorage.getItem("rack-v1")).kv[k]||{}).v||null,k);p.at=async q=>((await p.val("c:"+q))||[]).map(x=>[x[0].slice(-2),x[1],x[2],x[3]].filter(x=>x!==undefined).join("/")).join();
+ // 新增 in 速記: the pallet's window with item, 效期, 數量; closed again beside it
+ p.put=async(at,i,e="",q="")=>{await R.waitForSelector("#dim:not([hidden])");A.equal((await R.textContent("#bt")).replace(/\s+/g," ").trim(),at);A.equal(await R.evaluate(()=>document.activeElement.id),"fi","ready to type");await R.fill("#fi",i);if(e)await R.fill("#fe",e);if(q)await R.fill("#fq",q);await R.tap("#fa");await p.pass(200);await R.evaluate(()=>document.getElementById("dim").click());await p.pass(300);A.equal(await R.isVisible("#dim"),false);A.equal(await R.isVisible("#sk"),true)};
  p.kc=(q,i)=>R.locator(`.kc[data-p="${q}"][data-i="${i}"]`);p.pl=q=>R.locator(`[data-pl="${q}"]`);p.keys=async(...K)=>{for(const k of K)await R.tap(`#skp [data-k="${k}"]`)};
  p.blank=async()=>{const [x,y]=await R.$eval("#skg",e=>{const r=e.getBoundingClientRect(),k=[...e.children].find(s=>Math.abs(s.getBoundingClientRect().left-r.left)<3)||e,l=k.lastElementChild;return [r.left+r.width/2,Math.min(r.bottom-8,(l?l.getBoundingClientRect().bottom:r.top)+20)]}),b=await p.$eval("#rack",e=>{const r=e.getBoundingClientRect();return [r.left,r.top]});await p.touchscreen.tap(b[0]+x,b[1]+y);await p.pass(250)};
  /* 0 = ✓, tapped; 1 = 補, lit from now on */p.pen=async k=>{const b=R.locator("#skw button").nth(k?2:0);if(!k||!await b.evaluate(e=>e.classList.contains("on")))await b.tap()};p.rack=async k=>{await R.locator("#skn button").nth(k).tap();for(let a=-1,b;(b=await R.$eval("#skg",e=>e.scrollLeft/e.clientWidth))!==k||a!==b;a=b)await new Promise(r=>setTimeout(r,60));await p.pass(400)};
@@ -1207,12 +1209,12 @@ test(phone+": 改貨: a tap on nothing puts the keypad away and keeps what was t
  const pad=()=>R.isVisible("#skk"),high=()=>R.$eval("#skg",e=>e.clientHeight),lit=()=>R.locator("#skg .sel").count();
  // the sheet first; a tap on nothing brings the keypad, another puts it away
  A.equal(await pad(),false);const h=await high();await p.shot("sheet-nokeys");await p.blank();A.equal(await pad(),true);A.ok(await high()<h-150);await p.shot("sheet-keys-blank");await p.blank();A.equal(await pad(),false);
- // with something chosen that goes first, what was typed is kept
- await p.kc("311:A1","600001").tap();await p.pass(200);A.equal(await pad(),true);await p.keys("4","5");await p.blank();A.equal(await lit(),0);A.equal(await pad(),true);A.equal(await p.at("311:A1"),"01/2804/45");await p.blank();A.equal(await pad(),false);
+ // with something chosen: one tap for both, what was typed is kept
+ await p.kc("311:A1","600001").tap();await p.pass(200);A.equal(await pad(),true);await p.keys("4","5");await p.blank();A.equal(await lit(),0);A.equal(await pad(),false,"one tap");A.equal(await p.at("311:A1"),"01/2804/45");
  await p.pl("311:A1").tap();await p.pass(200);A.equal(await pad(),true);await p.blank();A.equal(await lit(),0);await R.tap("#sku");await p.pass(500);A.equal(await p.at("311:A1"),"01/2804/30");
- // a place that never had anything: keyed, and the field to add something comes by itself; a taken one is chosen
- if(!await pad())await p.blank();A.equal(await R.locator("#skk .off").count(),12,"nothing to type yet but A B C");await p.keys("C","7");A.match(await R.textContent("#skl"),/311 C7/);await p.keys("go");await p.pass(200);A.equal(await R.isVisible("#skr"),true);A.match(await R.$eval("#skq",e=>e.placeholder),/加到 311 C7/);await R.fill("#skq","600002");await R.locator("#skr .a").first().tap();await p.pass(300);await p.keys("2","8","1","1","6","go");await p.pass(200);A.equal(await p.at("311:C7"),"02/2811/6");
- await p.keys("A","1","go");await p.pass(200);A.equal(await R.$eval("#skg .kp.sel",e=>e.dataset.q),"311:A1");await p.keys("new");await R.fill("#skq","600003");await R.locator("#skr .a").first().tap();await p.pass(200);A.equal(await p.at("311:A1"),"01/2804/30,03//");await p.blank();
+ // a place that never had anything: keyed, and its window comes by itself; a taken one is chosen
+ if(!await pad())await p.blank();A.equal(await R.locator("#skk .off").count(),12,"nothing to type yet but A B C");A.equal(await R.locator("#skl .new.off").count(),1);await p.keys("new");A.equal(await R.isVisible("#dim"),false,"no place yet");await p.keys("C","7");A.match(await R.textContent("#skl"),/311 C7/);await p.keys("go");await p.pass(200);await p.shot("sheet-add");await p.put("311 C7","600002","2811","6");A.equal(await p.at("311:C7"),"02/2811/6");
+ await p.blank();await p.keys("A","1","go");await p.pass(200);A.equal(await R.$eval("#skg .kp.sel",e=>e.dataset.q),"311:A1");await p.keys("new");await p.shot("sheet-add-more");await p.put("311 A1","600003");A.equal(await p.at("311:A1"),"01/2804/30,03//");A.equal(await pad(),false);
  await R.tap("#skq");A.equal(await R.isVisible("#skr"),true);await R.evaluate(()=>document.querySelector("#skr").click());A.equal(await R.isVisible("#skr"),false);A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 速記 has the whole screen: no tabs until ‹; clear of the notch and the bar at the foot",async()=>{
@@ -1239,7 +1241,9 @@ test(phone+": 改貨 after 清空清單: yesterday's goods are grey; a tap = sti
  await tap("A2",5);await to("A1");await type("51");await tap("A2",6);await to("A1");await p.shot("again-moved");
  await tap("A1",2);await to("A2");await tap("A1",3);await to("A2");await type("31");await tap("A2",4);await type("41");await p.keys("go");await p.pass(200);
  A.equal(await p.at("311:A1"),"01/2901/11,05/2806/51,06/2807/60");A.equal(await p.at("311:A2"),"04/2805/41,02/2803/20,03/2804/31");A.ok(n<=30,"taps: "+n);
- for(const k of ["n:0311401","n:0311801","n:0311402","n:0311802"])A.equal(await p.val(k),null,k);A.equal(await grey(),"B31,B37,B57");await p.shot("again-done");
+ A.equal(await grey(),"B31,B37,B57");const num=q=>p.pl("311:"+q).textContent();A.deepEqual([await num("A1"),await num("A2"),await num("B4")],["","","B4"],"no number until one is written");
+ // A1 is what lies in B2 today, and A2 lies where it was
+ await to("A1");await p.keys("B","2","go");await p.pass(200);A.equal(await p.at("311:B2"),"01/2901/11,05/2806/51,06/2807/60");A.equal(await num("B2"),"B2");await to("A2");await p.keys("A","2","go");await p.pass(200);A.equal(await num("A2"),"A2");for(const k of ["n:0311401","n:0311801","n:0311402","n:0311802","n:0311502"])A.equal(await p.val(k),null,k);await p.shot("again-done");
  // the tap, the way and the 數量 of one product are one step
  await R.tap("#sku");await p.pass(500);await R.tap("#sku");await p.pass(500);
  // 沒變: the whole pallet, then the next grey one; what never had a note keeps no 數量
@@ -1425,19 +1429,47 @@ test(phone+": 改貨: a place that is keyed takes the racks along: another one i
  // a whole pallet the same way
  await p.rack(1);await p.pl("205:B2").tap();A.equal(await rk(),"");await p.keys("B","7");await to("311");await p.keys("go");await p.pass(300);A.equal(await p.at("311:B7"),"03/2807/9");A.equal(await p.at("205:B2"),"");
  A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": 改貨: another rack typed by its number, before A B C or after it; one or two digits stay a place on this rack",async()=>{
+ const g=locked(),p=await sheetOf(g,phone,{...GOODS,"r:204":1,"c:311:A4":[["600001","2804","30"],["600002","2811","5"]],"c:205:B12":[["600003","2807","9"]],"c:000:A21":[["600004","2809",""]]}),R=p.R,tab=()=>R.textContent("#skn .on"),line=()=>R.textContent("#skl");
+ await R.tap("#skb");await p.pass(300);await chgOn(R);await p.pl("311:A4").tap();
+ await p.keys("2","0");A.match(await line(),/→20/);await p.shot("rack-half");await p.keys("go");A.equal(await p.at("311:A4"),"01/2804/30,02/2811/5","half a number is no place");await p.keys("5");await p.pass(200);A.equal(await tab(),"205");A.match(await line(),/205/);await p.shot("rack-typed");
+ await p.keys("A","1","go");await p.pass(200);A.equal(await p.at("205:A1"),"01/2804/30,02/2811/5");A.equal(await p.at("311:A4"),"");
+ // 205 B12 → 311: a place after it; then 10 to 18 on the own rack, no rack in between
+ await p.pl("205:B12").tap();await p.keys("3","1","1","C","2","go");await p.pass(200);A.equal(await p.at("311:C2"),"03/2807/9");A.equal(await tab(),"311");
+ await p.rack(1);await p.pl("205:A1").tap();await p.keys("1","8");A.match(await line(),/A18/);await p.keys("go");await p.pass(200);A.equal(await p.at("205:A18"),"01/2804/30,02/2811/5");
+ // back takes a digit; a product: A first, as digits are its 數量
+ await p.pl("205:A18").tap();await p.keys("2","0","back","back","7","go");await p.pass(200);A.equal(await p.at("205:A7"),"01/2804/30,02/2811/5");
+ await p.kc("205:A7","600002").tap();await p.keys("B","2","0","4","9","go");await p.pass(200);A.equal(await p.at("204:B9"),"02/2811/5");A.equal(await tab(),"204");await p.blank();
+ // out of 收發 as well
+ await p.rack(2);await p.kc("000:A21","600004").tap();await p.rack(0);await p.keys("C","8","go");await p.pass(300);A.equal(await p.at("311:C8"),"04/2809/");
+ A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": 改貨: after 清空清單 the pallets that came down have no number; written, 沒變, or wiped by hand; a wiped one is in nobody's way",async()=>{
+ const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2804",""],["600002","2811",""]],"n:0311401":"1229","n:0311801":"600001,2804,30|600002,2811,5","c:311:B1":[["600003","2807","9"]],"c:205:A3":[["600004","2809","2"]],"c:205:B4":[["600005","2901","7"]]}),R=p.R,num=q=>p.pl(q).textContent();
+ await R.tap("#skb");await p.pass(300);A.equal(await num("311:A1"),"");A.equal(await num("311:B1"),"B1");await p.shot("no-number");await chgOn(R);await p.pass(300);
+ // another pallet into the place it had: that is the pallet of A1 now, and no 重複
+ await p.pl("311:B1").tap();await p.keys("A","1");A.doesNotMatch(await R.textContent("#skl"),/重複/);await p.keys("go");await p.pass(300);A.equal(await p.at("311:A1"),"03/2807/9");A.equal(await p.at("311:A41"),"01/2804/,02/2811/");A.equal(await num("311:A1")+"|"+await num("311:A41"),"A1|");A.equal(await R.locator("#skg .du").count(),0);A.equal(await R.locator("#skg .kc.g").count(),2);await p.shot("no-number-beside");
+ // its number written: the goods stay grey, they are still to be seen
+ await p.pl("311:A41").tap();await p.keys("B","1","go");await p.pass(300);A.equal(await num("311:B1"),"B1");A.equal(await p.at("311:B1"),"01/2804/,02/2811/");A.equal(await R.locator("#skg .kc.g").count(),2);await p.pl("311:B1").tap();await R.tap("#skl .same");await p.pass(200);A.equal(await p.at("311:B1"),"01/2804/30,02/2811/5");A.equal(await R.locator("#skg .kc.g").count(),0);
+ // 擦掉: the number, its goods stay as they are, light blue on 貨架; 復原; again = the goods
+ await p.rack(1);await p.pl("205:A3").tap();await p.keys("wipe");await p.pass(300);A.equal(await num("205:A3"),"");A.equal(await p.at("205:A3"),"04/2809/2");A.equal(await R.locator("#skg .kc.g").count(),0);await p.shot("number-wiped");
+ await R.tap("#sku");await p.pass(500);A.equal(await num("205:A3"),"A3");await R.tap("#sku");await p.pass(500);A.equal(await num("205:A3"),"");
+ await R.tap("#skx");await p.pass(400);await R.tap('.rk[data-r="205"]');await p.pass(300);A.equal(await R.locator('.c[data-pos="205:A3"]').evaluate(e=>e.classList.contains("qb")),true);await R.tap("#skb");await p.pass(300);await chgOn(R);
+ await p.pl("205:A3").tap();await p.keys("C","9","go");await p.pass(300);A.equal(await p.at("205:C9"),"04/2809/2");A.equal(await num("205:C9"),"C9");A.equal(await p.val("n:0205609"),null);
+ await p.pl("205:B4").tap();await p.keys("wipe","wipe");await p.pass(300);A.equal(await p.at("205:B4"),"");
+ A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 改貨: ＋ beside the racks adds one; what is chosen goes to the rack that is turned to",async()=>{
  const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2804","30"],["600002","2811","5"]],"c:205:A3":[["600004","2809","2"]]}),R=p.R,tabs=()=>R.$$eval("#skn button",b=>b.map(x=>x.textContent).join());await R.tap("#skb");await p.pass(300);A.equal(await R.isVisible("#ska"),false,"not while looking");
  await chgOn(R);await p.pass(200);{const b=await R.evaluate(()=>[document.querySelector("#skn").getBoundingClientRect().right,...["left","right","height"].map(k=>document.querySelector("#ska button").getBoundingClientRect()[k]),innerWidth]);A.ok(b[1]>=b[0]-1&&b[2]<=b[4]&&b[3]>=44,String(b))}
  await R.tap("#ska button");await R.type("#ska input","204");await p.pass(300);A.equal(await tabs(),"311,205,收發,204");A.equal(await p.val("r:204"),1);A.equal(await R.textContent("#skn .on"),"204");await p.shot("rack-added");
  // the first product there: a tap on nothing, the place, the product
- await p.blank();await p.keys("B","1","2","go");await R.fill("#skq","600005");await R.locator("#skr .a").first().tap();await p.pass(300);A.equal(await p.at("204:B12"),"05//");A.equal(await R.textContent("#skn .on"),"204");await p.keys("0","7","8","go");await p.pass(200);A.equal(await p.at("204:B12"),"05/2807/8/1".replace("2807",(await p.at("204:B12")).split("/")[1]));
+ await p.blank();await p.keys("B","1","2","go");await p.put("204 B12","600005","07","8");A.equal(await R.textContent("#skn .on"),"204");A.equal(await p.at("204:B12"),"05/2807/8/1".replace("2807",(await p.at("204:B12")).split("/")[1]));
  // a product, its 數量 typed, and a pallet: turned to another rack they stay chosen
  await p.rack(0);await p.kc("311:A1","600002").tap();await p.keys("7");await p.rack(3);A.match(await R.textContent("#skl"),/乙魚油.*→.*204/);A.equal(await R.isVisible("#skk"),true);await p.shot("carry-on");await p.keys("B","1","2","go");await p.pass(300);A.match(await p.at("204:B12"),/,02\/2811\/7$/);A.equal(await p.at("311:A1"),"01/2804/30");await R.tap("#sku");await p.pass(500);A.equal(await p.at("311:A1"),"01/2804/30,02/2811/5","one step");
  await p.rack(0);await p.pl("311:A1").tap();await p.rack(1);await p.keys("C","1","8","go");await p.pass(300);A.equal(await p.at("205:C18"),"01/2804/30,02/2811/5");A.equal(await p.at("311:A1"),"");
  // back on its own rack: its fields again
  await p.kc("205:A3","600004").tap();await p.rack(0);A.equal(await R.locator("#skl .f").count(),0);await p.rack(1);A.equal(await R.locator("#skl .f").count(),2);await p.blank();
  // in 收發 what is added lies there at once; an empty rack goes with a tap on its name
- await p.rack(2);if(!await R.isVisible("#skk"))await p.blank();await p.keys("new");await R.fill("#skq","600003");await R.locator("#skr .a").first().tap();await p.pass(300);A.equal(await p.at("000:A1"),"03//");await p.blank();
+ await p.rack(2);if(!await R.isVisible("#skk"))await p.blank();await p.keys("new");await R.waitForSelector("#dim:not([hidden])");await R.fill("#fi","600003");await R.tap("#fa");await p.pass(200);await R.evaluate(()=>document.getElementById("dim").click());await p.pass(300);A.equal(await p.at("000:A1"),"03//");
  await R.tap("#ska button");await R.type("#ska input","299");await p.pass(300);await R.locator("#skn .on").tap();await R.waitForSelector("#mdim:not([hidden])");await R.tap("#mn button");await p.pass(300);A.equal(await tabs(),"311,205,收發,204");
  await R.tap("#skx");await p.pass(500);A.match(await R.textContent("#chips"),/204/);
  A.deepEqual(p.errors,[]);await p.context().close()});
@@ -1469,13 +1501,13 @@ test(phone+": 速記 改貨: 數量, 效期, 擦掉, moving, whole pallets; A B 
  await R.fill("#find","600002");A.match(await found(p,R),/乙魚油[\s\S]*311 A2/);await R.tap("#fx");
  // the server has both; with the first one gone the other is the pallet of that place
  await p.until(()=>/c:311:A42/.test(JSON.stringify(g.gs.lockedRack_(g.SP))),"on the server");
- await R.tap("#skb");await p.pass(300);await chgOn(R);await p.pl("311:A2").tap();await p.keys("wipe");await p.pass(200);A.equal(await p.at("311:A2"),"02/2811/5");A.equal(await p.at("311:A42"),"");A.equal(await p.val("n:0311102"),"1228");A.equal(await R.locator("#skg .du").count(),0);
- await R.tap("#sku");await p.pass(500);A.equal(await p.at("311:A42"),"02/2811/5");A.equal(await p.at("311:A2"),"03/2807/9,01/2912/6");
+ await R.tap("#skb");await p.pass(300);await chgOn(R);await p.pl("311:A2").tap();await p.keys("wipe");await p.pass(200);A.equal(await p.at("311:A2"),"03/2807/9,01/2912/6","the number first");A.equal(await p.pl("311:A2").textContent(),"");A.equal(await R.locator("#skg .du").count(),0);await p.keys("wipe");await p.pass(200);A.equal(await p.at("311:A2"),"02/2811/5");A.equal(await p.at("311:A42"),"");A.equal(await p.val("n:0311102"),"1228");A.equal(await R.locator("#skg .du").count(),0);
+ await R.tap("#sku");await p.pass(500);A.equal(await p.at("311:A42"),"02/2811/5");await p.pl("311:A2").tap();await R.tap("#skl .same");await p.pass(200);A.equal(await p.at("311:A2"),"03/2807/9,01/2912/6");
  await p.pl("311:A42").tap();await p.rack(1);await p.keys("B","5","go");await p.pass(200);A.equal(await p.at("205:B5"),"02/2811/5");await p.rack(0);A.equal(await R.locator("#skg .du").count(),0);
- // found by its short name, or added: to the pallet that is chosen, or to a place that is keyed
- await p.pl("311:A2").tap();await p.keys("new");await R.fill("#skq","600005");await R.locator("#skr .a").first().tap();await p.pass(200);await p.keys("0","7");await p.keys("go","8","go");await p.pass(200);A.equal(await p.at("311:A2"),"03/2807/9,01/2912/6,05/2807/8/1");
+ // added in the window of the pallet that is chosen, or of a place that is keyed; 尋找 only finds
+ await p.pl("311:A2").tap();await p.keys("new");await p.put("311 A2","600005","07","8");A.equal(await p.at("311:A2"),"03/2807/9,01/2912/6,05/2807/8/1");
  await R.tap("#sku");await p.pass(500);A.equal(await p.at("311:A2"),"03/2807/9,01/2912/6","adding is one step");
- await R.fill("#skq","口罩");await R.locator("#skr .a").first().tap();await p.keys("C","4","go");await p.keys("go","go");await p.pass(200);A.equal(await p.at("311:C4"),"05//");
+ await R.fill("#skq","口罩");A.equal(await R.locator("#skr button").count(),1);await R.tap("#sku");await p.blank();await p.keys("C","4","go");await p.put("311 C4","600005");A.equal(await p.at("311:C4"),"05//");
  // into 收發: restocked by itself, as ever
  await p.pl("311:C4").tap();await p.rack(2);await p.keys("go");await p.pass(200);A.equal(await p.at("000:A1"),"05//");A.equal(await p.val("p:work:000:A1"),1);
  // 打勾 changes no pallet; what another device changed meanwhile is not written over
