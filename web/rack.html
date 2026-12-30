@@ -111,6 +111,14 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .xs{flex:1;min-width:0;display:flex;flex-wrap:wrap;column-gap:9px;padding:4px 4px 4px 0}.xi{display:flex;align-items:center;min-height:28px;white-space:nowrap}
 .xi i{flex:none;width:10px;text-align:center;font-style:normal;font-size:11px;color:#5e5e5e;align-self:flex-start;line-height:15px}.xi b{font-weight:400}.xi b.u,.xi b.s{font-weight:600}.xi.sel b{background:var(--bl);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl)}
 .xi u{text-decoration:none;font-size:11px;font-weight:700;color:var(--re);margin-left:3px}.xi span{margin-left:4px;font-size:11px;line-height:12px;text-align:right;color:#3b424c;font-variant-numeric:tabular-nums}.xi span em{display:block;font-style:normal;color:#6b7280}.xi span em.fl{color:var(--gr)}
+/* 直效期 (.xt): the same upright, a pallet a column under its number, the levels sliding together; the letter stays at the left. 收發 has no levels: as many beside each other as fit */
+.xt{--xw:82px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-padding-left:20px}.xt::-webkit-scrollbar{display:none}
+.xt .xh,.xt .xw{display:flex;width:max-content;min-width:100%}.xt .xv0{flex:none;width:18px;position:sticky;left:0;z-index:1;background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;color:#5e5e5e}
+.xt .xb{flex:1;padding:0}.xt .xb span{flex:none;width:var(--xw);text-align:center}
+.xt .xr{flex:none;width:calc(var(--xw) - 4px);margin:3px 2px;flex-direction:column;border:1px solid var(--bd);border-radius:3px;background:#f6f7f9;padding:2px 2px 4px 1px;min-height:44px}.xt .xr.dn{background:#ffe3e3}.xt .xr.qb{background:#e3edf7}
+.xt .xi{display:grid;grid-template-columns:10px minmax(0,1fr);align-items:start;padding:2px 0;min-height:0}.xt .xi+.xi{border-top:1px solid #e3e6eb}.xt .xi i{width:auto;letter-spacing:-.8px;line-height:14px}.xt .xi b{line-height:20px;font-size:15px}.xt .xi u,.xt .xi span{grid-column:2;margin:0}.xt .xi u{line-height:14px}
+.xt .xi span{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:5px;line-height:13px}.xt .xi span s{text-decoration:none;margin-left:auto}
+.xt.xv{overflow:visible}.xt.xv .xw{display:grid;width:auto;min-width:0;grid-template-columns:repeat(auto-fill,minmax(var(--xw),1fr));padding:0 4px}.xt.xv .xr{width:auto;grid-column:auto}.xt.xv .xn{width:auto;padding:0;margin:-2px -2px 0 -1px;background:var(--or);font-size:14px;line-height:20px;font-weight:900}
 @keyframes fromR{from{transform:translateX(40px);opacity:.3}}@keyframes fromL{from{transform:translateX(-40px);opacity:.3}}
 .pn.r{animation:fromR .16s ease-out}.pn.l{animation:fromL .16s ease-out}
 .g{display:grid;gap:3px;padding-bottom:12px;position:relative;z-index:0}
@@ -430,11 +438,11 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 .oa{display:flex;gap:9px;align-items:center;padding-top:4px}.oa>div{flex:1;min-width:0;display:grid;gap:7px}.oa input{width:100%;height:40px}.dim .oa .ph{width:74px;height:87px}.dim .oa .ph svg{width:34px;height:34px}.oa #ag{width:74px;height:87px;border-color:var(--bl);color:var(--bl);font-size:17px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.jig .opd,.odr.zo{animation:none!important}}
 @media (max-width:430px){#chips{gap:5px}#chips button{padding:0 8px}#zone .k{gap:4px}#zone .k button{padding:0 7px}}
-@media (max-width:368px){#zone .k button{padding:0 5px}}
+@media (max-width:384px){#zone .k button{padding:0 5px}}
 @media (min-width:600px){#chips{padding:10px 12px 8px}#sc{--e:12px}.box{width:430px;top:24px;--lw:200px}#list{max-width:620px}#zone .k{max-width:620px}}
 /* ---- 速記: every rack on one sheet as it is written by hand, over the whole page; windows open above it.
    效期 and 數量 beside the name, one size of letters for all; a full line, or 8 products, goes on below */
-#zone #ex{margin-left:auto}#zone #ex.on{background:var(--bl);border-color:var(--bl);color:#fff}
+#zone #ex{margin-left:auto}#zone #ex.on,#zone #ey.on{background:var(--bl);border-color:var(--bl);color:#fff}
 .c.tw{position:relative;padding-top:15px}.c.tw::before,#skg .du small{content:"重複";color:var(--re)}.c.tw::before{position:absolute;left:0;right:0;top:0;font-size:11px;line-height:14px;text-align:center}#twin{color:var(--re);border-color:var(--re)}
 #sk{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;background:#fff;font-size:16px;line-height:1.3}#sk button{border-radius:0;border:0;background:none;padding:0;height:auto}
 #sk header{flex:none;display:flex;align-items:center;gap:7px;padding:5px 7px 5px 0;border-bottom:1px solid var(--bd)}
@@ -521,7 +529,7 @@ body.view .fw:has(textarea:placeholder-shown){visibility:hidden}
 <div id="sk" hidden><header><button type="button" id="skx" aria-label="回貨架">‹</button><input id="skq" type="text" placeholder="尋找" aria-label="尋找" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" id="sku">復原</button><div id="skw"><button type="button" aria-label="打勾、翻"><svg viewBox="0 0 24 24"><path d="M4 13l5 5L20 6"/></svg></button><button type="button" aria-label="改貨">改</button><button type="button" aria-label="補貨、待補、下這板">補</button></div></header>
  <div id="skh"><nav id="skn"></nav><div id="ska"><button type="button" aria-label="新增貨架">＋</button><input inputmode="numeric" maxlength="3" autocomplete="off" aria-label="貨架號碼" hidden></div><button type="button" id="skz" aria-label="商品"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div><div id="sks" hidden>尚未同步</div><div id="skg"></div><div id="skr" hidden></div><div id="skt" hidden></div><textarea id="skf" aria-label="筆記" placeholder="筆記" autocomplete="off" maxlength="5000"></textarea><div id="skp" hidden><div id="skl"></div><div id="skk"></div></div></div>
 <div id="sc"><div id="grid"></div><div id="oi" hidden></div>
- <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="ex" aria-pressed="false">效期</button><button type="button" id="tight" aria-pressed="false">縮排</button><button type="button" id="skb" hidden>速記</button><button type="button" id="otc">OTC</button><button type="button" id="slip" aria-pressed="false">下貨單</button></div><div id="list"></div></div>
+ <div id="zone"><div class="k"><span class="lb">補貨</span><button type="button" id="ex" aria-pressed="false">效期</button><button type="button" id="ey" aria-pressed="false">直效期</button><button type="button" id="tight" aria-pressed="false">縮排</button><button type="button" id="skb" hidden>速記</button><button type="button" id="otc">OTC</button><button type="button" id="slip" aria-pressed="false">下貨單</button></div><div id="list"></div></div>
 </div>
 <div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span><span id="want" class="two"></span></div><div id="vb"></div></div></div>
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div id="sl"></div></div></div>
@@ -1273,21 +1281,29 @@ function setTight(on){
  tight=on;jset("rack-tight",on?1:0);for(const r in atCol)if(r!==RECV)atCol[r]=0;
  draw();if(s&&s.scrollWidth)s.scrollLeft=home||!a?0:(cellEl[a].col-1)*step;
  if(sel){const c=s&&s.querySelector(".c.hit");if(c&&!inView(c))s.scrollLeft=slideTo(s,c.dataset.pos)}}
-function tightSync(){const b=$("tight");b.textContent=tight?"展開":"縮排";b.setAttribute("aria-pressed",tight);b.style.visibility=cur===RECV||cur===OTC||exl?"hidden":"";const x=$("ex");x.classList.toggle("on",exl);x.setAttribute("aria-pressed",exl);x.style.visibility=cur===OTC?"hidden":""}
-// 效期: each pallet a line (.xl) with what is otherwise only in its window. Drawn from the same data by draw, nothing is kept but whether it is on
-let exl=!!jget("rack-exl",0),exWas="";
-function drawEx(){$("grid").classList.toggle("exl",exl);if(!exl)return;
+function tightSync(){const b=$("tight");b.textContent=tight?"展開":"縮排";b.setAttribute("aria-pressed",tight);b.style.visibility=cur===RECV||cur===OTC||exl?"hidden":"";for(const [k,n] of [["ex",1],["ey",2]]){const x=$(k),on=exl===n;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);x.style.visibility=cur===OTC?"hidden":""}}
+// 效期: each pallet a line (.xl) with what is otherwise only in its window. Drawn from the same data by draw, nothing is kept but which one is on: 0 none, 1 效期, 2 直效期
+let exl=+jget("rack-exl",0)||0,exWas="";
+function drawEx(){$("grid").classList.toggle("exl",!!exl);if(!exl)return;
  const N={};for(const p of allCells())for(const i of new Set(pal(p).map(x=>x[0])))N[i]=(N[i]||0)+1;
  const S=Object.keys(strips).map(r=>[r,(r===RECV?[""]:lvOf(r)).map(l=>[l,cellsOf(r).filter(p=>r===RECV||p[4]===l).flatMap(p=>[p,...twinsOf(p)]).filter(p=>pal(p).length).map(p=>[p,r===RECV?show(p).replace("收發 ",""):homeOf(p).slice(5).replace(/^0/,""),
-   (DN.has(p)?" dn":"")+(val(qk(p))?" qb":"")+(val(fk(p))?" ck":""),inPlace(p).length>1,sorted(p).map((x,k,L)=>[x[0],nameOf(x[0]),colour(x[0],p),fromOf(x[0],p),N[x[0]],expOf(x),inRecv(p)?"":x[2],L.findIndex(y=>y[0]===x[0])===k?SK.onFloor(x[0],p):"",x[0]===sel])])])]),is=JSON.stringify(S);
+   (DN.has(p)?" dn":"")+(val(qk(p))?" qb":"")+(val(fk(p))?" ck":""),inPlace(p).length>1,sorted(p).map((x,k,L)=>[x[0],nameOf(x[0]),colour(x[0],p),fromOf(x[0],p),N[x[0]],expOf(x),inRecv(p)?"":x[2],L.findIndex(y=>y[0]===x[0])===k?SK.onFloor(x[0],p):"",x[0]===sel])])])]),is=JSON.stringify([exl,S]);
  if(is===exWas)return;exWas=is;
- for(const [r,V] of S){const X=panes[r].querySelector(".xl")||el(panes[r],"xl");X.textContent="";X.classList.toggle("xv",r===RECV);
+ for(const [r,V] of S){const X=panes[r].querySelector(".xl")||el(panes[r],"xl");at=X.scrollLeft;X.textContent="";X.classList.toggle("xv",r===RECV);X.classList.toggle("xt",exl===2);if(exl===2){tall(X,V);X.scrollLeft=at;continue}
   for(const [l,P] of V){if(!P.length)continue;if(l)el(X,"xb").appendChild(document.createElement("b")).textContent=l;const g=el(X,"xg"),one=q=>q&&q[4].length===1&&!q[4][0][3]&&!q[3]&&Array.from(q[1]).length<4&&Array.from(q[4][0][1]).length<6;let left=false;
    P.forEach((q,k)=>{const hf=left||one(q)&&one(P[k+1]),c=el(g,"xr"+q[2]+(hf?left?" hf":" hf l":""));left=hf&&!left;c.dataset.pos=q[0];el(c,"xn",q[1]);const T=el(c,"xs");
     if(q[3]){const u=document.createElement("u");u.textContent="重複";T.append(el(T,"xi"));T.lastChild.append(u)}
     for(const [i,n,co,from,m,e,z,f,on] of q[4]){const d=el(T,"xi"+(on?" sel":"")),put=(t,x,c)=>{const y=document.createElement(t);y.textContent=x;if(c)y.className=c;return y};d.dataset.i=i;
      d.append(put("i",m>1?m:""),put("b",n,from?"":co));if(from)d.append(put("u",from));const v=put("span","");if(e)v.append(put("em",e));if(f)v.append(put("em",f,"fl"));if(z)v.append(z);d.append(v)}})}}}
-$("ex").onclick=()=>{if(jig||drag)return;exl=!exl;jset("rack-exl",exl?1:0);const x=atCol[cur]||0;draw();if(!exl){atCol[cur]=x;slideBack();for(const p in drawn)delete drawn[p];draw()}else if(sel){const p=bestOf(sel);if(p)bring(p)}$("sc").scrollTop=0};
+// one rack upright. A long 品名 gets smaller letters until it fits its column
+function tall(X,V){const put=(d,t,x,c)=>{const y=d.appendChild(document.createElement(t));y.textContent=x;if(c)y.className=c};
+ for(const [l,P] of V){if(!P.length)continue;
+  if(l){const h=el(X,"xh");el(h,"xv0");const b=el(h,"xb");for(const q of P)put(b.appendChild(document.createElement("span")),"b",q[1])}
+  const w=el(X,"xw");if(l)el(w,"xv0",l);
+  for(const q of P){const c=el(w,"xr"+q[2]);c.dataset.pos=q[0];if(!l)el(c,"xn",q[1]);if(q[3])put(el(c,"xi"),"u","重複");
+   for(const [i,n,co,from,m,e,z,f,on] of q[4]){const d=el(c,"xi"+(on?" sel":""));d.dataset.i=i;put(d,"i",m>1?m:"");put(d,"b",n,from?"":co);const k=61/emsOf(n);if(k<15)d.lastChild.style.fontSize=Math.max(9,Math.floor(k*2)/2)+"px";
+    if(from)put(d,"u",from);const v=d.appendChild(document.createElement("span"));if(e)put(v,"em",e);if(f)put(v,"em",f,"fl");if(z)put(v,"s",z)}}}}
+for(const [k,n] of [["ex",1],["ey",2]])$(k).onclick=()=>{if(jig||drag)return;exl=exl===n?0:n;jset("rack-exl",exl);const x=atCol[cur]||0;draw();if(!exl){atCol[cur]=x;slideBack();for(const p in drawn)delete drawn[p];draw()}else if(sel){const p=bestOf(sel);if(p)bring(p)}$("sc").scrollTop=0};
 $("grid").addEventListener("click",e=>{const c=e.target.closest(".xr");if(!c)return;const d=e.target.closest(".xi"),i=d?d.dataset.i||"":"";if(sel&&!i)clearFind();else openBox(c.dataset.pos,false,i);noClick=Date.now()+350});
 $("tight").onclick=()=>{if(!jig&&!drag)setTight(!tight)};
 // 收發, as it stands on the floor for someone in front of it: a column for each row, beside each other and sliding as a rack does, the numbers
@@ -1672,7 +1688,7 @@ function restart(){const o=[0,1,2].filter(x=>x!==act);act=o[Math.floor(Math.rand
 document.addEventListener("animationend",e=>{if(e.animationName!=="tick")return;const h=e.target.closest(".c,.rk");if(!h)return;done.set(spot(h),(done.get(spot(h))||0)+1);stand(h);void h.offsetWidth;pace()});
 {const o=new MutationObserver(pace);document.querySelectorAll(".dim").forEach(d=>o.observe(d,{attributes:true,attributeFilter:["hidden"]}));let was=false;new MutationObserver(()=>{const n=document.body.classList.contains("jig");if(n!==was){was=n;pace()}}).observe(document.body,{attributes:true,attributeFilter:["class"]})}
 // a pallet in view at once
-function bring(p){p=homeOf(p);goRack(p.slice(0,3));if(exl){const e=[...panes[p.slice(0,3)].querySelectorAll(".xr")].find(e=>homeOf(e.dataset.pos)===p);if(e)e.scrollIntoView({block:"nearest"});return}const c=cellEl[p];if(!c)return;if(!inView(c)){const s=c.closest(".sw");if(s)s.scrollLeft=slideTo(s,p)}c.scrollIntoView({block:"nearest",inline:"nearest"})}
+function bring(p){p=homeOf(p);goRack(p.slice(0,3));if(exl){const e=[...panes[p.slice(0,3)].querySelectorAll(".xr")].find(e=>homeOf(e.dataset.pos)===p);if(e)e.scrollIntoView({block:"nearest",inline:"nearest"});return}const c=cellEl[p];if(!c)return;if(!inView(c)){const s=c.closest(".sw");if(s)s.scrollLeft=slideTo(s,p)}c.scrollIntoView({block:"nearest",inline:"nearest"})}
 // how far the rack slides for it: two positions stay in view on its left
 const slideTo=(s,p)=>Math.max(0,Math.min(s.scrollWidth-s.clientWidth,(cellEl[inRecv(p)?p:homeOf(p)].col-3)*stepOf(p.slice(0,3))));
 function showFound(i){
