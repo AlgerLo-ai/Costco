@@ -95,7 +95,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 #st{color:#b94003;font-size:13px}
 #sc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 var(--e) 130px;--e:8px}
 /* a rack is one row of all its positions, as it stands there: it slides sideways, A/B/C stay at the left. The strip runs to
-   the edges of the screen (--e), so a bit of the next position shows. Where nothing slides, a swipe changes the rack. */
+   the edges of the screen (--e), so a bit of the next position shows. A swipe never changes the rack: only its number does. */
 .sw{margin:0 calc(-1*var(--e));overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-left:calc(var(--e) + 18px)}
 .sw .g{width:max-content;min-width:100%;box-sizing:border-box;padding-left:var(--e);padding-right:var(--e)}
 .sw .c{scroll-snap-align:start}#grid.hold .sw,.jig .sw{scroll-snap-type:none} /* what jiggles is no place to snap to: on the iPhone the rack jumped from one position to another under the finger (see align) */
@@ -119,8 +119,6 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .xt .xi{display:grid;grid-template-columns:10px minmax(0,1fr);align-items:start;padding:2px 0;min-height:0}.xt .xi+.xi{border-top:1px solid #e3e6eb}.xt .xi i{width:auto;letter-spacing:-.8px;line-height:14px}.xt .xi b{line-height:20px;font-size:15px}.xt .xi u,.xt .xi span{grid-column:2;margin:0}.xt .xi u{line-height:14px}
 .xt .xi span{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:5px;line-height:13px}.xt .xi span s{text-decoration:none;margin-left:auto}
 .xt.xv{overflow:visible}.xt.xv .xw{display:grid;width:auto;min-width:0;grid-template-columns:repeat(auto-fill,minmax(var(--xw),1fr));padding:0 4px}.xt.xv .xr{width:auto;grid-column:auto}.xt.xv .xn{width:auto;padding:0;margin:-2px -2px 0 -1px;background:var(--or);font-size:14px;line-height:20px;font-weight:900}
-@keyframes fromR{from{transform:translateX(40px);opacity:.3}}@keyframes fromL{from{transform:translateX(-40px);opacity:.3}}
-.pn.r{animation:fromR .16s ease-out}.pn.l{animation:fromL .16s ease-out}
 .g{display:grid;gap:3px;padding-bottom:12px;position:relative;z-index:0}
 /* Drawn like the steel rack itself, but thin and pale, a background for the goods: green posts from the top beam to the floor, orange beams in front of them, and each
    pallet stands on the beam of its level. All of it is in the gaps, behind the cells and their frames, and never touched. */
@@ -1380,9 +1378,9 @@ function seek(smooth){const K=$("rks"),b=K.querySelector(".rk.on");if(!b)return;
 function ends(){const K=$("rks");K.classList.toggle("a",K.scrollLeft>4);K.classList.toggle("b",K.scrollLeft<K.scrollWidth-K.clientWidth-4)}
 $("rks").addEventListener("scroll",ends,{passive:true});
 let wasOn="";   // the rack that was there before OTC: its button leads back to it
-function goRack(r,dir){if(r===cur)return;if(r===OTC)wasOn=cur;cur=r;try{sessionStorage.setItem("rack-cur",r)}catch(e){}
- for(const x in panes){panes[x].classList.toggle("on",x===r);panes[x].classList.remove("l","r")}
- if(r!==OTC)area(0);tightSync();slideBack();if(dir&&panes[r])panes[r].classList.add(dir);
+function goRack(r){if(r===cur)return;if(r===OTC)wasOn=cur;cur=r;try{sessionStorage.setItem("rack-cur",r)}catch(e){}
+ for(const x in panes){panes[x].classList.toggle("on",x===r)}
+ if(r!==OTC)area(0);tightSync();slideBack();
  document.querySelectorAll("#chips .rk").forEach(b=>b.classList.toggle("on",b.dataset.r===r));if(!drag)seek(true);if(sel)restart();drawOtc();if(r===OTC)picSync()}
 // 補貨 stands in the order of 工作清單 and 純補貨, top to bottom. layout.html, which draws them, says which order that is
 // (SEQ: o the items of its lines, one after the other, g those of them in the bracket 新到貨). What is not in there yet goes where it will stand:
@@ -2492,11 +2490,11 @@ me.gate=()=>{const a=mayShort();$("skb").hidden=!a;if(me.on&&!a&&LOCK.open())clo
 addEventListener("pagehide",()=>{saveNote();if(sel){done();draw()}});
 return me})();
 
-// ---------- fingers: tap, long-press drag, swipe to the next rack ----------
+// ---------- fingers: tap, long-press drag ----------
 let G=null,noClick=0;
 const posAt=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest?e:null};
 function down(x,y,t){up();const c=t.closest&&t.closest(".c"),l=t.closest&&!isField(t)&&t.closest("#list .l"),b=t.closest&&!isField(t)&&t.closest("#bl .l"),o=t.closest&&!t.closest(".omi")&&t.closest("#grid .opd");
- G={x,y,nx:x,ny:y,grid:!!(cur!==OTC&&t.closest&&t.closest("#grid")&&!t.closest(".sw:not(.fit)")),src:o?{kind:"otc",el:o}:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:l.dataset.s,out:l.classList.contains("no")}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
+ G={x,y,nx:x,ny:y,src:o?{kind:"otc",el:o}:c?{kind:"cell",pos:c.dataset.pos}:l?{kind:"row",key:l.dataset.key,label:l.dataset.label,from:l.dataset.s,out:l.classList.contains("no")}:b?{kind:"item",el:b,n:+b.dataset.n}:null};
  // While a 效期 or 數量 is typed no row is picked up: a finger that stays there moves the cursor or the ends of what is
  // selected, whose handles reach over the rows above and below
  if(VIEW||b&&$("bl").querySelector("input"))G.src=null;   // VIEW: nothing is picked up, the racks still turn
@@ -2752,7 +2750,6 @@ function drop(x,y,ok){
  if(late)draw();align()}
 function up(x,y,ok){if(!G)return false;clearTimeout(G.tm);const g=G;let used=false;
  if(drag){drop(x,y,ok);used=true}
- else if(ok&&g.grid&&g.swipe&&Math.abs(x-g.x)>45){const a=racks(),n=a.indexOf(cur)+(x<g.x?1:-1);if(a[n])goRack(a[n],x<g.x?"r":"l");used=true;noClick=Date.now()+60}
  G=null;return used}
 const T=document.body;
 // id = the finger that started, two = the other finger while a product is held
@@ -2769,9 +2766,7 @@ T.addEventListener("touchmove",e=>{if(!G)return;
  if(o){if(Math.abs(o.clientX-two.x)>12||Math.abs(o.clientY-two.y)>12)two.pan=true;   // the other finger scrolls
   if(two.pan&&drag&&(drag.away||drag.hung)){(drag.in?$("cl"):$("sc")).scrollTop-=o.clientY-two.ly;two.ly=o.clientY;if(!drag.in&&strips[cur])strips[cur].scrollLeft-=o.clientX-two.lx;two.lx=o.clientX;if(!drag.in)rest()}}
  const t=byId(e.touches,id);if(!t)return;
- const dx=Math.abs(t.clientX-G.x),dy=Math.abs(t.clientY-G.y);
- if(!drag&&G.grid&&G.swipe===undefined&&(dx>10||dy>10))G.swipe=dx>dy*1.4;
- if(drag||G.swipe)stop(e);move(t.clientX,t.clientY)},{passive:false});
+ if(drag)stop(e);move(t.clientX,t.clientY)},{passive:false});
 T.addEventListener("touchend",e=>{
  const t=byId(e.changedTouches,id),o=two&&(byId(e.changedTouches,two.id)||(t?{clientX:two.x,clientY:two.y}:null));
  if(o){const w=two;two=null;stop(e);if(!w.pan)tap2(w.x,w.y)}   // both up at once: the tap counts first
