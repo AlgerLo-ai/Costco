@@ -1422,7 +1422,7 @@ test(phone+": 預計排面 and Layout: one tap opens a bay and chooses a product
  await Y.locator("#qp").tap({position:{x:3,y:3}});await p.pass(300);A.equal(await Y.locator("#qs .sel").count(),0);A.equal(await Y.isVisible("#ql"),false);A.equal(await on(),"");
  await cell(3);await btn("光學");await saved(()=>/@3=光學/.test(row("D5")),"光學");A.match(await Y.innerText('#qs .c[data-i="3"]'),/光學/);await p.shot("one-coloured");
  await p.pass(600);await holdTo(p,Y,'#qs .c[data-i="1"]','#qs .c[data-i="3"]');await saved(()=>row("D5").startsWith("排位 4 600001||600003|600002 ##")&&/@1=光學/.test(row("D5"))&&/600002=付費/.test(row("D5")),"held: "+row("D5"));
- A.equal(row("D5","lay"),row("D5"),"Layout too");await Y.locator("#qp").tap({position:{x:3,y:3}});await btn("MVM");await saved(()=>bay("D5")==="MVM"&&!/##/.test(row("D5")),"the whole bay again");await Y.tap("#qc");await p.pass(700);await p.shot("one-map");
+ A.equal(row("D5","lay"),"","Layout is on its own");await Y.locator("#qp").tap({position:{x:3,y:3}});await btn("MVM");await saved(()=>bay("D5")==="MVM"&&!/##/.test(row("D5")),"the whole bay again");await Y.tap("#qc");await p.pass(700);await p.shot("one-map");
  // two cards
  await reach(p,Y,"G4");await Y.tap('.s[data-slot="G4"]');await p.pass(700);await Y.locator("#ql li[data-q]").nth(1).tap();await btn("付費");await saved(()=>row("G4")==="排位 0 ##600005=付費"&&!bay("G4"),"a card: "+row("G4"));await p.shot("one-card");A.equal(await Y.locator('.s[data-slot="G4"] .p.f-pay').count(),1);
  await Y.locator("#ql li[data-q]").nth(1).locator(".x").tap();await Y.tap("#dy");await saved(()=>row("G4")==="排位 0","gone with its product");
@@ -1524,7 +1524,7 @@ test(phone+": 改貨: a place that is keyed takes the racks along: another one i
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 速記: what is marked stays marked and where it is when ✓ 改 補 are tapped; tapped again = the window of its pallet",async()=>{
  const g=locked(),kv={...GOODS};for(let n=1;n<=18;n++)for(const l of "ABC")kv[`c:205:${l}${n}`]=[["60000"+(n%4+1),"28"+String(n%12+1).padStart(2,"0"),String(n)],["600005","2901","7"]];kv["c:311:A1"]=[["600001","2804","30"]];
- const p=await sheetOf(g,phone,kv),R=p.R;await R.tap("#skb");await p.pass(300);await p.rack(1);await R.$eval("#skg section:nth-child(2)",s=>{s.scrollTop=400});await p.pass(400);
+ const p=await sheetOf(g,phone,kv),R=p.R;await R.tap("#skb");await p.pass(300);await p.rack(1);await R.$eval("#skg section:nth-child(2)",s=>{s.scrollTop=400});await new Promise(r=>setTimeout(r,200));await p.pass(400);   // a tap while it rolls is none
  const q=await R.$$eval("#skg section:nth-child(2) .kp",a=>a.find(e=>e.getBoundingClientRect().top>330).dataset.q),i=await R.$eval(`.kp[data-q="${q}"] .kc`,e=>e.dataset.i),top=()=>p.kc(q,i).evaluate(e=>e.getBoundingClientRect().top),on=()=>p.kc(q,i).evaluate(e=>e.classList.contains("hit"));
  await p.kc(q,i).tap();await p.pass(300);const y=await top();A.ok(await on());
  for(const [k,w] of [[0,"✓"],[2,"補"],[1,"改"],[0,"✓ from 改"],[0,"off"]]){await R.locator("#skw button").nth(k).tap();await p.pass(300);A.ok(await on(),w+" marked");A.ok(Math.abs(await top()-y)<=22,w+" stays "+y+" "+await top());if(k===0)await p.shot("marked-tick")}

@@ -84,7 +84,7 @@ function redrawLayout() {
 
 function onEdit(e) {
   CacheService.getScriptCache().remove('sheets');
-  // A hand edit in「item」is drawn into「預計排面」(and goes on to Layout); typing in a bay of a drawn tab
+  // A hand edit in「item」is drawn into「預計排面」; typing in a bay of a drawn tab
   // writes that bay back to its data, so the web page follows.
   try {
     if (!e || !e.range) return;
@@ -92,7 +92,7 @@ function onEdit(e) {
     // The phone app has no script menus: anything typed in a tab named「密碼」becomes a new 邀請碼 for the 管理者
     if (sh.getName() === '密碼') { if (e.range.getNumRows() * e.range.getNumColumns() === 1 && e.range.getValue() !== '') e.range.setValue(newAdminCode_()); return; }
     var k = boardOfTab_(sh);
-    if (sh.getName() === LAYOUT_SHEET) { renderLayout_(); if (tabIds_()) boards_(readLayout_().layout); }
+    if (sh.getName() === LAYOUT_SHEET) renderLayout_();
     else if (k === 'main') layoutCellEdit_(e.range);
     else if (k) boardCellEdit_(k, e.range);
   } catch (err) {}
@@ -163,7 +163,6 @@ function layoutCellEdit_(range) {
       if (keep.length) ls.getRange(2, 1, keep.length, 5).setValues(keep);
       SpreadsheetApp.flush();
       renderLayout_(); // writes the bays back tidily (and their codes in the notes)
-      if (tabIds_()) boards_(readLayout_().layout, true);   // and on to Layout
     }
   } finally {
     lock.releaseLock();
@@ -255,7 +254,7 @@ function viewOnly_(action, p) {
   var props = PropertiesService.getScriptProperties();
   if (action === 'mvm') return readSheets_();
   if (action === 'layout' && !p.op) return { ok: true, names: viewNames_(props), rack: 1, boards: { lay: boards_(readLayout_().layout).lay.rows }, updatedAt: new Date().toISOString() };
-  // Layout they may change too (2026-12-31); what it does to the 端架 of 預計排面 is not shown to them
+  // Layout they may change too (2026-12-31)
   if (action === 'layout2' && p.b === 'lay' && p.op) {
     var did = editBoard_(p);
     return did.ok ? { ok: true, boards: { lay: did.boards.lay } } : did;
@@ -1533,7 +1532,6 @@ function renumKv_(k, v, item, to) {
 /** The caller holds the lock and has seen that nothing has the number「to」yet, so the same the other way round is exactly the way back. */
 function renumber_(item, to) {
   var props = PropertiesService.getScriptProperties(), sh = layoutSheet_();
-  boards_(readLayout_().layout, true);   // Layout takes over first what is still new in 排面
   sh.getDataRange().getDisplayValues().forEach(function (row, r) {
     if (!r) return;
     if (String(row[1] || '').trim() === item) sh.getRange(r + 1, 2).setNumberFormat('@').setValue(to);
@@ -1551,7 +1549,6 @@ function renumber_(item, to) {
     if (!d || !hasNum_(d, item)) return;
     var b = JSON.parse(d);
     b.rows = b.rows.map(swapRow);
-    if (b.base) b.base = b.base.map(swapRow);
     saveBoard_(k, b);
     drawBoard_(k, b.rows);
   });
@@ -1707,19 +1704,11 @@ function editLayout_(p) {
 // ---------- the page's「Layout」and「Layout老闆」tabs ----------
 // Two more copies of the floor plan, kept in the script's properties like the work lists; the sheet's tabs of the same
 // names are drawn from them (renderBoard_). Rows are the same as in「item」: [位置, item, 品名, 標示, 範圍].
-//   lay  = Layout: starts as a copy of 排面. What changes in 排面 (on the page or by hand in the sheet) is changed here
-//          too; what changes here is changed in 排面 only for the 端架 bays. Only the difference is written, never the
-//          whole bay: {rows, base}, base = 排面 as it was when Layout last took its changes.
+//   lay  = Layout: starts as a copy of 排面, then stands on its own (since 2026-12-31). {rows}
 //   boss = Layout老闆: starts with the products of the 端架 at that moment, then stands on its own. {rows}
-
-// ==== boards: start ==== (scripts/build_data.py puts this part into docs/layout.html too, so page and server agree)
-/** 端架: the bays drawn as kind "end" on the page. */
-var END_BAYS = 'D1 D10 D11 E1 E2 E21 E22 F1 F2 F21 F22 G1 G2 G3 G4 G5 G6 H1 H2 H3 H4 H5 H6 I1 I2 I3 I4 I5 I6'.split(' ');
-var FREE_COLS = 6, FREE_ROWS = 12;
 
 function bdCell_(row, i) { return String(row[i] == null ? '' : row[i]).trim(); }
 function bdSlot_(row) { return bdCell_(row, 0).toUpperCase(); }
-function bdIsEnd_(slot) { return END_BAYS.indexOf(slot) >= 0; }
 function bdCopy_(rows) { return rows.map(function (r) { return r.slice(); }); }
 
 /** What a row is: 'g' a free-area bay's place, 'o' 排位, 'f' colour, 'p:item' or 'p:~品名' a product, '' nothing. */
@@ -1732,114 +1721,17 @@ function bdKind_(row) {
   return bdCell_(row, 2) ? 'p:~' + bdCell_(row, 2) : '';
 }
 
-function bdBays_(rows) {
-  var out = {};
-  rows.forEach(function (row) {
-    var s = bdSlot_(row), k = bdKind_(row);
-    if (!s || !k) return;
-    var b = out[s] || (out[s] = { p: {}, keys: [], f: '', o: '', g: null });
-    if (k === 'g') b.g = row;
-    else if (k === 'o' || k === 'f') b[k] = bdCell_(row, 3);
-    else if (!b.p[k]) { b.p[k] = row; b.keys.push(k); }
-  });
-  return out;
-}
-
-/** The bays that differ: [{slot, del: [product keys], add: [rows], keys: all products after, f, o, g (only if changed)}]. */
-function bdDiff_(before, after) {
-  var A = bdBays_(before), B = bdBays_(after), none = { p: {}, keys: [], f: '', o: '', g: null }, slots = Object.keys(A), out = [];
-  Object.keys(B).forEach(function (s) { if (!A[s]) slots.push(s); });
-  var geo = function (g) { return g ? [bdCell_(g, 2), bdCell_(g, 3), bdCell_(g, 4)].join('|') : ''; };
-  slots.forEach(function (s) {
-    var a = A[s] || none, b = B[s] || none, c = { slot: s, keys: b.keys };
-    c.del = a.keys.filter(function (k) { return !b.p[k]; });
-    c.add = b.keys.filter(function (k) { return !a.p[k] || bdCell_(a.p[k], 2) !== bdCell_(b.p[k], 2); }).map(function (k) { return b.p[k]; });
-    if (a.f !== b.f) c.f = b.f;
-    if (a.o !== b.o) c.o = b.o;
-    if (geo(a.g) !== geo(b.g)) c.g = b.g;
-    if (c.del.length || c.add.length || 'f' in c || 'o' in c || 'g' in c) out.push(c);
-  });
-  return out;
-}
-
-/** rows with those changes made, everything else as it was. src: the rows the changes come from. */
-function bdApply_(rows, diff, src) {
-  rows = bdCopy_(rows);
-  var from = bdBays_(src), placed = [];
-  diff.forEach(function (c) {
-    var here = function (row) { return bdSlot_(row) === c.slot; };
-    if (c.g === null) { rows = rows.filter(function (row) { return !here(row); }); return; }   // the free-area bay is gone
-    rows = rows.filter(function (row) {
-      if (!here(row)) return true;
-      var k = bdKind_(row);
-      return !(c.del.indexOf(k) >= 0 || (k === 'f' && 'f' in c) || (k === 'o' && 'o' in c) || (k === 'g' && c.g));
-    });
-    c.add.forEach(function (row) {
-      var k = bdKind_(row), old = rows.filter(function (r) { return here(r) && bdKind_(r) === k; })[0];
-      if (old) old[2] = row[2]; else rows.push(row.slice());
-    });
-    if (c.f) rows.push([c.slot, '', '', c.f, '']);
-    if (c.o) rows.push([c.slot, '', '', c.o, '']);
-    // a product put in a free-area bay that is not on this board: the bay comes with it
-    var g = c.g || (c.add.length && from[c.slot] && from[c.slot].g && !rows.some(function (r) { return here(r) && bdKind_(r) === 'g'; }) ? from[c.slot].g : null);
-    if (g) { rows.push(g.slice()); placed.push(c.slot); }
-    // the same products as in src: the same order too
-    var mine = rows.filter(function (r) { return here(r) && bdKind_(r).charAt(0) === 'p'; });
-    if (mine.length > 1 && mine.length === c.keys.length && mine.every(function (r) { return c.keys.indexOf(bdKind_(r)) >= 0; })) {
-      var sorted = mine.slice().sort(function (x, y) { return c.keys.indexOf(bdKind_(x)) - c.keys.indexOf(bdKind_(y)); });
-      rows = rows.map(function (r) { var i = mine.indexOf(r); return i < 0 ? r : sorted[i]; });
-    }
-  });
-  if (placed.length) bdMakeRoom_(rows, placed);
-  return rows;
-}
-
-/** Free-area bays now under one of the bays in `placed` move to a free spot (their own size, else 1 × 1). */
-function bdMakeRoom_(rows, placed) {
-  var bays = rows.filter(function (r) { return bdKind_(r) === 'g'; }).map(function (r) {
-    var n = bdCell_(r, 4).split(',').map(Number);
-    return { row: r, slot: bdSlot_(r), x: n[0], y: n[1], w: n[2], h: n[3] };
-  });
-  var hit = function (a, b) { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; };
-  var top = bays.filter(function (b) { return placed.indexOf(b.slot) >= 0; });
-  bays.forEach(function (b) {
-    if (top.indexOf(b) >= 0 || !top.some(function (t) { return hit(b, t); })) return;
-    [[b.w, b.h], [1, 1]].some(function (sz) {
-      for (var y = 0; y + sz[1] <= FREE_ROWS; y++) for (var x = 0; x + sz[0] <= FREE_COLS; x++) {
-        var t = { x: x, y: y, w: sz[0], h: sz[1] };
-        if (bays.some(function (o) { return o !== b && hit(t, o); })) continue;
-        b.x = x; b.y = y; b.w = sz[0]; b.h = sz[1];
-        b.row[4] = [x, y, sz[0], sz[1]].join(',');
-        return true;
-      }
-      return false;
-    });
-  });
-}
-// ==== boards: end ====
-
-/** Both boards, with what changed in 排面 (main) taken over into Layout; saved when something did. */
+/** {lay, boss} with their rows, and 排面 (main). Each stands on its own: nothing goes from one to another (2026-12-31). Layout starts as a copy of 排面, once. */
 function boards_(main, locked) {
   var props = PropertiesService.getScriptProperties();
   var get = function (k) { var d = readWork_(props, k).data; return d ? JSON.parse(d) : null; };
-  var lay = get('lay'), boss = get('boss'), diff = lay ? bdDiff_(lay.base, main) : [];
-  if ((!lay || !boss) && !main.length) return { lay: { rows: [], base: [] }, boss: { rows: [] }, main: main };
-  if (lay && boss && !diff.length) return { lay: lay, boss: boss, main: main };
-  if (!locked) {
-    var lock = LockService.getScriptLock();
-    lock.waitLock(20000);
-    try { return boards_(readLayout_().layout, true); } finally { lock.releaseLock(); }
-  }
-  if (!lay) lay = { rows: bdCopy_(main) };
-  else if (diff.length) lay.rows = bdApply_(lay.rows, diff, main);
-  lay.base = main;
+  var lay = get('lay'), boss = get('boss') || { rows: [] };
+  if (lay) delete lay.base;   // what 排面 was when Layout still followed it
+  if (lay || !main.length) return { lay: lay || { rows: [] }, boss: boss, main: main };
+  if (!locked) return underLock_(function () { return boards_(readLayout_().layout, true); });
+  lay = { rows: bdCopy_(main) };
   saveBoard_('lay', lay);
   drawBoard_('lay', lay.rows);
-  if (!boss) {
-    boss = { rows: main.filter(function (row) { return bdIsEnd_(bdSlot_(row)); }) };
-    saveBoard_('boss', boss);
-    drawBoard_('boss', boss.rows);
-  }
   return { lay: lay, boss: boss, main: main };
 }
 
@@ -1871,19 +1763,10 @@ function editBoard_(p) {
   }
 }
 
-/** Saves a board's new rows and draws its tab; what changed in Layout's 端架 goes to 預計排面 too. The caller holds the lock. */
+/** Saves a board's new rows and draws its tab. The caller holds the lock. */
 function commitBoard_(k, b, rows) {
-  var before = b[k].rows, res = { ok: true, layout: b.main };
+  var res = { ok: true, layout: b.main };
   b[k].rows = rows;
-  if (k === 'lay') {
-    var ends = bdDiff_(before, rows).filter(function (c) { return bdIsEnd_(c.slot); });
-    if (ends.length) {
-      changeItemTab_(ends);
-      SpreadsheetApp.flush();
-      try { renderLayout_(); } catch (err) { res.layoutError = String(err && err.message || err); }
-      res.layout = b.lay.base = readLayout_().layout;
-    }
-  }
   saveBoard_(k, b[k]);
   var bad = drawBoard_(k, rows);
   if (bad) res.layoutError = bad;
@@ -1933,39 +1816,6 @@ function boardOp_(rows, p) {
   if (!name) return { error: '找不到 item ' + item, notFound: true };
   if (nameWidth_(name) > (item ? 60 : 30)) return { error: '品名太長' };
   return { rows: rows.concat([[slot, item, name, '', '']]) };
-}
-
-/** Changes of bays (bdDiff_) made in the「item」tab, row by row; no other row is touched. */
-function changeItemTab_(diff) {
-  var sh = layoutSheet_();
-  diff.forEach(function (c) {
-    var v = sh.getDataRange().getDisplayValues(), have = {}, left = {};
-    v.forEach(function (row, r) { var it = bdCell_(row, 1); if (r && it) left[it] = (left[it] || 0) + 1; });
-    for (var r = v.length - 1; r >= 1; r--) {
-      if (bdSlot_(v[r]) !== c.slot) continue;
-      var k = bdKind_(v[r]), it = bdCell_(v[r], 1);
-      if (c.del.indexOf(k) >= 0) {
-        // the item's last row keeps its 品名 in the「item」tab: only its 位置 is cleared
-        if (it && left[it] < 2) sh.getRange(r + 1, 1).setValue('');
-        else { dropRow_(sh, r + 1); if (it) left[it]--; }
-      } else if ((k === 'f' && 'f' in c) || (k === 'o' && 'o' in c)) sh.deleteRow(r + 1);
-      else have[k] = 1;
-    }
-    c.add.forEach(function (row) {
-      var k = bdKind_(row);
-      if (have[k]) {
-        // already there: only its 品名 is new (typed by hand in the sheet's「Layout」tab)
-        sh.getDataRange().getDisplayValues().forEach(function (x, r) {
-          if (r && bdSlot_(x) === c.slot && bdKind_(x) === k && bdCell_(x, 2) !== bdCell_(row, 2)) sh.getRange(r + 1, 3).setValue(row[2]);
-        });
-        return;
-      }
-      sh.appendRow([c.slot, row[1], row[2], '', '']);
-      if (row[1]) sh.getRange(sh.getLastRow(), 2).setNumberFormat('@').setValue(row[1]);
-    });
-    if (c.f) sh.appendRow([c.slot, '', '', c.f, '']);
-    if (c.o) sh.appendRow([c.slot, '', '', c.o, '']);
-  });
 }
 
 // ---------- the drawn tabs「預計排面」(from「item」),「Layout」and「Layout老闆」(from the boards) ----------

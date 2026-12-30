@@ -437,7 +437,6 @@ let layRows=[];
 let canEdit=false,fenceEdit=false,mode="main";
 // ---- 排面 and Layout: two boards with the same tools. layRows / canEdit are those of the board on the
 // screen (on a 工作清單: of the board shown before it, where a dragged bay comes from).
-__BOARDS__
 // The names on the screen. (In the comments 排面 = 預計排面 and 工作清單2 = 待動排面, as they were called until 2026-12-24;
 // stored keys, the Apps Script and the spreadsheet keep the old names.)
 const BOARDS={main:"預計排面",lay:"Layout"};
@@ -452,15 +451,9 @@ function takeRows(r,live){
  if(Array.isArray(r.layout)){boards.main=r.layout;if(live)editable.main=true}
  const b=r.boards;
  if(b&&Array.isArray(b.lay)){boards.lay=b.lay;if(live)editable.lay=true}
- else if(!editable.lay)boards.lay=bdCopy_(boards.main)
+ else if(!editable.lay)boards.lay=boards.main.map(x=>x.slice());
  useBoard(board);
  if(live&&!VIEWER)try{localStorage.setItem(LS_LAY,JSON.stringify(boards.main));if(b)localStorage.setItem(LS_BOARDS,JSON.stringify({lay:boards.lay}))}catch(e){}
-}
-// A change on one board shows on the other at once: 排面 → Layout everything, Layout → 排面 the 端架 only (as the server does)
-function mirror(bd,before){
- const other={main:"lay",lay:"main"}[bd];if(!other)return;
- let d=bdDiff_(before,boards[bd]);if(bd==="lay")d=d.filter(c=>bdIsEnd_(c.slot));
- if(d.length)boards[other]=bdApply_(boards[other],d,boards[bd]);
 }
 // A product is a row with an item, or with only a 品名 (things with no item number, e.g. 紅棗 / 枸杞).
 const items=slot=>layRows.filter(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&(String(r[1]||"").trim()||String(r[2]||"").trim()&&!String(r[3]||"").trim())).map(r=>({item:String(r[1]||"").trim(),stored:String(r[2]||"").trim()}));
@@ -960,8 +953,8 @@ window.unsent=()=>pending>0;   // web/shell.html asks before it loads a newer ve
 let failed="";
 function commit(params,local){
  if(VIEW)return;
- const bd=board,before=bdCopy_(layRows),to=bd==="main"?{action:"layout"}:{action:"layout2",b:bd};
- local();boards[bd]=layRows;mirror(bd,before);draw();if(quad.open)renderQuad();
+ const bd=board,to=bd==="main"?{action:"layout"}:{action:"layout2",b:bd};
+ local();boards[bd]=layRows;draw();if(quad.open)renderQuad();
  pending++;status("儲存中…");
  saving=saving.then(async()=>{
   const r=await LOCK.api({...to,...params},30000);pending--;
