@@ -105,12 +105,14 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
    pallets it lies, when on several. What jiggles is the rack as ever */
 .xl{display:none}#grid.exl .xl{display:block}#grid.exl .sw{display:none}.jig #grid.exl .xl{display:none}.jig #grid.exl .sw{display:block}
 .xl{margin:0 calc(-1*var(--e));padding-bottom:12px;font-size:16px}.xb{height:22px;background:var(--or);display:flex;align-items:center;padding-left:6px}.xb b{background:#fff;color:#000;font-size:15px;line-height:17px;font-weight:900;padding:0 8px;border-radius:2px}
-.xg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.xr{grid-column:1/-1;display:flex;border-bottom:1px solid var(--bd);min-height:36px;box-sizing:border-box;cursor:pointer}.xr.hf{grid-column:auto}.xr.hf.l{border-right:1px solid var(--bd)}
+.xr{display:flex;border-bottom:1px solid var(--bd);min-height:36px;box-sizing:border-box;cursor:pointer}
 .xr.dn{background:#ffe3e3}.xr.qb{background:#e3edf7}.xr.ck{outline:1px dashed #111;outline-offset:-2px}
-.xn{flex:none;width:30px;padding-top:5px;text-align:center;font-size:17px;line-height:24px;font-weight:900;color:#000}.xv .xn{width:auto;min-width:46px;padding:5px 4px 0;font-size:14px;font-weight:700}
+.xn{flex:none;width:25px;padding-top:5px;text-align:center;font-size:17px;line-height:24px;font-weight:900;color:#000}.xv .xn{width:auto;min-width:46px;padding:5px 4px 0;font-size:14px;font-weight:700}
 .xs{flex:1;min-width:0;display:flex;flex-wrap:wrap;column-gap:9px;padding:4px 4px 4px 0}.xi{display:flex;align-items:center;min-height:28px;white-space:nowrap}
 .xi i{flex:none;width:10px;text-align:center;font-style:normal;font-size:11px;color:#5e5e5e;align-self:flex-start;line-height:15px}.xi b{font-weight:400}.xi b.u,.xi b.s{font-weight:600}.xi.sel b{background:var(--bl);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl)}
 .xi u{text-decoration:none;font-size:11px;font-weight:700;color:var(--re);margin-left:3px}.xi span{margin-left:4px;font-size:11px;line-height:12px;text-align:right;color:#3b424c;font-variant-numeric:tabular-nums}.xi span em{display:block;font-style:normal;color:#6b7280}.xi span em.fl{color:var(--gr)}
+/* 效期: every product in a column of the same width, 效期 and 數量 at its right end, so names and figures stand under each other in all rows (see drawEx) */
+.xs{display:grid;column-gap:0;align-items:start}.xs .xi{display:grid;grid-template-columns:10px minmax(0,1fr) auto;padding-right:1px;align-items:start}.xs .xi b{line-height:27px;overflow:visible}.xs .xi u{grid-column:2;grid-row:2;margin:-4px 0 2px;line-height:13px}.xs .xi span{grid-column:3;grid-row:1/span 2;margin:2px 0 0 3px;min-width:25px;letter-spacing:-.2px}.xs .xi span em:first-child:empty{height:12px}.xv:not(.xt) .xn{box-sizing:border-box;width:54px;min-width:0}
 /* 直效期 (.xt): the same upright, a pallet a column under its number, the levels sliding together; the letter stays at the left. 收發 has no levels: as many beside each other as fit */
 .xt{--xw:82px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-padding-left:20px}.xt::-webkit-scrollbar{display:none}
 .xt .xh,.xt .xw{display:flex;width:max-content;min-width:100%}.xt .xv0{flex:none;width:18px;position:sticky;left:0;z-index:1;background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;color:#5e5e5e}
@@ -118,7 +120,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .xt .xr{flex:none;width:calc(var(--xw) - 4px);margin:3px 2px;flex-direction:column;border:1px solid var(--bd);border-radius:3px;background:#f6f7f9;padding:2px 2px 4px 1px;min-height:44px}.xt .xr.dn{background:#ffe3e3}.xt .xr.qb{background:#e3edf7}
 .xt .xi{display:grid;grid-template-columns:10px minmax(0,1fr);align-items:start;padding:2px 0;min-height:0}.xt .xi+.xi{border-top:1px solid #e3e6eb}.xt .xi i{width:auto;letter-spacing:-.8px;line-height:14px}.xt .xi b{line-height:20px;font-size:15px}.xt .xi u,.xt .xi span{grid-column:2;margin:0}.xt .xi u{line-height:14px}
 .xt .xi span{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:5px;line-height:13px}.xt .xi span s{text-decoration:none;margin-left:auto}
-.xt.xv{overflow:visible}.xt.xv .xw{display:grid;width:auto;min-width:0;grid-template-columns:repeat(auto-fill,minmax(var(--xw),1fr));padding:0 4px}.xt.xv .xr{width:auto;grid-column:auto}.xt.xv .xn{width:auto;padding:0;margin:-2px -2px 0 -1px;background:var(--or);font-size:14px;line-height:20px;font-weight:900}
+.xt.xv{overflow:visible}.xt.xv .xw{display:grid;width:auto;min-width:0;grid-template-columns:repeat(auto-fill,minmax(var(--xw),1fr));padding:0 4px}.xt.xv .xr{width:auto}.xt.xv .xn{width:auto;padding:0;margin:-2px -2px 0 -1px;background:var(--or);font-size:14px;line-height:20px;font-weight:900}
 .g{display:grid;gap:3px;padding-bottom:12px;position:relative;z-index:0}
 /* Drawn like the steel rack itself, but thin and pale, a background for the goods: green posts from the top beam to the floor, orange beams in front of them, and each
    pallet stands on the beam of its level. All of it is in the gaps, behind the cells and their frames, and never touched. */
@@ -1285,14 +1287,22 @@ let exl=+jget("rack-exl",0)||0,exWas="";
 function drawEx(){$("grid").classList.toggle("exl",!!exl);if(!exl)return;
  const N={};for(const p of allCells())for(const i of new Set(pal(p).map(x=>x[0])))N[i]=(N[i]||0)+1;
  const S=Object.keys(strips).map(r=>[r,(r===RECV?[""]:lvOf(r)).map(l=>[l,cellsOf(r).filter(p=>r===RECV||p[4]===l).flatMap(p=>[p,...twinsOf(p)]).filter(p=>pal(p).length).map(p=>[p,r===RECV?show(p).replace("收發 ",""):homeOf(p).slice(5).replace(/^0/,""),
-   (DN.has(p)?" dn":"")+(val(qk(p))?" qb":"")+(val(fk(p))?" ck":""),inPlace(p).length>1,sorted(p).map((x,k,L)=>[x[0],nameOf(x[0]),colour(x[0],p),fromOf(x[0],p),N[x[0]],expOf(x),inRecv(p)?"":x[2],L.findIndex(y=>y[0]===x[0])===k?SK.onFloor(x[0],p):"",x[0]===sel])])])]),is=JSON.stringify([exl,S]);
+   (DN.has(p)?" dn":"")+(val(qk(p))?" qb":"")+(val(fk(p))?" ck":""),inPlace(p).length>1,sorted(p).map((x,k,L)=>[x[0],nameOf(x[0]),colour(x[0],p),fromOf(x[0],p),N[x[0]],expOf(x),inRecv(p)?"":x[2],L.findIndex(y=>y[0]===x[0])===k?SK.onFloor(x[0],p):"",x[0]===sel])])])]),is=JSON.stringify([exl,S,innerWidth]);
  if(is===exWas)return;exWas=is;
  for(const [r,V] of S){const X=panes[r].querySelector(".xl")||el(panes[r],"xl");at=X.scrollLeft;X.textContent="";X.classList.toggle("xv",r===RECV);X.classList.toggle("xt",exl===2);if(exl===2){tall(X,V);X.scrollLeft=at;continue}
-  for(const [l,P] of V){if(!P.length)continue;if(l)el(X,"xb").appendChild(document.createElement("b")).textContent=l;const g=el(X,"xg"),one=q=>q&&q[4].length===1&&!q[4][0][3]&&!q[3]&&Array.from(q[1]).length<4&&Array.from(q[4][0][1]).length<6;let left=false;
-   P.forEach((q,k)=>{const hf=left||one(q)&&one(P[k+1]),c=el(g,"xr"+q[2]+(hf?left?" hf":" hf l":""));left=hf&&!left;c.dataset.pos=q[0];el(c,"xn",q[1]);const T=el(c,"xs");
+  const C=colsOf(V,innerWidth-(r===RECV?56:27));
+  for(const [l,P] of V){if(!P.length)continue;if(l)el(X,"xb").appendChild(document.createElement("b")).textContent=l;const g=el(X,"xg");
+   for(const q of P){const c=el(g,"xr"+q[2]);c.dataset.pos=q[0];el(c,"xn",q[1]);const T=el(c,"xs");T.style.gridTemplateColumns=C.map(w=>w+XF+"px").join(" ");
     if(q[3]){const u=document.createElement("u");u.textContent="重複";T.append(el(T,"xi"));T.lastChild.append(u)}
     for(const [i,n,co,from,m,e,z,f,on] of q[4]){const d=el(T,"xi"+(on?" sel":"")),put=(t,x,c)=>{const y=document.createElement(t);y.textContent=x;if(c)y.className=c;return y};d.dataset.i=i;
-     d.append(put("i",m>1?m:""),put("b",n,from?"":co));if(from)d.append(put("u",from));const v=put("span","");if(e)v.append(put("em",e));if(f)v.append(put("em",f,"fl"));if(z)v.append(z);d.append(v)}})}}}
+     d.append(put("i",m>1?m:""),put("b",n,from?"":co));{const k=C[T.children.length%C.length===0?C.length-1:T.children.length%C.length-1]/emsOf(n,co&&!from?600:400);if(k<16)d.lastChild.style.fontSize=Math.max(9,Math.floor(k*2)/2)+"px"}if(from)d.append(put("u",from));const v=put("span","");v.append(put("em",e||""));if(f)v.append(put("em",f,"fl"));if(z)v.append(z);d.append(v)}}}}}
+// the widths for the names in the columns of a rack: each as wide as its longest name needs; what is left goes to all alike, what is missing comes off the widest
+const XF=39;   // beside the name: how many pallets, 效期 / 數量
+function colsOf(V,W){const n=Math.max(2,Math.floor(W/107)),C=Array(n).fill(0),all=W-n*XF;
+ for(const [,P] of V)for(const q of P)q[4].forEach((x,k)=>{k=(k+(q[3]?1:0))%n;C[k]=Math.max(C[k],Math.ceil(16*emsOf(x[1],x[2]&&!x[3]?600:400))+1)});
+ let over=C.reduce((a,b)=>a+b,0)-all;if(over<=0)return C.map(w=>w-over/n);
+ while(over>0){const m=Math.max(...C),L=C.filter(w=>w===m).length,next=Math.max(0,...C.filter(w=>w<m)),d=Math.min(m-next,over/L);for(let k=0;k<n;k++)if(C[k]===m)C[k]=m-d;over-=d*L;if(over<.01)break}
+ return C}
 // one rack upright. A long 品名 gets smaller letters until it fits its column
 function tall(X,V){const put=(d,t,x,c)=>{const y=d.appendChild(document.createElement(t));y.textContent=x;if(c)y.className=c};
  for(const [l,P] of V){if(!P.length)continue;
@@ -1810,7 +1820,7 @@ function clearYard(Y){endHaul();letGo(Y);Y.in.textContent="";Y.E.clear();Y.L=[];
 const loadOf=(p,dn,i)=>({pos:p,sign:show(p),dn,ck:!!val(fk(p)),qb:!!val(qk(p)),goods:sorted(p).map(x=>[nameOf(x[0]),fromOf(x[0],p)?"":colour(x[0],p),x[0]===i])});
 // how wide a name is, in its own font size
 const PEN=document.createElement("canvas").getContext("2d");
-const emsOf=n=>{PEN.font="600 100px "+getComputedStyle(document.body).fontFamily;return Math.max(1,PEN.measureText(n).width/100)};
+const emsOf=(n,w=600)=>{PEN.font=w+" 100px "+getComputedStyle(document.body).fontFamily;return Math.max(1,PEN.measureText(n).width/100)};
 // The pallets L that stand there now. Under a product they keep the places they had when it was opened
 function park(Y,L){
  if(Y.held){Y.late=true;return}
