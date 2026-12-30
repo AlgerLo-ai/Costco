@@ -698,7 +698,7 @@ test(phone+": 補貨 is 品名 only in four columns, on one line each; a tap ope
  // typed anew: today is the day; 復原 brings both back
  const day=await p.evaluate(()=>{const d=new Date();return [d.getMonth()+1,d.getDate()]}),md=day.map(n=>String(n).padStart(2,"0")).join("");
  await R.tap("#vb textarea");await p.pass(50);await new Promise(r=>setTimeout(r,50));   /* the cursor goes to the end a moment after the tap */
- await R.fill("#vb textarea","2810");await p.until(async()=>(await kv("p:work:001:A0"))[600001].join()==="2810","kept");A.deepEqual(await kv("p:work2:001:A0"),{600001:[md]});A.equal(await R.innerText("#vt"),"鈣鎂鋅（大翻）");A.match(await body(),new RegExp(`現場效期,（${day.join("/")}盤）$`));await p.shot("window-day");
+ await R.fill("#vb textarea","2810");await p.until(async()=>(await kv("p:work:001:A0"))[600001].join()==="2810","kept");A.deepEqual(await kv("p:work2:001:A0"),{600001:[md]});A.equal(await R.innerText("#vt"),"鈣鎂鋅（大翻）");A.match(await body(),new RegExp(`現場效期,（${day.join("/")}盤）,數量,[\\d,]+$`));await p.shot("window-day");
  await R.press("#vb textarea","Enter");A.equal(await R.isVisible("#vdim"),true);A.equal(await R.evaluate(()=>document.activeElement.tagName),"BODY");
  await shut();A.equal(await R.isVisible("#vdim"),false);A.equal(await text(600001),"鈣鎂鋅大翻");
  await R.tap("#undo");A.deepEqual((await kv("p:work:001:A0"))[600001].slice(-2),["2810","2904"]);A.deepEqual(await kv("p:work2:001:A0"),{600001:["2801"]});
