@@ -2029,12 +2029,12 @@ const shelfEl=n=>panes[OTC].querySelector(`.osh[data-n="${n}"]`);
 // how many are on the racks (收發 too): NOQ when it is there but no 數量 is known, "120+" when one of several is not
 function counts(){const C={};for(const p of allCells())for(const x of pal(p)){const c=C[x[0]]=C[x[0]]||[0,false];if(x[2]&&!inRecv(p))c[0]+=+x[2];else c[1]=true}
  return i=>{const c=C[i];return !c?"0":c[0]?c[0]+(c[1]?"+":""):NOQ}}
-// ---- Code: every item with its 效期, 貨架 and 現場 added up. A 數量 nobody knows is no 0: "48+", or NOQ when none is known. The same rows as the
+// ---- Code: every item with its 效期, 貨架 and 現場 added up. With a 數量 nobody knows in it, it is NOQ, not a sum that is too small. The same rows as the
 // tab「Code」of the spreadsheet (codeRows_ in Code.gs)
 function codeRows(){const C={},add=(i,e,q)=>{if(isSun(i))return;const o=C[i]=C[i]||{},c=o[e]=o[e]||[0,false];if(+q)c[0]+=+q;else c[1]=true};
  for(const p of allCells())for(const x of pal(p))add(x[0],expOf(x),inRecv(p)?"":x[2]);
  for(const k of keys("p:work:"))if(isFl(k))for(const i in val(k))for(const e of floor("work",i))add(i,e[4]?e.slice(2,4):e,floorQ(i)[e]);
- const say=c=>c[0]?c[0]+(c[1]?"+":""):NOQ,by=e=>e===""?"9999":e.length<3?"99"+e:e;
+ const say=c=>c[1]?NOQ:String(c[0]),by=e=>e===""?"9999":e.length<3?"99"+e:e;
  return Object.keys(C).sort((a,b)=>a-b).map(i=>{const E=Object.keys(C[i]).sort((a,b)=>by(a)<by(b)?-1:1),V=Object.values(C[i]);return [i,nameOf(i),say([V.reduce((a,c)=>a+c[0],0),V.some(c=>c[1])]),E.map(e=>[e||"—",say(C[i][e])])]})}
 let codeIs="";
 function drawCode(){const d=$("cd");if(d.hidden)return;const v=d.firstElementChild.value.trim().toLowerCase(),L=codeRows().filter(x=>!v||x[0].includes(v)||x[1].toLowerCase().includes(v)),is=JSON.stringify(L);if(is===codeIs)return;codeIs=is;
