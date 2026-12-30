@@ -293,7 +293,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #qm.auto{color:#1d7a3a;font-weight:700}#qm.warn,#qv.warn{border:2px solid var(--red);background:#fff6f7}
 #qh{font-size:13px;margin-top:5px;color:var(--red)}#qh:empty{display:none}
 input[type=search]::-webkit-search-cancel-button{display:none}
-#ql{list-style:none;margin:10px 0 12px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+#ql{list-style:none;margin:10px 0 12px;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:start}#ql li{grid-column:1}#ql li.nt{grid-column:1/-1}
+/* what stands on the floor of the product beside it: 效期 | 數量, a line for each and an empty one (貨架 keeps it) */
+#ql li.fl{grid-column:2;border:0;background:none;padding:0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 5px}#ql .fl small{font-size:12px;line-height:14px;color:var(--mute)}#ql .fl input{font:inherit;font-size:16px;width:100%;height:34px;box-sizing:border-box;padding:0 8px;border:1px solid #c5ccd6;border-radius:5px;min-width:0;-webkit-appearance:none;appearance:none}#ql .fl .e{border-style:dashed}#ql .fl .bad{border-color:var(--red);color:var(--red)}
 #ql li{position:relative;border:2px solid #d5dae1;border-radius:4px;padding:8px 8px 6px;background:#fffdf8;min-height:70px}
 #ql li.ed{cursor:pointer}#ql li.ed:active{background:#eef3fa}
 #ql li b{display:block;font-size:16px;letter-spacing:.03em}
@@ -314,6 +316,7 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 #df input{display:block;width:100%;height:40px;font-size:17px;padding:4px 10px;margin:0 0 10px;border:1px solid #c5ccd6;border-radius:4px}
 
 /* 只能看 (VIEW): no button and no mark that is there to change something */
+body.viewer #fk{display:none!important}
 body.view :is(#fe,#fc,#fu,#fk,#qmv,#qz,#qu,#qo,#pb>:not(#pbv),#pt,#qf,#qp,#qr,.fsb,.pgr,.hint,.wdate i,#ql button.x){display:none!important}
 body.view :is(.wdate,.wrb,.pi,.tbox,#ql li){cursor:inherit}
 [hidden]{display:none!important}
@@ -354,8 +357,8 @@ __BOOK__
 // Apps Script web app (apps-script/Code.gs): the「排面」tab, Layout and the work lists.
 const LIVE_URL="__LIVE_URL__";
 const liveOk=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(LIVE_URL)&&!/claude|anthropic/.test(location.hostname);
-const VIEW=LOCK.view();   // 只能看: only 純補貨 and 工作清單, and nothing can be changed (LOCK.guard loads the page anew when that changes)
-document.body.classList.toggle("view",VIEW);
+const VIEWER=LOCK.view();let VIEW=VIEWER;   // 只能看: only 純補貨 and 工作清單, where nothing can be changed, and Layout, which they may change (VIEW = not here). LOCK.guard loads the page anew when that changes
+document.body.classList.toggle("view",VIEW);document.body.classList.toggle("viewer",VIEWER);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -451,7 +454,7 @@ function takeRows(r,live){
  if(b&&Array.isArray(b.lay)){boards.lay=b.lay;if(live)editable.lay=true}
  else if(!editable.lay)boards.lay=bdCopy_(boards.main)
  useBoard(board);
- if(live&&!VIEW)try{localStorage.setItem(LS_LAY,JSON.stringify(boards.main));if(b)localStorage.setItem(LS_BOARDS,JSON.stringify({lay:boards.lay}))}catch(e){}
+ if(live&&!VIEWER)try{localStorage.setItem(LS_LAY,JSON.stringify(boards.main));if(b)localStorage.setItem(LS_BOARDS,JSON.stringify({lay:boards.lay}))}catch(e){}
 }
 // A change on one board shows on the other at once: 排面 → Layout everything, Layout → 排面 the 端架 only (as the server does)
 function mirror(bd,before){
@@ -882,7 +885,7 @@ let pickFrom="main",tabHover=null,flipLock=false;
 const FLIPW=22;
 let ORDER=["main","work","work2","lay"];   // as the tabs stand (index.html sends its order)
 // a dragged bay can go to the lists, never onto another board (排面, Layout)
-const noDrop=m=>m==="pure"||isBoard(m)&&m!==pickFrom;
+const noDrop=m=>VIEWER||m==="pure"||isBoard(m)&&m!==pickFrom;
 const tabAt=(x,y)=>{let t=null;const R=$("flip"),L=$("flip2");
  if(!R.hidden&&x>=innerWidth-FLIPW)t=R;else if(!L.hidden&&x<=FLIPW)t=L;
  else{const el=document.elementFromPoint(x,y);t=el&&el.closest?el.closest("#tabs button"):null}
@@ -963,7 +966,7 @@ function commit(params,local){
  saving=saving.then(async()=>{
   const r=await LOCK.api({...to,...params},30000);pending--;
   if(r&&r.ok){
-   if(!pending){if(Array.isArray(r.layout)){takeRows(r,true);draw();if(quad.open)renderQuad()}
+   if(!pending){if(r.layout||r.boards){takeRows(r,true);draw();if(quad.open)renderQuad()}
     const t=new Date();status(`已儲存 ${pad(t.getHours())}:${pad(t.getMinutes())}`)}
   }else if(r&&params.op==="add"&&/已在/.test(r.error||"")){
    // the sheet already has it there (a repeated request): nothing is wrong, just catch up quietly
@@ -1215,7 +1218,7 @@ function renderQuad(){
  if(fb){
   const cur=fb.label?null:placeOf(fb);$("qgw").hidden=fb.label;
   $("qg").innerHTML=(cur?"":`<option value="">（未指定）</option>`)+places().map(L=>`<option value="${L.id}"${cur&&cur.id===L.id?" selected":""}>${esc(L.name||L.id)}</option>`).join("")+`<option value="__new">＋新增陳列位置…</option>`}
- $("ql").innerHTML=list.length?list.map((x,i)=>strip&&!(i===one||isNote(x))?"":`<li${W&&!VIEW?` class="ed" data-e="${i}"`:W?"":` class="${qk===pkey(x)?"sel":""}${one0[pkey(x)]?" "+FLAGS[one0[pkey(x)]]:""}" data-q="${esc(pkey(x))}"`}><b>${isNote(x)?`<span style="color:#d0021b">備註</span><span class="of">${esc(noteOf(x,list))}</span>`:esc(x.item)}</b><div class="nm"${isNote(x)?' style="white-space:pre-line;color:#d0021b;font-weight:700"':""}>${esc(isNote(x)?noteTxt(x):nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
+ if(!$("ql").querySelector(".fl :focus"))$("ql").innerHTML=list.length?list.map((x,i)=>strip&&!(i===one||isNote(x))?"":`<li${isNote(x)?` class="nt${W&&!VIEW?" ed":""}" data-e="${i}"`:W&&!VIEW?` class="ed" data-e="${i}"`:W?"":` class="${qk===pkey(x)?"sel":""}${one0[pkey(x)]?" "+FLAGS[one0[pkey(x)]]:""}" data-q="${esc(pkey(x))}"`}><b>${isNote(x)?`<span style="color:#d0021b">備註</span><span class="of">${esc(noteOf(x,list))}</span>`:esc(x.item)}</b><div class="nm"${isNote(x)?' style="white-space:pre-line;color:#d0021b;font-weight:700"':""}>${esc(isNote(x)?noteTxt(x):nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`+(isNote(x)?"":floorHTML(x.item))).join("")
   :W&&!VIEW?"":`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
  if(W&&!VIEW&&!list.length)$("ql").hidden=true;
  $("qmv").hidden=VIEW||!W||!list.length;$("qz").hidden=VIEW||!W||!sizable(curSlot);$("qu").hidden=VIEW||!W||!lastUndo()||lastUndo()===undoAt;undoText($("qu"));
@@ -1223,6 +1226,20 @@ function renderQuad(){
  const O=W&&!VIEW&&!fb&&!$("qf").hidden?boards.main.filter(r=>String(r[0]).toUpperCase()===curSlot&&!isGeo(r)&&(String(r[1]||"").trim()||String(r[2]||"").trim()&&!String(r[3]||"").trim())).map(r=>{const item=String(r[1]||"").trim();return {item,stored:ENDCAP[item]||String(r[2]||"").trim()}}).filter(x=>!list.some(y=>!y.note&&pkey(y)===pkey(x))):[];
  $("qo").hidden=!O.length;$("qo").innerHTML=O.length?BOARDS.main+O.map(x=>`<button type="button" data-k="${esc(pkey(x))}">＋ ${esc(x.stored||x.item)}</button>`).join(""):"";$("qo").list=O;
 }
+// ---- 現場效期 and 數量, kept by 貨架 (rack.html, floor-set): item → [[效期, 數量], …]. null = not heard from 貨架 yet
+let ONFL=null;
+function floorHTML(i){if(!ONFL||!i)return "";const L=(ONFL[i]||[]).concat(VIEWER?[]:[["",""]]),f=(v,p,e)=>`<input inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(v)}" placeholder="${p}" aria-label="${p==="效期"?"現場效期":"現場數量"}"${e?' class="e"':""}${VIEWER?" readonly":""}>`;
+ return L.length?`<li class="fl" data-fl="${esc(i)}"><small>現場效期</small><small>數量</small>${L.map(([e,q])=>f(e,"效期",!e)+f(q,"數量",!e)).join("")}</li>`:""}
+const isExp=v=>/^(\d\d)?(0[1-9]|1[0-2])$/.test(v);
+$("ql").addEventListener("input",e=>{const f=e.target,l=f.closest(".fl");if(!l)return;const v=f.value.replace(/\D/g,"");if(v!==f.value)f.value=v;f.classList.remove("bad");
+ if(f.placeholder==="效期"){if(v.length===4&&!isExp(v))f.classList.add("bad");else if(isExp(v))f.nextElementSibling.focus()}});
+$("ql").addEventListener("focusin",e=>{if(e.target.closest(".fl"))e.target.select()});
+$("ql").addEventListener("keydown",e=>{const f=e.target;if(e.key!=="Enter"||!f.closest(".fl"))return;e.preventDefault();if(f.placeholder==="效期"&&isExp(f.value))f.nextElementSibling.focus();else f.blur()});
+// a line is kept once its field is left; without a 效期, or 0 of it, it goes
+$("ql").addEventListener("focusout",e=>{const l=e.target.closest(".fl");if(!l||VIEWER)return;const i=l.dataset.fl,F=[...l.querySelectorAll("input")],L=[];
+ for(let n=0;n<F.length;n+=2){const v=F[n].value,q=F[n+1].value;if(isExp(v)&&!/^0+$/.test(q)&&!L.some(x=>x[0]===v))L.push([v,q])}
+ L.sort((a,b)=>a[0]<b[0]?-1:1);if(JSON.stringify(L)!==JSON.stringify(ONFL[i]||[])&&!(F.includes(e.relatedTarget)&&F.some(f=>f.value&&f.placeholder==="效期"&&!isExp(f.value)))){ONFL[i]=L;parent.postMessage({from:"layout",rack:{cmd:"floor-set",i,L}},"*")}
+ setTimeout(()=>{if(quad.open&&!$("ql").querySelector(".fl :focus"))renderQuad()},0)});
 $("qo").addEventListener("click",async e=>{const b=e.target.closest("button[data-k]"),x=b&&($("qo").list||[]).find(x=>pkey(x)===b.dataset.k);if(!x||!isW())return;
  const slot=curSlot,P=qs.act==="add"&&isPos(slot)?posOf(slot,wItems(slot)):null,at=P&&P.n9&&!P.cells[qs.at]?qs.at:-1;if(at<0&&await posFull(slot))return;
  wAdd(slot,[x]);if(at>=0){P.cells[at]=pkey(x);qs={i:-1,act:"",at:-1};setPos(slot,P)}else syncPos(slot);draw();renderQuad()});
@@ -1313,7 +1330,7 @@ $("qk").addEventListener("change",()=>{const b=bayNow();qi.value="";qm.value=$("
 function lookItem(){const item=qi.value.replace(/\D/g,"");if(item!==qi.value)qi.value=item;
  const name=item?nameFor(item)||layName(item):"";
  if(name){qm.value=name;qmAuto=name;qm.className="auto";$("qh").textContent=""}
- else{if(qmAuto&&qm.value===qmAuto)qm.value="";qmAuto="";qm.className=item.length>=4?"warn":"";$("qh").textContent=item.length>=4?"item 分頁沒有這個 item，打品名後會一起加到 item 分頁":""}}
+ else{if(qmAuto&&qm.value===qmAuto)qm.value="";qmAuto="";qm.className=item.length>=4&&!VIEWER?"warn":"";$("qh").textContent=item.length>=4&&!VIEWER?"item 分頁沒有這個 item，打品名後會一起加到 item 分頁":""}}
 qi.addEventListener("input",lookItem);
 qm.addEventListener("input",()=>{if(qm.value!==qmAuto)qm.className=qm.className==="auto"?"":qm.className});
 qi.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();if(qmAuto)$("qa").click();else qm.focus()});
@@ -1333,7 +1350,7 @@ $("qa").onclick=async()=>{
  if(toBox&&sug){addBox(slot,sug);sugRow=[];if(!item&&!text){quad.close();saveWork();draw(true);status("按住文字方塊可以拖到想放的位置");return}}
  if(!item&&!text&&sug){wAdd(slot,sugRow);draw();quad.close();return}
  if(!item&&!text){qi.focus();return}
- if(!text){qm.className="warn";qm.focus();return}
+ if(!text&&!(VIEWER&&item)){qm.className="warn";qm.focus();return}   // 只能看 does not know every 品名: the spreadsheet looks it up
  // E9 window: the product goes into the X that was double tapped
  const P=qs.act==="add"&&isPos(slot)?posOf(slot,isW()?wItems(slot):items(slot)):null,at=P&&P.n9&&!P.cells[qs.at]?qs.at:-1;
  if(at<0&&await posFull(slot))return;
@@ -1350,7 +1367,7 @@ $("qa").onclick=async()=>{
  add(slot,item,name,place);if(at<0)quad.close();
 };
 // A 品名 typed for an item the「item」tab doesn't have is added there (a row with no 位置), so it is found next time.
-function addEndcap(item,name){if(VIEW||!/^\d+$/.test(item)||!name||ENDCAP[item])return;ENDCAP[item]=name;namesVer++;
+function addEndcap(item,name){if(VIEWER||!/^\d+$/.test(item)||!name||ENDCAP[item])return;ENDCAP[item]=name;namesVer++;
  if(liveOk)LOCK.api({action:"endcap",item,name}).then(r=>{if(r&&takeNames(r.names))draw()})}
 function add(slot,item,name,place){commit({op:"add",slot,item,name},()=>layRows.push([slot,item,name,"",""]));place?place():syncPos(slot)}
 
@@ -1376,14 +1393,14 @@ const normList=w=>w&&Array.isArray(w.rows)&&unMerge(w)?insMove({date:w.date||tod
 function loadList(k){let v=null;try{v=normList(JSON.parse(localStorage.getItem(LISTS[k])||"null"))}catch(e){}
  return v||{date:today(),rows:[],note:"",pos:{},fs:{},boxes:[],free:[RB0()],ts:0}}
 // 只能看: a copy of its own, so what this device has not sent yet stays as it is (LOCK takes the copy away)
-if(VIEW)for(const k in LISTS)LISTS[k]=k==="work"?"worklist-view":"";
+if(VIEWER)for(const k in LISTS)LISTS[k]=k==="work"?"worklist-view":"";
 const lists={work:loadList("work"),work2:loadList("work2")};
 let wk="work",work=lists.work;
 const useList=k=>{if(k==="pure")k="work";if(LISTS[k]){wk=k;work=lists[k]}};
 const wName=()=>wk==="work2"?"待動排面":"工作清單";
 const storeList=k=>{if(LISTS[k])try{localStorage.setItem(LISTS[k],JSON.stringify(lists[k]))}catch(e){}known[k]=partsOf(k);tellSeq()};
 // every change: kept on this device at once, sent to the spreadsheet's server a moment later (see 工作清單 sync)
-const saveList=(k,mine)=>{if(VIEW)return;tidySizes(lists[k]);lists[k].ts=Date.now();if(mine)keepStep(k);storeList(k);pushSoon(k)};
+const saveList=(k,mine)=>{if(VIEWER)return;tidySizes(lists[k]);lists[k].ts=Date.now();if(mine)keepStep(k);storeList(k);pushSoon(k)};
 const saveWork=()=>{lists[wk]=work;saveList(wk,!isPure())};
 // ---- 復原: the last thing changed by hand on 工作清單 or 待動排面 (one step each) can be taken back, and with the same button done
 // again (取消復原; un = it is taken back now). A step holds only the parts of a list that changed, before and after, and is no
@@ -1698,7 +1715,7 @@ function setMode(m,keepCam,anim){
  if(fenceEdit)setFenceEdit(false);
  if(tool)setTool("");
  if(moving)setMoving(null);if(sizing)setSize(null);
- mode=m;useList(m);useBoard(m);document.body.classList.toggle("work",isW());document.body.classList.toggle("pure",isPure());
+ mode=m;VIEW=VIEWER&&!isBoard(m);document.body.classList.toggle("view",VIEW);useList(m);useBoard(m);document.body.classList.toggle("work",isW());document.body.classList.toggle("pure",isPure());
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
  $("fe").textContent="規劃自由區域";
  if(quad.open)quad.close();
@@ -1710,15 +1727,16 @@ $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]"
 // Inside the 藥局專用 page (index.html, ?embed): its top bar has the tabs and 匯出, so this page hides its own
 // and takes the commands from there; it says which tab it is on when a drag turns the page.
 const EMBED=window.parent!==window&&/[?&]embed\b/.test(location.search);
-const pageHere=m=>m==="pure"||!!LISTS[m]||isBoard(m)&&!VIEW;
+const pageHere=m=>m==="pure"||!!LISTS[m]||isBoard(m)&&(!VIEWER||m==="lay");
 const tellTop=()=>{if(EMBED)parent.postMessage({from:"layout",mode},"*")};
 if(EMBED){document.documentElement.classList.add("embed");
  addEventListener("message",e=>{if(e.source!==parent||!e.data)return;const c=e.data.cmd;
   if(c==="order"&&Array.isArray(e.data.o)){const o=e.data.o.filter(m=>ORDER.includes(m));if(o.length===ORDER.length&&new Set(o).size===o.length){ORDER=o;if(pick)showFlip()}}
+  else if(c==="rack-floor"){ONFL=e.data.f||{};if(quad.open)renderQuad()}
   else if(c==="mode"&&pageHere(e.data.m)){if(e.data.m==="pure"){delete views.pure;status("")}setMode(e.data.m)}   // 純補貨 opens as a whole
   else if(c==="export")$("ex").click();
   else if(c==="rack-slip"){slip=(Array.isArray(e.data.rows)?e.data.rows:[]).filter(Array.isArray);for(const k in LISTS){fresh[k]=((e.data.fresh||{})[k]||[]).filter(Array.isArray);pals[k]=((e.data.pals||{})[k]||[]).filter(Array.isArray)}tellSeq();if(isW())draw()}
-  else if(/^rack-(lines|names)$/.test(c)&&(VIEW||!LOCK.open()))return;   // 貨架 sends them again
+  else if(/^rack-(lines|names)$/.test(c)&&(VIEWER||!LOCK.open()))return;   // 貨架 sends them again
   else if(c==="rack-hello")firstPull.then(()=>{rackOn=true;seqSent="";tellRack();tellSeq()});else if(c==="rack-lines")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackLines(e.data)).catch(()=>{});else if(c==="rack-names")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackNames(e.data)).catch(()=>{})})}
 // 貨架 (rack.html, in the frame next to this one; index.html passes the messages on): what is marked there for a list is
 // written into that list's 補貨, 品名 only; a product already there keeps its line. rk = what each device's 貨架 has there
@@ -1987,10 +2005,10 @@ function status(t){$("st").textContent=t}
 // the lists are read again every 30 s and whenever the page comes back on screen. The newest change wins, whole list.
 const SYNC={on:liveOk,t:{},busy:{},dirty:{}};
 let firstPull=Promise.resolve();   // 貨架 waits for it: a change on a list not read yet would replace a newer one
-function pushSoon(k){if(!SYNC.on||VIEW)return;SYNC.dirty[k]=true;clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>pushList(k),1000)}
+function pushSoon(k){if(!SYNC.on||VIEWER)return;SYNC.dirty[k]=true;clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>pushList(k),1000)}
 const toB64=s=>btoa(unescape(encodeURIComponent(s)));
 async function pushList(k){
- if(!SYNC.on||VIEW)return;
+ if(!SYNC.on||VIEWER)return;
  if(SYNC.busy[k]){clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>pushList(k),800);return}
  SYNC.busy[k]=true;SYNC.dirty[k]=false;
  const L=lists[k],d=toB64(JSON.stringify(L)),id=Math.random().toString(36).slice(2,10),N=1500,n=Math.max(1,Math.ceil(d.length/N));
@@ -2008,8 +2026,8 @@ async function pullLists(){
  live|=2;let changed=false;
  for(const k of ["work","work2"]){const sv=r.lists[k]||{},L=lists[k],sts=+sv.ts||0;
   if(SYNC.dirty[k]||SYNC.busy[k])continue;
-  if(!sv.data){if(VIEW)continue;if(L.rows.length||L.note.trim()){if(!L.ts)L.ts=Date.now();storeList(k);pushSoon(k)}continue}  // first time: this device's list goes up
-  if(VIEW?sts!==L.ts:sts>(L.ts||0)){
+  if(!sv.data){if(VIEWER)continue;if(L.rows.length||L.note.trim()){if(!L.ts)L.ts=Date.now();storeList(k);pushSoon(k)}continue}  // first time: this device's list goes up
+  if(VIEWER?sts!==L.ts:sts>(L.ts||0)){
    if(pick||fdrag||ldrag||quad.open||rbd.open||dlg.open)continue;   // not under a finger or an open window: next time
    let v=null;try{v=normList(JSON.parse(sv.data))}catch(e){}if(!v)continue;
    v.ts=sts;lists[k]=v;storeList(k);if(wk===k)work=v;changed=true}
@@ -2021,7 +2039,7 @@ const oldServer=()=>{const old=!isW()&&!canEdit&&editable.main;if(old)status(`${
 async function loadLayout(again){
  const p=await LOCK.api({action:"layout"},30000);
  if(p)takeNames(p.names);
- if(p&&p.ok&&VIEW){live|=1;draw();status("");return}   // it gets no boards
+ if(p&&p.ok&&VIEWER){live|=1;if(p.boards)takeRows(p,true);draw();status("");return}   // of the boards it gets Layout only
  if(p&&Array.isArray(p.layout)){live|=1;takeRows(p,true);draw();
   if(oldServer())return;
   const at=new Date(p.updatedAt||Date.now());if(!isPure())status(`${BOARDS[board]} ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);return}
@@ -2030,11 +2048,11 @@ async function loadLayout(again){
 }
 
 // ---------- start ----------
-if(liveOk&&!VIEW){
+if(liveOk&&!VIEWER){
  try{const c=JSON.parse(localStorage.getItem(LS_LAY)||"null");if(Array.isArray(c))boards.main=c}catch(e){}
 }
-{let b=null;if(liveOk&&!VIEW)try{b=JSON.parse(localStorage.getItem(LS_BOARDS)||"null")}catch(e){}takeRows({boards:b},false)}
-if(views.mode!=="main"&&pageHere(views.mode))setMode(views.mode);else if(VIEW)setMode("work");else draw();
+{let b=null;if(liveOk&&!VIEWER)try{b=JSON.parse(localStorage.getItem(LS_BOARDS)||"null")}catch(e){}takeRows({boards:b},false)}
+if(views.mode!=="main"&&pageHere(views.mode))setMode(views.mode);else if(VIEWER)setMode("work");else draw();
 viewReady=true;restoreView();
 status(liveOk?"讀取中…":"備份資料（只能看）");
 if(liveOk){loadLayout();firstPull=Promise.all([pullLists(),named]);
