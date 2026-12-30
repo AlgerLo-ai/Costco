@@ -146,7 +146,7 @@ body.pure.tool #pt{display:block}
 #rbs{flex:1;color:var(--mute);font-size:14px}
 #stage.print{background:#fff;box-shadow:none;border-radius:0}
 #stage.print .fx.gap{background:#fff}
-#stage.print .s.f-opt{background:#e2e5e9}
+#stage.print :is(.s,.p,.c,.hz span).f-opt{background:#e2e5e9}
 /* 匯出: the text is the same size as on the screen (only the date is bigger); ids, hints and selection are left out */
 #stage.print .wdate b{font-size:40.6px}
 /* not printed: rack names blue on the screen, bay numbers and hints light grey (prints are mostly black and white) */
@@ -221,10 +221,10 @@ body.work .gname{pointer-events:auto;cursor:zoom-in}body.work .gname::before{con
 .ghost{position:fixed;z-index:20;pointer-events:none;background:#fff;border:1px solid var(--rack);border-radius:4px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:3px;transform:translate(-50%,-60%) scale(1.08);font-size:12px;line-height:1.25;overflow:hidden}
 .ghost .id{display:none}
 .s{position:absolute;background:#fbfaf6;overflow:hidden;padding:2px 3px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:1px;transition:background .2s}
-.s.f-mvm{background:#fff27a}
-.s.f-pay{background:#f8cba8}
-.s.f-opt{background:repeating-linear-gradient(45deg,#e6e8eb 0 6px,#dadde1 6px 12px)}
-.s .opt{font-size:13px;color:#555}
+:is(.s,.p,.c,.hz span,li).f-mvm{background:#fff27a}
+:is(.s,.p,.c,.hz span,li).f-pay{background:#f8cba8}
+:is(.s,.p,.c,.hz span,li).f-opt{background:repeating-linear-gradient(45deg,#e6e8eb 0 6px,#dadde1 6px 12px)}
+.s .opt{font-size:13px;color:#555}.s>.p:is(.f-mvm,.f-pay,.f-opt){align-self:stretch}#qs .c.sel:is(.f-mvm,.f-pay){background-color:var(--c)}#qs .c.f-mvm{--c:#fff27a}#qs .c.f-pay{--c:#f8cba8}
 .s:hover{filter:brightness(.97)}
 .s .id{position:absolute;left:2px;top:0;font-size:9px;color:#8c96a3;font-weight:700}
 .s .p{font-size:var(--fp,13px);line-height:1.25;word-break:normal}   /* 30、QQ、339120 stay whole: the text gets smaller instead */
@@ -251,15 +251,12 @@ body.work .gname{pointer-events:auto;cursor:zoom-in}body.work .gname::before{con
 .ps .c.sel{box-shadow:inset 0 0 0 2.5px var(--blue);background:#e8f0fb}
 .ps .c i{position:absolute;left:2px;top:0;font-size:9px;color:#8c96a3;font-weight:700;font-style:normal}
 #stage.print .ps .c i{display:none}
-.mvbar{position:absolute;z-index:6;display:flex;gap:4px;justify-content:center}
-.mvbar button{flex:1;max-width:44px;height:28px;border:0;border-radius:4px;background:var(--blue);color:#fff;font-size:14px;padding:0;cursor:pointer}
-/* the E9 window: the bay drawn as on the map; tap a place = ◀ ▶, double tap an X = add, double tap a product = its card */
-#qw{position:relative;margin:8px 0 4px;padding-bottom:32px}
-#qs{display:flex;height:76px;border:2px solid var(--line);border-radius:4px;background:#fbfaf6;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+/* the E9 window: the bay drawn as on the map; tap an X = add, a product = its card; a product held and dragged changes places */
+#qw{position:relative;margin:8px 0 10px}
+#qs{display:flex;height:76px;border:2px solid var(--line);border-radius:4px;background:#fbfaf6;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #qs .c{font-size:13px;line-height:1.25;cursor:pointer}
 #qs .c b{display:block;font-weight:700;font-size:.96em;color:#333}
-#qw .mvbar{top:80px}
-#qw .tip{position:absolute;left:0;right:0;top:82px;font-size:13px;color:var(--mute);text-align:center}
+#qs .c.from{opacity:.35}#qs .c.drop{box-shadow:inset 0 0 0 3px var(--red)}#quad>.ghost{width:84px;height:64px;font-size:13px;line-height:1.25}#ql li.sel{border-color:var(--blue);background-color:#e8f0fb}
 .s .p .tag{color:var(--red);font-weight:700;font-size:10px}
 .fx{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:#555;pointer-events:none}
 .fx.case{background:rgba(227,24,55,.92);color:#fff;font-weight:900;border-radius:2px;font-size:16px}
@@ -323,7 +320,7 @@ body.view :is(.wdate,.wrb,.pi,.tbox,#ql li){cursor:inherit}
 </style>
 </head>
 <body>
-<div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="work">工作清單</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button><button type="button" data-m="boss">Layout老闆</button></div>
+<div id="tabs"><button type="button" data-m="main" class="on">預計排面</button><button type="button" data-m="work">工作清單</button><button type="button" data-m="work2">待動排面</button><button type="button" data-m="lay">Layout</button></div>
 <div id="tr"><button type="button" id="ex">匯出</button></div>
 <button type="button" id="fe">規劃自由區域</button><button type="button" id="fc">清空清單</button><button type="button" id="fu" hidden>復原</button><button type="button" id="fk">複製到工作清單</button><button type="button" id="px">‹ 返回</button><div id="pb"><button type="button" id="pbv"></button><button type="button" id="pbc">清空清單</button><button type="button" id="pbf" aria-label="字體大小">Aa</button><button type="button" id="pbm">標註</button></div><div id="pt"></div>
 <div id="st"></div>
@@ -435,26 +432,26 @@ function syncFence(){
 // ---------- layout data ----------
 let layRows=[];
 let canEdit=false,fenceEdit=false,mode="main";
-// ---- 排面, Layout and Layout老闆: three boards with the same tools. layRows / canEdit are those of the board on the
+// ---- 排面 and Layout: two boards with the same tools. layRows / canEdit are those of the board on the
 // screen (on a 工作清單: of the board shown before it, where a dragged bay comes from).
 __BOARDS__
 // The names on the screen. (In the comments 排面 = 預計排面 and 工作清單2 = 待動排面, as they were called until 2026-12-24;
 // stored keys, the Apps Script and the spreadsheet keep the old names.)
-const BOARDS={main:"預計排面",lay:"Layout",boss:"Layout老闆"};
+const BOARDS={main:"預計排面",lay:"Layout"};
 const isBoard=m=>Object.prototype.hasOwnProperty.call(BOARDS,m);
-const boards={main:layRows,lay:[],boss:[]},editable={main:false,lay:false,boss:false};let board="main";
+const boards={main:layRows,lay:[]},editable={main:false,lay:false};let board="main";
 const useBoard=m=>{if(isBoard(m))board=m;layRows=boards[board];canEdit=editable[board]};
 const pageName=()=>isPure()?"純補貨":isW()?wName():BOARDS[board];
 const LS_LAY="layout-live-v1",LS_BOARDS="layout-boards-v1",LS_NAMES="layout-names-v1";
-// Rows from the server (or this device's copy). Without boards (the Apps Script is not updated yet) the two new tabs
-// show 排面 and its 端架, and cannot be changed.
+// Rows from the server (or this device's copy). Without boards (the Apps Script is not updated yet) Layout
+// shows 排面, and cannot be changed.
 function takeRows(r,live){
  if(Array.isArray(r.layout)){boards.main=r.layout;if(live)editable.main=true}
  const b=r.boards;
- if(b&&Array.isArray(b.lay)&&Array.isArray(b.boss)){boards.lay=b.lay;boards.boss=b.boss;if(live)editable.lay=editable.boss=true}
- else if(!editable.lay){boards.lay=bdCopy_(boards.main);boards.boss=bdCopy_(boards.main.filter(r=>bdIsEnd_(bdSlot_(r))))}
+ if(b&&Array.isArray(b.lay)){boards.lay=b.lay;if(live)editable.lay=true}
+ else if(!editable.lay)boards.lay=bdCopy_(boards.main)
  useBoard(board);
- if(live&&!VIEW)try{localStorage.setItem(LS_LAY,JSON.stringify(boards.main));if(b)localStorage.setItem(LS_BOARDS,JSON.stringify({lay:boards.lay,boss:boards.boss}))}catch(e){}
+ if(live&&!VIEW)try{localStorage.setItem(LS_LAY,JSON.stringify(boards.main));if(b)localStorage.setItem(LS_BOARDS,JSON.stringify({lay:boards.lay}))}catch(e){}
 }
 // A change on one board shows on the other at once: 排面 → Layout everything, Layout → 排面 the 端架 only (as the server does)
 function mirror(bd,before){
@@ -464,7 +461,8 @@ function mirror(bd,before){
 }
 // A product is a row with an item, or with only a 品名 (things with no item number, e.g. 紅棗 / 枸杞).
 const items=slot=>layRows.filter(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&(String(r[1]||"").trim()||String(r[2]||"").trim()&&!String(r[3]||"").trim())).map(r=>({item:String(r[1]||"").trim(),stored:String(r[2]||"").trim()}));
-// Bay colour: MVM (yellow), 付費 (orange), 光學 (hatched, no item number). One per bay.
+// Bay colour: MVM (yellow), 付費 (orange), 光學 (hatched, no item number). One per bay, or one for a single product or place of it: these are
+// kept behind the 排位 of the bay, 「排位 4 a|b|c| ##a=MVM|@3=光學」 (@3 = the empty place 3; a bay without 排位: 「排位 0 ##…」)
 const FLAGS={"MVM":"f-mvm","付費":"f-pay","光學":"f-opt"};
 const flagOf=slot=>{const r=layRows.find(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&!String(r[1]||"").trim()&&FLAGS[String(r[3]||"").trim()]);return r?String(r[3]).trim():""};
 let ENDCAP={};if(liveOk)try{ENDCAP=JSON.parse(localStorage.getItem(LS_NAMES)||"null")||{}}catch(e){}
@@ -490,17 +488,23 @@ const isPos=slot=>!!POS8[slot]||POS1.has(slot);
 const pkey=x=>x.item||"~"+x.stored;
 const isPosRow=r=>!String(r[1]||"").trim()&&!isGeo(r)&&/^排位 /.test(String(r[3]||"").trim());
 const nOf=v=>v==="X"?0:v;
-function parsePos(t,two){const m=(two?/^排位 (X|[0-2])\/(X|[0-5])(?: (.*))?$/:/^排位 ()(X|[0-5])(?: (.*))?$/).exec(String(t||"").trim());if(!m)return null;
+const flSplit=t=>{t=String(t||"").trim();const i=t.lastIndexOf(" ##");return i<0?[t,""]:[t.slice(0,i),t.slice(i+3)]};
+function flOf(t){const o={};for(const x of flSplit(t)[1].split("|")){const i=x.lastIndexOf("="),f=x.slice(i+1);if(i>0&&FLAGS[f])o[x.slice(0,i)]=f}return o}
+const flStr=o=>{const k=Object.keys(o||{}).sort();return k.length?" ##"+k.map(x=>x+"="+o[x]).join("|"):""};
+const flagsIn=slot=>isW()?{}:flOf(posText(slot));
+function parsePos(t,two){const m=(two?/^排位 (X|[0-2])\/(X|[0-5])(?: (.*))?$/:/^排位 ()(X|[0-5])(?: (.*))?$/).exec(flSplit(t)[0]);if(!m)return null;
  const e8=two?(m[1]==="X"?"X":+m[1]):null,n9=m[2]==="X"?"X":+m[2],cells=(m[3]||"").split("|");
- cells.length=nOf(e8||0)+nOf(n9);return {two,e8,n9,cells:Array.from(cells,c=>c||"")}}
-const posStr=p=>"排位 "+(p.two?p.e8+"/":"")+p.n9+(p.n9&&p.cells.length?" "+p.cells.join("|"):"");
+ cells.length=nOf(e8||0)+nOf(n9);return {two,e8,n9,cells:Array.from(cells,c=>c||""),fl:flOf(t)}}
+const posStr=p=>"排位 "+(p.two?p.e8+"/":"")+p.n9+(p.n9&&p.cells.length?" "+p.cells.join("|"):"")+flStr(p.fl);
 const posText=slot=>isW()?(work.pos||{})[slot]:(layRows.find(r=>String(r[0]).toUpperCase()===slot&&isPosRow(r))||[])[3];
 // the positions with this bay's products in them: a product gone leaves its place empty, a new one takes the first empty place
 function posOf(slot,list){   // 指示 take no place
- if(!isPos(slot))return null;list=list.filter(x=>!isNote(x));const two=!!POS8[slot],p=parsePos(posText(slot),two)||{two,e8:two?2:null,n9:0,cells:[]};
+ if(!isPos(slot))return null;list=list.filter(x=>!isNote(x));const two=!!POS8[slot],p=parsePos(posText(slot),two)||{two,e8:two?2:null,n9:0,cells:[],fl:{}},ks=new Set(list.map(pkey)),old=p.fl||{};
+ p.fl={};for(const k in old)if(k[0]!=="@"&&ks.has(k))p.fl[k]=old[k];
  if(!p.n9)return p;
- const ks=new Set(list.map(pkey));p.cells=p.cells.map(k=>ks.has(k)?k:"");
+ p.cells=p.cells.map(k=>ks.has(k)?k:"");
  for(const x of list){const k=pkey(x);if(p.cells.includes(k))continue;const i=p.cells.indexOf("");if(i>=0)p.cells[i]=k;else p.cells.push(k)}
+ for(const k in old)if(k[0]==="@"&&p.cells[+k.slice(1)]==="")p.fl[k]=old[k];
  return p;
 }
 
@@ -540,7 +544,7 @@ function render(){
    const nIn=k=>nOfK(k).map(n=>`<span class="n2" style="font-size:${rat}em">${esc(noteTxt(n))}</span>`).join("");
    const says=W&&S.kind==="fence"&&!list.length&&notes.length>0;   // 排面指示: a bay of the free area with only 備註
    const nh=notes.filter(n=>!n.of||!keys.has(n.of)).map(n=>`<div class="p n">${says?insHTML(noteTxt(n)):esc(noteTxt(n))}</div>`).join("");
-   const fl=W?"":flagOf(S.id);
+   const fl=W?"":flagOf(S.id),one=flagsIn(S.id),cf=k=>one[k]?" "+FLAGS[one[k]]:"";
    const d=box("s"+(S.kind==="park"?" park":S.kind==="label"?" lbl":S.kind==="fence"?" fence":"")+(says?" ins":"")+(fl?" "+FLAGS[fl]:""),S.x+1,S.y+1,S.w-2,S.h-2);
    d.dataset.slot=S.id;if(W)bayVars(d,F,M?Math.max(1,sizeAt(S.id)):sizeAt(S.id));
    if(M&&S.h>=60&&S.w<80)d.classList.add("wr");
@@ -555,14 +559,14 @@ function render(){
     d.classList.add("pz");fit.push(d);
     d.innerHTML=`<span class="id">${S.id}</span><div class="p ps">${posHTML(S.id,P,list,-1,nIn)}</div>`+nh;
     continue}
-   const segs=small?list.flatMap(x=>{const g=x.item?[{item:x.item,name:nameOf(x)}]:nameOf(x).split(/\s+|[/／]/).filter(Boolean).map(name=>({item:"",name}));if(g.length)g[g.length-1].k=pkey(x);return g}):[];
+   const segs=small?list.flatMap(x=>{const g=x.item?[{item:x.item,name:nameOf(x)}]:nameOf(x).split(/\s+|[/／]/).filter(Boolean).map(name=>({item:"",name}));for(const q of g)q.f=cf(pkey(x));if(g.length)g[g.length-1].k=pkey(x);return g}):[];
    d.innerHTML=`<span class="id">${S.id}</span>`+(S.bay&&S.bay.name?`<div class="bn">${esc(S.bay.name)}</div>`:"")+(fenceEdit&&S.bay?`<i class="rh"></i>`:"")+(fl==="光學"?`<div class="opt">光學</div>`:"")+list.map(x=>
     S.kind==="glass"?`<div class="p">${esc(x.item)} ${esc(nameOf(x))}</div>`
     :small&&W?"":small&&segs.length>1?""
-    :`<div class="p${tiny?" ty":""}"><b>${esc(x.item)}</b>${nm1(nameOf(x))}</div>`+nOfK(pkey(x)).map(n=>`<div class="p n">${esc(noteTxt(n))}</div>`).join("")).join("");
+    :`<div class="p${tiny?" ty":""}${cf(pkey(x))}"><b>${esc(x.item)}</b>${nm1(nameOf(x))}</div>`+nOfK(pkey(x)).map(n=>`<div class="p n">${esc(noteTxt(n))}</div>`).join("")).join("");
    if(small&&(W||segs.length>1)&&segs.length)d.insertAdjacentHTML("beforeend",segs.length>1
-    ?`<div class="p hz">${segs.map(g=>`<span>${!W&&g.item?`<b>${esc(g.item)}</b>`:""}${nm1(g.name)}${g.k?nIn(g.k):""}</span>`).join("")}</div>`
-    :`<div class="p">${nm1(segs[0].name)}${segs[0].k?nIn(segs[0].k):""}</div>`);
+    ?`<div class="p hz">${segs.map(g=>`<span class="${g.f.trim()}">${!W&&g.item?`<b>${esc(g.item)}</b>`:""}${nm1(g.name)}${g.k?nIn(g.k):""}</span>`).join("")}</div>`
+    :`<div class="p${segs[0].f}">${nm1(segs[0].name)}${segs[0].k?nIn(segs[0].k):""}</div>`);
    if(nh)d.insertAdjacentHTML("beforeend",nh);
    if(list.length||notes.length)fit.push(d);
   }
@@ -633,8 +637,8 @@ async function editBox(id){const b=(work.boxes||[]).find(b=>b.id===id);if(!b)ret
 // The places of a 排位 bay (map and window alike): the E8 part (1/4) and the E9 part (3/4), X（不動）= the part left blank.
 function posHTML(slot,P,list,sel,nIn){
  const W=isW(),by={};list.forEach(x=>by[pkey(x)]=x);const n8=P.two?nOf(P.e8):0,lb8=P.two?POS8[slot]:"";
- const cell=(k,i)=>{const x=by[k];
-  return `<span class="c${x?"":" e"}${i===sel?" sel":""}" data-i="${i}"${x?' data-k="1"':""}>${i===0&&n8?`<i>${lb8}</i>`:""}${i===n8?`<i>${slot}</i>`:""}${x?(!W&&x.item?`<b>${esc(x.item)}</b>`:"")+nm1(nameOf(x))+(nIn?nIn(k):""):"X"}</span>`};
+ const cell=(k,i)=>{const x=by[k],f=(P.fl||{})[k||"@"+i];
+  return `<span class="c${x?"":" e"}${i===sel?" sel":""}${f?" "+FLAGS[f]:""}" data-i="${i}"${x?' data-k="1"':""}>${i===0&&n8?`<i>${lb8}</i>`:""}${i===n8?`<i>${slot}</i>`:""}${x?(!W&&x.item?`<b>${esc(x.item)}</b>`:"")+nm1(nameOf(x))+(nIn?nIn(k):""):f==="光學"?f:"X"}</span>`};
  const blank=lb=>`<span class="c"><i>${lb}</i></span>`;
  const p9=`<span class="pt p9">${P.n9==="X"?blank(slot):P.cells.slice(n8).map((k,i)=>cell(k,i+n8)).join("")}</span>`;
  return P.two?`<span class="pt p8">${P.e8==="X"?blank(lb8):P.cells.slice(0,n8).map(cell).join("")}</span>`+p9:p9;
@@ -759,10 +763,10 @@ function zoomTo(id,anim=true){
 }
 window.addEventListener("resize",()=>viewReady?restoreView():fitAll(false));
 
-// One finger: drag to pan; tap a rack to zoom in; double-tap a bay to open it; long-press a bay to pick it up
+// One finger: drag to pan; tap a bay to open it; long-press a bay to pick it up
 // and drop it on another bay (the two swap, like moving app icons). Two fingers: zoom. Tap the floor: 全貌
 // (the only way back besides two fingers, so also after zooming with two fingers; no button, 2026-12-25).
-const pts=new Map();let moved=false,start=null,hold=null,pick=null,lastTap=null,downAt=null;
+const pts=new Map();let moved=false,start=null,hold=null,pick=null,downAt=null;
 const bayAt=(x,y)=>{const el=document.elementFromPoint(x,y);const s=el&&el.closest&&el.closest(".s");return s&&vp.contains(s)?s:null};
 const snapStart=()=>({cam:{...cam},pts:new Map([...pts].map(([k,v])=>[k,{...v}]))});
 vp.addEventListener("contextmenu",e=>e.preventDefault());
@@ -829,25 +833,22 @@ vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientR
  cam={s,x:px-(px-cam.x)*s/cam.s,y:py-(py-cam.y)*s/cam.s};apply()},{passive:false});
 function tap(x,y){
  const el=document.elementFromPoint(x,y),s=bayAt(x,y),rk=el&&el.closest&&el.closest(".rack");
- const slot=s&&s.dataset.slot,now=Date.now();
+ const slot=s&&s.dataset.slot;
  if(!VIEW){
- if(sizing){lastTap=null;setSize(slot);return}
- if(isPure()&&tool){lastTap=null;if(tool==="mk")markLine(el);return}
- if(isW()&&el&&el.closest&&el.closest(".fsb")&&!fenceEdit&&!moving){lastTap=null;openFs();return}
- if(isPure()&&el&&el.closest&&el.closest(".pi,.iph,.s[data-ins]")){lastTap=null;const q=el.closest(".pi,.s");editIns(q?q.dataset.slot||q.dataset.ins:"");return}
- if(isW()){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&moving&&w.classList.contains("wrb")){lastTap=null;moveTo(w);return}if(w&&moving)return;if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){lastTap=null;w.classList.contains("wdate")?editDate():editNote();return}}
+ if(sizing){setSize(slot);return}
+ if(isPure()&&tool){if(tool==="mk")markLine(el);return}
+ if(isW()&&el&&el.closest&&el.closest(".fsb")&&!fenceEdit&&!moving){openFs();return}
+ if(isPure()&&el&&el.closest&&el.closest(".pi,.iph,.s[data-ins]")){const q=el.closest(".pi,.s");editIns(q?q.dataset.slot||q.dataset.ins:"");return}
+ if(isW()){const w=el&&el.closest&&el.closest(".wdate,.wrb");if(w&&moving&&w.classList.contains("wrb")){moveTo(w);return}if(w&&moving)return;if(w&&fenceEdit&&w.classList.contains("wrb"))return;if(w){w.classList.contains("wdate")?editDate():editNote();return}}
  }
- if(isPure()){lastTap=null;if(cam.s>fitScale()*1.01)fitAll(true);return}   // the sheet has no bays: the whole of it again
- if(isW()){lastTap=null;if(tapWork(s,rk,el))return}
- // double tap: second tap close to the first one (the first tap may have zoomed the map in between)
- if(lastTap&&now-lastTap.t<400&&Math.hypot(x-lastTap.x,y-lastTap.y)<40){const k=lastTap.slot;lastTap=null;if(k==="RB")return;quiet={t:now+700,x,y};openQuad(k);return}
- lastTap=slot?{slot,t:now,x,y}:null;
+ if(isPure()){if(cam.s>fitScale()*1.01)fitAll(true);return}   // the sheet has no bays: the whole of it again
+ if(tapWork(s,rk,el))return;
  const id=slot?SLOT[slot].rack.id:rk?rk.dataset.rack:null;
  if(fenceEdit&&!slot&&id==="C"){fenceAdd(x,y);return}
  if(!id){if(!fenceEdit&&(zoomed||cam.s>wholeScale()*1.01))fitAll(true);return}
  if(zoomed!==id)zoomTo(id);
 }
-// 工作清單 and 待動排面: ONE tap on a bay opens it, wherever the map stands (2026-12-28; the boards keep their double tap). The second
+// ONE tap on a bay opens it, wherever the map stands (the lists since 2026-12-28, the boards since 2026-12-31). The second
 // tap of someone used to two does nothing. Where the bays are too small for a finger (the whole map on a phone held sideways) the
 // first tap brings the rack closer; so does its blue name, always. true = dealt with
 const FINGER=22;
@@ -860,7 +861,7 @@ function tapWork(s,rk,el){
  if(moving){moveTo(s);return true}
  still(downAt.x,downAt.y);openQuad(s.dataset.slot);
  // nothing in it yet: there is only one thing to do here
- if(!VIEW&&!wItems(curSlot).length&&!$("qf").hidden&&!qi.hidden)qi.focus({preventScroll:true});
+ if(!VIEW&&!(isW()?wItems:items)(curSlot).length&&(isW()||canEdit)&&!$("qf").hidden&&!qi.hidden)qi.focus({preventScroll:true});
  return true}
 // 移動 in the window = the long press for who doesn't know it: the next bay tapped changes places with this one (補貨: its products
 // go there as lines)
@@ -879,8 +880,8 @@ function showCur(was){const on=moving||sizing||(quad.open?curSlot:null);
 let ghost=null,edge=null,over=null;
 let pickFrom="main",tabHover=null,flipLock=false;
 const FLIPW=22;
-let ORDER=["main","work","work2","lay","boss"];   // as the tabs stand (index.html sends its order)
-// a dragged bay can go to the lists, never onto another board (排面, Layout, Layout老闆)
+let ORDER=["main","work","work2","lay"];   // as the tabs stand (index.html sends its order)
+// a dragged bay can go to the lists, never onto another board (排面, Layout)
 const noDrop=m=>m==="pure"||isBoard(m)&&m!==pickFrom;
 const tabAt=(x,y)=>{let t=null;const R=$("flip"),L=$("flip2");
  if(!R.hidden&&x>=innerWidth-FLIPW)t=R;else if(!L.hidden&&x<=FLIPW)t=L;
@@ -1118,42 +1119,49 @@ function setPos(slot,p){const t=posStr(p);
  commit({op:"pos",slot,pos:t},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&isPosRow(r)));layRows.push([slot,"","",t])});
 }
 // after a product was added or removed: write down where everything is now
-function syncPos(slot){if(!isPos(slot))return;const p=posOf(slot,isW()?wItems(slot):items(slot));if(p&&p.n9)setPos(slot,p)}
-// the E9 window: qs.i = the place tapped (blue, ◀ ▶ under it); qs.act = "add" (double tap on an X: the add row puts the
-// product in that place) or "card" (double tap on a product: its card with ×)
-let qs={i:-1,act:"",at:-1,t:0};
-async function posMove(d){const slot=curSlot,i=qs.i;
+function syncPos(slot){const list=isW()?wItems(slot):items(slot);
+ if(!isPos(slot)){const o=flagsIn(slot),n=Object.keys(o).filter(k=>!list.some(x=>pkey(x)===k));if(n.length){n.forEach(k=>delete o[k]);setPos(slot,{n9:0,cells:[],fl:o})}return}
+ const p=posOf(slot,list);if(p&&(p.n9||flSplit(posText(slot))[1]))setPos(slot,p)}
+// the E9 window: qs.i = the place tapped (blue); qs.act = "add" (an X: the add row puts the product in that place) or "card" (a
+// product: its card with ×). qk = the card chosen in any other bay, for a colour of its own
+let qs={i:-1,act:"",at:-1},qk="";
+async function posMove(i,j){const slot=curSlot;
  if(!isW()&&!canEdit){await noEdit();return}
- const p=posOf(slot,isW()?wItems(slot):items(slot)),j=i+d;if(!p||!p.n9||i<0||j<0||j>=p.cells.length)return;
- [p.cells[i],p.cells[j]]=[p.cells[j],p.cells[i]];qs=isW()?{i:j,act:"card",at:j,t:0}:{i:j,act:"",at:-1,t:0};setPos(slot,p);draw();renderQuad()}
+ const p=posOf(slot,isW()?wItems(slot):items(slot));if(!p||!p.n9||i===j||i<0||j<0||j>=p.cells.length)return;
+ const a="@"+i,b="@"+j,f={...p.fl},x=f[a],y=f[b];delete f[a];delete f[b];if(x)f[b]=x;if(y)f[a]=y;p.fl=f;
+ [p.cells[i],p.cells[j]]=[p.cells[j],p.cells[i]];qs={i:j,act:"card",at:j};setPos(slot,p);draw();renderQuad()}
+// held: a product follows the finger, and changes places with the one it is dropped on
+let qd=null,qdT=0;
+const qCell=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&e.closest&&e.closest("#qs .c[data-i]")};
+function qdEnd(ok){const d=qd;if(!d)return;qd=null;clearTimeout(d.tm);if(!d.on)return;d.g.remove();qdT=Date.now()+400;document.querySelectorAll("#qs :is(.from,.drop)").forEach(e=>e.classList.remove("from","drop"));
+ const c=ok&&qCell(d.x,d.y);if(c)posMove(d.i,+c.dataset.i)}
+$("qs").addEventListener("pointerdown",e=>{qdEnd(false);const c=e.target.closest(".c[data-k]");if(!c||VIEW||!isW()&&!canEdit)return;const d=qd={i:+c.dataset.i,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,on:false,id:e.pointerId};
+ d.tm=setTimeout(()=>{const c=$("qs").querySelector(`.c[data-i="${d.i}"]`);if(qd!==d||!c)return;d.on=true;c.classList.add("from");if(navigator.vibrate)navigator.vibrate(15);const g=d.g=document.createElement("div");g.className="ghost";g.innerHTML=c.innerHTML;quad.append(g);qdMove()},350)});
+function qdMove(){const d=qd;Object.assign(d.g.style,{left:d.x+"px",top:d.y+"px"});const c=qCell(d.x,d.y);document.querySelectorAll("#qs .c").forEach(e=>{e.classList.toggle("from",+e.dataset.i===d.i);e.classList.toggle("drop",e===c&&+e.dataset.i!==d.i)})}
+addEventListener("pointermove",e=>{const d=qd;if(!d||e.pointerId!==d.id)return;d.x=e.clientX;d.y=e.clientY;if(d.on)qdMove();else if(Math.hypot(d.x-d.x0,d.y-d.y0)>10)qdEnd(false)});
+addEventListener("pointerup",e=>{if(qd&&e.pointerId===qd.id)qdEnd(true)});addEventListener("pointercancel",()=>qdEnd(false));
 const emptyForm=()=>{for(const k of ["qi","qm","qv"])$(k).value="";$("qv").style.height="";$("qm").className="";$("qh").textContent="";qmAuto=""};
 $("qw").addEventListener("click",e=>{
- const mv=e.target.closest(".mvbar button");if(mv){posMove(+mv.dataset.d);return}
- const c=e.target.closest("#qs .c[data-i]");if(!c)return;const i=+c.dataset.i;
- if(isW()){const has=c.hasAttribute("data-k");qs={i,act:has?"card":"add",at:i,t:0};if(!has)emptyForm();renderQuad();if(!has)qi.focus();return}
- const now=Date.now(),dbl=qs.i===i&&now-qs.t<450;
- if(dbl){const has=c.hasAttribute("data-k");qs={i,act:has?"card":"add",at:i,t:0};renderQuad();if(!has){emptyForm();$("qi").focus()}return}
- qs={i,act:"",at:-1,t:now};renderQuad();
+ const c=e.target.closest("#qs .c[data-i]");if(!c||Date.now()<qdT)return;const i=+c.dataset.i,has=c.hasAttribute("data-k");
+ if(!isW()&&qs.i===i&&qs.act){noPick();return}
+ qs={i,act:has?"card":"add",at:i};if(!has)emptyForm();renderQuad();if(!has&&(isW()||canEdit))qi.focus();
 });
+// a tap on nothing in the window: nothing is chosen any more
+function noPick(){if(qs.i<0&&!qk)return;qs={i:-1,act:"",at:-1};qk="";const a=document.activeElement;if(a&&a.closest("#qf"))a.blur();emptyForm();renderQuad()}
 // the rows at the top of the window: E8：X（不動）1 2 ／ E9：X（不動）2 3 4 5 (one part: only the second row)
 function renderPos(){const slot=curSlot,box8=$("qp");
  if(VIEW){$("qw").hidden=true;return null}   // its products stand in a row as in any other bay
  const S=SLOT[slot];if(!isPos(slot)||!S||!(S.h<60)){box8.hidden=true;$("qw").hidden=true;$("qr").hidden=true;return null}
  const list=isW()?wItems(slot):items(slot),p=posOf(slot,list);box8.hidden=false;$("qr").hidden=!p.n9&&(!p.two||p.e8===2);const nm=v=>v==="X"?"X（不動）":v;
  const qw=$("qw");qw.hidden=!p.n9;
- if(p.n9){if(qs.i>=p.cells.length)qs={i:-1,act:"",at:-1,t:0};
-  if(qs.act==="add"&&p.cells[qs.at])qs={i:-1,act:"",at:-1,t:0};
-  if(qs.act==="card"&&!p.cells[qs.at])qs={i:-1,act:"",at:-1,t:0};
+ if(p.n9){if(qs.i>=p.cells.length)qs={i:-1,act:"",at:-1};
+  if(qs.act==="add"&&p.cells[qs.at])qs={i:-1,act:"",at:-1};
+  if(qs.act==="card"&&!p.cells[qs.at])qs={i:-1,act:"",at:-1};
   // in the lists the first empty place is ready for a product
-  if(isW()&&!qs.act){const i=p.cells.indexOf("");qs=i<0?{i:-1,act:"",at:-1,t:0}:{i,act:"add",at:i,t:0}}
+  if(isW()&&!qs.act){const i=p.cells.indexOf("");qs=i<0?{i:-1,act:"",at:-1}:{i,act:"add",at:i}}
   // a product's 備註 shows in its place, under the name, so it is clear whose it is
   const nts=list.filter(isNote),nIn=k=>nts.filter(n=>n.of===k).map(n=>`<span class="n2">${esc(noteTxt(n))}</span>`).join("");
   const qsEl=$("qs");qsEl.innerHTML=`<div class="ps">${posHTML(slot,p,list,qs.i,nIn)}</div>`;
-  qw.querySelectorAll(".mvbar,.tip").forEach(x=>x.remove());
-  const c=qsEl.querySelector(".c.sel");
-  if(c&&!(isW()&&qs.act==="add")){const n=p.cells.length,i=qs.i,r=c.getBoundingClientRect(),R=qw.getBoundingClientRect(),w=Math.max(r.width,64),l=Math.min(Math.max(0,r.left-R.left+(r.width-w)/2),R.width-w);
-   qw.insertAdjacentHTML("beforeend",`<div class="mvbar" style="left:${l}px;width:${w}px">${i>0?`<button type="button" data-d="-1" aria-label="往左">◀</button>`:""}${i<n-1?`<button type="button" data-d="1" aria-label="往右">▶</button>`:""}</div>`)}
-  else if(!qs.act&&!isW())qw.insertAdjacentHTML("beforeend",`<div class="tip">點一下移位置・點兩下 X 加商品・點兩下商品可移除</div>`);
   fitText([qsEl])}
  box8.innerHTML=(p.two?`<div><b>${POS8[slot]}：</b>${["X",1,2].map(v=>`<button type="button" data-e8="${v}" class="${p.e8===v?"on":""}">${nm(v)}</button>`).join("")}</div>`:"")
   +`<div><b>${slot}：</b>${["X",2,3,4,5].map(v=>`<button type="button" data-n9="${v}" class="${p.n9===v?"on":""}">${nm(v)}</button>`).join("")}</div>`;
@@ -1172,19 +1180,19 @@ async function clearOut(slot,keys){
 $("qp").addEventListener("click",async e=>{
  const b=e.target.closest("button");if(!b)return;const slot=curSlot,list=isW()?wItems(slot):items(slot);
  if(!isW()&&!canEdit){await noEdit();return}
- const p=posOf(slot,list),n8=p.two?nOf(p.e8):0,cells=p.n9?p.cells:list.map(pkey),c8=cells.slice(0,n8),c9=cells.slice(n8);
+ const p=posOf(slot,list),n8=p.two?nOf(p.e8):0,fl8=(from,d)=>{const o={};for(const k in p.fl){const i=k[0]==="@"?+k.slice(1):-1;o[i>=from?"@"+(i+d):k]=p.fl[k]}p.fl=o},cells=p.n9?p.cells:list.map(pkey),c8=cells.slice(0,n8),c9=cells.slice(n8);
  const pad=(a,n)=>Array.from({length:n},(_,i)=>a[i]||"");
  if(b.dataset.e8){const v=b.dataset.e8==="X"?"X":+b.dataset.e8,m=nOf(v);if(v===p.e8)return;
   if(p.n9){const gone=c8.slice(m).filter(Boolean);
    if(gone.length&&v!=="X"){await ask("請先把商品移走");return}
    if(!await clearOut(slot,gone))return;
-   p.cells=pad(c8,m).concat(c9)}
-  p.e8=v;qs={i:-1,act:"",at:-1,t:0};setPos(slot,p);draw();if(quad.open)renderQuad();return}
+   fl8(n8,m-n8);p.cells=pad(c8,m).concat(c9)}
+  p.e8=v;qs={i:-1,act:"",at:-1};setPos(slot,p);draw();if(quad.open)renderQuad();return}
  const v=b.dataset.n9==="X"?"X":+b.dataset.n9,m=nOf(v);if(v===p.n9)return;
  const gone=c9.slice(m).filter(Boolean);
  if(gone.length&&v!=="X"){await ask(p.n9?"請先把商品移走":`位置不夠放 ${list.length} 個商品`);return}
  if(!await clearOut(slot,gone))return;
- p.cells=pad(c8,n8).concat(pad(c9,m));p.n9=v;qs={i:-1,act:"",at:-1,t:0};setPos(slot,p);draw();if(quad.open)renderQuad();
+ p.cells=pad(c8,n8).concat(pad(c9,m));p.n9=v;qs={i:-1,act:"",at:-1};setPos(slot,p);draw();if(quad.open)renderQuad();
 });
 // a product added to a bay with 排位 goes to the first X; with none left: ask for more places first
 async function posFull(slot){const p=posOf(slot,isW()?wItems(slot):items(slot));
@@ -1192,13 +1200,13 @@ async function posFull(slot){const p=posOf(slot,isW()?wItems(slot):items(slot));
 
 // ---------- Quad ----------
 const quad=$("quad");let curSlot=null;
-function openQuad(id){resetTouch();curSlot=id;undoAt=last[wk];qs={i:-1,act:"",at:-1,t:0};const fb=fenceBays().find(b=>b.id===id&&!b.rb);
+function openQuad(id){resetTouch();curSlot=id;undoAt=last[wk];qk="";qs={i:-1,act:"",at:-1};const fb=fenceBays().find(b=>b.id===id&&!b.rb);
  $("qk").value=fb&&fb.label?"標籤":"";$("qi").value="";$("qm").value=fb&&fb.label?fb.name:"";$("qm").className="";$("qv").value="";$("qv").style.height="";$("qh").textContent="";renderQuad();formMode();if(!quad.open)quad.showModal();$("qt").focus();if(isW())showCur()}
 function renderQuad(){
  const W=isW(),S=SLOT[curSlot],list=W?wItems(curSlot):items(curSlot);
- const fl=W?"":flagOf(curSlot);
+ if(qk&&(list.length<2||!list.some(x=>pkey(x)===qk)))qk="";
+ const P=renderPos(),strip=!!(P&&P.n9),one0=flagsIn(curSlot),at=W?"":flagAt(P),fl=W?"":at&&one0[at]||flagOf(curSlot);
  $("qt").innerHTML=`${esc(curSlot)} <span>${W?wName()+"・":""}${esc(S.rack.name)}${S.kind==="end"?"・端架":S.kind==="glass"?"・玻璃櫃":""}</span>`+(W?"":`<span class="fl">${Object.keys(FLAGS).map(f=>`<button type="button" data-f="${f}" class="${f===fl?"on":""}">${f}</button>`).join("")}</span>`);
- const P=renderPos(),strip=!!(P&&P.n9);
  // E9 window with places chosen: no cards and no add row, only what a double tap asks for
  const one=strip&&qs.act==="card"?list.findIndex(x=>pkey(x)===P.cells[qs.at]):-1;
  $("ql").hidden=strip&&one<0&&!list.some(isNote);$("qf").hidden=strip&&qs.act!=="add";
@@ -1207,7 +1215,7 @@ function renderQuad(){
  if(fb){
   const cur=fb.label?null:placeOf(fb);$("qgw").hidden=fb.label;
   $("qg").innerHTML=(cur?"":`<option value="">（未指定）</option>`)+places().map(L=>`<option value="${L.id}"${cur&&cur.id===L.id?" selected":""}>${esc(L.name||L.id)}</option>`).join("")+`<option value="__new">＋新增陳列位置…</option>`}
- $("ql").innerHTML=list.length?list.map((x,i)=>strip&&!(i===one||isNote(x))?"":`<li${W&&!VIEW?` class="ed" data-e="${i}"`:""}><b>${isNote(x)?`<span style="color:#d0021b">備註</span><span class="of">${esc(noteOf(x,list))}</span>`:esc(x.item)}</b><div class="nm"${isNote(x)?' style="white-space:pre-line;color:#d0021b;font-weight:700"':""}>${esc(isNote(x)?noteTxt(x):nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
+ $("ql").innerHTML=list.length?list.map((x,i)=>strip&&!(i===one||isNote(x))?"":`<li${W&&!VIEW?` class="ed" data-e="${i}"`:W?"":` class="${qk===pkey(x)?"sel":""}${one0[pkey(x)]?" "+FLAGS[one0[pkey(x)]]:""}" data-q="${esc(pkey(x))}"`}><b>${isNote(x)?`<span style="color:#d0021b">備註</span><span class="of">${esc(noteOf(x,list))}</span>`:esc(x.item)}</b><div class="nm"${isNote(x)?' style="white-space:pre-line;color:#d0021b;font-weight:700"':""}>${esc(isNote(x)?noteTxt(x):nameOf(x))}</div>${canEdit||W?`<button type="button" class="x" data-i="${i}" aria-label="移除">×</button>`:""}</li>`).join("")
   :W&&!VIEW?"":`<li class="empty" style="border:0;background:none;min-height:0">這格還沒有商品</li>`;
  if(W&&!VIEW&&!list.length)$("ql").hidden=true;
  $("qmv").hidden=VIEW||!W||!list.length;$("qz").hidden=VIEW||!W||!sizable(curSlot);$("qu").hidden=VIEW||!W||!lastUndo()||lastUndo()===undoAt;undoText($("qu"));
@@ -1217,14 +1225,15 @@ function renderQuad(){
 }
 $("qo").addEventListener("click",async e=>{const b=e.target.closest("button[data-k]"),x=b&&($("qo").list||[]).find(x=>pkey(x)===b.dataset.k);if(!x||!isW())return;
  const slot=curSlot,P=qs.act==="add"&&isPos(slot)?posOf(slot,wItems(slot)):null,at=P&&P.n9&&!P.cells[qs.at]?qs.at:-1;if(at<0&&await posFull(slot))return;
- wAdd(slot,[x]);if(at>=0){P.cells[at]=pkey(x);qs={i:-1,act:"",at:-1,t:0};setPos(slot,P)}else syncPos(slot);draw();renderQuad()});
+ wAdd(slot,[x]);if(at>=0){P.cells[at]=pkey(x);qs={i:-1,act:"",at:-1};setPos(slot,P)}else syncPos(slot);draw();renderQuad()});
 $("qz").onclick=()=>{const id=curSlot;quad.close();setSize(id)};
 $("qmv").onclick=()=>{const id=curSlot;setMoving(id);quad.close()};
 $("qu").onclick=()=>undo();$("fu").onclick=()=>undo();
 $("qc").onclick=()=>quad.close();
 // 清除: back to no 排位 (E8 2, E9 not chosen): the bay shows its products side by side again, nothing is removed
 $("qr").onclick=async()=>{const slot=curSlot;if(!isPos(slot))return;if(!isW()&&!canEdit){await noEdit();return}
- qs={i:-1,act:"",at:-1,t:0};const two=!!POS8[slot];setPos(slot,{two,e8:two?2:null,n9:0,cells:[]});draw();renderQuad()};
+ const fl=(posOf(slot,isW()?wItems(slot):items(slot))||{}).fl||{};for(const k in fl)if(k[0]==="@")delete fl[k];
+ qs={i:-1,act:"",at:-1};const two=!!POS8[slot];setPos(slot,{two,e8:two?2:null,n9:0,cells:[],fl});draw();renderQuad()};
 const bayNow=()=>fenceBays().find(b=>b.id===curSlot);
 // 指向箭頭: what is typed in 備註 becomes a 陳列方式 text box (an arrow to this bay, put right next to it, then
 // dragged anywhere) instead of a note in the bay; a product typed with it is added as with 加入
@@ -1247,10 +1256,17 @@ $("qd").onclick=async()=>{
 $("qt").addEventListener("click",async e=>{
  const b=e.target.closest("button[data-f]");if(!b)return;
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能變更":"這裡只能看，請在 GitHub Pages 開啟才能變更");return}
- const f=b.dataset.f,off=flagOf(curSlot)===f;
- const slot=curSlot,nf=off?"":f;
- commit({op:"flag",slot,flag:nf},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()&&!isGeo(r)&&FLAGS[String(r[3]||"").trim()]));if(nf)layRows.push([slot,"","",nf])});
-});
+ const f=b.dataset.f,slot=curSlot,bay=flagOf(slot),list=items(slot),P=posOf(slot,list),at=flagAt(P);let fl=P?P.fl:flagsIn(slot);
+ const whole=nf=>{if(nf!==bay)commit({op:"flag",slot,flag:nf},()=>{layRows=layRows.filter(r=>!(String(r[0]).toUpperCase()===slot&&!String(r[1]||"").trim()&&!isGeo(r)&&FLAGS[String(r[3]||"").trim()]));if(nf)layRows.push([slot,"","",nf])})};
+ const single=()=>setPos(slot,P?{...P,fl}:{n9:0,cells:[],fl});
+ // nothing chosen: the whole bay, and no product has one of its own any more
+ if(!at){if(Object.keys(fl).length){fl={};single()}whole(bay===f?"":f);return}
+ // one of a coloured bay: the others keep that colour, each its own
+ if(bay)for(const k of P&&P.n9?P.cells.map((k,i)=>k||"@"+i):list.map(pkey))fl[k]=fl[k]||bay;
+ if(fl[at]===f)delete fl[at];else fl[at]=f;
+ single();whole("")});
+// what a colour is for now: the place or the card that is chosen, "" = the whole bay
+function flagAt(P){return P&&P.n9?qs.i<0?"":P.cells[qs.i]||"@"+qs.i:qk}
 // On a phone the bay is opened on touch-end; the browser then sends a click at the same spot, which used to land
 // on the backdrop (closing the window again) or on a button in it. Clicks right after opening are ignored.
 // Only that one click (same spot, right after) is dropped; any other tap works at once.
@@ -1259,7 +1275,7 @@ let quiet=null;
 const hush=e=>{if(quiet&&Date.now()<quiet.t&&Math.hypot(e.clientX-quiet.x,e.clientY-quiet.y)<30&&(quiet.all||e.type==="click")){if(!quiet.all)quiet=null;e.preventDefault();e.stopPropagation()}};
 document.addEventListener("click",hush,true);document.addEventListener("mousedown",hush,true);
 quad.addEventListener("close",()=>{resetTouch();if(isW()&&!moving&&!sizing)showCur(curSlot)});
-quad.addEventListener("click",e=>{if(e.target!==quad)return;const r=quad.getBoundingClientRect();
+quad.addEventListener("click",e=>{if(e.target!==quad){if(Date.now()>=qdT&&e.target.isConnected&&!e.target.closest("button,input,textarea,select,label,#qf,#qs .c[data-i],#ql li"))noPick();return}const r=quad.getBoundingClientRect();
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)quad.close()});
 $("ql").addEventListener("click",async e=>{
  const b=e.target.closest("button.x");
@@ -1279,7 +1295,7 @@ $("ql").addEventListener("click",async e=>{
    (work.boxes||[]).forEach(b=>{if(b.to===slot&&b.of===old)b.of=nk});
    if(P&&P.n9){P.cells=P.cells.map(k=>k===old?nk:k);setPos(slot,P)}}
   saveWork();draw();renderQuad();return}
- if(!b)return;
+ if(!b){const l=!isW()&&e.target.closest("li[data-q]");if(l&&canEdit&&$("qw").hidden&&items(curSlot).length>1){qk=qk===l.dataset.q?"":l.dataset.q;renderQuad()}return}
  if(isW()){const x=wItems(curSlot)[+b.dataset.i];const slot=curSlot;
   const i=wRow(slot,x);if(i>=0)work.rows.splice(i,1);if(!x.note)dropNotes(slot,pkey(x));saveWork();syncPos(slot);draw();renderQuad();return}
  const x=items(curSlot)[+b.dataset.i];
@@ -1322,7 +1338,7 @@ $("qa").onclick=async()=>{
  const P=qs.act==="add"&&isPos(slot)?posOf(slot,isW()?wItems(slot):items(slot)):null,at=P&&P.n9&&!P.cells[qs.at]?qs.at:-1;
  if(at<0&&await posFull(slot))return;
  const name=text,typed=item&&!(nameFor(item)||layName(item)),key=item||"~"+name;
- const place=()=>{if(at<0){syncPos(slot);return}P.cells=P.cells.map(k=>k===key?"":k);P.cells[at]=key;qs={i:-1,act:"",at:-1,t:0};if(isW())emptyForm();setPos(slot,P);renderQuad();if(isW()&&qs.act==="add")qi.focus()};
+ const place=()=>{if(at<0){syncPos(slot);return}P.cells=P.cells.map(k=>k===key?"":k);P.cells[at]=key;qs={i:-1,act:"",at:-1};if(isW())emptyForm();setPos(slot,P);renderQuad();if(isW()&&qs.act==="add")qi.focus()};
  if(isW()){
   wAdd(slot,[{item,stored:name}].concat(sugRow));if(typed)addEndcap(item,name);
   if(b&&b.label)saveBay(b.id,b,b.name,false);
@@ -1478,7 +1494,7 @@ function toWork(slot,list){
  if(!list.length){status(`${slot} 沒有商品`);return}
  if(/^[CZ]\d/.test(slot)){noteAdd(list);status(`已加到${wName()}的補貨`)}
  else{const t=isPos(slot)&&(layRows.find(r=>String(r[0]).toUpperCase()===slot&&isPosRow(r))||[])[3];
-  if(t&&!(work.pos||{})[slot]){work.pos=work.pos||{};work.pos[slot]=t}
+  if(t&&!(work.pos||{})[slot]){work.pos=work.pos||{};work.pos[slot]=flSplit(t)[0]}   // the lists have no colours
   wAdd(slot,list);status(`已加到${wName()} ${slot}`)}
  if(isW())draw();
 }
@@ -1893,14 +1909,14 @@ function listRows(){
   for(const s of r.slots){if(s[5]==="rb")continue;const S=SLOT[s[0]];if(!S)continue;
    const list=W?wItems(S.id):items(S.id),fl=W?"":flagOf(S.id),at=[pageName(),S.id,r.id+" "+r.name,S.bay&&S.bay.name||""];
    if(!list.length&&fl)out.push([...at,"","",fl]);
-   list.forEach(x=>out.push([...at,num(x.item),nameOf(x),fl]))}}
+   list.forEach(x=>out.push([...at,num(x.item),nameOf(x),flagsIn(S.id)[pkey(x)]||fl]))}}
  if(W&&work.note.trim()){const N=noteParts(),line=(x,t)=>{if(x.l)out.push([pageName(),"補貨","","",x.m&&x.m[0]!=="="?num(x.m):"",x.l,t])};seen=new Set(N.g.map(x=>x.n));N.g.forEach(x=>line(x,FRESH.join("")));N.o.forEach(x=>{if(x.n==null||!seen.has(x.n))line(x,"")})}
  return out}
 async function bookSheets(){
  await shooting;
  const was=[mode,wk,board],out=[],rows=[],Z=stage.style.transform,go=m=>{mode=m;useList(m);useBoard(m)};
  stage.classList.remove("anim");stage.classList.add("print");stage.style.transform="none";printing=true;
- try{for(const m of ["main","pure","work","work2","lay","boss"].filter(pageHere)){go(m);render();out.push({key:m,...gridSheet(pageName(),collectCells())});if(m!=="pure")rows.push(...listRows())}}
+ try{for(const m of ["main","pure","work","work2","lay"].filter(pageHere)){go(m);render();out.push({key:m,...gridSheet(pageName(),collectCells())});if(m!=="pure")rows.push(...listRows())}}
  finally{printing=false;stage.classList.remove("print");stage.style.transform=Z;useList(was[1]);useBoard(was[2]);mode=was[0];draw(true);
   if(zoomed)document.querySelectorAll(".rack").forEach(k=>k.classList.toggle("dim",k.dataset.rack!==zoomed));apply()}
  const hd={b:true,sz:12,fill:"DFE9F5"},td={sz:12};

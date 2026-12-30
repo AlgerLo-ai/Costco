@@ -8,7 +8,7 @@ __ERRBANNER__
 <style>
 /* 密碼鎖: only MVM is there for everybody (its public part). The other pages are loaded once this device is unlocked; until
    then the bar has only MVM and 密碼 (the card #lk), and no trace of the others. Unlocked, 密碼 goes and a lock button comes. What is locked is decided by the Apps Script, see web/lock.js. */
-/* 藥局專用 with tabs: MVM | 預計排面 | 工作清單 | 待動排面 | 貨架 | Layout | Layout老闆. Each page is its own file, shown here in a frame:
+/* 藥局專用 with tabs: MVM | 預計排面 | 工作清單 | 待動排面 | 貨架 | Layout. Each page is its own file, shown here in a frame:
    MVM = mvm.html (web/template.html), 貨架 = rack.html (web/rack.html, loaded the first time it is opened, or soon after unlocking, for the red number on its tab),
    the others = layout.html (web/layout.html) in embed mode.
    One 匯出 in the top bar: on MVM it makes the MVM export (half A4), on the others the floor plan (A4 landscape). On 貨架 it first shows
@@ -102,7 +102,8 @@ __LOCK____XLSX__</script>
 var $=function(id){return document.getElementById(id)},mvm=$("mvm"),lay=$("lay"),rack=$("rack"),KEY="shell-tab-v1";
 var full=false,asked=false,tab=null,layMode="main",layReady=false,rackReady=false;
 try{tab=sessionStorage.getItem(KEY)}catch(e){}
-var NAMES={mvm:"MVM",main:"預計排面",work:"工作清單",work2:"待動排面",rack:"貨架",lay:"Layout",boss:"Layout老闆"};
+var NAMES={mvm:"MVM",main:"預計排面",work:"工作清單",work2:"待動排面",rack:"貨架",lay:"Layout"};
+if(tab==="boss")tab="lay";   // Layout老闆 is gone since 2026-12-31
 if(tab==="pure")tab="rack";   // a phone that stood on the tab 純補貨 when this version came
 if(!NAMES[tab])tab="mvm";
 // 只能看: a password that may only look. It has these tabs, the others do not show at all.

@@ -4,7 +4,7 @@
   docs/index.html   - 藥局專用, served by GitHub Pages (main branch, /docs): the tab bar and 密碼鎖 (web/shell.html), showing
                       the pages below in frames
   docs/mvm.html     - MVM (web/template.html), with the public part of the MVM tabs (data/raw/) as a copy for when it is offline
-  docs/layout.html  - 預計排面, the work lists, Layout, Layout老闆, and 純補貨 for 匯出 on 貨架 (web/layout.html)
+  docs/layout.html  - 預計排面, the work lists, Layout, and 純補貨 for 匯出 on 貨架 (web/layout.html)
   docs/rack.html    - 貨架 (web/rack.html)
 
 This repository and docs/ are public: no shelf positions, work lists, pallets or later specials may be written into

@@ -249,10 +249,8 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .tk .v b{font-weight:400;min-width:2ch;text-align:right}.tk .v b:first-child{min-width:0}.tk .v i{font-style:normal;font-size:12px;margin:2px 3px 0 2px;color:#444}
 #rw{flex:none;display:flex;align-items:center;gap:6px;padding:4px 0 8px;font-size:16px;font-weight:700}#rw span{flex:1;display:flex;gap:4px}
 #rw button,#zw button{flex:1;min-width:0;padding:0;height:38px;font-size:17px}:is(#rw,#zw) .on{background:var(--bl);color:#fff}:is(#rw,#zw) :disabled{opacity:.35}
-/* the place in the head, "205 A18": a tap opens rack, level and number; what is taken already is grey, its pallet changes places */
-#bt.go{cursor:pointer;color:var(--bl);line-height:36px}#bt.go::after{content:"";display:inline-block;margin:0 0 3px 5px;border:4px solid transparent;border-top:5px solid var(--bl);border-bottom:0}:is(.tight #bt,#bt.rv)::after{content:none!important}
-#pw{flex:none;padding:2px 0 8px}#pw>div:first-child{display:flex;gap:4px;margin-bottom:6px}#pw button{padding:0;height:40px;font-size:17px}#pr{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}#pr button{flex:none;width:52px}#pl{flex:none;display:flex;gap:4px}#pl button{width:44px;font-weight:700}
-#pn{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}#pn .full{background:#e3e6eb}#pw .on{background:var(--bl);color:#fff}#pw :disabled{opacity:.35}
+/* the place in the head, "205 A18": a tap makes it two fields, rack and place, to be typed over */
+#bt.go{cursor:pointer;line-height:36px}#bt input{width:46px;height:32px;padding:0;text-align:center;font-size:18px;font-weight:700;border:1px solid var(--bl);border-radius:6px;background:#fff}#bt input+input{margin-left:3px}#bt input.bad{border-color:var(--re);color:var(--re)}
 #zw{flex:none;display:flex;gap:4px;padding-bottom:8px}#zw button{font-weight:700}#zw .pl{flex:1.5;font-size:16px}#zw .pl:nth-child(4){margin-left:12px}
 /* no 雜物 there: only the 品名 of what is typed */
 .nq+.nn{height:auto;min-height:26px}
@@ -540,7 +538,7 @@ body.view .fw:has(textarea:placeholder-shown){visibility:hidden}
 </div>
 <div class="dim" id="vdim" hidden><div class="box"><div class="hd"><span id="vi"></span><span id="vt"></span><span id="want" class="two"></span></div><div id="vb"></div></div></div>
 <div class="dim" id="sdim" hidden><div class="box"><div class="sh"><span id="sd"></span><b>藥局下貨單</b><span>辛苦了！謝謝～</span></div><div id="sl"></div></div></div>
-<div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt" role="button"></span><button type="button" id="twin" hidden></button><button type="button" id="take">下這板</button><button type="button" id="chk">標記</button><button type="button" id="cfm" hidden>確認</button></span><button type="button" id="undo2" hidden>復原</button></div><div id="pw" hidden><div><div id="pr"></div><div id="pl"><button type="button">A</button><button type="button">B</button><button type="button">C</button></div></div><div id="pn"></div></div><div id="rw" hidden>第<span></span>排</div><div id="zw" hidden><button type="button">前</button><button type="button">中</button><button type="button">後</button><button type="button" class="pl">RTV前</button><button type="button" class="pl">廁所前</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fs">雜物</button></div>
+<div class="dim" id="dim" hidden><div class="box"><div class="hd"><span class="tt"><span id="bt" role="button"></span><button type="button" id="twin" hidden></button><button type="button" id="take">下這板</button><button type="button" id="chk">標記</button><button type="button" id="cfm" hidden>確認</button></span><button type="button" id="undo2" hidden>復原</button></div><div id="rw" hidden>第<span></span>排</div><div id="zw" hidden><button type="button">前</button><button type="button">中</button><button type="button">後</button><button type="button" class="pl">RTV前</button><button type="button" class="pl">廁所前</button></div><div class="bl" id="bl"></div><div class="nn"><span id="fn"></span><input id="fm" placeholder="品名" autocomplete="off" aria-label="品名" hidden><button type="button" id="fdel" hidden>刪除品名</button><button type="button" id="fs">雜物</button></div>
  <div class="ad"><input id="fo" placeholder="雜物" autocomplete="off" enterkeyhint="next" aria-label="雜物" hidden><input id="fi" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="item" aria-label="item"><input id="fe" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="效期" aria-label="效期"><input id="fq" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="數量" aria-label="數量"><button type="button" id="fa">新增</button></div></div></div>
 <div class="dim" id="cdim" hidden><div class="box"><div class="hd"><span id="ct"></span></div><div class="bl sort" id="cl"></div></div></div>
 <div class="dim" id="mdim" hidden><div class="box"><div class="hd"><span id="mt"></span></div><div id="ms"></div><div class="mn" id="mn"></div></div></div>
@@ -1540,8 +1538,8 @@ function fit(){   // keep the window above the keyboard (the frame itself does n
 function seeField(){const b=$("bl"),i=b.querySelector("input");if(i)intoView(b,i.closest(".l"),i)}
 function intoView(b,l,i){const r=b.getBoundingClientRect(),q=l.getBoundingClientRect(),e=q.height>r.height&&i?i.getBoundingClientRect():q;if(e.top<r.top)b.scrollTop-=r.top-e.top+4;else if(e.bottom>r.bottom)b.scrollTop+=e.bottom-r.bottom+4}
 let aim="";   // the product looked at last: under the finger when the pallet was tapped, or in the window it was opened from. Its name is blue in the window, and nowhere else
-function openBox(pos,from,i){if(VIEW&&!pal(pos).length)return;box=pos;went=spot2=null;order=null;aim=i||"";ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;{const e=$("bl").querySelector(".aim");if(e)intoView($("bl"),e.closest(".l"))}if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
-function closeBox(){if(jig)shrink($("dim"),box);box="";$("dim").hidden=true;if(document.activeElement)document.activeElement.blur();draw()}
+function openBox(pos,from,i){if(VIEW&&!pal(pos).length)return;box=pos;went=typed=null;order=null;aim=i||"";ranks={};for(const x of pal(pos))ranks[x[0]]=rankAt(x[0],pos);$("dim").hidden=false;clearForm();drawBox();fit();$("bl").scrollTop=0;{const e=$("bl").querySelector(".aim");if(e)intoView($("bl"),e.closest(".l"))}if(from)zoom($("dim"),pos);if(!pal(pos).length)fi.focus()}   // an empty place: ready to type at once
+function closeBox(){endPlace(true);if(jig)shrink($("dim"),box);box="";$("dim").hidden=true;if(document.activeElement)document.activeElement.blur();draw()}
 let ranks={};   // the colours when the window was opened: its rows stay where they are while the circles are tapped
 const rankIn=i=>i in ranks?ranks[i]:4;
 // A 效期 that was changed moves its row a moment later, when nobody is typing or touching: the next tap still finds the rows where they were
@@ -1554,9 +1552,9 @@ function seqOf(){
 let boxed="";   // what the window shows now: rows are only made again when something changed, so a finger on one keeps it
 function drawBox(){
  if(drag){late=true;return}
- $("bt").textContent=show(box);{const T=inPlace(box),b=$("twin");b.hidden=T.length<2;b.textContent=`重複 ${T.indexOf(box)+1}/${T.length}`}const inn=DN.has(box);$("take").hidden=!pal(box).length;$("take").textContent=inn?"取消":"下這板";$("take").classList.toggle("in",inn);{const f=!!val(fk(box)),c=$("chk");c.hidden=$("take").hidden;c.classList.toggle("in",f);$("cfm").hidden=c.hidden||!val(qk(box));c.parentNode.classList.toggle("tight",!$("cfm").hidden&&!$("twin").hidden)}const b=$("bl"),top=b.scrollTop;
+ if(!typed){$("bt").textContent=show(box);$("bt").classList.toggle("go",!VIEW)}{const T=inPlace(box),b=$("twin");b.hidden=T.length<2;b.textContent=`重複 ${T.indexOf(box)+1}/${T.length}`}const inn=DN.has(box);$("take").hidden=!pal(box).length;$("take").textContent=inn?"取消":"下這板";$("take").classList.toggle("in",inn);{const f=!!val(fk(box)),c=$("chk");c.hidden=$("take").hidden;c.classList.toggle("in",f);$("cfm").hidden=c.hidden||!val(qk(box));c.parentNode.classList.toggle("tight",!$("cfm").hidden&&!$("twin").hidden)}const b=$("bl"),top=b.scrollTop;
  $("rw").hidden=VIEW||!inRecv(box);fq.hidden=inRecv(box);if(inRecv(box))for(const e of document.querySelectorAll("#rw button,#zw .pl")){const n=+e.dataset.n,on=n===rowOf(box);e.classList.toggle("on",on);e.disabled=!on&&!rowTo(n)}
- drawPlace();$("zw").hidden=$("rw").hidden;if(!$("zw").hidden)$("zw").querySelectorAll(":not(.pl)").forEach((e,k)=>{const n=rowOf(box),on=zoneOf(box)===k+1;e.classList.toggle("on",on);e.disabled=!n||!freeIn(n,on?0:k+1)})
+ $("zw").hidden=$("rw").hidden;if(!$("zw").hidden)$("zw").querySelectorAll(":not(.pl)").forEach((e,k)=>{const n=rowOf(box),on=zoneOf(box)===k+1;e.classList.toggle("on",on);e.disabled=!n||!freeIn(n,on?0:k+1)})
  if(b.querySelector("input"))return;   // a 效期 / 數量 is being typed
  const seq=seqOf(),now=JSON.stringify([box,aim,pal(box).map(x=>[x,known(x[0]),colour(x[0],box),val(`m:${list}:${x[0]}`)]),seq]);
  if(now===boxed)return;boxed=now;
@@ -1568,17 +1566,20 @@ function drawBox(){
 const rowTo=n=>freeIn(n,zoneOf(box))||freeIn(n);
 function toRow(n){if(n!==rowOf(box))toPlace(rowTo(n))}
 $("zw").querySelectorAll(":not(.pl)").forEach((b,k)=>{b.onclick=()=>toPlace(freeIn(rowOf(box),zoneOf(box)===k+1?0:k+1))});
-// Its place, tapped in the head: another rack, level and number. The number moves the pallet, one that stands there changes places with it, as when it is dragged there
-let spot2=null,went=null;   // {r, l} while that is open; went = [from, to] of the last move, the window goes along with 復原
-function drawPlace(){const b=$("bt"),w=$("pw"),s=spot2;b.classList.toggle("go",!VIEW);b.classList.toggle("rv",inRecv(box));w.hidden=!s;b.setAttribute("aria-expanded",!!s);if(!s)return;
- const at=inRecv(box)?"":homeOf(box),put=(p,t,on,f)=>{const e=document.createElement("button");e.type="button";e.textContent=t;e.classList.toggle("on",on);e.onclick=f;p.append(e);return e},x=$("pr").scrollLeft;
- $("pr").textContent=$("pn").textContent="";for(const r of racks())if(r!==RECV)put($("pr"),r,r===s.r,()=>{s.r=r;drawPlace();fit()});$("pr").scrollLeft=x;
- for(const e of $("pl").children){e.classList.toggle("on",e.textContent===s.l);e.onclick=()=>{s.l=e.textContent;drawPlace()}}
- for(let n=1;n<=(s.r?sizeOf(s.r):18);n++){const to=s.r&&s.l?`${s.r}:${s.l}${n}`:"",e=put($("pn"),n,!!to&&to===at,()=>goPlace(to));e.disabled=!to;e.classList.toggle("full",!!to&&to!==at&&pal(to).length>0)}}
-function goPlace(to){const from=box;if(!inRecv(from)&&homeOf(from)===to){spot2=null;drawBox();fit();return}
+// Its place, tapped in the head and typed over: rack and place, or both in one field (311C5). It is moved when the typing ends; a pallet that stands
+// there changes places with it, as when it is dragged there. What is no place is red after Enter, and as before when the field is left
+let typed=null,went=null;   // the two fields; went = [from, to] of the last move, the window goes along with 復原
+function placeIs(){const [a,b]=typed.map(f=>f.value.toUpperCase().replace(/[^0-9A-Z]/g,"")),m=/^(\d{3})([A-C])(\d{1,2})$/.exec(a.length>3?a:b.length>3?b:a+b);if(!m||m[1]===RECV)return "";
+ const r=m[1],n=+m[3];return racks().includes(r)&&n>0&&n<=sizeOf(r)?`${r}:${m[2]}${n}`:""}
+function endPlace(ok){if(!typed)return;const to=ok&&placeIs();typed=null;if(to)goPlace(to);else drawBox()}
+function goPlace(to){const from=box;if(!inRecv(from)&&homeOf(from)===to){drawBox();return}
  if(!pal(from).length){openBox(to);return}
- spot2=null;went=[from,to];box=to;swap(from,to);if($("sk").hidden)bring(to);drawBox();fit()}
-$("bt").onclick=()=>{if(VIEW||jig)return;if(typing())document.activeElement.blur();spot2=spot2?null:inRecv(box)?{r:"",l:""}:{r:box.slice(0,3),l:box[4]};drawPlace();fit()};
+ went=[from,to];box=to;swap(from,to);if($("sk").hidden)bring(to);drawBox();fit()}
+$("bt").onclick=e=>{if(VIEW||jig||typed)return;const T=$("bt"),b=T.getBoundingClientRect(),recv=inRecv(box),v=recv?["",""]:show(box).split(" ");T.textContent="";
+ typed=v.map((x,k)=>{const f=document.createElement("input");f.value=x;f.maxLength=6;f.autocomplete="off";f.spellcheck=false;f.setAttribute("autocorrect","off");f.setAttribute("autocapitalize","characters");f.setAttribute("aria-label",k?"位置":"貨架");f.enterKeyHint="done";if(!k)f.inputMode="numeric";
+  f.oninput=()=>f.classList.remove("bad");enter(f,()=>{if(placeIs())endPlace(true);else typed.forEach(f=>f.classList.add("bad"))});
+  f.onblur=()=>setTimeout(()=>{if(typed&&typed.includes(f)&&!typed.includes(document.activeElement))endPlace(true)},0);T.append(f);return f});
+ const f=typed[!recv&&e.clientX>b.left+b.width*.45?1:0];f.focus();f.select()};
 function toPlace(to){if(!to)return;if(pal(box).length)swap(box,to);else{box=to;drawBox()}}
 for(let n=1;n<=ROWS;n++){const b=document.createElement("button");b.type="button";b.textContent=n;b.dataset.n=n;b.onclick=()=>toRow(n);$("rw").children[0].append(b)}
 $("zw").querySelectorAll(".pl").forEach((b,k)=>{b.dataset.n=ROWS+1+k;b.onclick=()=>toRow(ROWS+1+k)});
