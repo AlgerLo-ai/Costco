@@ -205,7 +205,7 @@ addEventListener("message",function(e){var d=e.data,f=[mvm,lay,rack].filter(func
 // the floor plan says which page it is on (at start, and when a drag over its edge strip turns the page)
 // 貨架 ↔ 工作清單: the marked products go into the list's 補貨 (the floor plan frame keeps the lists)
 addEventListener("message",function(e){var d=e.data;if(!d||e.source!==rack.contentWindow||d.from!=="rack")return;
- if(d.cmd==="hello"){rackReady=true;send(rack,{cmd:"safe",b:$("sb").offsetHeight});send(rack,{cmd:"code",on:tab==="code"&&LOCK.open()});if(layReady)send(lay,{cmd:"rack-hello"})}
+ if(d.cmd==="hello"){rackReady=true;send(rack,{cmd:"code",on:tab==="code"&&LOCK.open()});if(layReady)send(lay,{cmd:"rack-hello"})}
  else if(d.cmd==="lines")send(lay,{cmd:"rack-lines",k:d.k,dev:d.dev,old:d.old,want:d.want,again:d.again})
  else if(d.cmd==="floor"){floor={cmd:"rack-floor",f:d.f};send(lay,floor)}
  else if(d.cmd==="slip")send(lay,{cmd:"rack-slip",rows:d.rows,fresh:d.fresh,pals:d.pals});
