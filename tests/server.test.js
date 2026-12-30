@@ -164,3 +164,10 @@ test("another number for an item: everywhere but in MVM, never onto one that is 
  const row=g.ss.getSheetByName("item").getDataRange().getDisplayValues().map(r=>r[2]);ok(it({op:"renum",item:"600001",to:"600008"}));const now=plain();
  A.deepEqual(JSON.parse(now),JSON.parse(was.replace(/600001/g,"600008").replace('["600002","2805","600008"]','["600002","2805","600001"]')));A.deepEqual(g.ss.getSheetByName("item").getDataRange().getDisplayValues().map(r=>r[2]),row,"no row moves");
  A.equal(W(g.post({action:"mvm",token:g.tok}).sheets),mvm);ok(it({op:"renum",item:"600008",to:"600001"}));A.deepEqual(JSON.parse(plain()),JSON.parse(was),"and back");A.equal(g.held(),false)});
+
+test("預計排面 and Layout stand on their own: a change on one, 端架 or not, leaves the other",()=>{const g=filled(),t={token:g.tok},ok=r=>{A.ok(r.ok,W(r));return r},of=(L,s)=>L.filter(x=>x[0]===s&&x[1]).map(x=>x[1]).join();
+ let r=ok(g.post({action:"layout",...t}));A.deepEqual(r.boards.lay.map(x=>x.slice(0,3)),r.layout.map(x=>x.slice(0,3)),"Layout starts as a copy");
+ r=ok(g.post({action:"layout",op:"add",slot:"G4",item:"600001",...t}));A.equal(of(r.layout,"G4"),"600001");A.equal(of(r.boards.lay,"G4"),"");
+ r=ok(g.post({action:"layout2",b:"lay",op:"add",slot:"G4",item:"600002",...t}));A.equal(of(r.boards.lay,"G4"),"600002");A.equal(of(r.layout,"G4"),"600001");
+ r=ok(g.post({action:"layout2",b:"lay",op:"swap",slot:"D1",to:"A3",...t}));A.equal(of(r.layout,"D1"),"555002");A.equal(of(r.boards.lay,"A3"),"555002");
+ r=ok(g.post({action:"layout",...t}));A.equal(of(r.layout,"G4")+"/"+of(r.boards.lay,"G4"),"600001/600002");A.equal(of(r.layout,"A3"),"");A.equal(g.held(),false)});

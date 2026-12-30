@@ -37,9 +37,6 @@ def main():
     snap = json.dumps({"exportedAt": date.today().isoformat(), "sheets": sheets},
                       ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 
-    # What a change in 排面 does to Layout (and back) is written once, in Code.gs, and used by the page too.
-    gs = (ROOT / "apps-script" / "Code.gs").read_text(encoding="utf-8")
-    boards = gs[gs.index("// ==== boards: start ===="):gs.index("// ==== boards: end ====")]
     # The red box that shows an error on the page is written in layout.html; the shell and 貨架 get the same one.
     lay = read("layout.html")
     bi = lay.index("<script>\n// If the page's code stops")
@@ -50,7 +47,7 @@ def main():
         parts = {"LIVE_URL": read("live_url.txt").strip(), **parts}
         for key, value in parts.items():
             text = text.replace(f"__{key}__", value)
-        for key in ("ERRBANNER", "LOCK", "ITEMS", "ONCE", "STICKMAN", "BOOK", "XLSX", "SNAPSHOT", "BOARDS", "MVM", "LAY", "RACK", *parts):
+        for key in ("ERRBANNER", "LOCK", "ITEMS", "ONCE", "STICKMAN", "BOOK", "XLSX", "SNAPSHOT", "MVM", "LAY", "RACK", *parts):
             assert f"__{key}__" not in text, f"{name}: __{key}__"
         path = DOCS / out
         path.write_text(text, encoding="utf-8")
@@ -62,7 +59,7 @@ def main():
     DOCS.mkdir(exist_ok=True)
     (DOCS / ".nojekyll").touch()
     mvm = page("template.html", "mvm.html", SNAPSHOT=snap)
-    layout = page("layout.html", "layout.html", BOARDS=boards)
+    layout = page("layout.html", "layout.html")
     rack = page("rack.html", "rack.html")
     # the version an open page compares itself with
     ver = hashlib.sha256("".join([read("shell.html"), read("lock.js"), read("xlsx.js"), mvm, layout, rack]).encode()).hexdigest()[:10]
