@@ -294,8 +294,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 #qh{font-size:13px;margin-top:5px;color:var(--red)}#qh:empty{display:none}
 input[type=search]::-webkit-search-cancel-button{display:none}
 #ql{list-style:none;margin:10px 0 12px;padding:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;align-items:start}#ql li{grid-column:1}#ql li.nt{grid-column:1/-1}
-/* what stands on the floor of the product beside it: 效期 | 數量, a line for each and an empty one (貨架 keeps it) */
-#ql li.fl{grid-column:2;border:0;background:none;padding:0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 5px}#ql .fl small{font-size:12px;line-height:14px;color:var(--mute)}#ql .fl input{font:inherit;font-size:16px;width:100%;height:34px;box-sizing:border-box;padding:0 8px;border:1px solid #c5ccd6;border-radius:5px;min-width:0;-webkit-appearance:none;appearance:none}#ql .fl .e{border-style:dashed}#ql .fl .bad{border-color:var(--red);color:var(--red)}
+/* what stands on the floor of the product beside it: 效期 | 數量, a line for each, ＋ = one more (貨架 keeps it) */
+#ql li.fl{grid-column:2;border:0;background:none;padding:0;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 5px}#ql .fl small{font-size:12px;line-height:14px;color:var(--mute)}#ql .fl input{font:inherit;font-size:16px;width:100%;height:34px;box-sizing:border-box;padding:0 8px;border:1px solid #c5ccd6;border-radius:5px;min-width:0;-webkit-appearance:none;appearance:none}#ql .fl .add{grid-column:1/-1;height:34px;padding:0;border:1.5px solid var(--blue);border-radius:5px;background:#fff;color:var(--blue);font-size:20px;line-height:1}#ql .fl .bad{border-color:var(--red);color:var(--red)}
 #ql li{position:relative;border:2px solid #d5dae1;border-radius:4px;padding:8px 8px 6px;background:#fffdf8;min-height:70px}
 #ql li.ed{cursor:pointer}#ql li.ed:active{background:#eef3fa}
 #ql li b{display:block;font-size:16px;letter-spacing:.03em}
@@ -1228,8 +1228,12 @@ function renderQuad(){
 }
 // ---- 現場效期 and 數量, kept by 貨架 (rack.html, floor-set): item → [[效期, 數量], …]. null = not heard from 貨架 yet
 let ONFL=null;
-function floorHTML(i){if(!ONFL||!i)return "";const L=(ONFL[i]||[]).concat(VIEWER?[]:[["",""]]),f=(v,p,e)=>`<input inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(v)}" placeholder="${p}" aria-label="${p==="效期"?"現場效期":"現場數量"}"${e?' class="e"':""}${VIEWER?" readonly":""}>`;
- return L.length?`<li class="fl" data-fl="${esc(i)}"><small>現場效期</small><small>數量</small>${L.map(([e,q])=>f(e,"效期",!e)+f(q,"數量",!e)).join("")}</li>`:""}
+function floorHTML(i){if(!ONFL||!i)return "";const L=ONFL[i]||[],f=(v,p)=>`<input inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(v)}" placeholder="${p}" aria-label="${p==="效期"?"現場效期":"現場數量"}"${VIEWER?" readonly":""}>`;
+ return L.length||!VIEWER?`<li class="fl" data-fl="${esc(i)}"><small>現場效期</small><small>數量</small>${L.map(([e,q])=>f(e,"效期")+f(q,"數量")).join("")}${VIEWER?"":'<button type="button" class="add" aria-label="新增效期和數量">＋</button>'}</li>`:""}
+$("ql").addEventListener("mousedown",e=>{if(e.target.closest(".add"))e.preventDefault()});   // the keyboard stays
+$("ql").addEventListener("click",e=>{const b=e.target.closest(".add");if(!b)return;const F=[...b.parentNode.querySelectorAll("input")],o=F.find((f,n)=>n%2===0&&!f.value);if(o){o.focus();return}   // one empty line at a time
+ for(const [p,t] of [["效期","現場效期"],["數量","現場數量"]]){const f=document.createElement("input");f.inputMode="numeric";f.maxLength=4;f.autocomplete="off";f.placeholder=p;f.setAttribute("aria-label",t);b.before(f)}
+ b.previousElementSibling.previousElementSibling.focus()});
 const isExp=v=>/^(\d\d)?(0[1-9]|1[0-2])$/.test(v);
 $("ql").addEventListener("input",e=>{const f=e.target,l=f.closest(".fl");if(!l)return;const v=f.value.replace(/\D/g,"");if(v!==f.value)f.value=v;f.classList.remove("bad");
  if(f.placeholder==="效期"){if(v.length===4&&!isExp(v))f.classList.add("bad");else if(isExp(v))f.nextElementSibling.focus()}});

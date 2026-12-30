@@ -701,7 +701,7 @@ function rack_(p) {
 }
 
 // ---------- the tab「Code」: every item with its 效期, 貨架 and 現場 added up ----------
-/** [item, 品名, 總數, 效期, 數量], a row for each 效期. A 數量 nobody knows is no 0: "48+", or 🈶 when none is known. The same as codeRows in rack.html. */
+/** [item, 品名, 總數, 效期, 數量], a row for each 效期. With a 數量 nobody knows in it, it is 🈶, not a sum that is too small. The same as codeRows in rack.html. */
 function codeRows_(kv, names) {
   var C = {}, val = function (k) { return kv[k] ? kv[k][1] : null; };
   var add = function (i, e, q) {
@@ -722,7 +722,7 @@ function codeRows_(kv, names) {
       });
     });
   });
-  var say = function (c) { return c[0] ? (c[1] ? c[0] + '+' : c[0]) : '🈶'; }, by = function (e) { return e === '' ? '9999' : e.length < 3 ? '99' + e : e; }, out = [];
+  var say = function (c) { return c[1] ? '🈶' : c[0]; }, by = function (e) { return e === '' ? '9999' : e.length < 3 ? '99' + e : e; }, out = [];
   Object.keys(C).sort(function (a, b) { return a - b; }).forEach(function (i) {
     var sum = [0, false], E = Object.keys(C[i]).sort(function (a, b) { return by(a) < by(b) ? -1 : 1; });
     E.forEach(function (e) { sum[0] += C[i][e][0]; sum[1] = sum[1] || C[i][e][1]; });
