@@ -249,12 +249,17 @@ function route_(p, post) {
 }
 
 // ---------- 只能看 ----------
-// A place behind the first four (LOCK_SLOTS) may only look at MVM, 貨架 with OTC, 純補貨 and 工作清單. Everything it may ask
+// A place behind the first four (LOCK_SLOTS) may only look at MVM, 貨架 with OTC, 純補貨 and 工作清單, and change Layout. Everything it may ask
 // for is written here; whatever is not, reading or writing, is refused, also an action added later.
 function viewOnly_(action, p) {
   var props = PropertiesService.getScriptProperties();
   if (action === 'mvm') return readSheets_();
-  if (action === 'layout' && !p.op) return { ok: true, names: viewNames_(props), rack: 1, updatedAt: new Date().toISOString() };
+  if (action === 'layout' && !p.op) return { ok: true, names: viewNames_(props), rack: 1, boards: { lay: boards_(readLayout_().layout).lay.rows }, updatedAt: new Date().toISOString() };
+  // Layout they may change too (2026-12-31); what it does to the 端架 of 預計排面 is not shown to them
+  if (action === 'layout2' && p.b === 'lay' && p.op) {
+    var did = editBoard_(p);
+    return did.ok ? { ok: true, boards: { lay: did.boards.lay } } : did;
+  }
   if (action === 'work' && p.op === 'get') return { ok: true, lists: { work: readWork_(props, 'work') } };
   if (action === 'otc' && p.op === 'get') return otc_(p);
   if (action === 'rack' && p.op === 'get') {
@@ -265,7 +270,7 @@ function viewOnly_(action, p) {
   return { ok: false, view: 1, error: '只能看' };
 }
 
-/** 貨架 without what belongs to 待動排面 (work2). Kept there for 貨架 are only the days 現場效期 was typed (MMDD, place 0). */
+/** 貨架 without what belongs to 待動排面 (work2). Kept there for 貨架 are only the days 現場效期 was typed (MMDD, place 0) and how many stand there (2904=24). */
 function viewRack_(kv) {
   var out = {};
   Object.keys(kv).forEach(function (k) {
@@ -275,7 +280,7 @@ function viewRack_(kv) {
       if (!/^p:work2:\d{3}:[ABC]0{1,2}$/.test(k) || typeof v !== 'object') return;
       var days = {};
       Object.keys(v).forEach(function (i) {
-        var d = Array.isArray(v[i]) ? v[i].filter(function (t) { return /^(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])$/.test(t); }) : [];
+        var d = Array.isArray(v[i]) ? v[i].filter(function (t) { return /^((0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])|\d{4}m?=\d{1,4})$/.test(t); }) : [];
         if (d.length) days[i] = d;
       });
       if (!Object.keys(days).length) return;
@@ -290,7 +295,7 @@ function viewRack_(kv) {
 function viewNames_(props) {
   var all = endcapNames_(), list = readWork_(props, 'work').data, note = '', seen = {}, out = {};
   try { note = String(JSON.parse(list).note || ''); } catch (err) {}
-  var text = list + JSON.stringify(viewRack_(lockedRack_(props).kv)) + JSON.stringify(readSheets_().sheets);
+  var text = list + readWork_(props, 'lay').data + JSON.stringify(viewRack_(lockedRack_(props).kv)) + JSON.stringify(readSheets_().sheets);
   (text.match(/\d+/g) || []).forEach(function (n) { if (n.length >= 5 && n.length <= 7) seen[n] = 1; });
   Object.keys(all).forEach(function (i) { if (seen[i] || note.indexOf(all[i]) >= 0) out[i] = all[i]; });
   return out;
@@ -680,7 +685,7 @@ function rack_(p) {
   }
   if (p.op !== 'put') return { ok: false, error: '指令錯誤' };
   var got = JSON.parse(Utilities.newBlob(Utilities.base64Decode(String(p.d || ''))).getDataAsString('UTF-8'));
-  return lockedRack_(props, function (kv) {
+  var res = lockedRack_(props, function (kv) {
     var n = 0;
     Object.keys(got).forEach(function (k) {
       var x = got[k];
@@ -690,6 +695,55 @@ function rack_(p) {
       n++;
     });
     return n;
+  });
+  if (res.rev !== res.was) try { drawCode_(props); } catch (err) {}   // 貨架 is saved, whatever happens to that tab
+  return res;
+}
+
+// ---------- the tab「Code」: every item with its 效期, 貨架 and 現場 added up ----------
+/** [item, 品名, 總數, 效期, 數量], a row for each 效期. A 數量 nobody knows is no 0: "48+", or 🈶 when none is known. The same as codeRows in rack.html. */
+function codeRows_(kv, names) {
+  var C = {}, val = function (k) { return kv[k] ? kv[k][1] : null; };
+  var add = function (i, e, q) {
+    if (String(i).charAt(0) === '0') return;   // 雜物 has no item
+    var o = C[i] = C[i] || {}, c = o[e] = o[e] || [0, false];
+    if (Number(q)) c[0] += Number(q); else c[1] = true;
+  };
+  Object.keys(kv).forEach(function (k) {
+    var m = /^c:(\d{3}):[ABC](\d{1,2})$/.exec(k), v = val(k);
+    if (m && Number(m[2]) && m[1] !== '001' && Array.isArray(v)) v.forEach(function (x) { add(x[0], x[3] ? x[1].slice(2) : x[1], m[1] === '000' ? '' : x[2]); });
+    if (!/^p:work:\d{3}:[ABC]0{1,2}$/.test(k) || !v || typeof v !== 'object') return;
+    var days = val(k.replace('work', 'work2')) || {};
+    Object.keys(v).forEach(function (i) {
+      v[i].forEach(function (e) {
+        if (!/^\d\d(0[1-9]|1[0-2])m?$/.test(e) || e.slice(0, 2) === '00') return;
+        var q = (days[i] || []).filter(function (s) { return s.indexOf(e + '=') === 0; })[0];
+        add(i, e.length > 4 ? e.slice(2, 4) : e, q ? q.split('=')[1] : '');
+      });
+    });
+  });
+  var say = function (c) { return c[0] ? (c[1] ? c[0] + '+' : c[0]) : '🈶'; }, by = function (e) { return e === '' ? '9999' : e.length < 3 ? '99' + e : e; }, out = [];
+  Object.keys(C).sort(function (a, b) { return a - b; }).forEach(function (i) {
+    var sum = [0, false], E = Object.keys(C[i]).sort(function (a, b) { return by(a) < by(b) ? -1 : 1; });
+    E.forEach(function (e) { sum[0] += C[i][e][0]; sum[1] = sum[1] || C[i][e][1]; });
+    E.forEach(function (e, n) { out.push((n ? ['', '', ''] : [i, val('n:' + i) || names[i] || '', say(sum)]).concat([e || '—', say(C[i][e])])); });
+  });
+  return out;
+}
+
+/** Only written when something in it is new. Nothing typed there is read. */
+function drawCode_(props) {
+  var rows = codeRows_(JSON.parse(readWork_(props, 'rack').data || '{}'), endcapNames_()), is = sha256Hex_(JSON.stringify(rows));
+  if (props.getProperty('code_is') === is) return;
+  underLock_(function () {
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName('Code') || ss.insertSheet('Code', ss.getSheets().length);
+    var all = [['Item', '商品名', '總數', '效期', '數量']].concat(rows), n = Math.max(all.length, sh.getLastRow());
+    while (all.length < n) all.push(['', '', '', '', '']);
+    if (sh.getMaxRows() < n) sh.insertRowsAfter(sh.getMaxRows(), n - sh.getMaxRows());
+    sh.getRange(1, 4, n, 1).setNumberFormat('@');
+    sh.getRange(1, 1, n, 5).setValues(all);
+    sh.setFrozenRows(1);
+    props.setProperty('code_is', is);
   });
 }
 

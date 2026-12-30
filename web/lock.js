@@ -32,12 +32,12 @@ var LOCK=(function(){
    .then(function(r){return r.json()}).then(function(r){clearTimeout(t);res(r||null)},function(){clearTimeout(t);res(null)})})}
  function opened(){return new Promise(function(res){var f=function(o){if(o){subs.splice(subs.indexOf(f),1);res()}};subs.push(f)})}
  // One request. Resolves with the answer, null = no answer. Locked: reading gives null; a change waits until this device
- // is unlocked again and is sent then, so nothing typed is lost. 只能看 is no such unlocking: it goes on waiting.
+ // is unlocked again and is sent then, so nothing typed is lost. 只能看 is no such unlocking: it goes on waiting, but for Layout, which they may change.
  function api(p,ms){
   var a=p.action,read=!a||a==="mvm"||a==="layout"&&!p.op||p.op==="get",t=token(),q={},k;
   if(gone)return new Promise(function(){});
   if(a&&a!=="lock"&&!t&&get().on!==0){check();return read?Promise.resolve(null):opened().then(function(){return api(p,ms)})}
-  if(a&&a!=="lock"&&!read&&view())return opened().then(function(){return api(p,ms)});
+  if(a&&a!=="lock"&&!read&&view()&&!(a==="layout2"&&p.b==="lay"))return opened().then(function(){return api(p,ms)});
   for(k in p)q[k]=p[k];if(t&&a)q.token=t;
   return post(q,ms).then(function(r){
    if(!r||!r.locked)return r;

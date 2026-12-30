@@ -13,7 +13,7 @@
 ## 流程
 
 1. 從最新的 `origin/main` 開分支，改 `web/`。
-2. `python3 scripts/build_data.py`，再跑 `npm ci && npm test`（網頁測試需要 Playwright），並看模擬 iPhone 和 Android 的畫面。
+2. `python3 scripts/build_data.py`，再跑 `npm ci && npm test`（網頁測試需要 Playwright；四份同時跑，約 5 分鐘。改到一半只跑相關的：`PHONE=iPhone node --test --test-name-pattern="…" tests/page.js`），並看模擬 iPhone 和 Android 的畫面。
 3. `docs/mvm.html` 如果只有日期不同就還原，`docs/index.html` 裡 mvm 的版本碼也改回。
 4. 功能有變，README 對應的段落一起改。
 5. 測試通過就開 PR、squash merge 到 `main`，不用再問。
