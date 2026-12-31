@@ -316,9 +316,9 @@ dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 #df input{display:block;width:100%;height:40px;font-size:17px;padding:4px 10px;margin:0 0 10px;border:1px solid #c5ccd6;border-radius:4px}
 
 /* 只能看 (VIEW): no button and no mark that is there to change something */
-body.viewer #fk{display:none!important}
 body.view :is(#fe,#fc,#fu,#fk,#qmv,#qz,#qu,#qo,#pb>:not(#pbv),#pt,#qf,#qp,#qr,.fsb,.pgr,.hint,.wdate i,#ql button.x){display:none!important}
 body.view :is(.wdate,.wrb,.pi,.tbox,#ql li){cursor:inherit}
+body.view #qt .fl button{pointer-events:none}body.view #qt .fl button:not(.on){display:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -357,8 +357,8 @@ __BOOK__
 // Apps Script web app (apps-script/Code.gs): the「排面」tab, Layout and the work lists.
 const LIVE_URL="__LIVE_URL__";
 const liveOk=/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(LIVE_URL)&&!/claude|anthropic/.test(location.hostname);
-const VIEWER=LOCK.view();let VIEW=VIEWER;   // 只能看: only 純補貨 and 工作清單, where nothing can be changed, and Layout, which they may change (VIEW = not here). LOCK.guard loads the page anew when that changes
-document.body.classList.toggle("view",VIEW);document.body.classList.toggle("viewer",VIEWER);
+const VIEW=LOCK.view();   // 只能看: only 工作清單 and Layout, where nothing can be changed but 現場效期 and 數量 in Layout (flFix). LOCK.guard loads the page anew when that changes
+document.body.classList.toggle("view",VIEW);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
@@ -453,7 +453,7 @@ function takeRows(r,live){
  if(b&&Array.isArray(b.lay)){boards.lay=b.lay;if(live)editable.lay=true}
  else if(!editable.lay)boards.lay=boards.main.map(x=>x.slice());
  useBoard(board);
- if(live&&!VIEWER)try{localStorage.setItem(LS_LAY,JSON.stringify(boards.main));if(b)localStorage.setItem(LS_BOARDS,JSON.stringify({lay:boards.lay}))}catch(e){}
+ if(live&&!VIEW)try{localStorage.setItem(LS_LAY,JSON.stringify(boards.main));if(b)localStorage.setItem(LS_BOARDS,JSON.stringify({lay:boards.lay}))}catch(e){}
 }
 // A product is a row with an item, or with only a 品名 (things with no item number, e.g. 紅棗 / 枸杞).
 const items=slot=>layRows.filter(r=>String(r[0]).toUpperCase()===slot&&!isGeo(r)&&(String(r[1]||"").trim()||String(r[2]||"").trim()&&!String(r[3]||"").trim())).map(r=>({item:String(r[1]||"").trim(),stored:String(r[2]||"").trim()}));
@@ -878,7 +878,7 @@ let pickFrom="main",tabHover=null,flipLock=false;
 const FLIPW=22;
 let ORDER=["main","work","work2","lay"];   // as the tabs stand (index.html sends its order)
 // a dragged bay can go to the lists, never onto another board (排面, Layout)
-const noDrop=m=>VIEWER||m==="pure"||isBoard(m)&&m!==pickFrom;
+const noDrop=m=>VIEW||m==="pure"||isBoard(m)&&m!==pickFrom;
 const tabAt=(x,y)=>{let t=null;const R=$("flip"),L=$("flip2");
  if(!R.hidden&&x>=innerWidth-FLIPW)t=R;else if(!L.hidden&&x<=FLIPW)t=L;
  else{const el=document.elementFromPoint(x,y);t=el&&el.closest?el.closest("#tabs button"):null}
@@ -1220,9 +1220,9 @@ function renderQuad(){
  $("qo").hidden=!O.length;$("qo").innerHTML=O.length?BOARDS.main+O.map(x=>`<button type="button" data-k="${esc(pkey(x))}">＋ ${esc(x.stored||x.item)}</button>`).join(""):"";$("qo").list=O;
 }
 // ---- 現場效期 and 數量, kept by 貨架 (rack.html, floor-set): item → [[效期, 數量], …]. null = not heard from 貨架 yet
-let ONFL=null;
-function floorHTML(i){if(!ONFL||!i)return "";const L=ONFL[i]||[],f=(v,p)=>`<input inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(v)}" placeholder="${p}" aria-label="${p==="效期"?"現場效期":"現場數量"}"${VIEWER?" readonly":""}>`;
- return L.length||!VIEWER?`<li class="fl" data-fl="${esc(i)}"><small>現場效期</small><small>數量</small>${L.map(([e,q])=>f(e,"效期")+f(q,"數量")).join("")}${VIEWER?"":'<button type="button" class="add" aria-label="新增效期和數量">＋</button>'}</li>`:""}
+let ONFL=null;const flFix=()=>VIEW&&isW();
+function floorHTML(i){if(!ONFL||!i)return "";const L=ONFL[i]||[],f=(v,p)=>`<input inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(v)}" placeholder="${p}" aria-label="${p==="效期"?"現場效期":"現場數量"}"${flFix()?" readonly":""}>`;
+ return L.length||!flFix()?`<li class="fl" data-fl="${esc(i)}"><small>現場效期</small><small>數量</small>${L.map(([e,q])=>f(e,"效期")+f(q,"數量")).join("")}${flFix()?"":'<button type="button" class="add" aria-label="新增效期和數量">＋</button>'}</li>`:""}
 $("ql").addEventListener("mousedown",e=>{if(e.target.closest(".add"))e.preventDefault()});   // the keyboard stays
 $("ql").addEventListener("click",e=>{const b=e.target.closest(".add");if(!b)return;const F=[...b.parentNode.querySelectorAll("input")],o=F.find((f,n)=>n%2===0&&!f.value);if(o){o.focus();return}   // one empty line at a time
  for(const [p,t] of [["效期","現場效期"],["數量","現場數量"]]){const f=document.createElement("input");f.inputMode="numeric";f.maxLength=4;f.autocomplete="off";f.placeholder=p;f.setAttribute("aria-label",t);b.before(f)}
@@ -1233,7 +1233,7 @@ $("ql").addEventListener("input",e=>{const f=e.target,l=f.closest(".fl");if(!l)r
 $("ql").addEventListener("focusin",e=>{if(e.target.closest(".fl"))e.target.select()});
 $("ql").addEventListener("keydown",e=>{const f=e.target;if(e.key!=="Enter"||!f.closest(".fl"))return;e.preventDefault();if(f.placeholder==="效期"&&isExp(f.value))f.nextElementSibling.focus();else f.blur()});
 // a line is kept once its field is left; without a 效期, or 0 of it, it goes
-$("ql").addEventListener("focusout",e=>{const l=e.target.closest(".fl");if(!l||VIEWER)return;const i=l.dataset.fl,F=[...l.querySelectorAll("input")],L=[];
+$("ql").addEventListener("focusout",e=>{const l=e.target.closest(".fl");if(!l||flFix())return;const i=l.dataset.fl,F=[...l.querySelectorAll("input")],L=[];
  for(let n=0;n<F.length;n+=2){const v=F[n].value,q=F[n+1].value;if(isExp(v)&&!/^0+$/.test(q)&&!L.some(x=>x[0]===v))L.push([v,q])}
  L.sort((a,b)=>a[0]<b[0]?-1:1);if(JSON.stringify(L)!==JSON.stringify(ONFL[i]||[])&&!(F.includes(e.relatedTarget)&&F.some(f=>f.value&&f.placeholder==="效期"&&!isExp(f.value)))){ONFL[i]=L;parent.postMessage({from:"layout",rack:{cmd:"floor-set",i,L}},"*")}
  setTimeout(()=>{if(quad.open&&!$("ql").querySelector(".fl :focus"))renderQuad()},0)});
@@ -1327,7 +1327,7 @@ $("qk").addEventListener("change",()=>{const b=bayNow();qi.value="";qm.value=$("
 function lookItem(){const item=qi.value.replace(/\D/g,"");if(item!==qi.value)qi.value=item;
  const name=item?nameFor(item)||layName(item):"";
  if(name){qm.value=name;qmAuto=name;qm.className="auto";$("qh").textContent=""}
- else{if(qmAuto&&qm.value===qmAuto)qm.value="";qmAuto="";qm.className=item.length>=4&&!VIEWER?"warn":"";$("qh").textContent=item.length>=4&&!VIEWER?"item 分頁沒有這個 item，打品名後會一起加到 item 分頁":""}}
+ else{if(qmAuto&&qm.value===qmAuto)qm.value="";qmAuto="";qm.className=item.length>=4?"warn":"";$("qh").textContent=item.length>=4?"item 分頁沒有這個 item，打品名後會一起加到 item 分頁":""}}
 qi.addEventListener("input",lookItem);
 qm.addEventListener("input",()=>{if(qm.value!==qmAuto)qm.className=qm.className==="auto"?"":qm.className});
 qi.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();if(qmAuto)$("qa").click();else qm.focus()});
@@ -1347,7 +1347,7 @@ $("qa").onclick=async()=>{
  if(toBox&&sug){addBox(slot,sug);sugRow=[];if(!item&&!text){quad.close();saveWork();draw(true);status("按住文字方塊可以拖到想放的位置");return}}
  if(!item&&!text&&sug){wAdd(slot,sugRow);draw();quad.close();return}
  if(!item&&!text){qi.focus();return}
- if(!text&&!(VIEWER&&item)){qm.className="warn";qm.focus();return}   // 只能看 does not know every 品名: the spreadsheet looks it up
+ if(!text){qm.className="warn";qm.focus();return}
  // E9 window: the product goes into the X that was double tapped
  const P=qs.act==="add"&&isPos(slot)?posOf(slot,isW()?wItems(slot):items(slot)):null,at=P&&P.n9&&!P.cells[qs.at]?qs.at:-1;
  if(at<0&&await posFull(slot))return;
@@ -1364,7 +1364,7 @@ $("qa").onclick=async()=>{
  add(slot,item,name,place);if(at<0)quad.close();
 };
 // A 品名 typed for an item the「item」tab doesn't have is added there (a row with no 位置), so it is found next time.
-function addEndcap(item,name){if(VIEWER||!/^\d+$/.test(item)||!name||ENDCAP[item])return;ENDCAP[item]=name;namesVer++;
+function addEndcap(item,name){if(VIEW||!/^\d+$/.test(item)||!name||ENDCAP[item])return;ENDCAP[item]=name;namesVer++;
  if(liveOk)LOCK.api({action:"endcap",item,name}).then(r=>{if(r&&takeNames(r.names))draw()})}
 function add(slot,item,name,place){commit({op:"add",slot,item,name},()=>layRows.push([slot,item,name,"",""]));place?place():syncPos(slot)}
 
@@ -1390,14 +1390,14 @@ const normList=w=>w&&Array.isArray(w.rows)&&unMerge(w)?insMove({date:w.date||tod
 function loadList(k){let v=null;try{v=normList(JSON.parse(localStorage.getItem(LISTS[k])||"null"))}catch(e){}
  return v||{date:today(),rows:[],note:"",pos:{},fs:{},boxes:[],free:[RB0()],ts:0}}
 // 只能看: a copy of its own, so what this device has not sent yet stays as it is (LOCK takes the copy away)
-if(VIEWER)for(const k in LISTS)LISTS[k]=k==="work"?"worklist-view":"";
+if(VIEW)for(const k in LISTS)LISTS[k]=k==="work"?"worklist-view":"";
 const lists={work:loadList("work"),work2:loadList("work2")};
 let wk="work",work=lists.work;
 const useList=k=>{if(k==="pure")k="work";if(LISTS[k]){wk=k;work=lists[k]}};
 const wName=()=>wk==="work2"?"待動排面":"工作清單";
 const storeList=k=>{if(LISTS[k])try{localStorage.setItem(LISTS[k],JSON.stringify(lists[k]))}catch(e){}known[k]=partsOf(k);tellSeq()};
 // every change: kept on this device at once, sent to the spreadsheet's server a moment later (see 工作清單 sync)
-const saveList=(k,mine)=>{if(VIEWER)return;tidySizes(lists[k]);lists[k].ts=Date.now();if(mine)keepStep(k);storeList(k);pushSoon(k)};
+const saveList=(k,mine)=>{if(VIEW)return;tidySizes(lists[k]);lists[k].ts=Date.now();if(mine)keepStep(k);storeList(k);pushSoon(k)};
 const saveWork=()=>{lists[wk]=work;saveList(wk,!isPure())};
 // ---- 復原: the last thing changed by hand on 工作清單 or 待動排面 (one step each) can be taken back, and with the same button done
 // again (取消復原; un = it is taken back now). A step holds only the parts of a list that changed, before and after, and is no
@@ -1712,7 +1712,7 @@ function setMode(m,keepCam,anim){
  if(fenceEdit)setFenceEdit(false);
  if(tool)setTool("");
  if(moving)setMoving(null);if(sizing)setSize(null);
- mode=m;VIEW=VIEWER&&!isBoard(m);document.body.classList.toggle("view",VIEW);useList(m);useBoard(m);document.body.classList.toggle("work",isW());document.body.classList.toggle("pure",isPure());
+ mode=m;useList(m);useBoard(m);document.body.classList.toggle("work",isW());document.body.classList.toggle("pure",isPure());
  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
  $("fe").textContent="規劃自由區域";
  if(quad.open)quad.close();
@@ -1724,7 +1724,7 @@ $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-m]"
 // Inside the 藥局專用 page (index.html, ?embed): its top bar has the tabs and 匯出, so this page hides its own
 // and takes the commands from there; it says which tab it is on when a drag turns the page.
 const EMBED=window.parent!==window&&/[?&]embed\b/.test(location.search);
-const pageHere=m=>m==="pure"||!!LISTS[m]||isBoard(m)&&(!VIEWER||m==="lay");
+const pageHere=m=>VIEW?m==="work"||m==="lay":m==="pure"||!!LISTS[m]||isBoard(m);
 const tellTop=()=>{if(EMBED)parent.postMessage({from:"layout",mode},"*")};
 if(EMBED){document.documentElement.classList.add("embed");
  addEventListener("message",e=>{if(e.source!==parent||!e.data)return;const c=e.data.cmd;
@@ -1733,7 +1733,7 @@ if(EMBED){document.documentElement.classList.add("embed");
   else if(c==="mode"&&pageHere(e.data.m)){if(e.data.m==="pure"){delete views.pure;status("")}setMode(e.data.m)}   // 純補貨 opens as a whole
   else if(c==="export")$("ex").click();
   else if(c==="rack-slip"){slip=(Array.isArray(e.data.rows)?e.data.rows:[]).filter(Array.isArray);for(const k in LISTS){fresh[k]=((e.data.fresh||{})[k]||[]).filter(Array.isArray);pals[k]=((e.data.pals||{})[k]||[]).filter(Array.isArray)}tellSeq();if(isW())draw()}
-  else if(/^rack-(lines|names)$/.test(c)&&(VIEWER||!LOCK.open()))return;   // 貨架 sends them again
+  else if(/^rack-(lines|names)$/.test(c)&&(VIEW||!LOCK.open()))return;   // 貨架 sends them again
   else if(c==="rack-hello")firstPull.then(()=>{rackOn=true;seqSent="";tellRack();tellSeq()});else if(c==="rack-lines")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackLines(e.data)).catch(()=>{});else if(c==="rack-names")rackQ=rackQ.then(()=>firstPull).then(pullLists).then(()=>rackNames(e.data)).catch(()=>{})})}
 // 貨架 (rack.html, in the frame next to this one; index.html passes the messages on): what is marked there for a list is
 // written into that list's 補貨, 品名 only; a product already there keeps its line. rk = what each device's 貨架 has there
@@ -2002,10 +2002,10 @@ function status(t){$("st").textContent=t}
 // the lists are read again every 30 s and whenever the page comes back on screen. The newest change wins, whole list.
 const SYNC={on:liveOk,t:{},busy:{},dirty:{}};
 let firstPull=Promise.resolve();   // 貨架 waits for it: a change on a list not read yet would replace a newer one
-function pushSoon(k){if(!SYNC.on||VIEWER)return;SYNC.dirty[k]=true;clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>pushList(k),1000)}
+function pushSoon(k){if(!SYNC.on||VIEW)return;SYNC.dirty[k]=true;clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>pushList(k),1000)}
 const toB64=s=>btoa(unescape(encodeURIComponent(s)));
 async function pushList(k){
- if(!SYNC.on||VIEWER)return;
+ if(!SYNC.on||VIEW)return;
  if(SYNC.busy[k]){clearTimeout(SYNC.t[k]);SYNC.t[k]=setTimeout(()=>pushList(k),800);return}
  SYNC.busy[k]=true;SYNC.dirty[k]=false;
  const L=lists[k],d=toB64(JSON.stringify(L)),id=Math.random().toString(36).slice(2,10),N=1500,n=Math.max(1,Math.ceil(d.length/N));
@@ -2023,8 +2023,8 @@ async function pullLists(){
  live|=2;let changed=false;
  for(const k of ["work","work2"]){const sv=r.lists[k]||{},L=lists[k],sts=+sv.ts||0;
   if(SYNC.dirty[k]||SYNC.busy[k])continue;
-  if(!sv.data){if(VIEWER)continue;if(L.rows.length||L.note.trim()){if(!L.ts)L.ts=Date.now();storeList(k);pushSoon(k)}continue}  // first time: this device's list goes up
-  if(VIEWER?sts!==L.ts:sts>(L.ts||0)){
+  if(!sv.data){if(VIEW)continue;if(L.rows.length||L.note.trim()){if(!L.ts)L.ts=Date.now();storeList(k);pushSoon(k)}continue}  // first time: this device's list goes up
+  if(VIEW?sts!==L.ts:sts>(L.ts||0)){
    if(pick||fdrag||ldrag||quad.open||rbd.open||dlg.open)continue;   // not under a finger or an open window: next time
    let v=null;try{v=normList(JSON.parse(sv.data))}catch(e){}if(!v)continue;
    v.ts=sts;lists[k]=v;storeList(k);if(wk===k)work=v;changed=true}
@@ -2036,7 +2036,7 @@ const oldServer=()=>{const old=!isW()&&!canEdit&&editable.main;if(old)status(`${
 async function loadLayout(again){
  const p=await LOCK.api({action:"layout"},30000);
  if(p)takeNames(p.names);
- if(p&&p.ok&&VIEWER){live|=1;if(p.boards)takeRows(p,true);draw();status("");return}   // of the boards it gets Layout only
+ if(p&&p.ok&&VIEW){live|=1;if(p.boards)takeRows(p,true);draw();status("");return}   // of the boards it gets Layout only
  if(p&&Array.isArray(p.layout)){live|=1;takeRows(p,true);draw();
   if(oldServer())return;
   const at=new Date(p.updatedAt||Date.now());if(!isPure())status(`${BOARDS[board]} ${at.getMonth()+1}/${at.getDate()} ${pad(at.getHours())}:${pad(at.getMinutes())}`);return}
@@ -2045,11 +2045,11 @@ async function loadLayout(again){
 }
 
 // ---------- start ----------
-if(liveOk&&!VIEWER){
+if(liveOk&&!VIEW){
  try{const c=JSON.parse(localStorage.getItem(LS_LAY)||"null");if(Array.isArray(c))boards.main=c}catch(e){}
 }
-{let b=null;if(liveOk&&!VIEWER)try{b=JSON.parse(localStorage.getItem(LS_BOARDS)||"null")}catch(e){}takeRows({boards:b},false)}
-if(views.mode!=="main"&&pageHere(views.mode))setMode(views.mode);else if(VIEWER)setMode("work");else draw();
+{let b=null;if(liveOk&&!VIEW)try{b=JSON.parse(localStorage.getItem(LS_BOARDS)||"null")}catch(e){}takeRows({boards:b},false)}
+if(views.mode!=="main"&&pageHere(views.mode))setMode(views.mode);else if(VIEW)setMode("work");else draw();
 viewReady=true;restoreView();
 status(liveOk?"讀取中…":"備份資料（只能看）");
 if(liveOk){loadLayout();firstPull=Promise.all([pullLists(),named]);

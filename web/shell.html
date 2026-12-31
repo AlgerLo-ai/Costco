@@ -16,14 +16,15 @@ __ERRBANNER__
 html,body{height:100%;margin:0}
 body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;--top:calc(50px + env(safe-area-inset-top))}
 #bar{position:fixed;left:0;right:0;top:0;height:var(--top);box-sizing:border-box;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;z-index:2}
-/* one rounded track, the tab chosen a blue piece in it with the same centre (20 = 17 + 3). The piece slides to the next one: glide() */
-#tabs{isolation:isolate;display:flex;align-items:center;height:40px;box-sizing:border-box;padding:3px;border-radius:20px;background:#dfe4ea;margin:0 auto;flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* every tab a white oval with the shadow of 匯出 (::after); on the one chosen lies a blue one, which slides to the next: glide() */
+#tabs{isolation:isolate;display:flex;align-items:center;gap:6px;height:50px;box-sizing:border-box;padding:0 3px;margin:0 auto;flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #tabs::-webkit-scrollbar{display:none}
 /* more tabs that way: they fade out at that end */
-#tabs.ml{-webkit-mask-image:linear-gradient(to right,transparent,#000 30px);mask-image:linear-gradient(to right,transparent,#000 30px)}
-#tabs.mr{-webkit-mask-image:linear-gradient(to left,transparent,#000 30px);mask-image:linear-gradient(to left,transparent,#000 30px)}
-#tabs.ml.mr{-webkit-mask-image:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to right,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
+#tabs.ml{-webkit-mask-image:linear-gradient(to right,transparent,#000 18px);mask-image:linear-gradient(to right,transparent,#000 18px)}
+#tabs.mr{-webkit-mask-image:linear-gradient(to left,transparent,#000 18px);mask-image:linear-gradient(to left,transparent,#000 18px)}
+#tabs.ml.mr{-webkit-mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
 #tabs button{position:relative;flex:none;white-space:nowrap;font:inherit;height:34px;padding:0 15px;border:0;margin:0;border-radius:17px;background:none;color:#005DAB;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#tabs button::after{content:"";position:absolute;z-index:-2;inset:0;border-radius:17px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
 #tabs button.on{color:#fff}
 #tabs button.on::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:17px;background:#005DAB;pointer-events:none}
 /* 貨架: how many products under 缺貨 are expected by tomorrow or overdue (rack.html says so) */
@@ -102,7 +103,8 @@ if(tab==="boss")tab="lay";   // Layout老闆 is gone since 2026-12-31
 if(tab==="pure")tab="rack";   // a phone that stood on the tab 純補貨 when this version came
 if(!NAMES[tab])tab="mvm";
 // 只能看: a password that may only look. It has these tabs, the others do not show at all.
-var VIEW=["mvm","work","rack","lay"];
+// 貨架 is still loaded behind them: it keeps 現場效期 and 數量, and gets nothing else from the server.
+var VIEW=["mvm","work","lay"];
 function mine(){return LOCK.view()?VIEW:Object.keys(NAMES)}
 // tab = the page wanted. Locked, any page but MVM is the 密碼 page, and unlocking goes back to it.
 function now(){return LOCK.open()?tab:tab==="mvm"?"mvm":"key"}
@@ -199,7 +201,7 @@ function book(to){var n=++bookN,d=new Date(),two=function(x){return ("0"+x).slic
  load(lay);var M=sheetsOf(mvm,n);
  sheetsOf(rack,n).then(function(r){return r&&sheetsOf(lay,n).then(function(l){return l&&M.then(function(m){return m&&m.concat(r,l)})})}).then(function(all){
   if(!all)return null;
-  var o=order().concat("list","rows");o.splice(o.indexOf("rack"),0,"pure");   // 純補貨 stands before 貨架
+  var o=order().concat("list"),at=o.indexOf("rack");if(at>=0){o.push("rows");o.splice(at,0,"pure")}   // 純補貨 stands before 貨架
   return XLSX.write(o.reduce(function(a,t){return a.concat(all.filter(function(s){return s.key===t}))},[]))}).catch(function(e){console.error(e);return null}).then(function(b){
   if(n!==bookN)return;$("ex").textContent="匯出";
   if(LOCK.open())send(to,b?{cmd:"book",blob:b,name:"藥局專用_"+d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate())+".xlsx"}:{cmd:"book"})})}
