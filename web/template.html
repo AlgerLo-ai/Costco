@@ -766,6 +766,7 @@ async function holdAction(td){
 }
 {let timer=null,x0=0,y0=0;
  const stop=()=>{clearTimeout(timer);timer=null};
+ window.edge=()=>document.querySelector("dialog[open]")?null:{page:1};   // from the edge of the screen: the next tab (shell.html)
  $("tb").addEventListener("pointerdown",e=>{if(!edit||e.button)return;const td=e.target.closest("td.i,td.nm");if(!td)return;
   x0=e.clientX;y0=e.clientY;stop();timer=setTimeout(()=>{timer=null;if(!ce)holdAction(td)},550)});
  $("tb").addEventListener("pointermove",e=>{if(timer&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)stop()});
