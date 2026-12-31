@@ -19,17 +19,15 @@ body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang
    so the bar and #tabs, which reaches to its top, are painted, and so is the frame when 速記 has the whole screen */
 #bar,#tabs{background:#2b2f36}
 #bar{position:fixed;left:0;right:0;top:0;height:var(--top);box-sizing:border-box;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;z-index:2}
-/* every tab a white oval with the shadow of 匯出 (::after); on the one chosen lies a blue one, which slides to the next: glide() */
-#tabs{isolation:isolate;display:flex;align-items:center;gap:6px;height:50px;box-sizing:border-box;padding:0 3px;margin:0 auto;flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* every tab a white oval with the shadow of 匯出, the one chosen blue; it changes at once, with no animation */
+#tabs{display:flex;align-items:center;gap:6px;height:50px;box-sizing:border-box;padding:0 3px;margin:0 auto;flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #tabs::-webkit-scrollbar{display:none}
 /* more tabs that way: they fade out at that end */
 #tabs.ml{-webkit-mask-image:linear-gradient(to right,transparent,#000 18px);mask-image:linear-gradient(to right,transparent,#000 18px)}
 #tabs.mr{-webkit-mask-image:linear-gradient(to left,transparent,#000 18px);mask-image:linear-gradient(to left,transparent,#000 18px)}
 #tabs.ml.mr{-webkit-mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
-#tabs button{position:relative;flex:none;white-space:nowrap;font:inherit;height:34px;padding:0 15px;border:0;margin:0;border-radius:17px;background:none;color:#005DAB;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#tabs button::after{content:"";position:absolute;z-index:-2;inset:0;border-radius:17px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
-#tabs button.on{color:#fff}
-#tabs button.on::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:17px;background:#005DAB;pointer-events:none}
+#tabs button{position:relative;flex:none;white-space:nowrap;font:inherit;height:34px;padding:0 15px;border:0;margin:0;border-radius:17px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);color:#005DAB;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#tabs button.on{background:#005DAB;color:#fff}
 /* 貨架: how many products under 缺貨 are expected by tomorrow or overdue (rack.html says so) */
 #tabs button i{position:absolute;right:2px;top:2px;min-width:16px;box-sizing:border-box;padding:0 4px;border-radius:8px;background:#e81721;color:#fff;font:700 11px/16px sans-serif;text-align:center}
 #tabs button i::before{content:attr(data-n)}#tabs button.n{padding-right:21px}
@@ -164,14 +162,6 @@ T.addEventListener("wheel",function(e){if(!e.deltaX&&T.scrollWidth>T.clientWidth
 addEventListener("resize",function(){seek()});addEventListener("load",function(){seek()});
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){seek()});
 var marked=false;
-// The blue piece slides from the tab left (a) to the one chosen, .2s. Only for show: the page is changed already, and it stays away
-// when that page is still loading, the phone is late with the first picture, or the tab left is out of sight.
-var gl=null;
-function glide(a,b,t0){if(gl){gl.cancel();gl=null}if(!a||!b||a===b||!b.animate||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
- if(tab==="key"||tab!=="mvm"&&!(tab==="rack"||tab==="code"?rackReady:layReady))return;
- var A=a.getBoundingClientRect(),R=T.getBoundingClientRect(),x=a.offsetLeft-b.offsetLeft,w=a.offsetWidth/b.offsetWidth;if(A.right<R.left+8||A.left>R.right-8)return;
- requestAnimationFrame(function(){if(performance.now()-t0>80||!b.classList.contains("on"))return;
-  try{gl=b.animate([{transformOrigin:"0 0",transform:"translateX("+x+"px) scaleX("+w+")"},{transformOrigin:"0 0",transform:"none"}],{duration:200,easing:"cubic-bezier(.2,.8,.3,1)",pseudoElement:"::before"})}catch(e){}})}
 function load(f){if(LOCK.open()&&!f.getAttribute("src"))f.src=f.getAttribute("data-src")}
 // the number is no text of the tab, and gone while locked
 var due=0,early=0;
@@ -184,8 +174,7 @@ function mark(){if(LOCK.open()&&tab!=="key"&&mine().indexOf(tab)<0)tab="mvm";tab
  card();
  seek(marked);marked=true}
 function send(f,m){try{f.contentWindow.postMessage(m,"*")}catch(e){}}
-function show(t){var a=T.querySelector(".on"),t0=performance.now();turnTo(t);glide(a,T.querySelector(".on"),t0)}
-function turnTo(t){asked=false;putAway();
+function show(t){asked=false;putAway();
  if(t==="key"){tab=t;return mark()}
  tab=t;try{sessionStorage.setItem(KEY,t)}catch(e){}
  if(plan()&&layReady&&layMode!==t)send(lay,{cmd:"mode",m:t});mark();if((t==="rack"||t==="code"||t==="work")&&rackReady)send(rack,{cmd:"shown"});renew()}
