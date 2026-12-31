@@ -8,7 +8,7 @@ __ERRBANNER__
 <style>
 /* 貨架: the pallets on racks 311, 205, in 收發 and on any rack added (levels A/B/C). Made for a phone. */
 /* --or the orange of the rack; --re 一定要補; 待補 is yellow: --wa as text, --wf as an area, --wd as text on pale red and in headings */
-:root{--or:hsl(18,65%,66%);--re:hsl(357,82%,50%);--wa:hsl(44,100%,42%);--wf:hsl(45,100%,47%);--wd:hsl(42,100%,38%);--bl:#005DAB;--gr:#189400;--bd:#c9ced6;--mu:#6b7280;--sf:#f4f4f6}   /* --sf: the pale ground of windows and of 補貨; what can be tapped on it is white */
+:root{--or:hsl(23,68%,60%);--re:hsl(357,82%,50%);--wa:hsl(44,100%,42%);--wf:hsl(45,100%,47%);--wd:hsl(42,100%,38%);--bl:#005DAB;--gr:#189400;--bd:#c9ced6;--mu:#6b7280;--sf:#f4f4f6}   /* --sf: the pale ground of windows and of 補貨; what can be tapped on it is white */
 html,body{height:100%;margin:0}
 .dim :is(button,input,textarea){border-radius:8px!important}
 body{display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#111;font:14px/1.35 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -325,14 +325,14 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .ld{position:absolute;display:flex;flex-direction:column;box-sizing:border-box;transform-origin:50% 100%;cursor:pointer;transition:left .25s,top .25s}
 .ld *{pointer-events:none}.ld.sl{position:relative}.air .ld.sl{position:absolute}.ld.src{opacity:.25}.busy .ld{transition:none}
 .ld.new{animation:stand .09s cubic-bezier(.3,1.5,.5,1) both}@keyframes stand{from{opacity:0;transform:translateY(-16px) scale(.8)}}
-.sg{flex:none;box-sizing:border-box;margin-bottom:4px;padding:1px 0 2px;border-top:4px solid var(--bl);border-radius:2px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.28);color:#000;text-align:center;white-space:nowrap;line-height:1.05}
-.ld.dn .sg{border-top-color:var(--re)}
+.sg{flex:none;box-sizing:border-box;margin-bottom:4px;padding:1px 0 2px;--k:var(--bl);border-top:4px solid transparent;border-radius:8px;background:linear-gradient(var(--k) 4px,#fff 4px) border-box;box-shadow:0 1px 3px rgba(0,0,0,.28);color:#000;text-align:center;white-space:nowrap;line-height:1.05}
+.ld.dn .sg{--k:var(--re)}
 .sg i{font-style:normal;font-size:calc(var(--w)*.2);font-weight:800;margin-right:.18em}.sg b{font-size:calc(var(--w)*.34);font-weight:900;letter-spacing:-.03em}.sg.z i{font-size:calc(var(--w)*.17);margin-right:.1em}.sg.z b{font-size:calc(var(--w)*.22)}.sg.o i{display:none}.sg.o b{font-size:calc(var(--w)*.27)}
-.gd{flex:1;min-height:0;overflow:hidden;border:1px solid var(--bd);border-radius:2px;box-sizing:border-box;padding:4px 4px 0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.gd{flex:1;min-height:0;overflow:hidden;border:1px solid var(--bd);border-radius:8px;box-sizing:border-box;padding:4px 4px 0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .ld.dn .gd{background:#fff0f0;border-color:#efb4b7}.ld.ck .gd{border:2px dashed #111;padding:3px 3px 0}.ld.qb:not(.dn) .gd{background:var(--qb)}.ld.qb:not(.dn) .tg:not(.u,.s,.me){color:var(--qt)}.ld.dn.qb .gd{background:linear-gradient(#8fb4d8,#8fb4d8) 0 0/100% 4px no-repeat #fff0f0}
 .tg{color:#111;line-height:calc(var(--f)*1.35);height:calc(var(--f)*1.35);white-space:nowrap;overflow:hidden;font-size:min(var(--f),calc((var(--w) - 11px)/var(--z)))}
 /* the product whose window it is, as it is marked on the rack */
-.ld .tg.me{color:#fff;background:var(--bl);border-radius:2px;box-shadow:-1px -1px 0 1px var(--bl),1px -1px 0 1px var(--bl)}.tg.me.u{background:linear-gradient(var(--re),var(--re)) 0 100%/100% 3px no-repeat var(--bl)}.tg.me.s{background:linear-gradient(#ffc61a,#ffc61a) 0 100%/100% 3px no-repeat var(--bl)}
+.ld .tg.me{color:#fff;background:var(--bl);border-radius:4px;box-shadow:-1px -1px 0 1px var(--bl),1px -1px 0 1px var(--bl)}.tg.me.u{background:linear-gradient(var(--re),var(--re)) 0 100%/100% 3px no-repeat var(--bl)}.tg.me.s{background:linear-gradient(#ffc61a,#ffc61a) 0 100%/100% 3px no-repeat var(--bl)}
 .wd{flex:none;height:7px;background:linear-gradient(#c89b66 0 3px,transparent 3px),linear-gradient(90deg,#a87c4c 0 16%,transparent 16% 42%,#a87c4c 42% 58%,transparent 58% 84%,#a87c4c 84%)}
 #gh.ldg{padding:0;border:0;background:none;box-shadow:none;font-weight:400}#gh.ldg>*{left:0;top:0;opacity:1;scale:.9;animation:heave .16s ease-out}@keyframes heave{from{scale:1}}
 canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1}
