@@ -8,8 +8,9 @@ __ERRBANNER__
 <style>
 /* 貨架: the pallets on racks 311, 205, in 收發 and on any rack added (levels A/B/C). Made for a phone. */
 /* --or the orange of the rack; --re 一定要補; 待補 is yellow: --wa as text, --wf as an area, --wd as text on pale red and in headings */
-:root{--or:hsl(18,65%,66%);--re:hsl(357,82%,50%);--wa:hsl(44,100%,42%);--wf:hsl(45,100%,47%);--wd:hsl(42,100%,38%);--bl:#005DAB;--gr:#189400;--bd:#c9ced6;--mu:#6b7280}
+:root{--or:hsl(18,65%,66%);--re:hsl(357,82%,50%);--wa:hsl(44,100%,42%);--wf:hsl(45,100%,47%);--wd:hsl(42,100%,38%);--bl:#005DAB;--gr:#189400;--bd:#c9ced6;--mu:#6b7280;--sf:#f4f4f6}   /* --sf: the pale ground of windows and of 補貨; what can be tapped on it is white */
 html,body{height:100%;margin:0}
+.dim :is(button,input,textarea){border-radius:8px!important}
 body{display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#111;font:14px/1.35 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,input{font:inherit;color:inherit;margin:0}
 button{background:#fff;border:1px solid var(--bd);border-radius:7px;padding:0 10px;height:36px;white-space:nowrap;cursor:pointer}
@@ -190,8 +191,8 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .c div[data-from]::after{content:attr(data-from);display:block;margin-top:-3px;padding-bottom:2px;font-size:11px;line-height:11px;font-weight:700;letter-spacing:-.2px;color:var(--re)}
 .c.hit div.sel[data-from]::after{color:#fff}.c:is(.a1,.a2) div.sel[data-from]:not(.sel~.sel)::after{color:var(--re)}
 /* the floor under the rack: a thick line from edge to edge */
-#zk{border-top:4px solid #2b2f36;margin:0 calc(-1*var(--e));padding:8px var(--e) 4px;background:#fff}
-#zone{margin:0 calc(-1*var(--e));padding:0 var(--e) 130px;min-height:62px}   /* the room below is here, not at #sc: the row would stand that much higher */
+#zk{border-top:4px solid #2b2f36;margin:0 calc(-1*var(--e));padding:8px var(--e) 4px;background:var(--sf)}
+#zone{margin:0 calc(-1*var(--e));padding:0 var(--e) 130px;min-height:62px;flex:1 0 auto;background:var(--sf)}#sc{display:flex;flex-direction:column}#sc>*{flex-shrink:0}   /* the room below is here, not at #sc: the row would stand that much higher */
 #zk .lb{font-weight:700;font-size:16px;padding:0 2px}
 /* Four products a row in all parts: only the 品名, on one line as wide as its column; what is too long gets smaller (fitNames).
    翻／大翻 is a small tag under its right end, in the same row: the names all stand 3px higher for it. Everything else is in the window a tap opens (#vdim) */
@@ -221,7 +222,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .l .v{text-align:right;white-space:nowrap}
 /* floating windows: near the top, so the keyboard never covers the 新增 row */
 .dim{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(0,0,0,.45);z-index:5}
-.box{position:absolute;left:50%;top:10px;width:380px;max-width:calc(100% - 12px);transform:translateX(-50%);background:#fff;border-radius:12px;padding:10px 12px 12px;box-sizing:border-box;display:flex;flex-direction:column;max-height:calc(100% - 20px)}
+.box{position:absolute;left:50%;top:10px;width:380px;max-width:calc(100% - 12px);transform:translateX(-50%);background:var(--sf);border-radius:18px;padding:10px 12px 12px;box-sizing:border-box;display:flex;flex-direction:column;max-height:calc(100% - 20px)}
 .hd{flex:none;display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:700;height:36px;margin-bottom:4px}
 .hd button{font-size:14px;font-weight:400}
 .tt{display:flex;align-items:center}
@@ -242,7 +243,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 /* a pallet's products as the paper labels hang on it: two beside each other, read left to right, then down (see rows) */
 .box{--lw:calc((min(380px,100vw - 12px) - 30px)/2)}
 .bl{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:42px;border-top:1px solid #e3e6eb;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;padding:6px 0}
-.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 18px 44px;grid-template-rows:28px 27px 38px;gap:0;align-items:stretch;height:95px;min-height:0;box-sizing:border-box;padding:0 8px;border:1px solid #aeb4be;border-radius:3px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;color:#111}
+.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 18px 44px;grid-template-rows:28px 27px 38px;gap:0;align-items:stretch;height:95px;min-height:0;box-sizing:border-box;padding:0 8px;border:1px solid #d3d7de;border-radius:8px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;color:#111}
 .tk .n,.tk .v{grid-column:1/-1;display:flex;align-items:center;min-width:0;text-align:left;white-space:nowrap;font-size:inherit;line-height:1;color:#111}
 .tk .n{grid-row:2;border-bottom:1px solid #d5d9e0}
 /* the last line: 效期, and behind a thin line 數量 (收發 has none), each to be tapped over its whole height */
@@ -258,7 +259,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 /* behind a name is the product's window */
 .tk .nm{grid-row:1;grid-column:1/3;position:relative;justify-self:start;align-self:center;max-width:100%;box-sizing:border-box;padding-right:13px;overflow:visible;line-height:26px;font-weight:600;font-size:min(16px,calc((var(--lw) - 78px)/var(--z,1)))}.tk .nm.w2{white-space:normal;overflow-wrap:anywhere;line-height:13px;font-size:max(9px,min(12px,calc((var(--lw) - 78px)*1.7/var(--z,1))))}
 #bl .nm::after{content:"›";position:absolute;right:2px;top:-1px;color:#9aa3ad;font-weight:400}.jig #bl .nm::after{content:none}
-#bl .nm.aim{margin-left:-5px;padding-left:5px;background:var(--bl);color:#fff;border-radius:3px}#bl .nm.aim::after{color:#fff}#bl .nm.aim.u{box-shadow:inset 0 -3px var(--re)}#bl .nm.aim.s{box-shadow:inset 0 -3px #ffc61a}
+#bl .nm.aim{margin-left:-5px;padding-left:5px;background:var(--bl);color:#fff;border-radius:5px}#bl .nm.aim::after{color:#fff}#bl .nm.aim.u{box-shadow:inset 0 -3px var(--re)}#bl .nm.aim.s{box-shadow:inset 0 -3px #ffc61a}
 .tk .v input{width:76px;height:30px;font-size:18px;padding:0 5px}.tk .v+.v input{width:56px;text-align:right}
 .d{width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);box-sizing:border-box;background-clip:content-box}
 .dt{height:42px;display:flex;align-items:center;cursor:pointer}
@@ -274,7 +275,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .ad{flex:none;display:flex;flex-wrap:wrap;gap:5px}
 #fi{flex:none;width:36%}#fo{flex:1.6 1 0;width:0}#fe,#fq{flex:1 1 0;width:0}
 /* 新增 has a line of its own, the lowest one: right above the number keys, under the thumb, with 雜物 on the other side of the fields */
-#fa{flex:0 0 100%;height:54px;margin-top:3px;border:2px solid var(--bl);border-radius:10px;color:var(--bl);font-size:20px;font-weight:700}#fa:active{background:#dcebfb}
+#fa{flex:0 0 100%;height:54px;margin-top:3px;border:2px solid var(--bl);border-radius:8px;color:var(--bl);font-size:20px;font-weight:700}#fa:active{background:#dcebfb}
 #fa.wait{background:var(--bl);color:#fff}
 /* one product of 補貨: item and 品名, every place it is in with its 效期 and 數量, then 現場效期 (out of stock: OD) */
 #vdim .hd{height:auto;min-height:36px;justify-content:flex-start;align-items:baseline;gap:12px}#vi{flex:none}#vi:empty{display:none}#vt{min-width:0;overflow-wrap:anywhere}
@@ -297,7 +298,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 /* 下貨單: the paper form (number | item | 品名 | rack | place) comes up over the page in .3s and goes the same way. It is always drawn,
    hidden only makes it unseen, so it can fade out; what is under it can be touched at once */
 #sdim,#sdim[hidden]{display:block;transition:opacity .3s,visibility 0s}#sdim[hidden]{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
-#sdim .box{top:50%;width:100%;max-width:min(calc(100% - 12px),460px);transform:translate(-50%,-50%);transition:transform .3s cubic-bezier(.2,.8,.3,1);border-radius:6px;padding:6px 7px 9px;color:#000}#sdim[hidden] .box{transform:translate(-50%,-50%) scale(.94)}
+#sdim .box{top:50%;width:100%;max-width:min(calc(100% - 12px),460px);transform:translate(-50%,-50%);transition:transform .3s cubic-bezier(.2,.8,.3,1);border-radius:6px;padding:6px 7px 9px;background:#fff;color:#000}#sdim[hidden] .box{transform:translate(-50%,-50%) scale(.94)}
 @media (prefers-reduced-motion:reduce){#sdim,#sdim[hidden],#sdim .box{transition:none}}
 .sh{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:38px;font-size:14px;font-weight:500;white-space:nowrap}
 .sh b{font-size:19px}.sh span:last-child{text-align:right}#sd{font-size:17px;font-weight:700}
@@ -308,7 +309,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .x div:nth-child(3){justify-content:flex-start;padding:0 5px}
 .slip #slip{background:var(--bl);border-color:var(--bl);color:#fff;font-weight:700}
 .under #zk{border-top:0;position:sticky;top:0;z-index:3}
-.fld .box{box-shadow:0 2px 8px rgba(0,0,0,.2)}#vdim.fld .box{overflow:hidden;border-top:5px solid var(--bl);border-radius:6px}
+.fld .box{box-shadow:0 2px 8px rgba(0,0,0,.2)}#vdim.fld .box{overflow:hidden;border-top:5px solid transparent;background:linear-gradient(var(--bl) 5px,var(--sf) 5px) border-box}
 .yd{position:absolute;left:0;right:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}.yd::-webkit-scrollbar{display:none}.yd.busy{overflow:visible}.yd.busy.pany{overflow:hidden}   /* what the forklift holds up may reach over the edge */
 .lane{position:relative}
 /* only while a pallet is in the hand, where the bars of the list are */

@@ -91,6 +91,18 @@ test(phone+": locked, nothing locked is in the page, the storage or the requests
  for(const f of ["layout.html","rack.html"]){await p.goto(SITE+f);await p.until(()=>p.url()===SITE||p.url().endsWith("index.html"),"back to the start")}
  A.ok(g.log.every(x=>x.m==="POST"&&!/[?]/.test(x.u)),"no request has anything in its address");A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": the blue piece of the tabs slides, and not when the page is late, still loading or motion is reduced",async()=>{
+ const g=locked(),p=await device(g,phone);await p.go();await unlock(p);for(const t of ["工作清單","貨架","MVM"]){await p.tab(t);await p.pass(1500)}
+ await p.evaluate(()=>{window.G=0;const o=Element.prototype.animate;Element.prototype.animate=function(k,q){if(q&&q.pseudoElement)window.G++;return o.apply(this,arguments)}});
+ // [slides seen, the tab that is chosen at once]; late = the phone is busy for that long after the tap
+ const to=(t,late)=>p.evaluate(async([t,late])=>{window.G=0;const T=document.getElementById("tabs");T.scrollLeft=0;const n=performance.now.bind(performance);T.querySelector(`[data-t="${t}"]`).click();const on=T.querySelector(".on").dataset.t;
+  if(late)performance.now=()=>n()+late;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));performance.now=n;return [window.G,on]},[t,late||0]);
+ A.deepEqual(await to("main"),[1,"main"]);A.deepEqual(await to("main"),[0,"main"],"the same tab");A.deepEqual(await to("mvm",300),[0,"mvm"],"late");
+ await p.emulateMedia({reducedMotion:"reduce"});A.deepEqual(await to("main"),[0,"main"],"reduced motion");await p.emulateMedia({reducedMotion:"no-preference"});
+ const q=await device(g,phone);await q.go();await q.evaluate(()=>{window.G=0;const o=Element.prototype.animate;Element.prototype.animate=function(k,z){if(z&&z.pseudoElement)window.G++;return o.apply(this,arguments)}});
+ await unlock(q);A.equal(await q.evaluate(()=>window.G),0,"nothing slides while the pages load");
+ A.deepEqual(p.errors.concat(q.errors),[]);await p.context().close();await q.context().close()});
+
 test(phone+": wrong passwords, the wait, offline",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await p.tab("密碼");const tryIt=async pw=>{await p.fill("#p1",pw);await p.tap("#card .go");await p.until(async()=>await p.textContent(".er")!==""&&!await p.evaluate(()=>false),"answer")};
  g.down=true;await tryIt(PW);A.equal(await p.textContent(".er"),"連不上，請稍後再試");g.down=false;
