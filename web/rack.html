@@ -101,7 +101,9 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .sw .g{width:max-content;min-width:100%;box-sizing:border-box;padding-left:var(--e);padding-right:var(--e)}
 .sw .c{scroll-snap-align:start}#grid.hold .sw,.jig .sw{scroll-snap-type:none} /* what jiggles is no place to snap to: on the iPhone the rack jumped from one position to another under the finger (see align) */
 .sw.fit{touch-action:pan-y}
-.pn{display:none}.pn.on{display:block}
+.pn{display:none}.pn.on,.pn.pk{display:block}
+/* two racks while a finger slides from one to the other (edge) */
+#grid.duo{position:relative;clip-path:inset(0 -20px)}.duo .sw{scroll-snap-type:none!important}.duo .pn:is(.on,.pk){position:relative;background:#fff;outline:var(--e) solid #fff}.duo .pn.pk{position:absolute;left:0;right:0;top:0;min-height:100%}
 /* 效期: a line for each pallet instead of the rack, its goods one after the other with 效期, 現場效期 (when none of its own is that) and 數量; before a name on how many
    pallets it lies, when on several. What jiggles is the rack as ever */
 .xl{display:none}#grid.exl .xl{display:block}#grid.exl .sw{display:none}.jig #grid.exl .xl{display:none}.jig #grid.exl .sw{display:block}
@@ -2582,7 +2584,7 @@ addEventListener("message",e=>{if(EMBED&&e.source===parent&&e.data&&e.data.cmd==
 function open(){if(!mayShort())return;me.on=true;$("sk").hidden=false;setPen(0);whole();is="";readShorts()}
 function close(){if(finding())shut();saveNote();done();hit=msg="";chg=0;me.on=false;$("sk").hidden=true;whole();Q.value="";order=[];lt=null;wrote=false;nb={t:null,u:false};draw()}
 $("skb").onclick=()=>{if(sel0())clearFind();open();draw();const k=R.indexOf(cur);G.scrollLeft=Math.max(0,k)*G.clientWidth;here()};const sel0=()=>!!document.querySelector(".c.hit");
-$("skx").onclick=close;me.first=()=>!finding()&&chg!==2&&page()===0;me.close=close;
+$("skx").onclick=close;me.busy=()=>finding()||chg===2;me.close=close;
 me.gate=()=>{const a=mayShort();$("skb").hidden=!a;if(me.on&&!a&&LOCK.open())close()};me.gate();whole();if(VIEW)Q.placeholder="尋找";
 addEventListener("pagehide",()=>{saveNote();if(sel){done();draw()}});
 return me})();
@@ -2871,23 +2873,16 @@ T.addEventListener("touchend",e=>{
 T.addEventListener("touchcancel",e=>{if(two&&byId(e.changedTouches,two.id))two=null;
  if(byId(e.changedTouches,id)||!e.touches.length){two=null;up(0,0,false)}});
 for(const g of ["gesturestart","gesturechange"])document.addEventListener(g,e=>{if(drag||inHand())e.preventDefault()},{passive:false});   // iOS: two fingers would zoom
-// From the very edge of the screen, as 上一頁 and 下一頁 on the iPhone: the rack before or after. Before the first one comes the plain 貨架 (out of 直式, 橫式,
-// OTC and 速記). Anywhere else a finger slides 1–18, the pages of 速記 and the cabinets as ever: only what starts within EDGE is taken, and at its first move.
-const EDGE=22;let es=null;
-function edgeTo(t,n){   // n: -1 back, 1 on; what it would do, null = not ours
- if(SK.on)return n<0&&t.closest("#sk")&&SK.first()?{e:$("sk"),f:SK.close}:null;
+// From the very edge of the screen, as 上一頁 and 下一頁 on the iPhone (the finger is followed in shell.html, for every page): what lies that way for one that
+// starts on t. n: -1 back, 1 on. now = what slides, to = what comes, f = what is done then; {page:1} = the tab before or after; null = not ours.
+// On the racks it is the rack before or after, and before the first the plain 貨架 (out of 直式, 橫式, OTC); on 補貨 below and in 速記 the tab, back out of 速記 is 貨架.
+window.edge=(t,n)=>{const R=(r,f)=>({now:panes[cur],to:panes[r],f,grab(on){up(0,0,false);$("grid").classList.toggle("duo",on);panes[r].classList.toggle("pk",on);for(const x of [r,cur]){const s=strips[x];if(s&&s.clientWidth)s.scrollLeft=(atCol[x]||0)*stepOf(x)}}}),grab=()=>up(0,0,false);
+ if(SK.on)return !t.closest("#sk")||SK.busy()?null:n>0?{page:1,grab}:{now:$("sk"),f:SK.close,grab};
  if(!t.closest("#sc")||jig||drag||box||view||slipOn())return null;
- if(cur===OTC)return n>0||!oz&&oAt?null:{e:$("grid"),f:oz?leaveArea:()=>$("otc").click(),still:!!oz};
+ if(t.closest("#zk,#zone"))return {page:1,grab};
+ if(cur===OTC)return n>0||!oz&&oAt?null:oz?{f:leaveArea,grab}:R(racks().includes(wasOn)?wasOn:racks()[0],()=>{otcT=0;$("otc").click()});
  const L=Array.from(document.querySelectorAll("#rks .rk"),b=>b.dataset.r),k=L.indexOf(cur)+n;
- return L[k]?{e:$("grid"),f:()=>goRack(L[k])}:n<0&&exl?{e:$("grid"),f:()=>$(exl===1?"ex":"ey").click()}:null}
-T.addEventListener("touchstart",e=>{const t=e.changedTouches[0],n=t.clientX<=EDGE?-1:t.clientX>=innerWidth-EDGE?1:0,a=n&&e.touches.length===1&&e.target.closest&&edgeTo(e.target,n);if(es)edgeOff(false);es=a?{...a,n,id:t.identifier,x:t.clientX,y:t.clientY,d:0}:null},{passive:true,capture:true});
-T.addEventListener("touchmove",e=>{const t=es&&byId(e.touches,es.id);if(!t)return;const d=(es.x-t.clientX)*es.n;
- if(!es.on){if(Math.abs(t.clientY-es.y)>Math.abs(d)||d<0||drag){es=null;return}if(!d)return;es.on=true;up(0,0,false)}
- stop(e);e.stopPropagation();es.d=Math.max(0,d);es.e.style.transform=`translateX(${-es.n*es.d}px)`},{passive:false,capture:true});
-function edgeOff(ok){const s=es,m=(a,ms)=>{if(!calm())s.e.animate([{transform:`translateX(${a}px)`},{transform:"none"}],{duration:ms,easing:"ease-out"})};es=null;if(!s.on)return false;
- s.e.style.transform="";noClick=Date.now()+350;if(ok&&s.d>=50){const go=s.f;noClick=0;go();noClick=Date.now()+350;if(!s.still&&s.e!==$("sk"))m(s.n*(innerWidth-s.d),160)}else m(-s.n*s.d,120);return true}
-T.addEventListener("touchend",e=>{if(es&&byId(e.changedTouches,es.id)&&edgeOff(true)){stop(e);e.stopPropagation()}},{passive:false,capture:true});
-T.addEventListener("touchcancel",()=>{if(es)edgeOff(false)},true);
+ return L[k]?R(L[k],()=>goRack(L[k])):n<0&&exl?{f:()=>$(exl===1?"ex":"ey").click(),grab}:null};
 let touchAt=0;T.addEventListener("touchstart",()=>touchAt=Date.now(),{passive:true,capture:true});T.addEventListener("touchend",()=>touchAt=Date.now(),{passive:true,capture:true});
 T.addEventListener("mousedown",e=>{if(e.button===0&&Date.now()-touchAt>800&&!isField(e.target))down(e.clientX,e.clientY,e.target)});
 addEventListener("mousemove",e=>{if(G&&Date.now()-touchAt>800)move(e.clientX,e.clientY)});
