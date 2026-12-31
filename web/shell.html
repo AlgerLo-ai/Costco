@@ -15,6 +15,9 @@ __ERRBANNER__
    the sheet 純補貨 (補貨 above, 下貨單 below; drawn by layout.html, no tab of its own since 2026-12-29), and there it exports that sheet. */
 html,body{height:100%;margin:0}
 body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;--top:calc(50px + env(safe-area-inset-top))}
+/* iOS 26 blurs the top of a page on the Home Screen, unless the box there is fixed, as wide as the screen and has a solid colour of its own:
+   so the bar and #tabs, which reaches to its top, are painted, and so is the frame when 速記 has the whole screen */
+#bar,#tabs{background:#2b2f36}
 #bar{position:fixed;left:0;right:0;top:0;height:var(--top);box-sizing:border-box;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;z-index:2}
 /* every tab a white oval with the shadow of 匯出 (::after); on the one chosen lies a blue one, which slides to the next: glide() */
 #tabs{isolation:isolate;display:flex;align-items:center;gap:6px;height:50px;box-sizing:border-box;padding:0 3px;margin:0 auto;flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -77,7 +80,7 @@ iframe{position:fixed;left:0;bottom:0;top:var(--top);width:100%;height:calc(100%
 iframe.on{visibility:visible;z-index:1;transform:none}
 #lay{background:#2b2f36}
 /* 速記 in 貨架 has the whole screen: no bar, only the strip beside the notch in the colour of its head */
-body.full{--top:env(safe-area-inset-top);background:#005DAB}body.full #bar{display:none}
+body.full{--top:env(safe-area-inset-top);background:#005DAB}body.full #bar{display:none}body.full iframe.on{background:#005DAB}
 #sb{position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom);visibility:hidden}
 </style>
 </head>
