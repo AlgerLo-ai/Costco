@@ -249,6 +249,22 @@ test(phone+": 貨架 has a post at both ends and after every two positions, in t
  await R.tap('.rk[data-r="000"]');A.deepEqual(await at(),[[]]);
  A.equal(await R.evaluate(()=>getComputedStyle(document.querySelector(".pr")).pointerEvents),"none");A.deepEqual(p.errors,[]);await p.context().close()});
 
+test(phone+": from the edge of the screen to the rack before or after, and out of 直式, 橫式, OTC and 速記; from anywhere else 1–18 slide as ever",async()=>{
+ const g=locked(),{p,R,T,wait}=await otcPage(g),W=p.viewportSize().width,on=()=>R.evaluate(()=>[(document.querySelector(".rk.on")||{textContent:"OTC"}).textContent,...["ex","ey"].filter(i=>document.getElementById(i).classList.contains("on"))].join());
+ const swipe=async(a,b,y=180,y2=y)=>{await T("touchStart",a,y);for(let i=1;i<=8;i++){await T("touchMove",a+(b-a)*i/8,y+(y2-y)*i/8);await wait(16)}await T("touchEnd");await p.pass(500);await wait(350)},back=(y,y2)=>swipe(5,200,y,y2),next=()=>swipe(W-5,W-200),left=()=>R.$eval(".pn.on .sw",e=>e.scrollLeft),was=await p.evaluate(()=>localStorage.getItem("rack-v1"));
+ await R.tap('.rk[data-r="311"]');await p.pass(400);await back();A.equal(await on(),"311","nothing before it");await next();A.equal(await on(),"205");A.equal(await left(),0,"the rack did not slide with it");
+ // in the middle, and just inside the edge, the rack slides; up and down from the edge the page does; a short pull goes back
+ await swipe(300,100);A.ok(await left()>60);A.equal(await on(),"205");const x=await left();await swipe(30,230);A.ok(await left()<x,"30 is not the edge");A.equal(await on(),"205");await swipe(300,100);
+ const y=await left();await swipe(5,40);A.equal(await on(),"205");A.equal(await R.$eval("#grid",e=>e.style.transform),"");await swipe(5,60,300,120);A.equal(await on(),"205");A.ok(Math.abs(await left()-y)<2);await R.$eval("#sc",e=>{e.scrollTop=0});
+ await back();A.equal(await on(),"311","also when 205 has slid");await next();A.ok(Math.abs(await left()-y)<2);await next();A.equal(await on(),"收發");await next();A.equal(await on(),"收發","the last one");await back();await back();A.equal(await on(),"311");
+ for(const v of ["ex","ey"]){await R.tap("#"+v);await p.pass(500);await next();A.equal(await on(),"205,"+v);await back();A.equal(await on(),"311,"+v);await back();A.equal(await on(),"311")}
+ // OTC: out of an area, then back to the racks; from the right cabinet the finger only slides
+ await R.tap("#otc");await p.pass(500);await wait(100);await R.evaluate(()=>document.querySelector('.osh[data-n="1"]').click());await p.pass(500);A.ok(await R.$(".odr.zo"));await back();A.equal(await R.$(".odr.zo"),null);A.equal(await on(),"OTC");
+ await R.evaluate(()=>{const w=document.querySelector(".ow");w.scrollTo({left:w.scrollWidth,behavior:"instant"})});await wait(100);await back();await wait(400);A.equal(await on(),"OTC");await R.evaluate(()=>document.querySelector(".ow").scrollTo({left:0,behavior:"instant"}));await wait(100);await back();A.equal(await on(),"311");
+ // 速記: back from its first page only; with a window open nothing happens
+ await R.tap("#skb");await p.pass(500);const G=()=>R.$eval("#skg",e=>Math.round(e.scrollLeft/e.clientWidth));await swipe(W-5,60,300);await wait(500);A.equal(await G(),1);await back(300);await wait(500);A.equal(await G(),0);A.ok(await R.isVisible("#sk"));await swipe(150,340,300);A.ok(await R.isVisible("#sk"),"in the middle nothing");await back(300);A.equal(await R.isVisible("#sk"),false);A.equal(await on(),"311");
+ await R.tap('.c[data-pos="311:C5"]');await p.pass(500);await next();A.equal(await on(),"311");A.ok(await R.isVisible("#dim"));
+ A.equal(await p.evaluate(()=>localStorage.getItem("rack-v1")),was,"nothing was changed");A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 貨架 is one row of 18 that slides, A/B/C and the numbers of the racks stay",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
  await p.evaluate(t=>{const o=JSON.parse(localStorage.getItem("rack-v1")||"null")||{v:1,kv:{}},one=i=>[[String(i),"2809","1"]];for(let i=1;i<=9;i++)o.kv["n:60000"+i]={t,v:"商品"+i};
