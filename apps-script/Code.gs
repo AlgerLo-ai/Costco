@@ -248,53 +248,69 @@ function route_(p, post) {
 }
 
 // ---------- 只能看 ----------
-// A place behind the first four (LOCK_SLOTS) may only look at MVM, 貨架 with OTC, 純補貨 and 工作清單, and change Layout. Everything it may ask
-// for is written here; whatever is not, reading or writing, is refused, also an action added later.
+// A place behind the first four (LOCK_SLOTS) may only look at MVM, 工作清單 and Layout, and type 現場效期 and 數量 there (2026-12-31; 貨架, OTC and 純補貨
+// are not theirs any more). Everything it may ask for is written here; whatever is not, reading or writing, is refused, also an action added later.
 function viewOnly_(action, p) {
   var props = PropertiesService.getScriptProperties();
   if (action === 'mvm') return readSheets_();
   if (action === 'layout' && !p.op) return { ok: true, names: viewNames_(props), rack: 1, boards: { lay: boards_(readLayout_().layout).lay.rows }, updatedAt: new Date().toISOString() };
-  // Layout they may change too (2026-12-31)
-  if (action === 'layout2' && p.b === 'lay' && p.op) {
-    var did = editBoard_(p);
-    return did.ok ? { ok: true, boards: { lay: did.boards.lay } } : did;
-  }
   if (action === 'work' && p.op === 'get') return { ok: true, lists: { work: readWork_(props, 'work') } };
-  if (action === 'otc' && p.op === 'get') return otc_(p);
   if (action === 'rack' && p.op === 'get') {
     var all = rack_(p);
-    if (all.kv) all.kv = viewRack_(all.kv);
+    if (all.kv) { all.years = years_(all.kv); all.kv = viewRack_(all.kv); }
     return all;
   }
+  if (action === 'rack' && p.op === 'put' && viewPut_(p.d)) return rack_(p);
   return { ok: false, view: 1, error: '只能看' };
 }
 
-/** 貨架 without what belongs to 待動排面 (work2). Kept there for 貨架 are only the days 現場效期 was typed (MMDD, place 0) and how many stand there (2904=24). */
+// What stands on the sales floor, kept with 貨架 (place 0 = no pallet): p:work = 現場效期, p:work2 = the day it was typed (MMDD) and how many (2904=24)
+var FLOOR_KEY = /^p:work(2?):\d{3}:[ABC]0{1,2}$/;
+function floorHas_(k, t) { return (/work2/.test(k) ? /^((0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])|\d{4}m?=\d{1,4})$/ : /^\d{4}m?$/).test(t); }
+
+/** Of 貨架 only that; nothing of the pallets, 補貨 or 待動排面 (which had work2 before). */
 function viewRack_(kv) {
   var out = {};
   Object.keys(kv).forEach(function (k) {
-    var v = kv[k][1];
-    if (v === null) return;
-    if (/^[a-z]:work2:/.test(k)) {
-      if (!/^p:work2:\d{3}:[ABC]0{1,2}$/.test(k) || typeof v !== 'object') return;
-      var days = {};
-      Object.keys(v).forEach(function (i) {
-        var d = Array.isArray(v[i]) ? v[i].filter(function (t) { return /^((0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])|\d{4}m?=\d{1,4})$/.test(t); }) : [];
-        if (d.length) days[i] = d;
-      });
-      if (!Object.keys(days).length) return;
-      v = days;
-    }
-    out[k] = [kv[k][0], v];
+    var v = kv[k][1], left = {};
+    if (!FLOOR_KEY.test(k) || !v || typeof v !== 'object') return;
+    Object.keys(v).forEach(function (i) {
+      var d = Array.isArray(v[i]) ? v[i].filter(function (t) { return floorHas_(k, t); }) : [];
+      if (d.length) left[i] = d;
+    });
+    if (Object.keys(left).length) out[k] = [kv[k][0], left];
   });
   return out;
+}
+
+/** The year a month typed alone stands for, as yearOf in rack.html: the earliest one typed for that item on a pallet. */
+function years_(kv) {
+  var Y = {};
+  Object.keys(kv).forEach(function (k) {
+    if (!/^c:(?!001)\d{3}:[ABC]\d{1,2}$/.test(k) || /:[ABC]0{1,2}$/.test(k) || !Array.isArray(kv[k][1])) return;
+    kv[k][1].forEach(function (x) { var y = String(x[1] || '').slice(0, 2); if (y && !x[3] && (!Y[x[0]] || y < Y[x[0]])) Y[x[0]] = y; });
+  });
+  return Y;
+}
+
+/** Is a put of theirs nothing but 現場效期 and 數量? */
+function viewPut_(d) {
+  try {
+    var got = JSON.parse(Utilities.newBlob(Utilities.base64Decode(String(d || ''))).getDataAsString('UTF-8')), K = Object.keys(got);
+    return K.length > 0 && K.every(function (k) {
+      var v = Array.isArray(got[k]) ? got[k][1] : 0;
+      return FLOOR_KEY.test(k) && (v === null || !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).every(function (i) {
+        return /^\d{5,7}$/.test(i) && Array.isArray(v[i]) && v[i].length > 0 && v[i].every(function (t) { return typeof t === 'string' && floorHas_(k, t); });
+      }));
+    });
+  } catch (err) { return false; }
 }
 
 /** The 品名 of what these tabs show; the rest of the「item」tab is 預計排面 and the like. In 補貨 a line may be a name alone. */
 function viewNames_(props) {
   var all = endcapNames_(), list = readWork_(props, 'work').data, note = '', seen = {}, out = {};
   try { note = String(JSON.parse(list).note || ''); } catch (err) {}
-  var text = list + readWork_(props, 'lay').data + JSON.stringify(viewRack_(lockedRack_(props).kv)) + JSON.stringify(readSheets_().sheets);
+  var text = list + readWork_(props, 'lay').data + JSON.stringify(readSheets_().sheets);
   (text.match(/\d+/g) || []).forEach(function (n) { if (n.length >= 5 && n.length <= 7) seen[n] = 1; });
   Object.keys(all).forEach(function (i) { if (seen[i] || note.indexOf(all[i]) >= 0) out[i] = all[i]; });
   return out;

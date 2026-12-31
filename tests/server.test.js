@@ -116,21 +116,23 @@ function filled(){const g=locked(),ok=r=>A.ok(r.ok,W(r)),it=g.ss.getSheetByName(
  ok(g.post({action:"rack",op:"put",token:g.tok,d:b64({"c:311:A1":[5,[["600001","2805","12"]]],"c:311:A2":[5,[["600002","2806",""]]],"c:001:A1":[5,[["600001","",""]]],"m:work:600001":[5,"u"],"m:work2:555002":[5,"u"],"p:work2:311:A2":[5,1],
   "p:work2:001:A0":[5,{600001:["1224"],555001:["2805"]}],"p:work2:002:A0":[5,{555003:["2805m"]}],"c:311:A3":[5,null]})}));
  ok(g.post({action:"otc",op:"put",item:"600001",t:5,d:"data:image/jpeg;base64,AAAA",token:g.tok}));return g}
-test("只能看: reads its four tabs, gets nothing of the others",()=>{const g=filled(),v=viewer(g,4,"look1234",40);A.ok(v.ok);A.equal(v.view,true);A.equal(v.admin,false);
+test("只能看: reads its tabs, gets nothing of the others",()=>{const g=filled(),v=viewer(g,4,"look1234",40);A.ok(v.ok);A.equal(v.view,true);A.equal(v.admin,false);
  const t={token:v.token};A.match(W(g.post({action:"mvm",...t})),/281301/);A.doesNotMatch(W(g.post({action:"mvm",...t})),/機密|5550/);
- const l=g.post({action:"layout",...t});A.ok(l.ok&&l.rack);A.deepEqual(Object.keys(l).sort(),["boards","names","ok","rack","updatedAt"]);A.deepEqual(Object.keys(l.boards),["lay"]);A.equal(l.names[600001],"薑黃");A.equal(l.names[600002],"水梨");A.doesNotMatch(W(l),/機密清單/);
+ const l=g.post({action:"layout",...t});A.ok(l.ok&&l.rack);A.deepEqual(Object.keys(l).sort(),["boards","names","ok","rack","updatedAt"]);A.deepEqual(Object.keys(l.boards),["lay"]);A.equal(l.names[600001],"薑黃");A.equal(l.names[600002],undefined);A.doesNotMatch(W(l),/機密清單/);
  const w=g.post({action:"work",op:"get",...t});A.deepEqual(Object.keys(w.lists),["work"]);A.match(w.lists.work.data,/可以看/);
- const r=g.post({action:"rack",op:"get",since:0,...t});A.ok(r.ok&&r.rev);A.deepEqual(Object.keys(r.kv).sort(),["c:001:A1","c:311:A1","c:311:A2","m:work:600001","p:work2:001:A0"]);A.deepEqual(r.kv["p:work2:001:A0"][1],{600001:["1224"]});
- A.equal(g.post({action:"rack",op:"get",since:r.rev,...t}).kv,undefined);A.deepEqual(g.post({action:"otc",op:"get",...t}).v,{600001:5});A.deepEqual(Object.keys(g.post({action:"otc",op:"get",items:"600001",...t}).pics),["600001"]);
+ const r=g.post({action:"rack",op:"get",since:0,...t});A.ok(r.ok&&r.rev);A.deepEqual(Object.keys(r.kv).sort(),["p:work2:001:A0"]);A.deepEqual(r.years,{600001:"28",600002:"28"});A.deepEqual(r.kv["p:work2:001:A0"][1],{600001:["1224"]});
+ A.equal(g.post({action:"rack",op:"get",since:r.rev,...t}).kv,undefined);for(const x of [{},{items:"600001"}])A.equal(g.post({action:"otc",op:"get",...x,...t}).view,1);
  // the same as ever for one who may change everything
  A.match(W(g.post({action:"layout",token:g.tok})),/機密甲/);A.match(W(g.post({action:"work",op:"get",token:g.tok})),/work2/);A.match(W(g.post({action:"rack",op:"get",token:g.tok})),/m:work2:555002/)});
 test("只能看: every change is refused, and so is every other action",()=>{const g=filled(),v=viewer(g,9,"look1234",40);g.post({action:"layout",token:g.tok});const was=snapOf(g),READ=[W({action:"mvm"}),W({action:"layout"}),W({action:"work",op:"get"}),W({action:"rack",op:"get"})];let n=0;
  const more=[{action:"otc",op:"put",item:"600002",t:9,d:"data:image/jpeg;base64,AAAA"},{action:"otc"},{action:"otc",op:"x"},{action:"rack"},{action:"rack",op:"PUT"},{action:"work"},{action:"work",op:"x"},{action:"rack",op:"put",d:b64({"c:311:A9":[9,[["600001","",""]]]})},{action:"layout",op:"get"},{action:"layout2",b:"lay"},{action:"xyz"},{action:"toString"},{action:["layout"],op:["add"]},{action:"layout",op:["add"],slot:"A1",item:"1"}];
- for(const a of ALL.concat(more)){if(READ.includes(W(a))||a.action==="layout2"&&a.b==="lay"&&a.op)continue;for(const x of [{},{who:1},{who:1,admin:1,view:0},{pw:PW},{pw:"look1234"}]){n++;const r=g.post({...a,...x,token:v.token});A.equal(r.ok,false,W(a));A.equal(r.view,1,W(a));A.doesNotMatch(W(r),/機密|5550|281301/)}}
+ for(const a of ALL.concat(more)){if(READ.includes(W(a)))continue;for(const x of [{},{who:1},{who:1,admin:1,view:0},{pw:PW},{pw:"look1234"}]){n++;const r=g.post({...a,...x,token:v.token});A.equal(r.ok,false,W(a));A.equal(r.view,1,W(a));A.doesNotMatch(W(r),/機密|5550|281301/)}}
  A.ok(n>150);A.equal(snapOf(g),was);A.equal(g.held(),false);
 A.equal(g.post({action:"layout2",b:"boss",op:"add",slot:"A1",item:"600001",token:v.token}).ok,false);
- // Layout is the one thing they may change; what else it holds is not told
- const y=g.post({action:"layout2",b:"lay",op:"add",slot:"A1",item:"600001",token:v.token});A.ok(y.ok,W(y));A.deepEqual(Object.keys(y).sort(),["boards","ok"]);A.deepEqual(Object.keys(y.boards),["lay"]);A.ok(y.boards.lay.some(x=>x[0]==="A1"&&x[1]==="600001"&&x[2]==="薑黃"));
+ // 現場效期 and 數量 are the one thing they may change, and nothing beside them in the same request
+ const put=o=>g.post({action:"rack",op:"put",d:b64(o),token:v.token}),k="p:work:001:A0",good=[9,{600001:["2801","2903m"]}];
+ for(const o of [{},[],{"p:work:311:A2":[9,1]},{[k]:good,"c:311:A1":[9,null]},{[k]:good,"m:work:600001":[9,null]},{[k]:[9,1]},{[k]:[9,["600001"]]},{[k]:[9,{600001:["=1+1"]}]},{[k]:[9,{600001:[]}]},{[k]:[9,{x:["2801"]}]},{"p:work2:001:A0":[9,{600001:["2801"]}]}])A.equal(put(o).view,1,W(o));A.equal(snapOf(g),was);
+ A.ok(put({[k]:good,"p:work2:001:A0":[9,{600001:["1231","2801=6"]}]}).ok);const kv=g.post({action:"rack",op:"get",token:g.tok}).kv;A.deepEqual(kv[k],good);A.deepEqual(kv["c:311:A1"][1],[["600001","2805","12"]]);
  for(const op of ["list","invite","remove"])A.match(L(g,op,{at:4,name:"x",token:v.token}).error,/只有管理者/)});
 test("只能看: six places, each with its own password, which stays 只能看 when it is opened again or changed",()=>{const g=locked();
  for(let i=4;i<10;i++){const v=viewer(g,i,"look000"+i,40+i);A.ok(v.ok&&v.view)}A.equal(L(g,"invite",{at:10,name:"x",token:g.tok}).error,"資料錯誤");A.equal(L(g,"list",{token:g.tok}).slots.length,10);
@@ -149,7 +151,8 @@ test("速記: a column of the item tab, for the admin alone; it stays with its i
  const c=L(g,"join",{code:L(g,"invite",{at:1,name:"乙",token:g.tok}).code,pw:"yiyi1234",dev:dev(31)}),v=viewer(g,4,"look1234",40);
  A.equal(g.post({action:"rack",op:"get",token:g.tok}).kv["n:0550701"][1],"555001=密語");
  for(const t of [c.token,v.token]){for(const p of [{op:"get"},{op:"short",item:"555001",v:"x"},{op:"uses",item:"555001",to:"555009"},{op:"renum",item:"555001",to:"555009"}])A.equal(it(p,t).ok,false);
-  for(const a of ALL.filter(a=>/^(mvm|layout|work|rack)$/.test(a.action)&&(!a.op||a.op==="get")))A.doesNotMatch(W(g.post({...a,token:t})),/丑|"新"|密語/,W(a));A.equal(g.post({action:"rack",op:"get",token:t}).kv["n:0311102"][1],"1228")}
+  for(const a of ALL.filter(a=>/^(mvm|layout|work|rack)$/.test(a.action)&&(!a.op||a.op==="get")))A.doesNotMatch(W(g.post({...a,token:t})),/丑|"新"|密語/,W(a));}
+ A.equal(g.post({action:"rack",op:"get",token:c.token}).kv["n:0311102"][1],"1228");
  // two rows of one item, the older one with the 速記 goes
  A.ok(g.post({action:"layout",op:"add",slot:"A1",item:"555001",name:"機密甲",token:g.tok}).ok);A.ok(g.post({action:"layout",op:"delete",slot:"E9",item:"555001",token:g.tok}).ok);A.equal(it({op:"get"}).short[555001],"丑");A.equal(tab().filter(r=>r[1]==="555001").length,1);
  A.equal(it({op:"short",item:"555001",v:""}).short[555001],undefined);A.equal(g.held(),false)});

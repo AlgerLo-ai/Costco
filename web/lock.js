@@ -2,7 +2,7 @@
 // The Apps Script decides: without a token it answers only the public part of MVM. This part keeps the token for a day,
 // sends it with each request (in the body, never in the address) and tells the page when it is locked or unlocked.
 //   lock-v1   {token, until, name, admin, view} while unlocked, {on: 0} while 密碼鎖 is off in the Apps Script
-//             view = 只能看: this password may only look at MVM, 貨架, 純補貨 and 工作清單 (Code.gs, viewOnly_)
+//             view = 只能看: this password may only look at MVM, 工作清單 and Layout, and type 現場效期 and 數量 in Layout (Code.gs, viewOnly_)
 //   lock-dev  this device's own number, so its wrong tries are counted apart from everybody else's
 var LOCK=(function(){
  var URL_="__LIVE_URL__",KEY="lock-v1",GRACE=120000,DAY=86400000,subs=[],timer=0,was,as,gone=false;
@@ -32,12 +32,12 @@ var LOCK=(function(){
    .then(function(r){return r.json()}).then(function(r){clearTimeout(t);res(r||null)},function(){clearTimeout(t);res(null)})})}
  function opened(){return new Promise(function(res){var f=function(o){if(o){subs.splice(subs.indexOf(f),1);res()}};subs.push(f)})}
  // One request. Resolves with the answer, null = no answer. Locked: reading gives null; a change waits until this device
- // is unlocked again and is sent then, so nothing typed is lost. 只能看 is no such unlocking: it goes on waiting, but for Layout, which they may change.
+ // is unlocked again and is sent then, so nothing typed is lost. 只能看 is no such unlocking: it goes on waiting, but for 現場效期 and 數量, all that web/rack.html sends then.
  function api(p,ms){
   var a=p.action,read=!a||a==="mvm"||a==="layout"&&!p.op||p.op==="get",t=token(),q={},k;
   if(gone)return new Promise(function(){});
   if(a&&a!=="lock"&&!t&&get().on!==0){check();return read?Promise.resolve(null):opened().then(function(){return api(p,ms)})}
-  if(a&&a!=="lock"&&!read&&view()&&!(a==="layout2"&&p.b==="lay"))return opened().then(function(){return api(p,ms)});
+  if(a&&a!=="lock"&&!read&&view()&&!(a==="rack"&&p.op==="put"))return opened().then(function(){return api(p,ms)});
   for(k in p)q[k]=p[k];if(t&&a)q.token=t;
   return post(q,ms).then(function(r){
    if(!r||!r.locked)return r;
