@@ -279,8 +279,11 @@ test(phone+": from the edge to the tab before or after: MVM, 補貨 below the ra
  await drag(W-4,W-204,400);await end();await drag(W-4,W-204,y);await end();A.equal(await tab(),"工作清單");
  // 速記: on is the tab after, back is 貨架
  await p.tab("貨架");await Q.tap("#skb");await p.pass(500);await drag(W-4,W-204,400);await p.shot("edge-short");await end();A.equal(await tab(),"工作清單");await p.tap('#tabs [data-t="rack"]');await p.pass(400);A.ok(await Q.isVisible("#sk"));await drag(4,204,400);await end();A.equal(await tab(),"貨架");A.equal(await Q.isVisible("#sk"),false);
- // two racks side by side
- await Q.tap('.rk[data-r="311"]');await p.pass(400);await drag(W-4,W-204,200);await p.shot("edge-rack");A.equal(await Q.$$eval(".pn",a=>a.filter(e=>e.offsetWidth).length),2);await end();A.equal(await Q.textContent(".rk.on"),"205");A.equal(await Q.$$eval(".pn",a=>a.filter(e=>e.offsetWidth).length),1);A.equal(await Q.$(".duo"),null);
+ // two racks side by side, each with its 補貨; 收發 is empty here, and back from it is 205 also below the line, where the other racks go to MVM
+ await Q.tap('.rk[data-r="311"]');await p.pass(400);const top=(await Q.locator("#grid").boundingBox()).y+40,two=()=>Q.evaluate(()=>{const r=[".old","#sc"].map(q=>document.querySelector(q).getBoundingClientRect());if(r[0].top!==r[1].top||r[0].height!==r[1].height)throw Error("not side by side");return r.map(x=>Math.round(x.left))});await drag(W-4,W-204,top);await p.shot("edge-rack");{const [a,b]=await two();A.ok(Math.abs(a+60)<=2&&Math.abs(b-(W-200))<=2,a+" "+b)}await end();A.equal(await Q.textContent(".rk.on"),"205");A.equal(await Q.$(".old"),null);
+ await Q.tap("#ex");await p.pass(400);await drag(W-4,W-204,top);await p.shot("edge-recv");await end();A.equal(await Q.textContent(".rk.on"),"收發");
+ await drag(4,44,500);await end();A.equal(await Q.textContent(".rk.on"),"收發");await drag(4,204,500);await p.shot("edge-recv-back");{const [a,b]=await two();A.ok(Math.abs(a-200)<=2&&b<0,a+" "+b)}await end();A.equal(await tab(),"貨架");A.equal(await Q.textContent(".rk.on"),"205");A.ok(await Q.$eval("#ex",e=>e.classList.contains("on")));
+ await Q.tap('.rk[data-r="000"]');await p.pass(400);await drag(W-4,W-204,500);await end();A.equal(await tab(),"工作清單");
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": from the edge through 工作清單, 待動排面, 預計排面, Layout and Code and back; in the middle the map is dragged as ever",async()=>{
  const g=locked();for(const [b,s,i,n] of [["lay","A2","600002","水梨"]])A.ok(g.post({action:"layout2",b,op:"add",slot:s,item:i,name:n,token:g.tok}).ok);
