@@ -196,9 +196,9 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .c div[data-from]::after{content:attr(data-from);display:block;margin-top:-3px;padding-bottom:2px;font-size:11px;line-height:11px;font-weight:700;letter-spacing:-.2px;color:var(--re)}
 .c.hit div.sel[data-from]::after{color:#fff}.c:is(.a1,.a2) div.sel[data-from]:not(.sel~.sel)::after{color:var(--re)}
 /* the floor under the rack: a thick line from edge to edge */
-#zk{border-top:4px solid #b9c6d0;margin:0 calc(-1*var(--e));padding:8px var(--e) 4px;background:var(--sf)}
+#zk{border-top:4px solid #b9c6d0;margin:0 calc(-1*var(--e));padding:5px var(--e) 7px;background:linear-gradient(#ffc4c7,#ffc4c7) 50% 100%/calc(100% - 2*var(--e)) 3px no-repeat var(--sf)}   /* the line below 補貨 and 待補 is the red and yellow of the racks */
 #zone{margin:0 calc(-1*var(--e));padding:0 var(--e) 130px;min-height:62px;flex:1 0 auto;background:var(--sf)}#sc{display:flex;flex-direction:column}#sc>*{flex-shrink:0}   /* the room below is here, not at #sc: the row would stand that much higher */
-#zk .lb{font-weight:700;font-size:16px;padding:0 2px}
+#zk .lb{font-weight:700;font-size:16px;padding:0 2px 0 0;color:var(--re)}
 /* Four products a row in all parts: only the 品名, on one line as wide as its column; what is too long gets smaller (fitNames).
    翻／大翻 is a small tag under its right end, in the same row: the names all stand 3px higher for it. Everything else is in the window a tap opens (#vdim) */
 #list{margin-top:2px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:3px}
@@ -215,7 +215,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 /* 缺貨: its OD, always there, small and grey */
 #list .late::after{content:"未到";position:absolute;right:0;top:-1px;padding:0 4px;border-radius:6px;background:hsl(357,82%,50%);color:#fff;font-size:10px;line-height:12px;font-weight:700}
 #list .no .tn{right:auto;left:0;max-width:100%;box-sizing:border-box;padding:0;background:none;color:#7b828e;font-weight:500;overflow:hidden;text-overflow:ellipsis}
-#list .by{grid-column:1/-1;margin-top:14px;padding:4px 0 3px;border-bottom:2px solid var(--wf);font-size:14px;font-weight:700;color:var(--wd)}
+#list .by{grid-column:1/-1;margin-top:14px;padding:4px 0 2px;border-bottom:3px solid #ffe37a;font-size:14px;font-weight:700;color:var(--wd)}
 /* 缺貨 with an OD: red from the day before it */
 #list .l.due .nm{color:hsl(357,82%,50%)}
 /* 同版其他: comes down with a pallet, but is not to be restocked */
