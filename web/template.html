@@ -10,26 +10,26 @@
 /* VOICE: store back-room sheet, plain and fast to scan
    IDEA: the MVM printout taped by the pharmacy counter
    PICTURE: the table itself, nothing drawn around it
-   COLOUR and TYPE: warehouse blue #005DAB, red #E31837 for sale prices, white; Noto Sans TC
+   COLOUR and TYPE: warehouse blue #47678a, red #E31837 for sale prices, white; Noto Sans TC
    LAYOUT: blue title band, one row of selects, one table */
-:root{color-scheme:light;--bg:#fff;--ink:#222;--blue:#005DAB;--red:#E31837;--line:#e1e5ea;--soft:#eef4fa;--mute:#5b6675}
+:root{color-scheme:light;--bg:#fbfaf5;--ink:#222;--blue:#47678a;--red:#E31837;--line:#dfe0dc;--soft:#e7ecf0;--mute:#5b6675}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;letter-spacing:.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
-header{background:#005DAB;color:#fff;padding:14px max(4vw,12px) 12px;border-bottom:4px solid #E31837}
+body{margin:0;background:#fbfaf5;color:var(--ink);font:400 16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;letter-spacing:.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
+header{background:#dfe5ea;color:var(--blue);padding:14px max(4vw,12px) 12px}
 h1{margin:0 0 10px;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:.06em}
 .sel{display:flex;flex-wrap:wrap;gap:8px}
 .row{display:flex;gap:8px;flex:0 1 auto}
 #fy{flex:none}#pick{flex:1 1 auto}
-select{font:inherit;font-size:16px;min-height:44px;padding:6px 32px 6px 10px;border:0;border-radius:4px;background:#fff;color:#005DAB;font-weight:700;appearance:none;
- background-image:linear-gradient(45deg,transparent 50%,#005DAB 50%),linear-gradient(135deg,#005DAB 50%,transparent 50%);
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 32px 6px 10px;border:0;border-radius:12px;background:#fbfaf5;color:#47678a;font-weight:700;appearance:none;
+ background-image:linear-gradient(45deg,transparent 50%,#47678a 50%),linear-gradient(135deg,#47678a 50%,transparent 50%);
  background-position:calc(100% - 16px) 19px,calc(100% - 11px) 19px;background-size:5px 5px;background-repeat:no-repeat}
-input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:0;border-radius:4px;background:#fff;color:#1a1a1a;flex:1 1 200px;max-width:360px}
+input{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:0;border-radius:12px;background:#fbfaf5;color:#1a1a1a;flex:1 1 200px;max-width:360px}
 input::placeholder{color:#6b7684}
 select:focus-visible,input:focus-visible{outline:3px solid #E31837;outline-offset:2px}
 main{padding:12px max(4vw,12px) 28px;max-width:1100px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:auto;max-width:100%;font-size:15px;font-variant-numeric:tabular-nums}
-th{background:var(--blue);color:#fff;font-weight:500;letter-spacing:.04em;text-align:left;padding:7px .3em;white-space:nowrap}
+th:first-child{border-radius:12px 0 0 0}th:last-child{border-radius:0 12px 0 0}th{background:var(--blue);color:#fff;font-weight:500;letter-spacing:.04em;text-align:left;padding:7px .3em;white-space:nowrap}
 td{padding:6px .3em;border-bottom:1px solid var(--line);vertical-align:top}
 td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 td.d,td.i{white-space:nowrap}
@@ -44,7 +44,7 @@ tr.nt td{color:var(--mute);white-space:pre-line}
 .fit{width:0;min-width:100%;white-space:pre;overflow:hidden}
 tr.nt td.d{font-size:inherit;white-space:pre}
 /* what a search finds in the「item」tab: a block of its own over the specials, never mistaken for one */
-#all{margin:0 0 12px;border:1px solid #c5ccd6;border-radius:6px;background:#f4f6f8;overflow:hidden}#all[hidden]{display:none}
+#all{margin:0 0 12px;border:1px solid #c5ccd6;border-radius:6px;background:#efefeb;overflow:hidden}#all[hidden]{display:none}
 #all h2{margin:0;padding:4px 10px;font-size:13px;line-height:1.5;font-weight:700;color:var(--mute);border-bottom:1px solid #dde2e8}
 #all div{max-height:166px;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr 1fr;-webkit-overflow-scrolling:touch}
 #all p{margin:0;padding:5px 10px;display:flex;gap:8px;justify-content:space-between;align-items:baseline;font-size:15px;line-height:1.5;border-bottom:1px solid #e6eaee}
@@ -55,7 +55,7 @@ tr.nt td.d{font-size:inherit;white-space:pre}
 #add.on{display:flex}#add.editing{border-left-color:#e08a00;background:#fffaf0}
 #add .g{display:flex;align-items:center;gap:4px;flex:1 1 100%;flex-wrap:nowrap}
 #add label{font-size:13px;color:var(--mute);font-weight:500}
-#add select,#add input{height:32px;min-height:0;font-size:14px;border:1px solid #c5ccd6;border-radius:4px;background-color:#fff;color:var(--ink);font-weight:400}
+#add select,#add input{height:32px;min-height:0;font-size:14px;border:1px solid #c5ccd6;border-radius:4px;background-color:#fbfaf5;color:var(--ink);font-weight:400}
 #add select{padding:2px 18px 2px 5px;background-position:calc(100% - 10px) 13px,calc(100% - 5px) 13px}
 #add input{padding:2px 6px;flex:none;max-width:none;flex-basis:auto}
 #add .y{width:58px;text-align:center}#add .m,#add .d2{width:40px;text-align:center}
@@ -65,10 +65,10 @@ tr.nt td.d{font-size:inherit;white-space:pre}
 #add .neg i{font-style:normal}#add .neg.sp i{display:none}
 #add select.sp{width:88px;font-size:12.5px;color:#9aa3ad;padding:2px 14px 2px 4px;background-position:calc(100% - 8px) 13px,calc(100% - 3px) 13px}#add select.sp.on{color:var(--red);font-weight:500;letter-spacing:-.02em}
 #add input:disabled,#add select:disabled{background-color:#f1f3f6;color:#b8bfc8}
-body.edit #tb td{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:rgba(0,93,171,.08)}
+body.edit #tb td{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:rgba(71,103,138,.08)}
 #tb tr.sv td{background:#fff7d6}
 /* 雙擊一格: the box that opens over the cell */
-#ce{position:absolute;z-index:20;display:flex;align-items:center;gap:3px;margin:0;padding:3px;background:#fff;border:2px solid var(--blue);border-radius:5px;box-shadow:0 3px 14px rgba(0,0,0,.25);font-size:16px}
+#ce{position:absolute;z-index:20;display:flex;align-items:center;gap:3px;margin:0;padding:3px;background:#fbfaf5;border:2px solid var(--blue);border-radius:5px;box-shadow:0 3px 14px rgba(0,0,0,.25);font-size:16px}
 #ce[hidden]{display:none}
 #ce input{flex:none;max-width:none;height:36px;min-height:0;padding:2px 6px;border:1px solid #c5ccd6}
 #ce input:focus{outline:none;border-color:var(--blue)}
@@ -76,24 +76,24 @@ body.edit #tb td{-webkit-touch-callout:none;-webkit-user-select:none;user-select
 #ce button{height:36px;width:56px;margin-left:4px;padding:0;border:0;border-radius:4px;color:#fff;font:inherit;font-size:14px;font-weight:700;background:#0070c0}
 #ce button.irc{background:#7030a0}
 #add .ty.mvm{color:#0070c0}#add .ty.irc{color:#7030a0}#add .ty.note{color:#38761d}
-#add button.no{background:#e9edf2;color:var(--ink)}
+#add button.no{background:#e4e8eb;color:var(--ink)}
 #add button,dialog button{font:inherit;font-weight:700;padding:4px 18px;border:0;border-radius:8px;background:var(--red);color:#fff;cursor:pointer}
 #add button{height:32px;font-size:14px;padding:2px 0;width:58px;margin-left:4px;flex:none;white-space:nowrap}
 #add button:focus-visible,dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-dialog{border:0;border-top:5px solid transparent;border-radius:18px;background:linear-gradient(var(--blue) 5px,#f4f4f6 5px) border-box;padding:18px;max-width:min(92vw,460px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog{border:0;border-top:5px solid transparent;border-radius:18px;background:linear-gradient(var(--blue) 5px,#eeeeea 5px) border-box;padding:18px;max-width:min(92vw,460px);box-shadow:0 10px 40px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(0,0,0,.35)}
 dialog p{margin:0 0 14px;font-size:17px}
 dialog .pv{font-size:15px;line-height:1.7;margin:0 0 14px}
 dialog #df input{display:block;width:100%;max-width:none;height:38px;font-size:16px;padding:4px 10px;margin:0 0 8px;border:1px solid #c5ccd6;border-radius:4px}
 dialog #df[hidden]{display:none}
-dialog button.del{background:#fff;color:var(--red);border:1px solid var(--red);margin-right:auto}
+dialog button.del{background:#fbfaf5;color:var(--red);border:1px solid var(--red);margin-right:auto}
 tr.ed{cursor:pointer}tr.nt.add td{color:#8a94a3;font-size:13px;padding-top:3px;padding-bottom:3px}tr.ed:hover td{background:#fff7d6}
 #add .nl{flex:1 1 0;min-width:0;width:auto}#add .nl[hidden],#add [hidden]{display:none}
 dialog .bt{display:flex;gap:8px;justify-content:flex-end}
-dialog button.no{background:#e9edf2;color:var(--ink)}
+dialog button.no{background:#e4e8eb;color:var(--ink)}
 #st{margin:10px 0 0;font-size:13px;color:var(--mute)}
 .qw{position:relative;display:flex;flex:1 1 200px;max-width:360px}.qw input{flex:1 1 auto;max-width:none;padding-right:138px}
-#ex,#td0{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:32px;padding:0 12px;border:0;border-radius:4px;background:var(--soft);color:var(--blue);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#ex,#td0{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:32px;padding:0 12px;border:0;border-radius:8px;background:var(--soft);color:var(--blue);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 #td0{right:70px}#td0.on{background:var(--blue);color:#fff}
 #ex:focus-visible,#td0:focus-visible{outline:3px solid var(--red);outline-offset:1px}
 dialog .bt .ch{background:var(--blue);min-width:64px}
@@ -105,7 +105,8 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
 #qx svg{width:22px;height:22px}#qx:active svg{opacity:.6}#qx:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
 .embed #qx{right:80px}
 #q:not(:placeholder-shown)+#qx{display:flex}.qw #q:not(:placeholder-shown){padding-right:186px}.embed .qw #q:not(:placeholder-shown){padding-right:126px}
-#exp{position:absolute;left:-20000px;top:0;background:#fff;color:var(--ink)}
+/* the printed list stays as it was: white paper, the strong blue */
+#exp{--blue:#005DAB;--soft:#eef4fa;--line:#e1e5ea;position:absolute;left:-20000px;top:0;background:#fff;color:var(--ink)}#exp th{border-radius:0}
 #exp .pg{background:#fff;padding:0}
 #exp h2{margin:0 0 6px;font-size:16px;line-height:1.3;color:var(--blue);font-weight:700}
 #exp table{font-size:13px;width:auto;max-width:none}
@@ -508,6 +509,7 @@ x.addEventListener("click",()=>{if(half)q.blur();q.value="";fromToday=false;rend
 $("td0").addEventListener("click",()=>{fromToday=!fromToday;if(fromToday)$("q").value="";render()});
 
 rebuild();fillFy();fillPick();render();
+if(parent.opened)parent.opened();
 status(snap.exportedAt?`資料：試算表備份 ${snap.exportedAt}`:"");
 
 // Live data from the viewer's Google Sheets connector.

@@ -47,7 +47,7 @@ def main():
         parts = {"LIVE_URL": read("live_url.txt").strip(), **parts}
         for key, value in parts.items():
             text = text.replace(f"__{key}__", value)
-        for key in ("ERRBANNER", "LOCK", "ITEMS", "ONCE", "STICKMAN", "BOOK", "XLSX", "SNAPSHOT", "MVM", "LAY", "RACK", *parts):
+        for key in ("ERRBANNER", "LOCK", "ITEMS", "ONCE", "STICKMAN", "BOOK", "XLSX", "SNAPSHOT", "MVM", "LAY", "RACK", "OPEN", *parts):
             assert f"__{key}__" not in text, f"{name}: __{key}__"
         path = DOCS / out
         path.write_text(text, encoding="utf-8")
@@ -62,8 +62,8 @@ def main():
     layout = page("layout.html", "layout.html")
     rack = page("rack.html", "rack.html")
     # the version an open page compares itself with
-    ver = hashlib.sha256("".join([read("shell.html"), read("lock.js"), read("xlsx.js"), mvm, layout, rack]).encode()).hexdigest()[:10]
-    page("shell.html", "index.html", MVM=mvm, LAY=layout, RACK=rack, VER=ver)
+    ver = hashlib.sha256("".join([read("shell.html"), read("open.html"), read("lock.js"), read("xlsx.js"), mvm, layout, rack]).encode()).hexdigest()[:10]
+    page("shell.html", "index.html", MVM=mvm, LAY=layout, RACK=rack, OPEN=read("open.html"), VER=ver)
     for path in sorted(DOCS.glob("*.html")):
         print(f"{path.relative_to(ROOT)}  {path.stat().st_size:,} bytes")
 
