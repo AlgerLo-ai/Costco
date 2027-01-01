@@ -217,19 +217,25 @@ addEventListener("message",function(e){if(e.source!==lay.contentWindow||!e.data|
  if(e.data.back){if(sheet){putAway();mark();if(e.data.back==="backup")send(rack,{cmd:"backup"})}return}   // 返回, or 備份／還原 chosen in 匯出
  layMode=e.data.mode;
  if(!layReady){layReady=true;tellOrder();if(floor)send(lay,floor);if(rackReady)send(lay,{cmd:"rack-hello"});if(sheet)send(lay,{cmd:"mode",m:"pure"});else if(plan()&&layMode!==tab)send(lay,{cmd:"mode",m:tab});return}
- if(plan()&&layMode!==tab){tab=layMode;try{sessionStorage.setItem(KEY,tab)}catch(e2){}mark()}});
+ if(plan()&&layMode!==tab&&!peek){tab=layMode;try{sessionStorage.setItem(KEY,tab)}catch(e2){}mark()}});
 // ---- From the very edge of the screen to the page before or after, as on the iPhone: the next one comes in over this one, this one goes off the one
 // before; what lies underneath moves a third as far. Only what starts within EDGE of the side and goes sideways is taken, at its first move; the page
-// itself says what is there (window.edge in template.html and rack.html).
-var EDGE=22,eg=null,egEnd=null;
+// itself says what is there (window.edge in template.html, rack.html and layout.html).
+var EDGE=22,eg=null,egEnd=null,peek=false;   // peek: the floor plan shows the tab beside, which is not chosen yet
 function frameOf(t){return t==="mvm"?mvm:t==="rack"||t==="code"?rack:lay}
-function beside(n){var b=T.querySelector(".on");b=b&&(n>0?b.nextElementSibling:b.previousElementSibling);var t=b&&b.getAttribute("data-t");return t&&frameOf(t)!==frameOf(tab)?t:null}
+function beside(n){var b=T.querySelector(".on");b=b&&(n>0?b.nextElementSibling:b.previousElementSibling);var t=b&&b.getAttribute("data-t");return t}
 function edgeAt(f,e){var t=e.changedTouches[0],x=t.clientX,n=x<=EDGE?-1:x>=innerWidth-EDGE?1:0,a,to;if(egEnd)egEnd();if(eg)edgeUp(false);
  if(!n||e.touches.length>1||!LOCK.open()||!e.target.closest||!f.contentWindow.edge||!(a=f.contentWindow.edge(e.target,n)))return;
- if(a.page){to=beside(n);if(!to)return;var F=frameOf(to),g=a.grab;a={now:f,to:F,f:function(){show(to)},grab:function(on){if(g)g(on);F.classList.toggle("pk",on);if(on){load(F);if(F===lay&&layReady&&layMode!==to)send(lay,{cmd:"mode",m:to})}}}}
- eg={a:a,f:f,n:n,id:t.identifier,x:x,y:t.clientY,d:0,on:false,own:true}}
+ if(a.page){to=beside(n);if(!to)return;var F=frameOf(to),g=a.grab||function(){},w;
+  if(F!==f)a={now:f,to:F,f:function(){show(to)},grab:function(on){g(on);F.classList.toggle("pk",on);if(!on)return;load(F);if(F===rack)send(rack,{cmd:"code",on:to==="code"});else if(F===lay&&layReady&&layMode!==to)send(lay,{cmd:"mode",m:to})}};
+  else if(f===lay)a={f:function(){show(to)},grab:function(on,ok){g(on);if(on){peek=true;w=lay.contentWindow.edgeTwin(to);a.now=w.now;a.to=w.to}else{w.end(ok);layMode=ok?to:tab;peek=false}}};
+  else a={f:function(){show(to)},grab:g}}   // 貨架 and Code, one page: no two pictures of it
+ eg={a:a,f:f,n:n,id:t.identifier,x:x,y:t.clientY,d:0,on:false,own:true};
+ // the floor plan is drawn anew under the finger: what it came down on is no longer in the page then, and only hears of it itself
+ if(f===lay){var q=e.target;q.addEventListener("touchmove",edgeMove,{passive:false});q.addEventListener("touchend",edgeEnd,{passive:false});q.addEventListener("touchcancel",edgeLost)}}
+function edgeEls(a){return [].concat(a.now||[],a.to||[])}
 function edgeTo(d){var a=eg.a,n=eg.n,W=innerWidth,top=n>0&&a.to||a.now;eg.d=d;
- [a.now,a.to].forEach(function(e){if(!e)return;var x=e===a.now?(n>0&&a.to?-d*.3:-n*d):n>0?W-d:-(W-d)*.3;e.style.transform="translateX("+x+"px)";e.style.zIndex=e===top?1:0;e.style.boxShadow=e===top?"0 0 14px rgba(0,0,0,.28)":""})}
+ edgeEls(a).forEach(function(e){var mine=e===a.now,up=mine===(top===a.now),x=mine?(n>0&&a.to?-d*.3:-n*d):n>0?W-d:-(W-d)*.3;e.style.transform="translateX("+x+"px)";e.style.zIndex=up?1:0;if(up&&e.tagName!=="BUTTON")e.style.boxShadow="0 0 14px rgba(0,0,0,.28)"})}
 function touchOf(l){for(var i=0;i<l.length;i++)if(l[i].identifier===eg.id)return l[i]}
 function edgeMove(e){var t=eg&&touchOf(e.touches);if(!t)return;
  // the finger on the screen: the page it is on moves, and counts from its own side. Should a browser not count so, that would run off the screen
@@ -237,13 +243,14 @@ function edgeMove(e){var t=eg&&touchOf(e.touches);if(!t)return;
  var d=(eg.x-x)*eg.n;
  if(!eg.on){if(Math.abs(t.clientY-eg.y)>Math.abs(d)||d<0){eg=null;return}if(!d)return;eg.on=true;eg.a.grab&&eg.a.grab(true)}
  e.preventDefault();e.stopPropagation();edgeTo(Math.max(0,Math.min(innerWidth,d)))}
-function edgeUp(ok){var g=eg,a=g.a,go=ok&&g.d>=50,E=[a.now,a.to].filter(Boolean),ms=E.length&&!matchMedia("(prefers-reduced-motion:reduce)").matches?220:0;if(!g.on){eg=null;return false}
+function edgeUp(ok){var g=eg,a=g.a,go=ok&&g.d>=50,E=edgeEls(a),ms=E.length&&!matchMedia("(prefers-reduced-motion:reduce)").matches?220:0;if(!g.on){eg=null;return false}
  E.forEach(function(e){e.style.transition="transform "+ms+"ms cubic-bezier(.2,.7,.3,1)"});edgeTo(go?innerWidth:0);eg=null;
- var tm=setTimeout(egEnd=function(){clearTimeout(tm);egEnd=null;E.forEach(function(e){e.style.transition=e.style.transform=e.style.zIndex=e.style.boxShadow=""});if(go){var k=g.f.contentDocument.activeElement;if(k&&k.blur)k.blur();a.f()}if(a.grab)a.grab(false)},ms);return true}
-[mvm,rack].forEach(function(f){function hook(){var d;try{d=f.contentDocument}catch(e){}if(!d||d.edged||!f.getAttribute("src")||d.URL==="about:blank")return;d.edged=true;
+ var tm=setTimeout(egEnd=function(){clearTimeout(tm);egEnd=null;E.forEach(function(e){e.style.transition=e.style.transform=e.style.zIndex=e.style.boxShadow=""});if(go){var k=g.f.contentDocument.activeElement;if(k&&k.blur)k.blur();a.f()}if(a.grab)a.grab(false,go)},ms);return true}
+function edgeEnd(e){if(eg&&touchOf(e.changedTouches)&&edgeUp(true)){e.preventDefault();e.stopPropagation()}}
+function edgeLost(){if(eg)edgeUp(false)}
+[mvm,rack,lay].forEach(function(f){function hook(){var d;try{d=f.contentDocument}catch(e){}if(!d||d.edged||!f.getAttribute("src")||d.URL==="about:blank")return;d.edged=true;
  d.addEventListener("touchstart",function(e){edgeAt(f,e)},{passive:true,capture:true});d.addEventListener("touchmove",edgeMove,{passive:false,capture:true});
- d.addEventListener("touchend",function(e){if(eg&&touchOf(e.changedTouches)&&edgeUp(true)){e.preventDefault();e.stopPropagation()}},{passive:false,capture:true});
- d.addEventListener("touchcancel",function(){if(eg)edgeUp(false)},true)}
+ d.addEventListener("touchend",edgeEnd,{passive:false,capture:true});d.addEventListener("touchcancel",edgeLost,true)}
  f.addEventListener("load",hook);hook()});
 // ---- 密碼鎖: the card. view = open (password) | join (邀請碼) | me | change | invite | code; asked = opened with the lock button
 var L=$("lk"),C=$("card"),view="",shown="",busy=false,waitTo=0,waitTm=0,data={};

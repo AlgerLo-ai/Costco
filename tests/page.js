@@ -251,7 +251,7 @@ test(phone+": 貨架 has a post at both ends and after every two positions, in t
 
 test(phone+": from the edge of the screen to the rack before or after, and out of 直式, 橫式, OTC and 速記; from anywhere else 1–18 slide as ever",async()=>{
  const g=locked(),{p,R,T,wait}=await otcPage(g),W=p.viewportSize().width,on=()=>R.evaluate(()=>[(document.querySelector(".rk.on")||{textContent:"OTC"}).textContent,...["ex","ey"].filter(i=>document.getElementById(i).classList.contains("on"))].join());
- const swipe=async(a,b,y=120,y2=y)=>{await T("touchStart",a,y);for(let i=1;i<=8;i++){await T("touchMove",a+(b-a)*i/8,y+(y2-y)*i/8);await wait(16)}await T("touchEnd");await p.pass(500);await wait(350)},back=(y,y2)=>swipe(5,200,y,y2),next=()=>swipe(W-5,W-200),left=()=>R.$eval(".pn.on .sw",e=>e.scrollLeft),was=await p.evaluate(()=>localStorage.getItem("rack-v1"));
+ const swipe=async(a,b,y=120,y2=y)=>{await T("touchStart",a,y);for(let i=1;i<=8;i++){await T("touchMove",a+(b-a)*i/8,y+(y2-y)*i/8);await wait(16)}await T("touchEnd");await p.pass(500);await wait(350)},back=(y,y2)=>swipe(5,200,y,y2),next=()=>swipe(W-5,W-200),left=()=>R.$eval(".pn.on .sw",async e=>{for(let x=-1,n=0;n<5;n=x===e.scrollLeft?n+1:0){x=e.scrollLeft;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))}return e.scrollLeft}),was=await p.evaluate(()=>localStorage.getItem("rack-v1"));
  await R.tap('.rk[data-r="311"]');await p.pass(400);await back();A.equal(await on(),"311","nothing before it");await next();A.equal(await on(),"205");A.equal(await left(),0,"the rack did not slide with it");
  // in the middle, and just inside the edge, the rack slides; up and down from the edge the page does; a short pull goes back
  await swipe(300,100);A.ok(await left()>60);A.equal(await on(),"205");const x=await left();await swipe(30,230);A.ok(await left()<x,"30 is not the edge");A.equal(await on(),"205");await swipe(300,100);
@@ -281,6 +281,22 @@ test(phone+": from the edge to the tab before or after: MVM, 補貨 below the ra
  await p.tab("貨架");await Q.tap("#skb");await p.pass(500);await drag(W-4,W-204,400);await p.shot("edge-short");await end();A.equal(await tab(),"工作清單");await p.tap('#tabs [data-t="rack"]');await p.pass(400);A.ok(await Q.isVisible("#sk"));await drag(4,204,400);await end();A.equal(await tab(),"貨架");A.equal(await Q.isVisible("#sk"),false);
  // two racks side by side
  await Q.tap('.rk[data-r="311"]');await p.pass(400);await drag(W-4,W-204,200);await p.shot("edge-rack");A.equal(await Q.$$eval(".pn",a=>a.filter(e=>e.offsetWidth).length),2);await end();A.equal(await Q.textContent(".rk.on"),"205");A.equal(await Q.$$eval(".pn",a=>a.filter(e=>e.offsetWidth).length),1);A.equal(await Q.$(".duo"),null);
+ A.deepEqual(p.errors,[]);await p.context().close()});
+test(phone+": from the edge through 工作清單, 待動排面, 預計排面, Layout and Code and back; in the middle the map is dragged as ever",async()=>{
+ const g=locked();for(const [b,s,i,n] of [["lay","A2","600002","水梨"]])A.ok(g.post({action:"layout2",b,op:"add",slot:s,item:i,name:n,token:g.tok}).ok);
+ const p=await device(g,phone),wait=ms=>new Promise(r=>setTimeout(r,ms));await p.go();await unlock(p);await p.evaluate(()=>localStorage.setItem("shell-order-v1",JSON.stringify(["mvm","rack","work","work2","main","lay","code"])));await p.go();await p.tab("工作清單");await p.pass(5000);
+ const Y=p.f("layout.html"),W=p.viewportSize().width,cd=await p.context().newCDPSession(p),T=(type,...a)=>cd.send("Input.dispatchTouchEvent",{type,touchPoints:a.map(([x,y])=>({x,y}))}),tab=()=>p.textContent("#tabs .on"),cam=()=>Y.$eval("#stage",e=>e.style.transform);
+ const drag=async(a,b,y=330)=>{await T("touchStart",[a,y]);for(let i=1;i<=8;i++){await T("touchMove",[a+(b-a)*i/8,y]);await wait(20)}},end=async()=>{await T("touchEnd");await p.pass(400);await wait(250);A.equal(await Y.$("#old"),null);A.ok(await Y.evaluate(()=>["vp","fe","fc","fu","fk","st"].every(i=>{const s=document.getElementById(i).style;return !s.transform&&!s.zIndex&&!s.boxShadow&&!s.transition})))},next=async()=>{await drag(W-10,W-210);await end()},back=async()=>{await drag(4,204);await end()};
+ // in the middle the map moves and the tab stays
+ const c0=await cam();await drag(200,120);await T("touchEnd");await p.pass(300);A.notEqual(await cam(),c0);A.equal(await tab(),"工作清單");const c1=await cam();
+ // both tabs at once, just at the finger; a short pull goes back to the same map and nothing was told to anyone
+ await drag(W-10,W-210);A.equal(await tab(),"工作清單");const at=await Y.evaluate(()=>["old","vp"].map(i=>Math.round(document.getElementById(i).getBoundingClientRect().left)));A.ok(Math.abs(at[1]-(W-200))<=2&&Math.abs(at[0]+60)<=2,String(at));await p.shot("edge-plan");
+ for(let x=W-210;x<=W-30;x+=45){await T("touchMove",[x,330]);await wait(20)}await end();A.equal(await tab(),"工作清單");A.equal(await cam(),c1);await p.pass(1000);A.equal(await tab(),"工作清單");
+ for(const t of ["待動排面","預計排面","Layout","Code"]){await next();A.equal(await tab(),t);if(t==="Layout")A.match(await Y.textContent('.s[data-slot="A2"]'),/水梨/)}
+ A.ok(await p.f("rack.html").isVisible("#cd"));await next();A.equal(await tab(),"Code","the last one");
+ for(const t of ["Layout","預計排面","待動排面","工作清單"]){await back();A.equal(await tab(),t)}A.equal(await cam(),c1);await back();A.equal(await tab(),"貨架");A.equal(await p.f("rack.html").isVisible("#cd"),false);
+ // not while a window is open; a tap at the edge is a tap
+ await p.tab("預計排面");await p.pass(600);await Y.evaluate(()=>document.getElementById("quad").showModal());await p.pass(300);await next();A.equal(await tab(),"預計排面");
  A.deepEqual(p.errors,[]);await p.context().close()});
 test(phone+": 貨架 is one row of 18 that slides, A/B/C and the numbers of the racks stay",async()=>{
  const g=locked(),p=await device(g,phone);await p.go();await unlock(p);await p.tab("貨架");await p.until(()=>p.f("rack.html"),"rack");await p.f("rack.html").waitForSelector(".c");await p.pass(2000);
