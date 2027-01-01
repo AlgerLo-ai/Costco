@@ -20,7 +20,7 @@
 <style>
 /* 藥局排面 W5010 D93 — top-down warehouse floor: blue rack uprights, orange beams, concrete floor.
    Tap a rack to zoom in, tap a bay (Quad) to see and add products. */
-:root{--blue:#47678a;--red:#E31837;--rack:#1f4e8c;--line:#000;--beam:#f39200;--floor:#cfccc4;--ink:#1d232b;--mute:#5b6675;--hot:#f8cba8}
+:root{--blue:#47678a;--red:#E31837;--rack:#1f4e8c;--line:#000;--beam:#f39200;--floor:#e9edf0;--ink:#1d232b;--mute:#5b6675;--hot:#f8cba8}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 /* iPhone: without this Safari sets the size of text in anything wider than the screen itself, and keeps it after the page
@@ -152,11 +152,12 @@ body.pure.tool #pt{display:block}
 /* not printed: rack names blue on the screen, bay numbers and hints light grey (prints are mostly black and white) */
 #stage.print .gname,#stage.print .s .id,#stage.print .wdate i,#stage.print .wrb .hint{display:none}
 .wdate i{font-style:normal;font-size:16px;color:#8c96a3}
-#st{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:5;font-size:11px;color:#cfd5dd;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#st{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:5;font-size:11px;color:#6b7a88;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vp{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background:#dfe5ea}
 #old{position:fixed;inset:0;pointer-events:none}
 #stage{position:absolute;left:0;top:0;width:1500px;height:900px;transform-origin:0 0;background:
- linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,var(--floor);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+ linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,var(--floor);border-radius:6px;box-shadow:0 2px 12px rgba(47,66,84,.18)}
+#stage:not(.print,.pure,.map) .wrb{background:#fbfaf5!important}
 #stage.anim{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
 .rack{position:absolute;background:var(--line);border-radius:3px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .rack.dim{opacity:.55}
@@ -1342,6 +1343,13 @@ qm.addEventListener("keydown",e=>{if(e.key!=="Enter"||e.isComposing)return;e.pre
 // 備註: Enter is a new line (the box grows with it); 加入 adds it
 const growQv=()=>{const v=$("qv");v.style.height="auto";v.style.height=v.scrollHeight+2+"px"};
 $("qv").addEventListener("input",()=>{$("qv").classList.remove("warn");growQv()});
+// added: the window stays for the next one, its fields empty and the keyboard where it was (關閉, or a tap outside, closes it)
+const nextAdd=()=>{emptyForm();renderQuad();if(!$("qf").hidden)qi.focus();fitQuad()};
+// while the keyboard is up the window takes the room above it (the frame itself does not shrink), the fields to add with in sight
+function fitQuad(){let m="",h="";const a=document.activeElement;
+ try{const vv=parent.visualViewport;if(quad.open&&quad.contains(a)&&vv.height<parent.innerHeight-120){const y=frameElement.getBoundingClientRect().top,top=Math.max(0,vv.offsetTop-y);m=top+6+"px auto auto";h=vv.offsetTop+vv.height-y-top-12+"px"}}catch(e){}
+ quad.style.margin=m;quad.style.maxHeight=h;if(m&&$("qf").contains(a)){const d=$("qf").getBoundingClientRect().bottom-quad.getBoundingClientRect().bottom+8;if(d>0)quad.scrollTop+=d}}
+try{if(parent!==window&&parent.visualViewport){for(const n of ["resize","scroll"])parent.visualViewport.addEventListener(n,fitQuad);parent.addEventListener("scroll",fitQuad)}}catch(e){}
 $("qa").onclick=async()=>{
  const slot=curSlot,b=bayNow(),text=qm.value.trim().replace(/\s+/g," ");
  if($("qk").value==="標籤"&&b){
@@ -1352,7 +1360,7 @@ $("qa").onclick=async()=>{
  // 備註 (工作清單): a note row of the bay, tied to the product added with it (or on its own)
  const sug=isW()?noteText($("qv").value):"";let sugRow=sug?[{item:"",stored:sug,note:true,of:item||(text?"~"+text:"")}]:[];
  if(toBox&&sug){addBox(slot,sug);sugRow=[];if(!item&&!text){quad.close();saveWork();draw(true);status("按住文字方塊可以拖到想放的位置");return}}
- if(!item&&!text&&sug){wAdd(slot,sugRow);draw();quad.close();return}
+ if(!item&&!text&&sug){wAdd(slot,sugRow);draw();nextAdd();return}
  if(!item&&!text){qi.focus();return}
  if(!text){qm.className="warn";qm.focus();return}
  // E9 window: the product goes into the X that was double tapped
@@ -1363,12 +1371,12 @@ $("qa").onclick=async()=>{
  if(isW()){
   wAdd(slot,[{item,stored:name}].concat(sugRow));if(typed)addEndcap(item,name);
   if(b&&b.label)saveBay(b.id,b,b.name,false);
-  place();draw();if(at<0)quad.close();return}
+  place();draw();if(at<0)nextAdd();return}
  if(!canEdit){await ask(liveOk?"Apps Script 需要更新部署（或暫時連不到試算表），才能新增":"這裡只能看，請在 GitHub Pages 開啟才能新增");return}
  if(item?items(slot).some(x=>x.item===item):items(slot).some(x=>!x.item&&x.stored===name)){await ask(`${item?"item "+item:name} 已在 ${slot}`);return}
  if(typed)addEndcap(item,name);
  if(b&&b.label)saveBay(b.id,b,b.name,false);
- add(slot,item,name,place);if(at<0)quad.close();
+ add(slot,item,name,place);if(at<0)nextAdd();
 };
 // A 品名 typed for an item the「item」tab doesn't have is added there (a row with no 位置), so it is found next time.
 function addEndcap(item,name){if(VIEW||!/^\d+$/.test(item)||!name||ENDCAP[item])return;ENDCAP[item]=name;namesVer++;

@@ -16,7 +16,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#fbfaf5;color:var(--ink);font:400 16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;letter-spacing:.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
 header{background:#dfe5ea;color:var(--blue);padding:14px max(4vw,12px) 12px}
-h1{margin:0 0 10px;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:.06em}
+h1{margin:0 0 8px;line-height:0}h1 svg{height:36px;fill:none;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
 .sel{display:flex;flex-wrap:wrap;gap:8px}
 .row{display:flex;gap:8px;flex:0 1 auto}
 #fy{flex:none}#pick{flex:1 1 auto}
@@ -112,7 +112,7 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
 #exp table{font-size:13px;width:auto;max-width:none}
 #exp td,#exp th{padding:5px .25em;width:auto}#exp th:first-child,#exp td:first-child{padding-left:5px}#exp th:last-child,#exp td:last-child{padding-right:5px}
 #exp td.nm{white-space:nowrap}#exp td.d{letter-spacing:-.02em}
-@media(max-width:600px){h1{font-size:26px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}.qw{max-width:none;flex-basis:100%}table{font-size:12.5px}td,th{padding:5px .22em}td.nm{white-space:nowrap}td.d{letter-spacing:-.02em}th{width:1%}th:nth-child(3){width:auto}}
+@media(max-width:600px){.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}.qw{max-width:none;flex-basis:100%}table{font-size:12.5px}td,th{padding:5px .22em}td.nm{white-space:nowrap}td.d{letter-spacing:-.02em}th{width:1%}th:nth-child(3){width:auto}}
 </style>
 <script>
 // If the page's code stops with an error (an older iPad/iPhone that lacks something it uses), show the error on the
@@ -128,7 +128,7 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
 </head>
 <body>
 <header>
- <h1>藥局專用</h1>
+ <h1><svg viewBox="8 2 88 104" role="img" aria-label="藥局專用"><path d="M88 54L48 98" stroke="#8fa6b9"/><path d="M16 78V10H40a20 20 0 0 1 0 40H16M38 50L86 98" stroke="currentColor"/></svg></h1>
  <div class="sel">
   <div class="row">
    <select id="fy" aria-label="年度"></select>

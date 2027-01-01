@@ -1095,7 +1095,11 @@ test(phone+": 工作清單 with single taps: a bay opens at once, 移動, 復原
  // one tap; someone used to two gets the same; the cursor is ready only where there is nothing yet, and stays there
  await hit('.s[data-slot="B2"]');A.equal(await open(),true);A.equal(await bay(),"B2");A.notEqual(await focus(),"qi");await p.shot("work-tap");await shut();A.equal(await open(),false);
  await hit('.s[data-slot="B2"]',2);A.equal(await open(),true,"a double tap leaves it open");await shut();
- await hit('.s[data-slot="B3"]',2);A.equal(await bay(),"B3");A.equal(await focus(),"qi");await Y.fill("#qi","555001");A.equal(await Y.inputValue("#qm"),"機密甲");await Y.tap("#qa");await p.pass(800);A.equal(await open(),false);A.equal(await rows("B3"),"555001");
+ await hit('.s[data-slot="B3"]',2);A.equal(await bay(),"B3");A.equal(await focus(),"qi");await Y.fill("#qi","555001");A.equal(await Y.inputValue("#qm"),"機密甲");const keys=h=>p.evaluate(h=>{const v=window.realVV=window.realVV||visualViewport;Object.defineProperty(window,"visualViewport",{configurable:true,value:h?{height:h,offsetTop:0}:v});v.dispatchEvent(new Event("resize"))},h);
+ // added: the window stays for the next one, above the keyboard; 關閉 closes it
+ await keys(390);await Y.tap("#qa");await p.pass(800);A.equal(await open(),true);A.equal(await focus(),"qi");A.equal(await Y.inputValue("#qi")+await Y.inputValue("#qm"),"");A.equal(await rows("B3"),"555001");
+ {const [q,f]=await Y.evaluate(()=>["quad","qf"].map(i=>document.getElementById(i).getBoundingClientRect())),y=await p.$eval("iframe.on",e=>e.getBoundingClientRect().top);A.ok(q.top>=0&&q.bottom+y<=390&&f.bottom<=q.bottom,"above the keyboard");}
+ await p.shot("add-stays");await keys(0);A.equal(await Y.$eval("#quad",q=>q.style.maxHeight),"");await shut();A.equal(await open(),false);
  // 復原 on the floor, then nothing is left to take back
  A.equal(await Y.isVisible("#fu"),true);await p.shot("work-undo");const w0=await Y.$eval("#fu",b=>[b.offsetWidth,b.offsetHeight]+"");A.equal(await Y.textContent("#fu"),"復原");await Y.tap("#fu");A.equal(await rows("B3"),"");A.equal(await Y.textContent("#fu"),"取消\n復原");A.equal(await Y.$eval("#fu",b=>[b.offsetWidth,b.offsetHeight]+""),w0,"the button keeps its size");await p.shot("work-redo");
  await Y.tap("#fu");A.equal(await rows("B3"),"","a quick second tap is not one");await p.pass(400);await Y.tap("#fu");A.equal(await rows("B3"),"555001","取消復原");A.equal(await Y.textContent("#fu"),"復原");await p.pass(400);await Y.tap("#fu");A.equal(await rows("B3"),"");
@@ -1122,12 +1126,13 @@ test(phone+": 工作清單 with single taps: a bay opens at once, 移動, 復原
  for(const c of ["555002","600007"]){await hit(`#qs .c[data-i="${(await cells()).split("|").indexOf(c)}"]`);await Y.tap("#ql .x")}
  await hit('#qs .c[data-i="4"]');A.equal(await focus(),"qi");await Y.tap("#qo button");A.match(await cells(),/^600009\|\|\|\|55500[13]$/);await Y.tap("#qu");await shut();
  // another device changed the same thing since: that is not taken back
- await p.pass(3000);await reach(p,Y,"B3");await hit('.s[data-slot="B3"]');await Y.fill("#qi","555001");await Y.tap("#qa");await p.pass(5000);A.equal(await Y.isVisible("#fu"),true);
+ await p.pass(3000);await reach(p,Y,"B3");await hit('.s[data-slot="B3"]');await Y.fill("#qi","555001");await Y.tap("#qa");await shut();await p.pass(5000);A.equal(await Y.isVisible("#fu"),true);
  const o={...await raw(),ts:g.now()};o.rows=o.rows.concat({slot:"B5",item:"600005",name:"戊"});A.ok(g.post({action:"work",op:"put",k:"work",ts:o.ts,id:"abcdefgh",i:0,n:1,d:Buffer.from(JSON.stringify(o)).toString("base64"),token:g.tok}).ok);
  await p.until(async()=>{await p.pass(5000);return await rows("B5")==="600005"},"the other device's list");A.equal(await Y.isVisible("#fu"),false);A.equal(await rows("B3"),"555001");
  // 待動排面 is the same and on its own; 預計排面 opens with one tap as well
  await page("待動排面",['.s[data-slot="B3"] .p',false]);await hit(`.s[data-slot="B2"]`);A.equal(await open(),true);console.log("W2",JSON.stringify(await p.evaluate(()=>JSON.parse(localStorage.getItem("worklist2-v1")).rows)),"SEEN",await Y.$$eval(".s:not(.wrb) .p",a=>a.map(x=>x.parentNode.dataset.slot+x.textContent).join()));A.equal(await bay(),"B2");await Y.tap("#ql .x");A.equal(await rows("B2","worklist2-v1"),"");await shut();A.equal(await rows("B2"),"600002,5月");await Y.tap("#fu");A.equal(await rows("B2","worklist2-v1"),"600002,5月");
- await page("預計排面",[".wrb",false]);A.equal(await Y.isVisible("#fu"),false);await reach(p,Y,"D1");await hit('.s[data-slot="D1"]');A.equal(await open(),true);A.equal(await Y.isVisible("#qmv"),false);A.equal(await Y.isVisible("#qo"),false);await shut();
+ await page("預計排面",[".wrb",false]);A.equal(await Y.isVisible("#fu"),false);await reach(p,Y,"D1");await hit('.s[data-slot="D1"]');A.equal(await open(),true);A.equal(await Y.isVisible("#qmv"),false);A.equal(await Y.isVisible("#qo"),false);
+ await Y.fill("#qi","555001");await Y.tap("#qa");await p.pass(800);A.equal(await open(),true);A.match(await Y.textContent("#ql"),/555001/);A.equal(await Y.inputValue("#qi"),"");await p.shot("add-stays-board");await shut();
  // 清空清單 cannot be taken back, nor what was done before it
  await page("待動排面",['.s[data-slot="B3"] .p',false]);await hit('.s[data-slot="B2"]');await Y.tap("#ql .x");await shut();A.equal(await Y.isVisible("#fu"),true);await Y.tap("#fc");await Y.tap("#dy");await p.pass(600);A.equal(await rows("E9","worklist2-v1"),"");A.equal(await Y.isVisible("#fu"),false);
  // the phone on its side: bays too small for a finger, the first tap brings the rack closer
