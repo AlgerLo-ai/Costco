@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>藥局專用</title>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#dfe5ea">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png">
+<script>
+/* the picture of 開頭畫面 that iOS shows before the page is there: one size for each phone (scripts/icons.js) */
+if("standalone" in navigator){var l=document.createElement("link");l.rel="apple-touch-startup-image";l.href="icons/"+Math.min(screen.width,screen.height)+"x"+Math.max(screen.width,screen.height)+".png";document.head.appendChild(l)}
+</script>
 __ERRBANNER__
 <style>
 /* 密碼鎖: only MVM is there for everybody (its public part). The other pages are loaded once this device is unlocked; until
@@ -14,10 +21,10 @@ __ERRBANNER__
    One 匯出 in the top bar: on MVM it makes the MVM export (half A4), on the others the floor plan (A4 landscape). On 貨架 it first shows
    the sheet 純補貨 (補貨 above, 下貨單 below; drawn by layout.html, no tab of its own since 2026-12-29), and there it exports that sheet. */
 html,body{height:100%;margin:0}
-body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;--top:calc(50px + env(safe-area-inset-top))}
+body{background:#dfe5ea;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;--top:calc(50px + env(safe-area-inset-top))}
 /* iOS 26 blurs the top of a page on the Home Screen, unless the box there is fixed, as wide as the screen and has a solid colour of its own:
    so the bar and #tabs, which reaches to its top, are painted, and so is the frame when 速記 has the whole screen */
-#bar,#tabs{background:#2b2f36}
+#bar,#tabs{background:#dfe5ea}
 #bar{position:fixed;left:0;right:0;top:0;height:var(--top);box-sizing:border-box;padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;z-index:2}
 /* every tab a white oval with the shadow of 匯出, the one chosen blue; it changes at once, with no animation */
 #tabs{display:flex;align-items:center;gap:6px;height:50px;box-sizing:border-box;padding:0 3px;margin:0 auto;flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -26,17 +33,17 @@ body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang
 #tabs.ml{-webkit-mask-image:linear-gradient(to right,transparent,#000 18px);mask-image:linear-gradient(to right,transparent,#000 18px)}
 #tabs.mr{-webkit-mask-image:linear-gradient(to left,transparent,#000 18px);mask-image:linear-gradient(to left,transparent,#000 18px)}
 #tabs.ml.mr{-webkit-mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to right,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
-#tabs button{position:relative;flex:none;white-space:nowrap;font:inherit;height:34px;padding:0 15px;border:0;margin:0;border-radius:17px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);color:#005DAB;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#tabs button.on{background:#005DAB;color:#fff}
+#tabs button{position:relative;flex:none;white-space:nowrap;font:inherit;height:34px;padding:0 15px;border:0;margin:0;border-radius:17px;background:#fbfaf5;box-shadow:0 1px 4px rgba(47,66,84,.22);color:#47678a;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#tabs button.on{background:#47678a;color:#fff}
 /* 貨架: how many products under 缺貨 are expected by tomorrow or overdue (rack.html says so) */
 #tabs button i{position:absolute;right:2px;top:2px;min-width:16px;box-sizing:border-box;padding:0 4px;border-radius:8px;background:#e81721;color:#fff;font:700 11px/16px sans-serif;text-align:center}
 #tabs button i::before{content:attr(data-n)}#tabs button.n{padding-right:21px}
 /* held: it follows the finger, the others make room */
-#tabs button.held{z-index:3;background:#fff;box-shadow:0 3px 10px rgba(0,0,0,.5)}#tabs button.held.on{background:#005DAB}
+#tabs button.held{z-index:3;background:#fbfaf5;box-shadow:0 3px 10px rgba(0,0,0,.5)}#tabs button.held.on{background:#47678a}
 .moving iframe{pointer-events:none}
-#tr button{font:inherit;height:34px;padding:0 16px;border:0;background:#fff;color:#005DAB;cursor:pointer}
+#tr button{font:inherit;height:34px;padding:0 16px;border:0;background:#fbfaf5;color:#47678a;cursor:pointer}
 #tr{display:flex;gap:6px;flex:none}
-#tr button{border-radius:17px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#tr button{border-radius:17px;box-shadow:0 1px 4px rgba(47,66,84,.22)}
 #tr button[hidden]{display:none}
 #tr #key{width:34px;padding:0;display:flex;align-items:center;justify-content:center}
 #key svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -44,26 +51,26 @@ body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang
 /* the card: the page of the tab 密碼 (full), or opened with the lock button over the page shown */
 #lk{position:fixed;left:0;right:0;bottom:0;top:var(--top);z-index:4;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start;justify-content:center;padding:7vh 16px 24px;box-sizing:border-box;background:rgba(20,24,30,.55);font-weight:500}
 #lk[hidden]{display:none}
-#lk.full{background:#e9edf2}
-#card{position:relative;color:#1c2430;border-top:5px solid transparent;border-radius:18px;background:linear-gradient(#005DAB 5px,#f4f4f6 5px) border-box;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:20px 18px 18px;width:100%;max-width:340px;box-sizing:border-box;font-size:16px;line-height:1.4}
+#lk.full{background:#e4e8eb}
+#card{position:relative;color:#1c2430;border-top:5px solid transparent;border-radius:18px;background:linear-gradient(#47678a 5px,#eeeeea 5px) border-box;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:20px 18px 18px;width:100%;max-width:340px;box-sizing:border-box;font-size:16px;line-height:1.4}
 #card h2{margin:0 0 14px;font-size:19px;padding-right:36px}#card h2 small{font-size:14px;font-weight:700;color:#5b6675;margin-left:4px;white-space:nowrap}
-#card input{display:block;width:100%;box-sizing:border-box;height:46px;margin:0 0 10px;padding:0 12px;font-weight:500;font-size:17px;line-height:1;font-family:inherit;border:1px solid #b9c1cc;border-radius:8px;background:#fff;color:#111;-webkit-appearance:none;appearance:none}
-#card input:focus{outline:0;border-color:#005DAB;box-shadow:0 0 0 2px rgba(0,93,171,.25)}
+#card input{display:block;width:100%;box-sizing:border-box;height:46px;margin:0 0 10px;padding:0 12px;font-weight:500;font-size:17px;line-height:1;font-family:inherit;border:1px solid #b9c1cc;border-radius:8px;background:#fbfaf5;color:#111;-webkit-appearance:none;appearance:none}
+#card input:focus{outline:0;border-color:#47678a;box-shadow:0 0 0 2px rgba(71,103,138,.25)}
 #card .pw{position:relative}#card .pw input{padding-right:62px}
-#card .eye{position:absolute;right:4px;top:4px;height:38px;padding:0 10px;border:0;background:none;color:#005DAB;font-weight:700;font-size:14px;line-height:1;font-family:inherit;cursor:pointer}
+#card .eye{position:absolute;right:4px;top:4px;height:38px;padding:0 10px;border:0;background:none;color:#47678a;font-weight:700;font-size:14px;line-height:1;font-family:inherit;cursor:pointer}
 #card .code{font-size:22px;letter-spacing:.25em}
 #card .code::placeholder{font-size:17px;letter-spacing:0}
-#card .go{width:100%;height:46px;border:0;border-radius:8px;background:#005DAB;color:#fff;font-weight:700;font-size:17px;line-height:1;font-family:inherit;cursor:pointer}
-#card .go:disabled{background:#9fb3c6}
-#card .lt{border:1px solid #b9c1cc;background:#fff;color:#005DAB;border-radius:8px;height:42px;padding:0 14px;font-weight:700;font-size:15px;line-height:1;font-family:inherit;cursor:pointer}
+#card .go{width:100%;height:46px;border:0;border-radius:8px;background:#47678a;color:#fff;font-weight:700;font-size:17px;line-height:1;font-family:inherit;cursor:pointer}
+#card .go:disabled{background:#b0c0cc}
+#card .lt{border:1px solid #b9c1cc;background:#fbfaf5;color:#47678a;border-radius:8px;height:42px;padding:0 14px;font-weight:700;font-size:15px;line-height:1;font-family:inherit;cursor:pointer}
 #card .lt.red{color:#c21a2c;border-color:#c21a2c}
-#card .ln{border:0;background:none;color:#005DAB;font-weight:700;font-size:15px;line-height:1;font-family:inherit;padding:14px 0 2px;cursor:pointer;display:block;margin:0 auto}
+#card .ln{border:0;background:none;color:#47678a;font-weight:700;font-size:15px;line-height:1;font-family:inherit;padding:14px 0 2px;cursor:pointer;display:block;margin:0 auto}
 #card .x{position:absolute;right:6px;top:8px;width:42px;height:42px;border:0;background:none;color:#5b6675;font-size:24px;line-height:1;cursor:pointer}
 #card .r{color:#5b6675;font-size:14px;margin:0 0 12px}
 #card .er{color:#c21a2c;font-weight:700;font-size:15px;margin:0 0 12px}#card .er:empty{display:none}
 #card .two{display:flex;gap:8px}#card .two button{flex:1}
 #card .sl{display:flex;align-items:center;gap:8px;min-height:50px;border-top:1px solid #dde2e8}
-#card .sl:first-child{margin-top:16px}#card h3{margin:18px 0 6px;font-size:15px;color:#005DAB}#card .sl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#card .sl:first-child{margin-top:16px}#card h3{margin:18px 0 6px;font-size:15px;color:#47678a}#card .sl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #card .sl i{font-style:normal;color:#5b6675;font-size:14px}
 #card .big{font:700 36px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;text-align:center;margin:6px 0 8px;-webkit-user-select:all;user-select:all}
 .l{width:60px;flex:0 1 auto}
@@ -74,16 +81,21 @@ body{background:#2b2f36;overflow:hidden;font:700 14px/1 "Noto Sans TC","PingFang
 #bar{padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right))}}
 /* The page not shown is moved off the screen (same size, so it keeps its place and zoom). visibility:hidden alone is
    not enough: Safari on iPadOS 15 still draws a hidden frame's content, so 排面 covered MVM and the MVM tab seemed dead. */
-iframe{position:fixed;left:0;bottom:0;top:var(--top);width:100%;height:calc(100% - var(--top));border:0;background:#fff;visibility:hidden;z-index:0;transform:translateX(-300%)}
+iframe{position:fixed;left:0;bottom:0;top:var(--top);width:100%;height:calc(100% - var(--top));border:0;background:#fbfaf5;visibility:hidden;z-index:0;transform:translateX(-300%)}
 iframe.on{visibility:visible;z-index:1;transform:none}
 iframe.pk{visibility:visible}
-#lay{background:#2b2f36}
+#lay{background:#dfe5ea}
 /* 速記 in 貨架 has the whole screen: no bar, only the strip beside the notch in the colour of its head */
-body.full{--top:env(safe-area-inset-top);background:#005DAB}body.full #bar{display:none}body.full iframe.on{background:#005DAB}
+body.full{--top:env(safe-area-inset-top);background:#47678a}body.full #bar{display:none}body.full iframe.on{background:#47678a}
 #sb{position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom);visibility:hidden}
 </style>
 </head>
 <body>
+__OPEN__<script>
+/* 開頭畫面 goes as soon as MVM is drawn (it calls opened), with no animation and nobody waits for it; not again when the page is loaded anew */
+function opened(){var o=document.getElementById("op");if(o)o.remove()}
+try{if(sessionStorage.getItem("op"))opened();sessionStorage.setItem("op","1")}catch(e){}setTimeout(opened,3000);
+</script>
 <div id="bar"><div class="l"></div>
  <div id="tabs"><button type="button" data-t="mvm">MVM</button><button type="button" data-t="key">密碼</button></div>
  <div id="tr"><button type="button" id="ex">匯出</button><button type="button" id="key" aria-label="密碼" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.7-1.5"/></svg></button></div>

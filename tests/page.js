@@ -56,7 +56,7 @@ const pick=(p,fy,v)=>p.f("mvm.html").evaluate(([fy,v])=>{const f=document.getEle
 for(const phone of Object.keys(PHONES).filter(n=>!process.env.PHONE||n===process.env.PHONE)){
 const slipUp=R=>R.$eval("#sdim",e=>!e.hidden),slipAt=R=>R.$$eval("#sl .x",a=>a.map(x=>x.dataset.pos).join());   // 下貨單 is there (it fades out, so it can be seen a little longer); its pallets
 test(phone+": first start with the lock off, set the first password, change, invite, lock",async()=>{
- const g=server(),p=await device(g,phone);await p.go();await p.until(async()=>(await p.tabs()).length===7,"open while off");A.deepEqual(await p.tabs(),ALL);await p.shot("off");
+ const g=server(),p=await device(g,phone);await p.go();await p.until(async()=>(await p.tabs()).length===7,"open while off");A.deepEqual(await p.tabs(),ALL);await p.shot("off");await p.until(async()=>!await p.$("#op"),"開頭畫面 goes");
  await p.tap("#key");await p.waitForSelector("#cd");
  await join(p,"ABCDE","abc1","abc1");A.equal(await p.textContent(".er"),"要 8–12 位");await join(p,"ABCDE","abcdefgh");A.equal(await p.textContent(".er"),"還少數字");await join(p,"ABCDE","12345678");A.equal(await p.textContent(".er"),"還少英文字母");
  await join(p,"ABCDE","密碼abcd12");A.equal(await p.textContent(".er"),"只能用半形英數字和符號");await join(p,"ABCDE",PW,"abcd1235");A.equal(await p.textContent(".er"),"兩次不一樣");await p.shot("rules");
@@ -132,7 +132,7 @@ test(phone+": 貨架 fills only the number of the rack on screen, whatever item 
  await p.go();await p.tab("貨架");await p.pass(3000);const R=p.f("rack.html");await R.waitForSelector('.rk[data-r="402"]');
  // [filled numbers, numbers with a stick figure, numbers with a ring, the rack on screen]
  const look=()=>R.evaluate(()=>{const K=[...document.querySelectorAll(".rk")],f=t=>K.filter(t).map(k=>k.dataset.r).sort().join(),s=getComputedStyle;
-  return [f(k=>s(k).backgroundColor==="rgb(0, 93, 171)"&&s(k).color==="rgb(255, 255, 255)"),f(k=>k.querySelector(".man")),f(k=>s(k).boxShadow!=="none"),document.querySelector(".pn.on .c").dataset.pos.slice(0,3)]});
+  return [f(k=>s(k).backgroundColor==="rgb(71, 103, 138)"&&s(k).color==="rgb(255, 255, 255)"),f(k=>k.querySelector(".man")),f(k=>s(k).boxShadow!=="none"),document.querySelector(".pn.on .c").dataset.pos.slice(0,3)]});
  const go=async(r,dots)=>{await R.tap(`.rk[data-r="${r}"]`);await p.pass(500);A.deepEqual(await look(),[r,dots,"",r])};
  for(const r of ["311","205","402","000"])await go(r,"");
  await go("205","");await R.fill("#find",await R.$eval('.c[data-pos="205:A4"] div',d=>d.dataset.i));await found(p,R);await R.tap('.rk[data-r="205"]');await p.pass(500);A.deepEqual(await look(),["205","000,205,402","","205"]);
@@ -325,8 +325,8 @@ test(phone+": 貨架 is one row of 18 that slides, A/B/C and the numbers of the 
  A.deepEqual(await R.evaluate(()=>{const t=document.createElement("div"),c=h=>{t.innerHTML=h;return getComputedStyle(t.querySelector("#q"))};document.querySelector(".pn.on").append(t);
   const S=k=>{const s=c(`<div class="c hit"><div class="${k} sel" id="q"></div></div>`);return [s.color,s.backgroundColor,(s.backgroundImage.match(/rgb\([^)]*\)/)||[""])[0]].join("|")};
   const o=[c('<div class="c"><div class="s" id="q"></div></div>').color,c('<div class="c dn"><div class="s" id="q"></div></div>').color,c('<i class="d s" id="q"></i>').backgroundColor,S(""),S("u"),S("s"),c('<div class="c dn hit" id="q"></div>').boxShadow];t.remove();return o}),
-  ["rgb(17, 17, 17)","rgb(17, 17, 17)","rgb(240, 180, 0)","rgb(255, 255, 255)|rgb(0, 93, 171)|","rgb(255, 255, 255)|rgb(0, 93, 171)|rgb(232, 23, 33)","rgb(255, 255, 255)|rgb(0, 93, 171)|rgb(255, 198, 26)","none"]);
- A.deepEqual(await R.evaluate(()=>["C17","A6"].map(x=>{const s=getComputedStyle(document.querySelector(`[data-pos="205:${x}"]`));return [s.backgroundColor,s.borderTopColor]})),[["rgb(255, 240, 240)","rgb(239, 180, 183)"],["rgb(255, 255, 255)","rgb(220, 222, 227)"]]);
+  ["rgb(17, 17, 17)","rgb(17, 17, 17)","rgb(240, 180, 0)","rgb(255, 255, 255)|rgb(71, 103, 138)|","rgb(255, 255, 255)|rgb(71, 103, 138)|rgb(232, 23, 33)","rgb(255, 255, 255)|rgb(71, 103, 138)|rgb(255, 198, 26)","none"]);
+ A.deepEqual(await R.evaluate(()=>["C17","A6"].map(x=>{const s=getComputedStyle(document.querySelector(`[data-pos="205:${x}"]`));return [s.backgroundColor,s.borderTopColor]})),[["rgb(255, 240, 240)","rgb(239, 180, 183)"],["rgb(251, 250, 245)","rgb(220, 222, 227)"]]);
  A.deepEqual(steel,{n:3,under:true,top:true,ends:true,numbers:true,pe:"none,none,none",z:true,floor:"4px",name:true});
  // a real finger: the rack slides and stops at a position, what is frozen stays, nothing else moves or opens
  await swipe(300,150,120,152);const b=await look();A.ok(b.left>60,"slid "+b.left);A.equal(b.see.length,6);A.ok(b.see[0]>1);A.deepEqual(b.lv,a.lv);A.equal(b.zone,a.zone);A.equal(b.chips,a.chips);A.equal(await R.textContent(".rk.on"),"205");A.ok(await R.isHidden("#dim"));await p.shot("slide-2");
@@ -587,7 +587,7 @@ test(phone+": 清空清單 takes every 待確認 and 標記 off and makes the pa
  const N=R,fr=frames;await need(N,"600002");await p.pass(1500);await empty();await is("311:A2|","all from before gone");
  await N.tap("#undo");A.equal(await fr(),now);await p.pass(500);await N.tap("#undo");A.equal(await fr(),"311:A2|","取消復原");await p.pass(500);await N.tap("#undo");A.equal(await fr(),now);
  // checked: one tap in its window; 復原 of that; moved, the blue goes along
- const look=q=>N.$eval(q,e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e.querySelector("div")).color].join());A.equal(await look('.c[data-pos="311:A1"]'),"rgb(232, 240, 251),rgb(29, 65, 119)");
+ const look=q=>N.$eval(q,e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e.querySelector("div")).color].join());A.equal(await look('.c[data-pos="311:A1"]'),"rgb(229, 235, 240),rgb(54, 83, 107)");
  await N.tap('.c[data-pos="311:A1"]');await p.pass(400);A.equal(await N.innerText("#cfm"),"確認");A.ok(await N.evaluate(()=>{const r=[...document.querySelectorAll("#dim .hd button")].filter(e=>e.offsetWidth).map(e=>e.getBoundingClientRect()),b=document.querySelector("#dim .box").getBoundingClientRect();return r.every((x,i)=>x.right<=b.right-6&&x.height<40&&(!i||x.left>=r[i-1].right))}),"the buttons fit in one row");await p.shot("confirm");
  await N.tap("#cfm");A.equal(await N.isVisible("#cfm"),false);await N.evaluate(()=>document.getElementById("dim").click());A.equal(await fr(),"311:A3|311:A4");A.equal(await note(),"||600003,2809,5");await p.pass(500);await N.tap("#undo");A.equal(await fr(),now);
  // wanted again: red counts, and the names are not grey
@@ -1278,7 +1278,7 @@ test(phone+": 速記 opens below the tabs; its button gives it the whole screen;
  const g=locked(),p=await sheetOf(g,phone,{...GOODS,"c:311:A1":[["600001","2804","30"]]});let R=p.R;const c=await p.context().newCDPSession(p),top=()=>p.$eval("#rack",e=>e.getBoundingClientRect().top),H=await p.evaluate(()=>innerHeight);
  await c.send("Emulation.setSafeAreaInsetsOverride",{insets:{top:47,topMax:47,bottom:34,bottomMax:34}});await p.pass(100);A.equal(await top(),97);A.equal(await p.isVisible("#bar"),true);
  await R.tap("#skb");await p.pass(500);A.equal(await R.isVisible("#sk"),true);A.equal(await top(),97);A.equal(await p.isVisible("#bar"),true);await R.tap("#skm");await p.pass(300);await p.until(async()=>await top()===47,"whole");A.equal(await p.isVisible("#bar"),false);A.equal(await p.$eval("#rack",e=>e.getBoundingClientRect().bottom),H);await p.shot("sheet-full");
- {const look=()=>R.evaluate(()=>[document.querySelector("#sk header"),...document.querySelectorAll("#skx,#skq,#sku,#skw button")].map(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return [e.className==="on"?"":c.backgroundColor+c.color,r.x,r.y,r.width,r.height].join()}));const L=[];for(const k of [0,1,2]){await R.locator("#skw button").nth(k).tap();await p.pass(200);L.push((await look()).map(x=>x.split(",").slice(-4).join()).join("|"));A.equal(await R.$eval("#skw .on",e=>getComputedStyle(e).backgroundColor+getComputedStyle(e).color),"rgb(0, 93, 171)rgb(255, 255, 255)");A.equal(await R.locator("#skw .on").count(),1)}A.equal(L[1],L[0],"one head for all three");A.equal(L[2],L[0])}
+ {const look=()=>R.evaluate(()=>[document.querySelector("#sk header"),...document.querySelectorAll("#skx,#skq,#sku,#skw button")].map(e=>{const c=getComputedStyle(e),r=e.getBoundingClientRect();return [e.className==="on"?"":c.backgroundColor+c.color,r.x,r.y,r.width,r.height].join()}));const L=[];for(const k of [0,1,2]){await R.locator("#skw button").nth(k).tap();await p.pass(200);L.push((await look()).map(x=>x.split(",").slice(-4).join()).join("|"));A.equal(await R.$eval("#skw .on",e=>getComputedStyle(e).backgroundColor+getComputedStyle(e).color),"rgb(71, 103, 138)rgb(255, 255, 255)");A.equal(await R.locator("#skw .on").count(),1)}A.equal(L[1],L[0],"one head for all three");A.equal(L[2],L[0])}
  await chgOn(R);await p.pass(300);await p.blank();{const b=await R.locator('#skk [data-k="0"]').boundingBox();A.ok(H-b.y-b.height>=22&&H-b.y-b.height<40,"keys above the bar: "+(H-b.y-b.height))}await p.shot("sheet-full-keys");
  // the button beside 復原: the tabs come back with 速記 still there, and go again; what stands on the sheet stays the same
  {const put=()=>R.$$eval("#sk header>*,.kc",e=>e.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.width].join()}).join("|")),was=await put();await R.tap("#skm");await p.until(()=>p.isVisible("#bar"),"tabs");A.equal(await R.isVisible("#sk"),true);A.equal(await R.getAttribute("#skm","aria-pressed"),"false");await p.pass(300);A.equal(await put(),was);await p.shot("sheet-tabs");
@@ -1375,7 +1375,7 @@ test(phone+": 速記: a red line under what comes down from another pallet, the 
  await R.tap("#skb");await p.pass(300);
  await all({"311:A11":"r","311:A15":"","311:B51":"fr","311:B55":"","205:A31":"fr","311:A52":"fr","311:A43":"r","311:C14":"y","000:A212":"r"});await p.shot("sheet-line");
  // looked for: blue in every place, the ring still there, a dot on the other rack
- await tap("311:A1",1);A.equal(await p.kc("311:B5","600001").evaluate(b=>getComputedStyle(b).backgroundColor),"rgb(0, 93, 171)");A.equal(await R.$eval('[data-pl="311:A1"]',e=>e.matches(".dwn")),true);await p.shot("sheet-line-found");await p.blank();
+ await tap("311:A1",1);A.equal(await p.kc("311:B5","600001").evaluate(b=>getComputedStyle(b).backgroundColor),"rgb(71, 103, 138)");A.equal(await R.$eval('[data-pl="311:A1"]',e=>e.matches(".dwn")),true);await p.shot("sheet-line-found");await p.blank();
  // 紅黃: every tap shows, and nothing moves
  await p.pen(1);const b0=await box();for(const x of ["y","","fr"]){await tap("311:B5",1);A.equal(await at("311:B5",1),x);A.equal(await box(),b0,"nothing moves")}
  for(const x of ["","fr"]){await tap("311:A5",2);A.equal(await at("311:A5",2),x);A.equal(await box(),b0)}
@@ -2200,7 +2200,7 @@ test(phone+": 貨架, the floor: a forklift brings every pallet of a product, an
  A.ok(await R.$$eval("#vdim .ld",a=>a.every(e=>{const r=e.getBoundingClientRect(),b={top:e.closest(".dim").getBoundingClientRect().bottom-4},w=e.closest(".dim").querySelector(".box").getBoundingClientRect(),s=getComputedStyle(e);return s.opacity==="1"&&!e.style.transform&&r.left>=0&&r.right<=innerWidth&&r.top>=w.bottom&&r.bottom<=b.top&&[...e.querySelectorAll(".sg,.tg")].every(x=>x.scrollWidth<=x.clientWidth+1)})),"all in sight, nothing cut");
  // each lists what is on it as its place on the rack does: the same lines, colours, fill and dashes; the product of the window marked
  const load=(w,pos)=>R.$eval(`#${w} .ld[data-pos="${pos}"]`,e=>[...e.querySelectorAll(".tg")].map(t=>t.textContent+":"+t.className.slice(3)).join()),rgb=(q,k)=>R.$eval(q,(e,k)=>getComputedStyle(e)[k],k);
- A.equal(await load("vdim","205:A12"),"口罩: me,善存菌:","black: it comes down from 311 C8");A.equal(await load("vdim","311:C8"),"口罩:u me");A.equal(await rgb('#vdim .ld[data-pos="311:C8"] .gd',"backgroundColor"),"rgb(255, 240, 240)");A.equal(await rgb('#vdim .ld[data-pos="311:B1"] .gd',"backgroundColor"),"rgb(255, 255, 255)");
+ A.equal(await load("vdim","205:A12"),"口罩: me,善存菌:","black: it comes down from 311 C8");A.equal(await load("vdim","311:C8"),"口罩:u me");A.equal(await rgb('#vdim .ld[data-pos="311:C8"] .gd',"backgroundColor"),"rgb(255, 240, 240)");A.equal(await rgb('#vdim .ld[data-pos="311:B1"] .gd',"backgroundColor"),"rgb(251, 250, 245)");
  // a tap opens the pallet's own window over it; closed again the floor shows what was changed, no second run. The second tap of two does not close it
  {const back4=await rackAsNow(p,R),open=async(w,pos)=>{await R.tap(w==="sdim"?`#sl .x[data-pos="${pos}"]`:`#${w} .ld[data-pos="${pos}"]`);await R.evaluate(()=>document.getElementById("dim").click());A.equal(await R.isVisible("#dim"),true);await run(500)},close=()=>R.evaluate(()=>document.getElementById("dim").click());
   await open("vdim","205:A12");A.equal(await R.textContent("#bt"),"205 A12");await p.shot("floor-open");await R.tap("#chk");await R.tap("#take");await R.tap('#bl .l:nth-child(2) .dt');await close();
@@ -2222,7 +2222,7 @@ test(phone+": 貨架, the floor: a forklift brings every pallet of a product, an
  // 補貨: beside the one that came down already; in the list it stands with each of them
  await drag("vdim","205:A12","a","floor-drag");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:C8");await drag("vdim","311:B1","a");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:B1,311:C8");A.equal(await signs("vdim"),"311 C8*,311 B1*,205 A12*");A.equal(await lines(),"600001,600003,600006,600007");
  // 不補: only that one stays up; it keeps its place on the floor, white, and can be put on 補貨 again; no question as long as another one brings the product
- await drag("vdim","311:C8","out");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:B1");A.equal(await signs("vdim"),"311 C8,311 B1*,205 A12*");A.equal(await rgb('#vdim .ld[data-pos="311:C8"] .gd',"backgroundColor"),"rgb(255, 255, 255)");A.equal(await R.isVisible("#mdim"),false);
+ await drag("vdim","311:C8","out");A.equal(await down(),"205:A12,311:A2,311:A4,311:A5,311:B1");A.equal(await signs("vdim"),"311 C8,311 B1*,205 A12*");A.equal(await rgb('#vdim .ld[data-pos="311:C8"] .gd',"backgroundColor"),"rgb(251, 250, 245)");A.equal(await R.isVisible("#mdim"),false);
  await drag("vdim","311:C8","a");A.equal(await signs("vdim"),"311 C8*,311 B1*,205 A12*");await drag("vdim","311:C8","out");A.equal(await signs("vdim"),"311 C8,311 B1*,205 A12*");await p.shot("floor-two");
  // a tap beside the pallets closes; opened anew all of them are there; a tap during the run ends it, the window stays
  await R.tap("#vdim .yd",{position:{x:4,y:4}});A.equal(await R.isVisible("#vdim"),false);await run(200);await tap(600001);await run(150);await R.tap("#vdim .yd",{position:{x:4,y:4}});A.equal(await truck(),0);A.equal(await R.isVisible("#vdim"),true);A.equal((await signs("vdim")).split(",").sort().join(),"205 A12*,311 B1*,311 C8");
@@ -2407,7 +2407,7 @@ test(phone+": 只能看: three tabs, everything can be looked up, nothing can be
  A.equal(await stage(),same,"the list is as it was");
  // nothing went out but questions, nothing waits here, nothing of 貨架 or the other tabs is anywhere
  await p.pass(130000);await new Promise(r=>setTimeout(r,500));readsOnly(g.asked());A.ok(!g.asked().some(x=>x.action==="otc"));A.equal(g.state(),was);A.equal(g.held(),false);
- const kept=await p.evaluate(()=>({...localStorage,...sessionStorage}));A.doesNotMatch((await p.all()).join(""),/機密清單/);A.doesNotMatch(JSON.stringify(kept),/機密清單|311:A2|205:C18|2805/);for(const k in kept)A.ok(/^(lock-|mvm-|shell-|rack-(names|promos|view|cur)$|worklist-view$|layout-(view|names)|view-v1$|book)/.test(k),"kept: "+k);
+ const kept=await p.evaluate(()=>({...localStorage,...sessionStorage}));A.doesNotMatch((await p.all()).join(""),/機密清單/);A.doesNotMatch(JSON.stringify(kept),/機密清單|311:A2|205:C18|2805/);for(const k in kept)A.ok(/^(op$|lock-|mvm-|shell-|rack-(names|promos|view|cur)$|worklist-view$|layout-(view|names)|view-v1$|book)/.test(k),"kept: "+k);
  // the day ends: all of it is gone
  await p.pass(24*HOUR);await p.until(async()=>(await p.tabs()).length===2,"locked");A.ok(!await p.evaluate(()=>["rack-view","worklist-view","rack-names"].some(k=>localStorage.getItem(k))));
  A.deepEqual(p.errors,[]);await p.context().close()});

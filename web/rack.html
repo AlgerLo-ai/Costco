@@ -8,14 +8,14 @@ __ERRBANNER__
 <style>
 /* 貨架: the pallets on racks 311, 205, in 收發 and on any rack added (levels A/B/C). Made for a phone. */
 /* --or the orange of the rack; --re 一定要補; 待補 is yellow: --wa as text, --wf as an area, --wd as text on pale red and in headings */
-:root{--or:hsl(23,68%,60%);--re:hsl(357,82%,50%);--wa:hsl(44,100%,42%);--wf:hsl(45,100%,47%);--wd:hsl(42,100%,38%);--bl:#005DAB;--gr:#189400;--bd:#c9ced6;--mu:#6b7280;--sf:#f4f4f6}   /* --sf: the pale ground of windows and of 補貨; what can be tapped on it is white */
+:root{--or:hsl(23,68%,60%);--re:hsl(357,82%,50%);--wa:hsl(44,100%,42%);--wf:hsl(45,100%,47%);--wd:hsl(42,100%,38%);--bl:#47678a;--gr:#189400;--bd:#c9ced6;--mu:#6b7280;--sf:#eeeeea}   /* --sf: the pale ground of windows and of 補貨; what can be tapped on it is white */
 html,body{height:100%;margin:0}
 .dim :is(button,input,textarea){border-radius:8px!important}
-body{display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#111;font:14px/1.35 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{display:flex;flex-direction:column;overflow:hidden;background:#fbfaf5;color:#111;font:14px/1.35 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,input{font:inherit;color:inherit;margin:0}
-button{background:#fff;border:1px solid var(--bd);border-radius:7px;padding:0 10px;height:36px;white-space:nowrap;cursor:pointer}
+button{background:#fbfaf5;border:1px solid var(--bd);border-radius:7px;padding:0 10px;height:36px;white-space:nowrap;cursor:pointer}
 button.on{border-color:var(--bl);color:var(--bl);font-weight:700}
-input{font-size:16px;height:36px;box-sizing:border-box;min-width:0;padding:0 5px;border:1px solid var(--bd);border-radius:7px;background:#fff;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+input{font-size:16px;height:36px;box-sizing:border-box;min-width:0;padding:0 5px;border:1px solid var(--bd);border-radius:7px;background:#fbfaf5;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
 input:focus{outline:0;border-color:var(--bl)}
 input.bad{border-color:#d0021b;color:#d0021b}
 [hidden]{display:none!important}
@@ -81,16 +81,16 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 @keyframes k-ar{0%,8%,100%{transform:none;opacity:1}10%,22.9%{transform:rotate(30deg);opacity:1}23%,65.9%{transform:rotate(50deg);opacity:0}66%{transform:rotate(50deg);opacity:1}78%,86%{transform:rotate(-4deg) scaleX(1.1);opacity:1}}
 @keyframes k-hop{0%,26%,42%,46%,62%,100%{translate:0 0}34%,54%{translate:0 -.5em}30%,38%,50%,58%{translate:0 -.38em}}
 @keyframes tilt{0%,9%{rotate:0deg;translate:0 0}12%{rotate:calc(-26deg*var(--m,1));translate:calc(-.3em*var(--m,1)) 0}16%{rotate:calc(-17deg*var(--m,1));translate:calc(-.3em*var(--m,1)) 0}20%,68%{rotate:calc(-20deg*var(--m,1));translate:calc(-.3em*var(--m,1)) 0}78%{rotate:calc(3deg*var(--m,1));translate:0 0}84%,100%{rotate:0deg;translate:0 0}}
-@keyframes glow{50%{box-shadow:0 0 0 1px var(--bl),0 0 0 3px #9cc7ec}}
+@keyframes glow{50%{box-shadow:0 0 0 1px var(--bl),0 0 0 3px #a9bdcc}}
 /* one field for 品名 and item, × in it takes away what is typed and marked. The button behind it says what typing does besides finding: 尋找, 補貨, 待補 */
 #fw{position:relative;flex:none;display:flex}#find{width:78px;padding-right:4px}#find::placeholder{font-size:14px}#fw:focus-within #find,#fw:has(#fc:not([hidden])) #find{width:112px;padding-right:28px}
 #chips #fc{position:absolute;right:0;top:0;bottom:0;width:30px;height:auto;padding:0;border:0;background:none;color:#6b7280;font-size:20px;line-height:1}
 #chips #fx{padding:0 5px;background:#eceff3;color:#111}#chips #fx.u{background:#e60012;border-color:#e60012;color:#fff;font-weight:700}#chips #fx.s{background:#ffc61a;border-color:#e0a800;color:#111;font-weight:700}
 #newr{width:48px}
 /* finding by 品名: what fits floats beside the field */
-#pop{position:fixed;z-index:8;box-sizing:border-box;background:#fff;border:1px solid var(--bl);border-radius:9px;box-shadow:0 6px 22px rgba(0,0,0,.32);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+#pop{position:fixed;z-index:8;box-sizing:border-box;background:#fbfaf5;border:1px solid var(--bl);border-radius:9px;box-shadow:0 6px 22px rgba(0,0,0,.32);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 #pop div{display:grid;grid-template-columns:minmax(0,1fr) 62px 88px;gap:8px;align-items:center;height:44px;padding:0 10px;box-sizing:border-box;border-bottom:1px solid #e3e6eb;font-size:16px;white-space:nowrap;cursor:pointer}
-#pop div:last-child{border-bottom:0}#pop div:active{background:#dcebfb}
+#pop div:last-child{border-bottom:0}#pop div:active{background:#dfe7ed}
 #pop b{font-weight:600;overflow:hidden;text-overflow:ellipsis}#pop b i{font-style:normal;font-weight:400;font-size:13px;color:var(--mu);margin-left:6px}
 #pop span{color:var(--mu)}#pop span:last-child{text-align:right;color:#111}
 #st{color:#b94003;font-size:13px}
@@ -103,13 +103,13 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .sw.fit{touch-action:pan-y}
 .pn{display:none}.pn.on{display:block}
 /* the rack being left, while a finger slides to another: a picture of it (edge) */
-#sc{background:#fff;position:relative}#sc.old{position:fixed;pointer-events:none}
+#sc{background:#fbfaf5;position:relative}#sc.old{position:fixed;pointer-events:none}
 /* 效期: a line for each pallet instead of the rack, its goods one after the other with 效期, 現場效期 (when none of its own is that) and 數量; before a name on how many
    pallets it lies, when on several. What jiggles is the rack as ever */
 .xl{display:none}#grid.exl .xl{display:block}#grid.exl .sw{display:none}.jig #grid.exl .xl{display:none}.jig #grid.exl .sw{display:block}
-.xl{margin:0 calc(-1*var(--e));padding-bottom:12px;font-size:16px}.xb{height:22px;background:var(--or);display:flex;align-items:center;padding-left:6px}.xb b{background:#fff;color:#000;font-size:15px;line-height:17px;font-weight:900;padding:0 8px;border-radius:2px}
+.xl{margin:0 calc(-1*var(--e));padding-bottom:12px;font-size:16px}.xb{height:22px;background:var(--or);display:flex;align-items:center;padding-left:6px}.xb b{background:#fbfaf5;color:#000;font-size:15px;line-height:17px;font-weight:900;padding:0 8px;border-radius:2px}
 .xr{display:flex;border-bottom:1px solid var(--bd);min-height:36px;box-sizing:border-box;cursor:pointer}
-.xr.dn{background:#ffe3e3}.xr.qb{background:#e3edf7}.xr.ck{outline:1px dashed #111;outline-offset:-2px}
+.xr.dn{background:#ffe3e3}.xr.qb{background:#e1e8ed}.xr.ck{outline:1px dashed #111;outline-offset:-2px}
 .xn{flex:none;width:25px;padding-top:5px;text-align:center;font-size:17px;line-height:24px;font-weight:900;color:#000}.xv .xn{width:auto;min-width:46px;padding:5px 4px 0;font-size:14px;font-weight:700}
 .xs{flex:1;min-width:0;display:flex;flex-wrap:wrap;column-gap:9px;padding:4px 4px 4px 0}.xi{display:flex;align-items:center;min-height:28px;white-space:nowrap}
 .xi i{flex:none;width:12px;text-align:center;font-style:normal;font-size:11px;color:#5e5e5e;align-self:flex-start;line-height:12px;padding-top:2px;white-space:pre}.xi b{font-weight:400}.xi b.u,.xi b.s{font-weight:600}.xi.sel b{background:var(--bl);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl)}
@@ -118,9 +118,9 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .xs{display:grid;column-gap:0;align-items:start}.xs .xi{display:grid;grid-template-columns:13px minmax(0,1fr) auto;padding-right:1px;align-items:start}.xs .xi i{grid-row:1/span 2}.xs .xi b{line-height:27px;overflow:visible}.xs .xi u{grid-column:2;grid-row:2;margin:-4px 0 2px;line-height:13px}.xs .xi span{grid-column:3;grid-row:1/span 2;margin:2px 0 0 3px;min-width:25px;letter-spacing:-.2px}.xs .xi span em:first-child:empty{height:12px}.xv:not(.xt) .xn{box-sizing:border-box;width:54px;min-width:0}
 /* 直效期 (.xt): the same upright, a pallet a column under its number, the levels sliding together; the letter stays at the left. 收發 has no levels: as many beside each other as fit */
 .xt{--xw:82px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-padding-left:20px}.xt::-webkit-scrollbar{display:none}
-.xt .xh,.xt .xw{display:flex;width:max-content;min-width:100%}.xt .xv0{flex:none;width:18px;position:sticky;left:0;z-index:1;background:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;color:#5e5e5e}
+.xt .xh,.xt .xw{display:flex;width:max-content;min-width:100%}.xt .xv0{flex:none;width:18px;position:sticky;left:0;z-index:1;background:#fbfaf5;display:flex;align-items:center;justify-content:center;font-size:12px;color:#5e5e5e}
 .xt .xb{flex:1;padding:0}.xt .xb span{flex:none;width:var(--xw);text-align:center}
-.xt .xr{flex:none;width:calc(var(--xw) - 4px);margin:3px 2px;flex-direction:column;border:1px solid var(--bd);border-radius:3px;background:#f6f7f9;padding:2px 2px 4px 1px;min-height:44px}.xt .xr.dn{background:#ffe3e3}.xt .xr.qb{background:#e3edf7}
+.xt .xr{flex:none;width:calc(var(--xw) - 4px);margin:3px 2px;flex-direction:column;border:1px solid var(--bd);border-radius:3px;background:#f6f7f9;padding:2px 2px 4px 1px;min-height:44px}.xt .xr.dn{background:#ffe3e3}.xt .xr.qb{background:#e1e8ed}
 .xt .xi{display:grid;grid-template-columns:13px minmax(0,1fr);align-items:start;padding:2px 0;min-height:0}.xt .xi+.xi{border-top:1px solid #e3e6eb}.xt .xi i{grid-row:1/span 3;width:auto;letter-spacing:-.8px}.xt .xi b{line-height:20px;font-size:15px}.xt .xi u,.xt .xi span{grid-column:2;margin:0}.xt .xi u{line-height:14px}
 .xt .xi span{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:5px;line-height:13px}.xt .xi span s{text-decoration:none;margin-left:auto}
 .xt.xv{overflow:visible}.xt.xv .xw{display:grid;width:auto;min-width:0;grid-template-columns:repeat(auto-fill,minmax(var(--xw),1fr));padding:0 4px}.xt.xv .xr{width:auto}.xt.xv .xn{width:auto;padding:0;margin:-2px -2px 0 -1px;background:var(--or);font-size:14px;line-height:20px;font-weight:900}
@@ -133,7 +133,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .bm{z-index:-1;left:-4px;right:-4px;bottom:-4px;height:4px;background:var(--or)}
 /* the top beam carries the numbers of the positions, on white labels */
 .bm.t{top:0;bottom:auto;height:16px}
-.sw .h{margin:2px auto -4px;min-width:18px;padding:0 3px;box-sizing:border-box;border-radius:2px;background:#fff;color:#111;font-weight:600;line-height:12px;height:12px;font-size:11px}
+.sw .h{margin:2px auto -4px;min-width:18px;padding:0 3px;box-sizing:border-box;border-radius:2px;background:#fbfaf5;color:#111;font-weight:600;line-height:12px;height:12px;font-size:11px}
 /* 縮排 (.cpt, see lay): only what holds something, each level under a beam with its own numbers, heavy and black, as they do not stand above each other */
 .g.cpt>:is(.h,.bm,.pr):not(.cpn){display:none}.sw .g.cpt{gap:7px 4px}.sw .g.cpt .bm.cpn{top:0;bottom:auto;height:20px;margin:0}.sw .g.cpt .bm.cpn.z{top:auto;bottom:-4px;height:4px}
 .sw .g.cpt .h.cpn{margin:2px auto -3px;min-width:24px;padding:0 4px;height:16px;line-height:16px;font-size:15px;font-weight:900;color:#000}
@@ -141,9 +141,9 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .lv{display:flex;align-items:center;justify-content:center;font-weight:700}
 .lv,.fz{position:sticky;left:var(--e);z-index:3}
 /* the white behind A/B/C, over what slides under it */
-.fz{left:0;margin:0 0 -12px calc(-1*var(--e));background:#fff}
+.fz{left:0;margin:0 0 -12px calc(-1*var(--e));background:#fbfaf5}
 /* no rounder than 6px: a finger on the very corner would miss it */
-.c{border:1px solid #dcdee3;border-radius:6px;background:#fff;padding:3px 0;min-width:0;min-height:44px;overflow:hidden;box-sizing:border-box;cursor:pointer}
+.c{border:1px solid #dcdee3;border-radius:6px;background:#fbfaf5;padding:3px 0;min-width:0;min-height:44px;overflow:hidden;box-sizing:border-box;cursor:pointer}
 /* each product one line, the width of three Chinese characters, never wrapped */
 .c div{width:3em;margin:0 auto;white-space:nowrap;overflow:hidden}
 /* 收發, seen by someone who stands in front of it: the rows are columns with their numbers at the bottom, 後 中 前 from top to bottom, each a
@@ -154,11 +154,11 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
    edges of what is around it. A frame as big as a pallet shows there only under the finger, beside the last pallet */
 .aisle{z-index:-2;background:#f6f7f9;border-radius:4px;margin:4px -4px -5px 0;pointer-events:none}
 /* a new pallet, for all rows together: which row is chosen in its window. It is the top of the left column, where the bar below it makes room (.up) */
-#radd{position:sticky;left:var(--e);z-index:4;align-self:start;height:36px;margin:0;padding:0;box-sizing:border-box;border:1px solid var(--bd);border-radius:4px;background:#fff;color:var(--bl);font-size:22px;line-height:1}
-#radd.over{border-color:var(--bl);background:#dcebfb;box-shadow:0 0 0 2px var(--bl)}
+#radd{position:sticky;left:var(--e);z-index:4;align-self:start;height:36px;margin:0;padding:0;box-sizing:border-box;border:1px solid var(--bd);border-radius:4px;background:#fbfaf5;color:var(--bl);font-size:22px;line-height:1}
+#radd.over{border-color:var(--bl);background:#dfe7ed;box-shadow:0 0 0 2px var(--bl)}
 .stk{display:flex;flex-direction:column-reverse;gap:9px}
 .sw .c.nw{position:relative;border:0;background:none;box-shadow:none;border-radius:0;padding:0;margin:-4px -2px;min-height:26px;overflow:visible}.stk .c.nw{flex:1;margin-bottom:-9px;min-height:35px}
-.nw.over,.nw:active{z-index:2}.nw.over::before,.jig .nw.over::before,body:not(.jig) .nw:active::before{content:"";position:absolute;left:2px;right:2px;bottom:4px;height:44px;box-sizing:border-box;border:1px solid var(--bl);border-radius:4px;background:#dcebfb}.nw.over::before{box-shadow:0 0 0 2px var(--bl)}.stk .nw::before{bottom:9px!important}
+.nw.over,.nw:active{z-index:2}.nw.over::before,.jig .nw.over::before,body:not(.jig) .nw:active::before{content:"";position:absolute;left:2px;right:2px;bottom:4px;height:44px;box-sizing:border-box;border:1px solid var(--bl);border-radius:4px;background:#dfe7ed}.nw.over::before{box-shadow:0 0 0 2px var(--bl)}.stk .nw::before{bottom:9px!important}
 /* the item marked: white on blue, the pallet itself keeps its look */
 .c.hit{position:relative;overflow:visible}
 .c.hit div.sel{--g:var(--bl);background:var(--g);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl)}.c.st div.sel{animation:glow 1s ease-in-out infinite}
@@ -183,11 +183,11 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .c.dn{background:#fff0f0}.c.dn:not(.ck){border-color:#efb4b7}
 /* 標記 (dashed): marked by hand. 待確認 (.qb): came down before 清空清單, what is left is to be checked: the theme's blue, very pale, its
    names grey, but not one that is wanted. When it comes down again the red counts, with a blue bar on top */
-.qb{--qb:#e8f0fb;--qt:#1d4177}.c.qb:not(.dn,.ck){border-color:#b9d2ee}.c.qb:not(.dn){background:var(--qb)}.c.qb:not(.dn) div:not(.u,.s,.sel){color:var(--qt)}
-.c.dn.qb{background:linear-gradient(#8fb4d8,#8fb4d8) 0 0/100% 4px no-repeat #fff0f0}
+.qb{--qb:#e5ebf0;--qt:#36536b}.c.qb:not(.dn,.ck){border-color:#bccbd7}.c.qb:not(.dn){background:var(--qb)}.c.qb:not(.dn) div:not(.u,.s,.sel){color:var(--qt)}
+.c.dn.qb{background:linear-gradient(#9db2c3,#9db2c3) 0 0/100% 4px no-repeat #fff0f0}
 .c.ck{border:2px dashed #111;padding:2px 0}
 .c.src>*{visibility:hidden}.c.src{opacity:.5;animation:none!important}
-.c.over{border-color:var(--bl);background:#dcebfb;box-shadow:0 0 0 2px var(--bl)}
+.c.over{border-color:var(--bl);background:#dfe7ed;box-shadow:0 0 0 2px var(--bl)}
 .u,.s{font-weight:600}
 .u{color:var(--re)}.s{color:var(--wa)}
 /* on a pallet red and 待補 are flat pieces of colour behind black letters, the same two as in 速記 */
@@ -196,7 +196,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .c div[data-from]::after{content:attr(data-from);display:block;margin-top:-3px;padding-bottom:2px;font-size:11px;line-height:11px;font-weight:700;letter-spacing:-.2px;color:var(--re)}
 .c.hit div.sel[data-from]::after{color:#fff}.c:is(.a1,.a2) div.sel[data-from]:not(.sel~.sel)::after{color:var(--re)}
 /* the floor under the rack: a thick line from edge to edge */
-#zk{border-top:4px solid #2b2f36;margin:0 calc(-1*var(--e));padding:8px var(--e) 4px;background:var(--sf)}
+#zk{border-top:4px solid #b9c6d0;margin:0 calc(-1*var(--e));padding:8px var(--e) 4px;background:var(--sf)}
 #zone{margin:0 calc(-1*var(--e));padding:0 var(--e) 130px;min-height:62px;flex:1 0 auto;background:var(--sf)}#sc{display:flex;flex-direction:column}#sc>*{flex-shrink:0}   /* the room below is here, not at #sc: the row would stand that much higher */
 #zk .lb{font-weight:700;font-size:16px;padding:0 2px}
 /* Four products a row in all parts: only the 品名, on one line as wide as its column; what is too long gets smaller (fitNames).
@@ -238,17 +238,17 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .hd #take:not(.in){background:var(--bl);border-color:var(--bl);color:#fff}
 .hd #take.in{color:#111;border:2px solid #111}
 /* the product: 補貨 and 待補 in their colours, full = what it is now */
-.two{flex:none;display:flex;gap:6px}#want{align-self:center;margin-left:auto}.two button{width:60px;height:42px;padding:0;font-size:17px;font-weight:700;background:#fff;border:2px solid var(--re);color:var(--re)}
+.two{flex:none;display:flex;gap:6px}#want{align-self:center;margin-left:auto}.two button{width:60px;height:42px;padding:0;font-size:17px;font-weight:700;background:#fbfaf5;border:2px solid var(--re);color:var(--re)}
 .two [data-w="w"]{border-color:var(--wf);color:var(--wa)}.two .on{background:var(--re);color:#fff}.two [data-w="w"].on{background:var(--wf);color:#111}
 .hd #chk{margin-left:6px;width:52px;padding:0;font-size:16px;font-weight:700;color:var(--bl);border-color:var(--bl)}
 .tight{font-size:16px;letter-spacing:-.3px}.tight #twin{width:38px;padding:0;margin-left:3px;font-size:12px;line-height:1.15;white-space:normal}.hd .tight #take{margin-left:3px;width:58px}.hd .tight #chk{margin-left:3px;width:42px}.hd .tight #cfm{margin-left:3px;width:42px}
 .hd #chk.in{color:#111;border:2px dashed #111}
 /* only while it is 待確認: one tap and it is not */
-.hd #cfm{margin-left:6px;width:48px;padding:0;font-size:16px;font-weight:700;color:var(--bl);background:#e3edf7;border-color:#8fb4d8}
+.hd #cfm{margin-left:6px;width:48px;padding:0;font-size:16px;font-weight:700;color:var(--bl);background:#e1e8ed;border-color:#9db2c3}
 /* a pallet's products as the paper labels hang on it: two beside each other, read left to right, then down (see rows) */
 .box{--lw:calc((min(380px,100vw - 12px) - 30px)/2)}
 .bl{flex:0 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:42px;border-top:1px solid #e3e6eb;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;padding:6px 0}
-.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 18px 44px;grid-template-rows:28px 27px 38px;gap:0;align-items:stretch;height:95px;min-height:0;box-sizing:border-box;padding:0 8px;border:1px solid #d3d7de;border-radius:8px;background:#fff;font-size:18px;font-variant-numeric:tabular-nums;color:#111}
+.tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 18px 44px;grid-template-rows:28px 27px 38px;gap:0;align-items:stretch;height:95px;min-height:0;box-sizing:border-box;padding:0 8px;border:1px solid #d3d7de;border-radius:8px;background:#fbfaf5;font-size:18px;font-variant-numeric:tabular-nums;color:#111}
 .tk .n,.tk .v{grid-column:1/-1;display:flex;align-items:center;min-width:0;text-align:left;white-space:nowrap;font-size:inherit;line-height:1;color:#111}
 .tk .n{grid-row:2;border-bottom:1px solid #d5d9e0}
 /* the last line: 效期, and behind a thin line 數量 (收發 has none), each to be tapped over its whole height */
@@ -257,7 +257,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 #rw{flex:none;display:flex;align-items:center;gap:6px;padding:4px 0 8px;font-size:16px;font-weight:700}#rw span{flex:1;display:flex;gap:4px}
 #rw button,#zw button{flex:1;min-width:0;padding:0;height:38px;font-size:17px}:is(#rw,#zw) .on{background:var(--bl);color:#fff}:is(#rw,#zw) :disabled{opacity:.35}
 /* the place in the head, "205 A18": a tap makes it two fields, rack and place, to be typed over */
-#bt.go{cursor:pointer;line-height:36px}#bt input{width:46px;height:32px;padding:0;text-align:center;font-size:18px;font-weight:700;border:1px solid var(--bl);border-radius:6px;background:#fff}#bt input+input{margin-left:3px}#bt input.bad{border-color:var(--re);color:var(--re)}
+#bt.go{cursor:pointer;line-height:36px}#bt input{width:46px;height:32px;padding:0;text-align:center;font-size:18px;font-weight:700;border:1px solid var(--bl);border-radius:6px;background:#fbfaf5}#bt input+input{margin-left:3px}#bt input.bad{border-color:var(--re);color:var(--re)}
 #zw{flex:none;display:flex;gap:4px;padding-bottom:8px}#zw button{font-weight:700}#zw .pl{flex:1.5;font-size:16px}#zw .pl:nth-child(4){margin-left:12px}
 /* no 雜物 there: only the 品名 of what is typed */
 .nq+.nn{height:auto;min-height:26px}
@@ -280,7 +280,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .ad{flex:none;display:flex;flex-wrap:wrap;gap:5px}
 #fi{flex:none;width:36%}#fo{flex:1.6 1 0;width:0}#fe,#fq{flex:1 1 0;width:0}
 /* 新增 has a line of its own, the lowest one: right above the number keys, under the thumb, with 雜物 on the other side of the fields */
-#fa{flex:0 0 100%;height:54px;margin-top:3px;border:2px solid var(--bl);border-radius:8px;color:var(--bl);font-size:20px;font-weight:700}#fa:active{background:#dcebfb}
+#fa{flex:0 0 100%;height:54px;margin-top:3px;border:2px solid var(--bl);border-radius:8px;color:var(--bl);font-size:20px;font-weight:700}#fa:active{background:#dfe7ed}
 #fa.wait{background:var(--bl);color:#fff}
 /* one product of 補貨: item and 品名, every place it is in with its 效期 and 數量, then 現場效期 (out of stock: OD) */
 #vdim .hd{height:auto;min-height:36px;justify-content:flex-start;align-items:baseline;gap:12px}#vi{flex:none}#vi:empty{display:none}#vt{min-width:0;overflow-wrap:anywhere}
@@ -292,11 +292,11 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 #vp{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0 14px;white-space:nowrap}#vp .k{grid-column:1}#vp .pl{grid-column:2}
 #vp .eq{display:flex;flex-wrap:wrap;gap:0 16px}#vp .eq div{display:flex;gap:9px}#vp i{font-style:normal;color:var(--mu)}
 #vb label{display:flex;align-items:flex-start;gap:0 10px;padding-top:4px}
-:is(#vb,#skr) textarea{display:block;box-sizing:border-box;flex:1;min-width:0;height:var(--h,40px);min-height:40px;margin:0;padding:7px 9px;border:1px solid var(--bd);border-radius:7px;background:#fff;font:inherit;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+:is(#vb,#skr) textarea{display:block;box-sizing:border-box;flex:1;min-width:0;height:var(--h,40px);min-height:40px;margin:0;padding:7px 9px;border:1px solid var(--bd);border-radius:7px;background:#fbfaf5;font:inherit;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
 :is(#vb,#skr) textarea:focus{border-color:var(--bl)}:is(#vb,#skr) textarea.bad{border-color:#d0021b;color:#d0021b}:is(#vb,#skr) textarea::placeholder{color:#8d94a0}
 /* the floor (concrete) and what stands on it (yard): as far down as the rack goes, 補貨 under it stays in sight; its lower edge is the line above 補貨 */
 .yd,.bays{display:none}.dim.fld{background:linear-gradient(90deg,rgba(255,255,255,.35) 1px,transparent 1px) 50% 0/132px 100%,radial-gradient(60% 40% at 20% 75%,rgba(255,255,255,.35),transparent),radial-gradient(50% 35% at 85% 60%,rgba(90,95,100,.08),transparent),linear-gradient(#d3d5d6,#dfe0e0);bottom:auto;box-sizing:border-box;border-bottom:4px solid #2b2f36}.fld .yd{display:block}
-.under #sc{position:fixed;left:0;right:0;bottom:0;background:#fff;overscroll-behavior:contain}   /* top: zoneTo */
+.under #sc{position:fixed;left:0;right:0;bottom:0;background:#fbfaf5;overscroll-behavior:contain}   /* top: zoneTo */
 /* the rack is kept as it is, out of sight and out of what slides; the line on top is the floor's */
 .under #oi{display:none}   /* the window above says the same */
 .under #grid{position:fixed;left:var(--e);right:var(--e);top:0;visibility:hidden;pointer-events:none}
@@ -309,7 +309,7 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .sh b{font-size:19px}.sh span:last-child{text-align:right}#sd{font-size:17px;font-weight:700}
 #sl{min-height:0;overflow-y:auto;overscroll-behavior:contain;font-size:16px}
 .x{display:grid;grid-template-columns:7% 18.6% minmax(0,1fr) 13.2% 15.4%;line-height:1.15;height:36px;box-sizing:border-box;border:solid #000;border-width:0 0 1px 1px;cursor:pointer}
-.x:first-child{border-top-width:1px}.x:active{background:#dcebfb}
+.x:first-child{border-top-width:1px}.x:active{background:#dfe7ed}
 .x div{border-right:1px solid #000;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;min-width:0}
 .x div:nth-child(3){justify-content:flex-start;padding:0 5px}
 .slip #slip{background:var(--bl);border-color:var(--bl);color:#fff;font-weight:700}
@@ -327,11 +327,11 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .ld{position:absolute;display:flex;flex-direction:column;box-sizing:border-box;transform-origin:50% 100%;cursor:pointer;transition:left .25s,top .25s}
 .ld *{pointer-events:none}.ld.sl{position:relative}.air .ld.sl{position:absolute}.ld.src{opacity:.25}.busy .ld{transition:none}
 .ld.new{animation:stand .09s cubic-bezier(.3,1.5,.5,1) both}@keyframes stand{from{opacity:0;transform:translateY(-16px) scale(.8)}}
-.sg{flex:none;box-sizing:border-box;margin-bottom:4px;padding:1px 0 2px;--k:var(--bl);border-top:4px solid transparent;border-radius:8px;background:linear-gradient(var(--k) 4px,#fff 4px) border-box;box-shadow:0 1px 3px rgba(0,0,0,.28);color:#000;text-align:center;white-space:nowrap;line-height:1.05}
+.sg{flex:none;box-sizing:border-box;margin-bottom:4px;padding:1px 0 2px;--k:var(--bl);border-top:4px solid transparent;border-radius:8px;background:linear-gradient(var(--k) 4px,#fbfaf5 4px) border-box;box-shadow:0 1px 3px rgba(0,0,0,.28);color:#000;text-align:center;white-space:nowrap;line-height:1.05}
 .ld.dn .sg{--k:var(--re)}
 .sg i{font-style:normal;font-size:calc(var(--w)*.2);font-weight:800;margin-right:.18em}.sg b{font-size:calc(var(--w)*.34);font-weight:900;letter-spacing:-.03em}.sg.z i{font-size:calc(var(--w)*.17);margin-right:.1em}.sg.z b{font-size:calc(var(--w)*.22)}.sg.o i{display:none}.sg.o b{font-size:calc(var(--w)*.27)}
-.gd{flex:1;min-height:0;overflow:hidden;border:1px solid var(--bd);border-radius:8px;box-sizing:border-box;padding:4px 4px 0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.ld.dn .gd{background:#fff0f0;border-color:#efb4b7}.ld.ck .gd{border:2px dashed #111;padding:3px 3px 0}.ld.qb:not(.dn) .gd{background:var(--qb)}.ld.qb:not(.dn) .tg:not(.u,.s,.me){color:var(--qt)}.ld.dn.qb .gd{background:linear-gradient(#8fb4d8,#8fb4d8) 0 0/100% 4px no-repeat #fff0f0}
+.gd{flex:1;min-height:0;overflow:hidden;border:1px solid var(--bd);border-radius:8px;box-sizing:border-box;padding:4px 4px 0;background:#fbfaf5;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.ld.dn .gd{background:#fff0f0;border-color:#efb4b7}.ld.ck .gd{border:2px dashed #111;padding:3px 3px 0}.ld.qb:not(.dn) .gd{background:var(--qb)}.ld.qb:not(.dn) .tg:not(.u,.s,.me){color:var(--qt)}.ld.dn.qb .gd{background:linear-gradient(#9db2c3,#9db2c3) 0 0/100% 4px no-repeat #fff0f0}
 .tg{color:#111;line-height:calc(var(--f)*1.35);height:calc(var(--f)*1.35);white-space:nowrap;overflow:hidden;font-size:min(var(--f),calc((var(--w) - 11px)/var(--z)))}
 /* the product whose window it is, as it is marked on the rack */
 .ld .tg.me{color:#fff;background:var(--bl);border-radius:4px;box-shadow:-1px -1px 0 1px var(--bl),1px -1px 0 1px var(--bl)}.tg.me.u{background:linear-gradient(var(--re),var(--re)) 0 100%/100% 3px no-repeat var(--bl)}.tg.me.s{background:linear-gradient(#ffc61a,#ffc61a) 0 100%/100% 3px no-repeat var(--bl)}
@@ -347,7 +347,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 #drop.over{background:var(--bl);color:#fff}
 /* a whole pallet: 補貨 on the left, 刪除 on the right */
 #drop.two{right:calc(34% + 5px)}#del{left:calc(66% + 5px)}
-#gh{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:#fff;border:2px solid var(--bl);border-radius:8px;padding:6px 10px;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+#gh{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:#fbfaf5;border:2px solid var(--bl);border-radius:8px;padding:6px 10px;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 /* picked up as on the iPhone home screen: what is held grows a little and follows the finger, its place stays open.
    .pal = a whole pallet, .row = a product in its window, .bag = what is carried to another pallet, a pile of cards */
 #gh.pal,#gh.row,#gh.bag{padding:0;border:0;background:none;box-shadow:none;font-weight:400}
@@ -357,7 +357,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 #gh .c,.air .c,.air .l{margin:0;box-sizing:border-box}
 .pile{position:absolute;left:0;top:-68px;width:148px;height:46px;transition:transform .25s cubic-bezier(.3,1.2,.5,1)}
 #gh.in .pile{transform:translateY(45px)}
-.card{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;padding:3px 10px 2px;border-radius:11px;background:#fff;border:1px solid var(--bd);box-shadow:0 4px 12px rgba(0,0,0,.28);line-height:21px;transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .3s}
+.card{position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;padding:3px 10px 2px;border-radius:11px;background:#fbfaf5;border:1px solid var(--bd);box-shadow:0 4px 12px rgba(0,0,0,.28);line-height:21px;transition:transform .3s cubic-bezier(.3,1.3,.5,1),opacity .3s}
 .card b,.card span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card b{font-size:16px;font-weight:700}.card span{font-size:13px;line-height:17px;color:var(--mu)}
 .pile .n{position:absolute;right:-9px;top:-10px;min-width:23px;height:23px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#0a84ff;border:1.5px solid #fff;color:#fff;font-size:14px;font-weight:700;line-height:20px;text-align:center}
 .air{position:fixed;left:0;right:0;top:0;bottom:0;z-index:6;pointer-events:none}.air>.c,.air>.l,.air>.card{position:absolute}
@@ -400,13 +400,13 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 .opd{position:relative;flex:none}.opd *{pointer-events:none}
 .opd img{display:block;width:100%;height:100%;border-radius:1px}
 /* without a photo: its 品名 on a white box */
-.obx{height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1px 1px 14px;border:1px solid #aab0bc;border-radius:2px;background:#fff;color:#111;font-size:calc(var(--u)*11);line-height:1.15;font-weight:600;text-align:center;overflow-wrap:anywhere}
+.obx{height:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1px 1px 14px;border:1px solid #aab0bc;border-radius:2px;background:#fbfaf5;color:#111;font-size:calc(var(--u)*11);line-height:1.15;font-weight:600;text-align:center;overflow-wrap:anywhere}
 /* an empty place: kept ones (.opd.no) and the free room of a shelf (.ops) look the same. A tap puts a product right there */
 .opd.no .obx,.ops{background:rgba(255,255,255,.3);border:1px dashed #a4abb9;border-radius:3px}
 .ops{flex:none;box-sizing:border-box;height:calc(var(--u)*46);margin-right:1px}.ops{position:relative}.ops::after{content:"";position:absolute;inset:-14px -5px -4px -1px}.ops.x{display:none}.jig .ops.x{display:block}
 .opd.no.over .obx,.ops.over{border:2px solid var(--bl);background:rgba(255,255,255,.8)}
 /* the price tag says how many there are on the racks: red 要補, yellow 待補 */
-.otg{position:absolute;left:50%;bottom:-3px;z-index:1;transform:translateX(calc(-50% + var(--m,0px)));min-width:24px;height:19px;padding:0 2px;box-sizing:border-box;border-radius:2px;background:#fff;box-shadow:0 0 0 .5px #9aa0aa,0 1px 2px rgba(0,0,0,.4);font:800 14px/19px Arial,sans-serif;text-align:center;white-space:nowrap;color:#111}
+.otg{position:absolute;left:50%;bottom:-3px;z-index:1;transform:translateX(calc(-50% + var(--m,0px)));min-width:24px;height:19px;padding:0 2px;box-sizing:border-box;border-radius:2px;background:#fbfaf5;box-shadow:0 0 0 .5px #9aa0aa,0 1px 2px rgba(0,0,0,.4);font:800 14px/19px Arial,sans-serif;text-align:center;white-space:nowrap;color:#111}
 .otg.z{color:#8d939d}.otg.u{background:var(--re);color:#fff}.otg.s{background:#ffc61a;color:#111}
 .opd.sel{z-index:2}.opd.sel .otg{background:var(--bl);color:#fff}.opd.sel img,.opd.sel .obx{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--bl)}
 .omi{display:none;pointer-events:auto!important;position:absolute;left:-13px;top:-13px;width:32px;height:32px;z-index:3;background:linear-gradient(#fff,#fff) center/9px 2.5px no-repeat,radial-gradient(circle,#8e8e93 9.5px,transparent 10px)}
@@ -418,7 +418,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 #ob{position:fixed;left:8px;right:8px;bottom:18px;height:78px;display:flex;gap:8px;max-width:560px;margin:0 auto;z-index:7;pointer-events:none}
 /* the product, where the red doors are */
 #oi{margin:0 calc(-1*var(--e));padding:8px 8px 10px;background:linear-gradient(#c3191f,#a81318)}
-.ic{max-width:560px;box-sizing:border-box;margin:0 auto;background:#fff;border-radius:8px;padding:8px 12px 7px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.ic{max-width:560px;box-sizing:border-box;margin:0 auto;background:#fbfaf5;border-radius:8px;padding:8px 12px 7px;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .oh{display:flex;align-items:center;gap:6px;min-height:42px;padding-bottom:6px;font-size:19px;line-height:1.2;font-weight:700}.oh span{flex:none}.oh>span:not(.wt){font-size:16px}.oh b{flex:1;min-width:0;overflow-wrap:anywhere}
 .oh i{flex:none;font-style:normal;font-weight:400;font-size:15px;color:var(--mu)}.oh .wt{gap:4px}.oh .wt button{width:46px;height:40px;font-size:16px}
 #chips~* .ph,.dim .ph{flex:none;width:42px;height:42px;padding:0;overflow:hidden;border:1px solid var(--bd);background:#f3f5f8 center/contain no-repeat;color:#6b7280}.ph svg{display:block;margin:auto;width:24px;height:24px}
@@ -429,7 +429,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 .or .f{height:38px;line-height:38px;border-radius:6px;background:#eef1f5;text-align:center;cursor:pointer}.or .f input{width:100%;height:38px;text-align:center;padding:0 2px;display:block;font-size:17px}
 /* black = on the rack, grey = what stands in the shop */
 .fw{flex:1;min-width:0;display:flex;gap:3px;color:var(--mu)}.fw span{flex:none;font-size:15px;line-height:38px}:is(#vb,#skr) textarea.fl{color:var(--mu)}
-.ol textarea{flex:1;min-width:0;display:block;box-sizing:border-box;height:var(--h,38px);min-height:38px;margin:0;padding:6px 3px 6px 5px;border:1px solid var(--bd);border-radius:6px;background:#fff;font:inherit;font-size:17px;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+.ol textarea{flex:1;min-width:0;display:block;box-sizing:border-box;height:var(--h,38px);min-height:38px;margin:0;padding:6px 3px 6px 5px;border:1px solid var(--bd);border-radius:6px;background:#fbfaf5;font:inherit;font-size:17px;line-height:24px;color:inherit;resize:none;outline:0;overflow:hidden;overflow-wrap:anywhere;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
 .ol textarea:focus{border-color:var(--bl)}.ol textarea.bad{border-color:#d0021b;color:#d0021b}.ol textarea::placeholder{color:#8d94a0;font-size:15px}
 /* how many even places this shelf has, as 2 3 4 5 of a 排位 bay in 工作清單 */
 .owd{display:none}
@@ -437,7 +437,7 @@ canvas.haul{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:no
 .cab.zo :is(.ord,.ogl:not(.zo),.odr:not(.zo)){display:none}.odr.zo{animation:zo .18s ease-out}@keyframes zo{from{transform:scale(.5);opacity:.4}}
 .zo .owd{display:flex;gap:7px;align-items:center;justify-content:flex-end;height:calc(var(--u)*40);box-sizing:border-box;padding:0 6px;background:linear-gradient(#c3191f,#a81318)}
 .zo .osh{height:calc(var(--u)*121.5)}.zo .osh>*{--u:var(--z)}
-.owd button{flex:none;width:52px;height:calc(var(--u)*34);padding:0;border:0;border-radius:17px;background:#fff;color:var(--bl);font-size:17px;font-weight:700}.owd button.on{background:var(--bl);color:#fff;box-shadow:0 0 0 2px #fff}.owd button:disabled{background:rgba(255,255,255,.28);color:rgba(255,255,255,.75);opacity:1}
+.owd button{flex:none;width:52px;height:calc(var(--u)*34);padding:0;border:0;border-radius:17px;background:#fbfaf5;color:var(--bl);font-size:17px;font-weight:700}.owd button.on{background:var(--bl);color:#fff;box-shadow:0 0 0 2px #fff}.owd button:disabled{background:rgba(255,255,255,.28);color:rgba(255,255,255,.75);opacity:1}
 .owd .bk{width:auto;margin-right:auto;padding:0 8px 0 2px;background:none;color:#fff;font-size:18px;white-space:nowrap}
 .zo .otg{min-width:34px;height:25px;font-size:19px;line-height:25px}.zo :is(.ops.rdy,.rdy .obx){border:2px solid var(--bl);background:rgba(255,255,255,.8)}
 body.view #grid .fix .ops{display:block!important;visibility:hidden}
@@ -452,20 +452,20 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
    效期 and 數量 beside the name, one size of letters for all; a full line, or 8 products, goes on below */
 #zk .lb{margin-right:auto}#zk button:disabled{opacity:.35}#zk #ex.on,#zk #ey.on{background:var(--bl);border-color:var(--bl);color:#fff}
 .c.tw{position:relative;padding-top:15px}.c.tw::before,#skg .du small{content:"重複";color:var(--re)}.c.tw::before{position:absolute;left:0;right:0;top:0;font-size:11px;line-height:14px;text-align:center}#twin{color:var(--re);border-color:var(--re)}
-#cd{position:fixed;inset:0;z-index:5;background:#fff;overflow:auto;-webkit-overflow-scrolling:touch}#cd input{position:sticky;left:8px;width:calc(100vw - 16px);max-width:420px;height:40px;margin:8px;box-sizing:border-box;font-size:17px;border-radius:9px;padding:0 10px}
-#cd table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}#cd th{position:sticky;top:0;background:#e9edf3;font-size:14px;font-weight:700;z-index:1}#cd :is(th,td){padding:7px 6px;text-align:right;white-space:nowrap}#cd :is(th,td):nth-child(2){text-align:left}#cd :is(th,td):first-child{text-align:left;padding-left:10px}#cd :is(th,td):last-child{padding-right:12px}#cd td:nth-child(2){white-space:normal}#cd .f td{border-top:1px solid var(--bd)}#cd td:nth-child(3){font-weight:700}
-#sk{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;background:#fff;font-size:16px;line-height:1.3}#sk button{border-radius:0;border:0;background:none;padding:0;height:auto}
+#cd{position:fixed;inset:0;z-index:5;background:#fbfaf5;overflow:auto;-webkit-overflow-scrolling:touch}#cd input{position:sticky;left:8px;width:calc(100vw - 16px);max-width:420px;height:40px;margin:8px;box-sizing:border-box;font-size:17px;border-radius:9px;padding:0 10px}
+#cd table{border-collapse:collapse;width:100%;font-size:16px;font-variant-numeric:tabular-nums}#cd th{position:sticky;top:0;background:#e4e8eb;font-size:14px;font-weight:700;z-index:1}#cd :is(th,td){padding:7px 6px;text-align:right;white-space:nowrap}#cd :is(th,td):nth-child(2){text-align:left}#cd :is(th,td):first-child{text-align:left;padding-left:10px}#cd :is(th,td):last-child{padding-right:12px}#cd td:nth-child(2){white-space:normal}#cd .f td{border-top:1px solid var(--bd)}#cd td:nth-child(3){font-weight:700}
+#sk{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;background:#fbfaf5;font-size:16px;line-height:1.3}#sk button{border-radius:0;border:0;background:none;padding:0;height:auto}
 #sk header{flex:none;display:flex;align-items:center;gap:7px;padding:5px 7px 5px 0;border-bottom:1px solid var(--bd)}@media (max-width:384px){#sk header{gap:4px}#skq{padding:0 8px!important}}
-#sk #skm{flex:none;width:42px;height:42px;border:1px solid var(--bd);border-radius:9px;background:#fff;color:#4b5563}#sk #skm svg{display:block;width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#skm[aria-pressed=true] .o,#skm[aria-pressed=false] .i{display:none}
+#sk #skm{flex:none;width:42px;height:42px;border:1px solid var(--bd);border-radius:9px;background:#fbfaf5;color:#4b5563}#sk #skm svg{display:block;width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#skm[aria-pressed=true] .o,#skm[aria-pressed=false] .i{display:none}
 #sk #skx{width:36px;height:42px;font-size:34px;line-height:36px;color:var(--bl)}
 #skq{flex:1;width:0;height:42px;border-radius:9px;padding:0 10px;font-size:17px}
-#sk #sku{flex:none;width:52px;height:42px;font-size:16px;border:1px solid var(--bd);border-radius:9px;background:#fff}#sk #sku.re{font-size:13px;line-height:1.15;white-space:pre}#sku:disabled{color:#a3abb6;opacity:1}
+#sk #sku{flex:none;width:52px;height:42px;font-size:16px;border:1px solid var(--bd);border-radius:9px;background:#fbfaf5}#sk #sku.re{font-size:13px;line-height:1.15;white-space:pre}#sku:disabled{color:#a3abb6;opacity:1}
 #skh{position:relative;flex:none;display:flex;border-bottom:1px solid var(--bd)}#skn{flex:1;min-width:0;display:flex;overflow-x:auto}#sk #skn button{position:relative;flex:1 0 auto;min-width:46px;height:34px;font-size:14px;color:#111}#sk #skn button+button{border-left:1px solid var(--bd)}#sk #skn .on{color:var(--bl);box-shadow:inset 0 -3px var(--bl)}
 /* the product that is marked stands on this rack too. ＋ = another rack, ☰ = 商品: in 改 only, their room is always kept so that no name moves */
 #skn .has::after{content:"";position:absolute;left:50%;top:2px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--bl)}
 #ska,#sk #skz{flex:none;width:48px;height:34px;border-left:1px solid var(--bd);display:flex;align-items:center;justify-content:center}#sk:not(.chg) :is(#ska,#skz){visibility:hidden}#sk #ska button{width:100%;height:34px;font-size:22px;color:var(--bl)}#sk #ska [hidden]{display:none}#skz svg{width:22px;height:22px;fill:none;stroke:var(--bl);stroke-width:2;stroke-linecap:round}#ska input{width:44px;height:30px;padding:0;text-align:center;font-size:17px}
 /* what a tap does: ✓ ♾, 改 (what stands where), 補 (its colour, and by the number whether the pallet comes down); with none lit nothing */
-#skw{flex:none;display:flex;gap:8px;padding-left:1px}#sk #skw button{width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--bl);border-radius:10px;background:#fff;color:var(--bl);font-size:19px;font-weight:500}
+#skw{flex:none;display:flex;gap:8px;padding-left:1px}#sk #skw button{width:42px;height:42px;padding:0;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--bl);border-radius:10px;background:#fbfaf5;color:var(--bl);font-size:19px;font-weight:500}
 #skw svg{width:28px;height:26px;fill:none;stroke:var(--bl);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}#sk #skw .on{background:var(--bl);color:#fff}#skw .on svg{stroke:#fff}
 #skg{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain}
 #skg section{flex:0 0 100%;box-sizing:border-box;height:100%;overflow-x:hidden;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:4px 0 calc(30px + var(--sb,0px)) 3px;border-right:1px solid #111}
@@ -477,7 +477,7 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 .kp>i{position:relative;display:inline-block;font-style:normal;font-size:18px;letter-spacing:-.5px;color:#007a78;height:40px;line-height:40px}.kp>i{padding-left:4px;margin-right:2px;min-width:var(--n,0);box-sizing:border-box}
 .kp>i.du{line-height:22px;padding-top:2px;box-sizing:border-box}.kp .du small{display:block;font-size:11px;line-height:12px;letter-spacing:0}.kp>i.em{color:#a3abb6}
 /* the number is wiped: a gap to write one in, light blue as 待確認 on 貨架 */
-.kp>i.er{min-width:max(var(--n,0px),30px)}.kp>i.er::before{content:"";position:absolute;inset:8px 2px 8px 2px;border-radius:7px;background:#d9e8f7}.kp.sel>i.er::before{background:#fff}
+.kp>i.er{min-width:max(var(--n,0px),30px)}.kp>i.er::before{content:"";position:absolute;inset:8px 2px 8px 2px;border-radius:7px;background:#d9e8f7}.kp.sel>i.er::before{background:#fbfaf5}
 #sk .kc{position:relative;display:inline-flex;flex-direction:column;justify-content:center;align-items:stretch;height:40px;min-width:var(--m,36px);box-sizing:border-box;padding:0 var(--p,2px);letter-spacing:-.4px;vertical-align:top;border-radius:7px;border:1px solid transparent;font-size:var(--e,11px);line-height:11px;font-variant-numeric:tabular-nums;color:#3b424c;--d:#6b7280}
 .kc .ex{color:var(--d)}.kc b{letter-spacing:-.2px;font-weight:400;font-size:var(--f,17px);line-height:16px;color:#111;white-space:nowrap;text-align:left}
 /* the 效期 over the name and the 數量 under it, both at its right end; the sign has its place before the 效期, also when there is none */
@@ -496,40 +496,40 @@ body.view #grid .fix .ops{display:block!important;visibility:hidden}
 .kp>i.dwn::after{content:"";position:absolute;inset:7px -2px 7px 0;border:2px solid var(--re);border-radius:99px}.kp>i.dwn.du::after{inset:0 -2px 0 0;border-radius:11px}
 #sk .kc.v{margin:0 3px;padding:0 9px}.kc.o::after{content:"";position:absolute;inset:0;border:2px solid var(--re);border-radius:14px}.kc.o:not(:has(.n))::after{inset:6px 0;border-radius:99px}
 #sk .kc.hit,#sk .kc.sel{background:var(--bl);color:#fff;--d:#fff}#sk .kc:is(.hit,.sel):not(.x) b{color:#fff}#sk .kc:is(.hit,.sel) svg{stroke:#fff}
-#sk.chg .kc.hit:not(.sel){background:#d5e6f7;color:#111;--d:#3b424c}#sk.chg .kc.hit:not(.sel):not(.x) b{color:#111}#sk.chg .kc.hit:not(.sel) svg{stroke:#111}
+#sk.chg .kc.hit:not(.sel){background:#d6e0e8;color:#111;--d:#3b424c}#sk.chg .kc.hit:not(.sel):not(.x) b{color:#111}#sk.chg .kc.hit:not(.sel) svg{stroke:#111}
 #sk .kp.sel .kc:not(.sel){--d:#535b66}#sk .kp.sel .kc:not(.sel) b{color:#111}#sk .kp.sel .kc.g:not(.sel),#sk .kp.sel .kc.g:not(.sel) b{color:#66707d}
-.kp.sel>i{background:var(--bl);color:#fff;border-radius:7px 0 0 7px}.kp.sel>i small{color:#fff!important}.kp.sel>span{background:#d5e6f7}
+.kp.sel>i{background:var(--bl);color:#fff;border-radius:7px 0 0 7px}.kp.sel>i small{color:#fff!important}.kp.sel>span{background:#d6e0e8}
 #skr{flex:1;overflow-y:auto;padding-bottom:50vh}#sk.fd :is(#skg,#skh,#skp){display:none}
-.qy{display:flex;gap:8px;font-size:17px;padding-top:6px}:is(#vb,.sr) .qy .k{flex:none;display:block;padding:0;border:0;font-size:inherit;line-height:20px;padding-top:9px;color:var(--mu)}.qy .ck{font-size:14px;line-height:18px;margin:2px 0 0 -.5em}.fo{flex:1;min-width:0;align-self:flex-start;display:flex;gap:8px}.fr{flex:1;min-width:0;display:grid;gap:6px}.fr>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}.qy input{width:100%;min-width:0;height:38px;box-sizing:border-box;padding:0 9px;font-size:17px;color:var(--mu);border:1px solid var(--bd);border-radius:7px}.qy input.bad{border-color:#d0021b;color:#d0021b}#vb .add,#sk #skr .add{flex:none;align-self:flex-end;width:38px;height:38px;padding:0;border:1px solid var(--bd);border-radius:7px;background:#fff;color:var(--bl);font-size:22px;line-height:1}
+.qy{display:flex;gap:8px;font-size:17px;padding-top:6px}:is(#vb,.sr) .qy .k{flex:none;display:block;padding:0;border:0;font-size:inherit;line-height:20px;padding-top:9px;color:var(--mu)}.qy .ck{font-size:14px;line-height:18px;margin:2px 0 0 -.5em}.fo{flex:1;min-width:0;align-self:flex-start;display:flex;gap:8px}.fr{flex:1;min-width:0;display:grid;gap:6px}.fr>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}.qy input{width:100%;min-width:0;height:38px;box-sizing:border-box;padding:0 9px;font-size:17px;color:var(--mu);border:1px solid var(--bd);border-radius:7px}.qy input.bad{border-color:#d0021b;color:#d0021b}#vb .add,#sk #skr .add{flex:none;align-self:flex-end;width:38px;height:38px;padding:0;border:1px solid var(--bd);border-radius:7px;background:#fbfaf5;color:var(--bl);font-size:22px;line-height:1}
 .fld .qy{flex:0 1 auto;min-height:62px;overflow-y:auto}
 .sr{padding:9px 12px 11px;border-bottom:7px solid #e3e6eb;font-size:17px}.sh{display:flex;align-items:center;gap:8px;padding-bottom:5px;border-bottom:1px solid #e3e6eb}#sk #skr .r{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 12px;text-align:left;white-space:normal;font-size:19px;font-weight:700;min-height:42px;align-items:center}
-#sk #skr .two button{width:60px;height:42px;border:2px solid var(--re);border-radius:7px;background:#fff}#sk #skr .two [data-w="w"]{border-color:var(--wf)}#sk #skr .two .on{background:var(--re)}#sk #skr .two [data-w="w"].on{background:var(--wf)}
+#sk #skr .two button{width:60px;height:42px;border:2px solid var(--re);border-radius:7px;background:#fbfaf5}#sk #skr .two [data-w="w"]{border-color:var(--wf)}#sk #skr .two .on{background:var(--re)}#sk #skr .two [data-w="w"].on{background:var(--wf)}
 .sp{display:flex;gap:14px;line-height:34px;padding-top:4px}.sr .k,.sr .ck,.sr .eq i{color:var(--mu)}.sr .k{flex:none;display:block;padding:0;border:0;font-size:inherit}.sp>div{flex:1;min-width:0}#sk #skr .pp{display:flex;gap:12px;width:100%;text-align:left;font-size:17px;line-height:34px;white-space:nowrap}.pp>span:first-child{flex:none;min-width:66px}.sr .eq{display:flex;flex-wrap:wrap;gap:0 16px}.sr .eq div{display:flex;gap:9px}.sr .eq i{font-style:normal}
 .sr .od{display:flex;align-items:flex-start;gap:0 10px;padding-top:4px;line-height:38px}
 #skr p{margin:20px 12px;color:var(--mu)}
 /* 商品: every item with its 速記, 品名 and number, each changed where it stands */
 #skt{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:50vh}#sk.itm :is(#skg,#skh){display:none}#sk.fd :is(#skw,#skm){display:none}
 /* 筆記: the user's own text, typed with the phone's keyboard */
-#skf{flex:1 1 0;min-height:0;display:block;box-sizing:border-box;width:100%;margin:0;border:0;border-top:2px solid #b9c1cc;border-radius:0;outline:0;resize:none;background:#fff;padding:10px 14px calc(12px + var(--sb,0px));font:inherit;font-size:19px;line-height:1.55;color:#111;-webkit-user-select:text;user-select:text;overflow-y:auto}#sk.wr #skf{border-top:0;padding-bottom:calc(40vh + var(--sb,0px))}#skf::placeholder{color:#a3abb6}
+#skf{flex:1 1 0;min-height:0;display:block;box-sizing:border-box;width:100%;margin:0;border:0;border-top:2px solid #b9c1cc;border-radius:0;outline:0;resize:none;background:#fbfaf5;padding:10px 14px calc(12px + var(--sb,0px));font:inherit;font-size:19px;line-height:1.55;color:#111;-webkit-user-select:text;user-select:text;overflow-y:auto}#sk.wr #skf{border-top:0;padding-bottom:calc(40vh + var(--sb,0px))}#skf::placeholder{color:#a3abb6}
 /* with ✓♾ lit: what the floor has, where this pallet has another 效期. It stands before the 數量, with two 效期 behind the name */
 .kc .fl{color:var(--gr)}.kc:not(.w) .fl{margin-right:auto}.kc.w b .fl{margin-left:3px;font-size:var(--e,11px);letter-spacing:-.4px}.kc.hit .fl{color:#fff}
 #skt>div{display:grid;grid-template-columns:76px minmax(0,1fr) 84px;border-bottom:1px solid var(--bd);min-height:44px;align-items:stretch}
 #sk #skt button{text-align:left;padding:0 8px;font-size:18px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sk #skt .wo{color:var(--bl);border-right:1px solid var(--bd)}#sk #skt .it{color:var(--mu);font-size:16px;text-align:right}#sk #skt button:disabled{opacity:1}
 #skt input{width:100%;height:42px;box-sizing:border-box;border-radius:6px;padding:0 7px;font-size:18px;min-width:0}#skt .no{color:var(--re);border-color:var(--re)}
-#skt .new{position:sticky;top:0;z-index:1;background:#e9edf3;padding:6px 5px;gap:5px;grid-template-columns:70px minmax(0,1fr) 84px 56px}#sk #skt .new button{background:var(--bl);color:#fff;border-radius:8px;text-align:center;padding:0;font-size:17px}#sk #skt .new button:disabled{background:#9db9d3}#skt>.lit{background:#d5e6f7}
+#skt .new{position:sticky;top:0;z-index:1;background:#e4e8eb;padding:6px 5px;gap:5px;grid-template-columns:70px minmax(0,1fr) 84px 56px}#sk #skt .new button{background:var(--bl);color:#fff;border-radius:8px;text-align:center;padding:0;font-size:17px}#sk #skt .new button:disabled{background:#b0c0cc}#skt>.lit{background:#d6e0e8}
 #skt>div[data-i]{position:relative;overflow:hidden;touch-action:pan-y}#skt>div[data-i]>*{transform:translateX(var(--x,0));transition:transform .2s}#skt>.drag>*{transition:none!important}#sk #skt .del{position:absolute;right:0;top:0;bottom:0;width:84px;padding:0;text-align:center;background:var(--re);color:#fff;transform:translateX(calc(84px + var(--x,0px)))}
-#skp{flex:none;background:#e9edf3;border-top:1px solid #b9c1cc;padding:5px 5px max(8px,calc(var(--sb,0px) - 12px))}
+#skp{flex:none;background:#e4e8eb;border-top:1px solid #b9c1cc;padding:5px 5px max(8px,calc(var(--sb,0px) - 12px))}
 #skl{height:46px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 5px 4px;font-size:19px;white-space:nowrap;overflow:hidden}#skl .nm{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#skl .fs{flex:0 1 auto;min-width:0;display:flex;gap:4px;overflow-x:auto;padding:1px}#skl .nm:has(+.fs){flex-shrink:0;max-width:40%}#skl .mu{color:var(--mu)}
-#sk #skl .f{position:relative;flex:none;height:40px;min-width:52px;box-sizing:border-box;padding:11px 3px 0;border:1px solid #aeb6c2;border-radius:8px;background:#fff;font-size:20px;line-height:26px;font-variant-numeric:tabular-nums}
+#sk #skl .f{position:relative;flex:none;height:40px;min-width:52px;box-sizing:border-box;padding:11px 3px 0;border:1px solid #aeb6c2;border-radius:8px;background:#fbfaf5;font-size:20px;line-height:26px;font-variant-numeric:tabular-nums}
 #skl .f small{position:absolute;left:0;right:0;top:1px;font-size:11px;line-height:12px;color:var(--mu)}#sk #skl .f.on{outline:2px solid var(--bl);outline-offset:-1px}#sk #skl .f.old{color:#8a929d}#sk #skl .f.bad,#skl .red{color:var(--re)}
 #sk #skl .same{flex:none;height:40px;padding:0 14px;border-radius:8px;background:var(--bl);color:#fff;font-size:18px}/* 新增 and 擦掉 at the right end, not close to each other */
-#sk #skl .kw{flex:none;height:40px;padding:0 8px;border-radius:8px;background:#fff;color:var(--bl);font-size:18px;box-shadow:0 1px 1px #aab2be}#sk #skl .kw:active{background:#cfd8e4}#sk #skl .new{margin-left:auto}#sk #skl .kx{color:var(--re);margin-left:8px}#sk #skl .off{color:#a3abb6;background:#f4f6f9}
+#sk #skl .kw{flex:none;height:40px;padding:0 8px;border-radius:8px;background:#fbfaf5;color:var(--bl);font-size:18px;box-shadow:0 1px 1px #aab2be}#sk #skl .kw:active{background:#cfd8e4}#sk #skl .new{margin-left:auto}#sk #skl .kx{color:var(--re);margin-left:8px}#sk #skl .off{color:#a3abb6;background:#f4f6f9}
 /* where to: the racks beside each other, the chosen one with the place */
-#skl .fs:has(.rk){flex:1 1 auto;gap:5px}#skl .mu{flex:0 9 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#sk #skl .rk{flex:none;height:40px;min-width:44px;padding:0 7px;border:1px solid #aeb6c2;border-radius:8px;background:#fff;color:var(--bl);font-size:17px}#sk #skl .rk.on{background:var(--bl);border-color:var(--bl);color:#fff;font-size:19px;font-weight:400}#sk #skl .rk.bad{background:#fff;border-color:var(--re);color:var(--re)}
+#skl .fs:has(.rk){flex:1 1 auto;gap:5px}#skl .mu{flex:0 9 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#sk #skl .rk{flex:none;height:40px;min-width:44px;padding:0 7px;border:1px solid #aeb6c2;border-radius:8px;background:#fbfaf5;color:var(--bl);font-size:17px}#sk #skl .rk.on{background:var(--bl);border-color:var(--bl);color:#fff;font-size:19px;font-weight:400}#sk #skl .rk.bad{background:#fbfaf5;border-color:var(--re);color:var(--re)}
 #skl .to{font-size:23px;color:var(--bl);min-width:38px;text-align:center;border-bottom:2px solid var(--bl)}
 #skk{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr)) minmax(0,1.1fr);grid-template-rows:repeat(12,15.5px);gap:0 5px}
-#sk #skk button{margin:2.5px 0;background:#fff;border-radius:8px;font-size:25px;box-shadow:0 1px 1px #aab2be}#sk #skk button:active{background:#cfd8e4}
-#sk #skk .kl{color:var(--bl);background:#dcebf9;font-size:27px}#sk #skk .kg{background:var(--bl);color:#fff;font-size:34px}#sk #skk .kg:active{background:#00427a}#sk #skk .off{color:#a3abb6;background:#f4f6f9}#sk #skk .kg.off{background:#9db9d3;color:#fff}
+#sk #skk button{margin:2.5px 0;background:#fbfaf5;border-radius:8px;font-size:25px;box-shadow:0 1px 1px #aab2be}#sk #skk button:active{background:#cfd8e4}
+#sk #skk .kl{color:var(--bl);background:#dcebf9;font-size:27px}#sk #skk .kg{background:var(--bl);color:#fff;font-size:34px}#sk #skk .kg:active{background:#00427a}#sk #skk .off{color:#a3abb6;background:#f4f6f9}#sk #skk .kg.off{background:#b0c0cc;color:#fff}
 #sks{flex:none;color:#b94003;font-size:13px;text-align:center}
 #vb .short{height:40px;flex:1;font-size:20px}
 /* 只能看 (VIEW): no button that is there to change something, and what is typed elsewhere stands as plain text */
