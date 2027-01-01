@@ -231,8 +231,8 @@ function edgeAt(f,e){var t=e.changedTouches[0],x=t.clientX,n=x<=EDGE?-1:x>=inner
   else if(f===lay)a={f:function(){show(to)},grab:function(on,ok){g(on);if(on){peek=true;w=lay.contentWindow.edgeTwin(to);a.now=w.now;a.to=w.to}else{w.end(ok);layMode=ok?to:tab;peek=false}}};
   else a={f:function(){show(to)},grab:g}}   // 貨架 and Code, one page: no two pictures of it
  eg={a:a,f:f,n:n,id:t.identifier,x:x,y:t.clientY,d:0,on:false,own:true};
- // the floor plan is drawn anew under the finger: what it came down on is no longer in the page then, and only hears of it itself
- if(f===lay){var q=e.target;q.addEventListener("touchmove",edgeMove,{passive:false});q.addEventListener("touchend",edgeEnd,{passive:false});q.addEventListener("touchcancel",edgeLost)}}
+ // these are drawn anew under the finger: what it came down on is no longer in the page then, and only hears of it itself
+ if(f!==mvm){var q=e.target;q.addEventListener("touchmove",edgeMove,{passive:false});q.addEventListener("touchend",edgeEnd,{passive:false});q.addEventListener("touchcancel",edgeLost)}}
 function edgeEls(a){return [].concat(a.now||[],a.to||[])}
 function edgeTo(d){var a=eg.a,n=eg.n,W=innerWidth,top=n>0&&a.to||a.now;eg.d=d;
  edgeEls(a).forEach(function(e){var mine=e===a.now,up=mine===(top===a.now),x=mine?(n>0&&a.to?-d*.3:-n*d):n>0?W-d:-(W-d)*.3;e.style.transform="translateX("+x+"px)";e.style.zIndex=up?1:0;if(up&&e.tagName!=="BUTTON")e.style.boxShadow="0 0 14px rgba(0,0,0,.28)"})}
