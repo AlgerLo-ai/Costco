@@ -238,6 +238,7 @@ function frameOf(t){return t==="mvm"?mvm:t==="rack"||t==="code"?rack:lay}
 function beside(n){var b=T.querySelector(".on");b=b&&(n>0?b.nextElementSibling:b.previousElementSibling);var t=b&&b.getAttribute("data-t");return t}
 function edgeAt(f,e){var t=e.changedTouches[0],x=t.clientX,n=x<=EDGE?-1:x>=innerWidth-EDGE?1:0,a,to;if(egEnd)egEnd();if(eg)edgeUp(false);
  if(!n||e.touches.length>1||!LOCK.open()||!e.target.closest||!f.contentWindow.edge||!(a=f.contentWindow.edge(e.target,n)))return;
+ if(a.sheet){var gs=a.grab;a={now:lay,to:rack,f:function(){putAway();mark()},grab:function(on){gs(on);rack.classList.toggle("pk",on)}}}
  if(a.page){to=beside(n);if(!to)return;var F=frameOf(to),g=a.grab||function(){},w;
   if(F!==f)a={now:f,to:F,f:function(){show(to)},grab:function(on){g(on);F.classList.toggle("pk",on);if(!on)return;load(F);if(F===rack)send(rack,{cmd:"code",on:to==="code"});else if(F===lay&&layReady&&layMode!==to)send(lay,{cmd:"mode",m:to})}};
   else if(f===lay)a={f:function(){show(to)},grab:function(on,ok){g(on);if(on){peek=true;w=lay.contentWindow.edgeTwin(to);a.now=w.now;a.to=w.to}else{w.end(ok);layMode=ok?to:tab;peek=false}}};
