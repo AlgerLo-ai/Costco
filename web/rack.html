@@ -2876,7 +2876,8 @@ for(const g of ["gesturestart","gesturechange"])document.addEventListener(g,e=>{
 // From the very edge of the screen, as 上一頁 and 下一頁 on the iPhone (the finger is followed in shell.html, for every page): what lies that way for one that
 // starts on t. n: -1 back, 1 on. now = what slides, to = what comes, f = what is done then; {page:1} = the tab before or after; null = not ours.
 // On the racks it is the rack before or after, and before the first the plain 貨架 (out of 直式, 橫式, OTC); on 補貨 below and in 速記 the tab, back out of 速記 is 貨架.
-window.edge=(t,n)=>{const R=(r,f)=>({now:panes[cur],to:panes[r],f,grab(on){up(0,0,false);$("grid").classList.toggle("duo",on);panes[r].classList.toggle("pk",on);for(const x of [r,cur]){const s=strips[x];if(s&&s.clientWidth)s.scrollLeft=(atCol[x]||0)*stepOf(x)}}}),grab=()=>up(0,0,false);
+window.edge=(t,n)=>{if(!$("cd").hidden)return t.closest("#cd")?{page:1}:null;   // Code
+ const R=(r,f)=>({now:panes[cur],to:panes[r],f,grab(on){up(0,0,false);$("grid").classList.toggle("duo",on);panes[r].classList.toggle("pk",on);for(const x of [r,cur]){const s=strips[x];if(s&&s.clientWidth)s.scrollLeft=(atCol[x]||0)*stepOf(x)}}}),grab=()=>up(0,0,false);
  if(SK.on)return !t.closest("#sk")||SK.busy()?null:n>0?{page:1,grab}:{now:$("sk"),f:SK.close,grab};
  if(!t.closest("#sc")||jig||drag||box||view||slipOn())return null;
  if(t.closest("#zk,#zone"))return {page:1,grab};

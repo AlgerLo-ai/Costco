@@ -153,7 +153,8 @@ body.pure.tool #pt{display:block}
 #stage.print .gname,#stage.print .s .id,#stage.print .wdate i,#stage.print .wrb .hint{display:none}
 .wdate i{font-style:normal;font-size:16px;color:#8c96a3}
 #st{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:5;font-size:11px;color:#cfd5dd;pointer-events:none;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#vp{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab}
+#vp{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;background:#2b2f36}
+#old{position:fixed;inset:0;pointer-events:none}
 #stage{position:absolute;left:0;top:0;width:1500px;height:900px;transform-origin:0 0;background:
  linear-gradient(rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,linear-gradient(90deg,rgba(0,0,0,.05) 1px,transparent 1px) 0 0/50px 50px,var(--floor);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 #stage.anim{transition:transform .45s cubic-bezier(.2,.8,.2,1)}
@@ -824,6 +825,12 @@ const up=e=>{
  start=snapStart();
 };
 window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+// From the edge of the screen: the tab before or after (shell.html follows the finger). The map goes back to where it stood when the finger came down.
+window.edge=()=>document.querySelector("dialog[open]")||isPure()||fenceEdit||moving||sizing||tool||pick||ldrag?null:{page:1,grab(on){if(!on)return;if(start)cam={...start.cam};if(tdrag){tdrag.b.x=tdrag.x;tdrag.b.y=tdrag.y;tdrag=null}resetTouch();apply()}};
+// Two tabs of this one page side by side: a picture of the one being left (#old, only to look at) beside the real page, which is already the other one.
+window.edgeTwin=to=>{const from=mode,L=["vp","fe","fc","fu","fk","st"].map($),old=document.createElement("div");old.id="old";
+ for(const e of L)if(getComputedStyle(e).display!=="none"){const c=e.cloneNode(true);c.style.display="block";old.appendChild(c)}
+ document.body.appendChild(old);setMode(to);return {now:old,to:L,end(ok){if(!ok)setMode(from);old.remove()}}};
 vp.addEventListener("wheel",e=>{e.preventDefault();const r=vp.getBoundingClientRect(),k=Math.exp(-e.deltaY*.0015);
  const s=Math.max(fitScale(),Math.min(8,cam.s*k)),px=e.clientX-r.left,py=e.clientY-r.top;
  cam={s,x:px-(px-cam.x)*s/cam.s,y:py-(py-cam.y)*s/cam.s};apply()},{passive:false});
