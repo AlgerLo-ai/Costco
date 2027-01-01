@@ -828,7 +828,8 @@ const up=e=>{
 };
 window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
 // From the edge of the screen: the tab before or after (shell.html follows the finger). The map goes back to where it stood when the finger came down.
-window.edge=()=>document.querySelector("dialog[open]")||isPure()||fenceEdit||moving||sizing||tool||pick||ldrag?null:{page:1,grab(on){if(!on)return;if(start)cam={...start.cam};if(tdrag){tdrag.b.x=tdrag.x;tdrag.b.y=tdrag.y;tdrag=null}resetTouch();apply()}};
+// The sheet of 匯出 lies over 貨架: back is 貨架, as 返回.
+window.edge=(t,n)=>document.querySelector("dialog[open]")||fenceEdit||moving||sizing||ldrag||(isPure()?n>0:tool||pick)?null:{[isPure()?"sheet":"page"]:1,grab(on){if(!on)return;if(start)cam={...start.cam};if(tdrag){tdrag.b.x=tdrag.x;tdrag.b.y=tdrag.y;tdrag=null}resetTouch();apply()}};
 // Two tabs of this one page side by side: a picture of the one being left (#old, only to look at) beside the real page, which is already the other one.
 window.edgeTwin=to=>{const from=mode,L=["vp","fe","fc","fu","fk","st"].map($),old=document.createElement("div");old.id="old";
  for(const e of L)if(getComputedStyle(e).display!=="none"){const c=e.cloneNode(true);c.style.display="block";old.appendChild(c)}

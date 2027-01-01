@@ -114,8 +114,8 @@ Three times 2 s they do something about it, all the same: a0 jumps onto the name
 .xs{flex:1;min-width:0;display:flex;flex-wrap:wrap;column-gap:9px;padding:4px 4px 4px 0}.xi{display:flex;align-items:center;min-height:28px;white-space:nowrap}
 .xi i{flex:none;width:12px;text-align:center;font-style:normal;font-size:11px;color:#5e5e5e;align-self:flex-start;line-height:12px;padding-top:2px;white-space:pre}.xi b{font-weight:400}.xi b.u,.xi b.s{font-weight:600}.xi.sel b{background:var(--bl);color:#fff;border-radius:2px;box-shadow:0 0 0 2px var(--bl)}
 .xi u{text-decoration:none;font-size:11px;font-weight:700;color:var(--re);margin-left:3px}.xi span{margin-left:4px;font-size:11px;line-height:12px;text-align:right;color:#3b424c;font-variant-numeric:tabular-nums}.xi span em{display:block;font-style:normal;color:#6b7280}.xi span em.fl{color:var(--gr)}
-/* 效期: every product in a column of the same width, 效期 and 數量 at its right end, so names and figures stand under each other in all rows (see drawEx) */
-.xs{display:grid;column-gap:0;align-items:start}.xs .xi{display:grid;grid-template-columns:13px minmax(0,1fr) auto;padding-right:1px;align-items:start}.xs .xi i{grid-row:1/span 2}.xs .xi b{line-height:27px;overflow:visible}.xs .xi u{grid-column:2;grid-row:2;margin:-4px 0 2px;line-height:13px}.xs .xi span{grid-column:3;grid-row:1/span 2;margin:2px 0 0 3px;min-width:25px;letter-spacing:-.2px}.xs .xi span em:first-child:empty{height:12px}.xv:not(.xt) .xn{box-sizing:border-box;width:54px;min-width:0}
+/* 效期: every product in a column of the same width, 效期 and 數量 beside the longest name, both from the same line at the left, and room (--g) before the next product, so names and figures stand under each other in all rows (see drawEx) */
+.xs{display:grid;column-gap:0;align-items:start}.xs .xi{display:grid;grid-template-columns:13px minmax(0,1fr) auto;padding-right:var(--g);align-items:start}.xs .xi i{grid-row:1/span 2}.xs .xi b{line-height:27px;overflow:visible}.xs .xi u{grid-column:2;grid-row:2;margin:-4px 0 2px;line-height:13px}.xs .xi span{grid-column:3;grid-row:1/span 2;margin:2px 0 0 3px;min-width:25px;letter-spacing:-.2px;text-align:left}.xs .xi span em:first-child:empty{height:12px}.xv:not(.xt) .xn{box-sizing:border-box;width:54px;min-width:0}
 /* 直效期 (.xt): the same upright, a pallet a column under its number, the levels sliding together; the letter stays at the left. 收發 has no levels: as many beside each other as fit */
 .xt{--xw:82px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;scroll-padding-left:20px}.xt::-webkit-scrollbar{display:none}
 .xt .xh,.xt .xw{display:flex;width:max-content;min-width:100%}.xt .xv0{flex:none;width:18px;position:sticky;left:0;z-index:1;background:#fbfaf5;display:flex;align-items:center;justify-content:center;font-size:12px;color:#5e5e5e}
@@ -1324,19 +1324,19 @@ function drawEx(){$("grid").classList.toggle("exl",!!exl);if(!exl)return;
    (DN.has(p)?" dn":"")+(val(qk(p))?" qb":"")+(val(fk(p))?" ck":""),inPlace(p).length>1,sorted(p).map((x,k,L)=>[x[0],nameOf(x[0]),colour(x[0],p),fromOf(x[0],p),N[x[0]],expOf(x),inRecv(p)?"":x[2],L.findIndex(y=>y[0]===x[0])===k?SK.onFloor(x[0],p):"",x[0]===sel])])])]),is=JSON.stringify([exl,S,innerWidth]);
  if(is===exWas)return;exWas=is;
  for(const [r,V] of S){const X=panes[r].querySelector(".xl")||el(panes[r],"xl");at=X.scrollLeft;X.textContent="";X.classList.toggle("xv",r===RECV);X.classList.toggle("xt",exl===2);if(exl===2){tall(X,V);X.scrollLeft=at;continue}
-  const C=colsOf(V,innerWidth-(r===RECV?56:27));
-  for(const [l,P] of V){if(!P.length)continue;if(l)el(X,"xb").appendChild(document.createElement("b")).textContent=l;const g=el(X,"xg");
-   for(const q of P){const c=el(g,"xr"+q[2]);c.dataset.pos=q[0];el(c,"xn",q[1]);const T=el(c,"xs");T.style.gridTemplateColumns=C.map(w=>w+XF+"px").join(" ");
+  const [C,g]=colsOf(V,innerWidth-(r===RECV?56:27));X.style.setProperty("--g",g+"px");
+  for(const [l,P] of V){if(!P.length)continue;if(l)el(X,"xb").appendChild(document.createElement("b")).textContent=l;const G=el(X,"xg");
+   for(const q of P){const c=el(G,"xr"+q[2]);c.dataset.pos=q[0];el(c,"xn",q[1]);const T=el(c,"xs");T.style.gridTemplateColumns=C.map(w=>w+XF+g+"px").join(" ");
     if(q[3]){const u=document.createElement("u");u.textContent="重複";T.append(el(T,"xi"));T.lastChild.append(u)}
     for(const [i,n,co,from,m,e,z,f,on] of q[4]){const d=el(T,"xi"+(on?" sel":"")),put=(t,x,c)=>{const y=document.createElement(t);y.textContent=x;if(c)y.className=c;return y};d.dataset.i=i;
      d.append(put("i",m>1?m+"\n板":""),put("b",n,from?"":co));{const k=C[T.children.length%C.length===0?C.length-1:T.children.length%C.length-1]/emsOf(n,co&&!from?600:400);if(k<16)d.lastChild.style.fontSize=Math.max(9,Math.floor(k*2)/2)+"px"}if(from)d.append(put("u",from));const v=put("span","");v.append(put("em",e||""));if(f)v.append(put("em",f,"fl"));if(z)v.append(z);d.append(v)}}}}}
-// the widths for the names in the columns of a rack: each as wide as its longest name needs; what is left goes to all alike, what is missing comes off the widest
-const XF=42;   // beside the name: how many pallets, 效期 / 數量
-function colsOf(V,W){const n=Math.max(2,Math.floor(W/107)),C=Array(n).fill(0),all=W-n*XF;
+// the widths for the names in the columns of a rack: each as wide as its longest name needs; what is left goes before the next product, to all alike (the second figure), what is missing comes off the widest
+const XF=42,XG=8;   // beside the name: how many pallets, 效期 / 數量
+function colsOf(V,W){const n=Math.max(2,Math.floor(W/107)),C=Array(n).fill(0),all=W-n*(XF+XG);
  for(const [,P] of V)for(const q of P)q[4].forEach((x,k)=>{k=(k+(q[3]?1:0))%n;C[k]=Math.max(C[k],Math.ceil(16*emsOf(x[1],x[2]&&!x[3]?600:400))+1)});
- let over=C.reduce((a,b)=>a+b,0)-all;if(over<=0)return C.map(w=>w-over/n);
+ let over=C.reduce((a,b)=>a+b,0)-all;if(over<=0)return [C,XG-over/n];
  while(over>0){const m=Math.max(...C),L=C.filter(w=>w===m).length,next=Math.max(0,...C.filter(w=>w<m)),d=Math.min(m-next,over/L);for(let k=0;k<n;k++)if(C[k]===m)C[k]=m-d;over-=d*L;if(over<.01)break}
- return C}
+ return [C,XG]}
 // one rack upright. A long 品名 gets smaller letters until it fits its column
 function tall(X,V){const put=(d,t,x,c)=>{const y=d.appendChild(document.createElement(t));y.textContent=x;if(c)y.className=c};
  for(const [l,P] of V){if(!P.length)continue;
@@ -2883,8 +2883,8 @@ window.edge=(t,n)=>{if(!$("cd").hidden)return t.closest("#cd")?{page:1}:null;   
   to=r=>{const c=cur;return R(()=>goRack(r),()=>goRack(c))},otc=()=>{otcT=0;$("otc").click()},ex=$(exl===1?"ex":"ey");
  if(SK.on)return !t.closest("#sk")||SK.busy()?null:n>0?{page:1,grab}:{now:$("sk"),f:SK.close,grab};
  if(!t.closest("#sc")||jig||drag||box||view||slipOn())return null;
- if(t.closest("#zk,#zone")&&!(cur===RECV&&n<0))return {page:1,grab};   // 收發 is often empty, all there is is 補貨: back is the rack before all the same
- if(cur===OTC)return n>0||!oz&&oAt?null:oz?{f:leaveArea,grab}:R(otc,otc);
+ if(t.closest("#zk,#zone")&&!(n<0&&(cur===RECV||cur===OTC)))return {page:1,grab};   // 收發 is often empty, all there is is 補貨: back is the rack before all the same, and out of OTC it is 貨架 from anywhere
+ if(cur===OTC){const z=oz,c=oAt;return n>0?null:R(otc,()=>{otc();oAt=c;if(z)area(z);draw();slideBack()})}
  const L=Array.from(document.querySelectorAll("#rks .rk"),b=>b.dataset.r),k=L.indexOf(cur)+n;
  return L[k]?to(L[k]):n<0&&exl?R(()=>ex.click(),()=>ex.click()):null};
 let touchAt=0;T.addEventListener("touchstart",()=>touchAt=Date.now(),{passive:true,capture:true});T.addEventListener("touchend",()=>touchAt=Date.now(),{passive:true,capture:true});

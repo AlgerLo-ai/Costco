@@ -52,7 +52,7 @@ tr.nt td.d{font-size:inherit;white-space:pre}
 #all span{color:#444;font-variant-numeric:tabular-nums;-webkit-user-select:text;user-select:text}
 .empty{padding:20px 8px;color:var(--mute)}
 #add{display:none;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:0 0 10px;padding:6px 8px;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:4px}
-#add.on{display:flex}#add.editing{border-left-color:#e08a00;background:#fffaf0}
+#add.on.open{display:flex}#af{display:none;width:100%;height:36px;margin:0 0 10px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--blue);font:inherit;font-size:14px;font-weight:700;align-items:center;justify-content:center;gap:8px;cursor:pointer;-webkit-tap-highlight-color:transparent}.edit #af{display:flex}#af svg{width:14px;height:9px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}#af[aria-expanded=true] svg{transform:rotate(180deg)}#add.editing{border-left-color:#e08a00;background:#fffaf0}
 #add .g{display:flex;align-items:center;gap:4px;flex:1 1 100%;flex-wrap:nowrap}
 #add label{font-size:13px;color:var(--mute);font-weight:500}
 #add select,#add input{height:32px;min-height:0;font-size:14px;border:1px solid #c5ccd6;border-radius:4px;background-color:#fbfaf5;color:var(--ink);font-weight:400}
@@ -138,6 +138,7 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
  </div>
 </header>
 <main>
+ <button type="button" id="af" aria-expanded="false" aria-controls="add">新增特價<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M2 2l5 5 5-5"/></svg></button>
  <form id="add" autocomplete="off" novalidate>
   <div class="g"><label>起</label><input class="y" id="sy" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="年" aria-label="年"><input class="m" id="sm" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="月" aria-label="月"><input class="d2" id="sd" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="日" aria-label="日"><select class="sp" id="asp" aria-label="專案價"><option value="">專案價</option><option value="1">✔專案價</option></select><button type="submit" id="ab">新增</button></div>
   <div class="g"><label>迄</label><input class="y" id="ey" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="年" aria-label="年"><input class="m" id="em" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="月" aria-label="月"><input class="d2" id="ed" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="日" aria-label="日"><select class="sp" id="awd" aria-label="平日限定"><option value="">平日限定</option><option value="1">✔平日限定</option></select><button type="button" class="no" id="ac">清空</button></div>
@@ -561,6 +562,10 @@ let missed=false;
 const editBusy=()=>!!ce||jobs.length>0;
 window.unsent=()=>editBusy()||sending>0||dlg.open;   // web/shell.html asks before it loads a newer version
 const unlocked=()=>LOCK.open()&&!!LOCK.token()&&!LOCK.view();   // may change it
+// 新增特價 is folded away; only its own button opens and closes it (and a 特價 long pressed to change it opens it). Loading anew leaves it as it is
+function fold(open){$("add").classList.toggle("open",open);$("af").setAttribute("aria-expanded",open);try{sessionStorage.setItem("mvm-form",open?"1":"")}catch(e){}}
+$("af").onclick=()=>{const open=!$("add").classList.contains("open");if(!open){const a=document.activeElement;if($("add").contains(a))a.blur();if(editing)endEdit()}fold(open)};
+try{fold(sessionStorage.getItem("mvm-form")==="1")}catch(e){}
 function setEdit(on,every){edit=on;all=every;$("add").classList.toggle("on",on);document.body.classList.toggle("edit",on)}
 async function loadLive(){
  if(!liveOk)return;
@@ -678,7 +683,7 @@ function startEdit(x){
  $("anm").value=namePart(x.label);$("nmrow").hidden=false;
  editing=x;$("add").classList.add("editing");$("ab").textContent="更改";$("ac").textContent="取消";
  noteMode();flagMode();
- $("add").scrollIntoView({behavior:"smooth",block:"start"});$("anm").focus({preventScroll:true});
+ fold(true);$("add").scrollIntoView({behavior:"smooth",block:"start"});$("anm").focus({preventScroll:true});
 }
 function endEdit(){
  editing=null;$("add").classList.remove("editing");$("ab").textContent="新增";$("ac").textContent="清空";
