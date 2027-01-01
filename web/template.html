@@ -16,10 +16,10 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#fbfaf5;color:var(--ink);font:400 16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",Arial,sans-serif;letter-spacing:.01em;overflow-x:clip;-webkit-font-smoothing:antialiased}
 header{background:#dfe5ea;color:var(--blue);padding:14px max(4vw,12px) 12px}
-h1{margin:0 0 8px;line-height:0}h1 svg{height:36px;fill:none;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:0 2px 0 0;line-height:0;align-self:center;flex:none}h1 svg{height:36px;fill:none;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
 .sel{display:flex;flex-wrap:wrap;gap:8px}
 .row{display:flex;gap:8px;flex:0 1 auto}
-#fy{flex:none}#pick{flex:1 1 auto}
+#fy{flex:none}#pick{flex:1 1 auto;min-width:0}
 select{font:inherit;font-size:16px;min-height:44px;padding:6px 32px 6px 10px;border:0;border-radius:12px;background:#fbfaf5;color:#47678a;font-weight:700;appearance:none;
  background-image:linear-gradient(45deg,transparent 50%,#47678a 50%),linear-gradient(135deg,#47678a 50%,transparent 50%);
  background-position:calc(100% - 16px) 19px,calc(100% - 11px) 19px;background-size:5px 5px;background-repeat:no-repeat}
@@ -112,7 +112,7 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
 #exp table{font-size:13px;width:auto;max-width:none}
 #exp td,#exp th{padding:5px .25em;width:auto}#exp th:first-child,#exp td:first-child{padding-left:5px}#exp th:last-child,#exp td:last-child{padding-right:5px}
 #exp td.nm{white-space:nowrap}#exp td.d{letter-spacing:-.02em}
-@media(max-width:600px){.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}.qw{max-width:none;flex-basis:100%}table{font-size:12.5px}td,th{padding:5px .22em}td.nm{white-space:nowrap}td.d{letter-spacing:-.02em}th{width:1%}th:nth-child(3){width:auto}}
+@media(max-width:600px){.sel .row{gap:6px}#fy,#pick{padding-right:24px}#pick,#fy{background-position:calc(100% - 14px) 19px,calc(100% - 9px) 19px}.row{flex:1 1 100%}input{max-width:none;flex-basis:100%}.qw{max-width:none;flex-basis:100%}table{font-size:12.5px}td,th{padding:5px .22em}td.nm{white-space:nowrap}td.d{letter-spacing:-.02em}th{width:1%}th:nth-child(3){width:auto}}
 </style>
 <script>
 // If the page's code stops with an error (an older iPad/iPhone that lacks something it uses), show the error on the
@@ -128,9 +128,9 @@ dialog .bt .ch{background:var(--blue);min-width:64px}
 </head>
 <body>
 <header>
- <h1><svg viewBox="8 2 88 104" role="img" aria-label="藥局專用"><path d="M88 54L48 98" stroke="#8fa6b9"/><path d="M16 78V10H40a20 20 0 0 1 0 40H16M38 50L86 98" stroke="currentColor"/></svg></h1>
  <div class="sel">
   <div class="row">
+   <h1><svg viewBox="8 2 88 104" role="img" aria-label="藥局專用"><path d="M88 54L48 98" stroke="#8fa6b9"/><path d="M16 78V10H40a20 20 0 0 1 0 40H16M38 50L86 98" stroke="currentColor"/></svg></h1>
    <select id="fy" aria-label="年度"></select>
    <select id="pick" aria-label="期間"></select>
   </div>
@@ -256,7 +256,7 @@ function options(fy){
  for(let p=1;p<=13;p++){
   out.push({g:"p",v:`P${p}`,t:`P${p}`,r:pwRange(fy,p,1,4)});
   for(const [a,b] of [[1,2],[3,4]]){
-   const r=pwRange(fy,p,a,b);out.push({g:"pw",v:`P${p}W${a}W${b}`,t:`P${p} W${a}W${b}　${fmt(r[0])}–${fmt(r[1])}`,r})}}
+   const r=pwRange(fy,p,a,b);out.push({g:"pw",v:`P${p}W${a}W${b}`,t:`P${p} W${a}W${b}\u2002${fmt(r[0])}–${fmt(r[1])}`,r})}}
  return out;
 }
 // Order within a period: start date, then the one that ends first, then MVM (blue) before IRC (purple), then sheet order.
